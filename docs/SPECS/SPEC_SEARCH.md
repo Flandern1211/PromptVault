@@ -1,9 +1,9 @@
 ---
 id: spec-search
 title: Search
-version: 1.0.0
+version: 1.0.1
 date_created: 2026-12-10
-last_updated: 2026-12-10
+last_updated: 2026-12-13
 owner: medenor
 tags: [search, functional, process, api]
 status: published
@@ -127,7 +127,7 @@ Trash are not. Visibility to a particular caller is decided at the time of each 
 - **REQ-005 — Sanitising**  
   A Query **MUST** be sanitised before it reaches the search engine, so that no input is interpreted
   as engine syntax. Sanitising **MUST NOT** cause a search for text that an Item contains to miss
-  that Item (see KD-001).
+  that Item.
 
 - **REQ-006 — Fallback**  
   When nothing usable remains after sanitising (for example a Query made only of operator
@@ -375,7 +375,7 @@ is not a reliable carrier of the ranking (KD-002).
 | AC-SRC-001 | Given a word in one title and another body, when searched, both are returned and the title match is first.                | REQ-001, REQ-010         |
 | AC-SRC-002 | Given Items holding one or both of two words in comparable text, both are returned, the one with both first.              | REQ-003, REQ-011         |
 | AC-SRC-003 | A quoted phrase returns only Items holding the words contiguously and in order.                                           | REQ-004                  |
-| AC-SRC-004 | An operator-only or operator-embedded Query returns normally; an engine failure still returns Fallback rows and total.    | REQ-005, REQ-006, ERR-001 |
+| AC-SRC-004 | Operator-only Queries return normally. `code-review` finds `code review`. Engine failures return Fallback rows and total. | REQ-005, REQ-006, ERR-001 |
 | AC-SRC-005 | A word fragment matches only in partial search; `%` and `_` are literal there.                                            | REQ-002, REQ-008         |
 | AC-SRC-006 | Case-sensitive mode excludes other capitalisations, with consistent pages and total.                                      | REQ-009, REQ-021, REQ-022 |
 | AC-SRC-007 | Turning relevance off keeps the same set, orders by update time and omits Snippets.                                       | REQ-012                  |
@@ -434,7 +434,7 @@ The engine-parametrized tests run on PostgreSQL only when a PostgreSQL test data
 No existing test was found for: body ranked above note (REQ-010); update-time ordering itself
 (REQ-012); an edited or reverted Prompt body in the index (REQ-023); text search finding an Item
 again after a Trash restore; a
-note-only match; a hyphenated or punctuated Term (REQ-005); a whitespace-only Query (REQ-007);
+note-only match; a whitespace-only Query (REQ-007);
 favorites combined with shared-with-me, or shared-with-me for an Admin (REQ-019); an unknown item
 type (ERR-002); result order as displayed (AC-SRC-016).
 
@@ -473,6 +473,7 @@ NOTE: Examples are illustrative only.
 
 ### Revision history
 
+- **1.0.1** (2026-12-13): Record the fix and regression coverage for KD-001 (#242).
 - **1.0.0** (2026-12-10): Initial specification, promoted from `specs/008-full-text-search`.
 
 ---
@@ -485,7 +486,7 @@ NOTE: Examples are illustrative only.
 | REQ-002        | AC-SRC-005              | T-04                    |
 | REQ-003        | AC-SRC-002              | T-01                    |
 | REQ-004        | AC-SRC-003              | T-02, T-04              |
-| REQ-005        | AC-SRC-004              | T-02 (partly)           |
+| REQ-005        | AC-SRC-004              | T-02                    |
 | REQ-006        | AC-SRC-004              | T-02, T-03              |
 | REQ-007        | none                    | gap                     |
 | REQ-008        | AC-SRC-005              | T-04                    |
@@ -550,11 +551,13 @@ These describe the shipped engines. They bind an implementation that keeps these
   SQLite triggers. A schema change that rebuilds the `prompts` table on SQLite drops the triggers and
   must recreate them.
 - Backups made from SQLite remove trashed rows and then rebuild the index.
-- Sanitising removes the characters `" * ^ : ( ) - + ~ | & ! < > @` from every Term, wherever they
-  occur. Phrases are not cleaned.
+- Sanitising treats runs of `" * ^ : ( ) - + ~ | & ! < > @` inside a Term as word boundaries.
+  Operators at either end are dropped (`C++` becomes `C`). The words of a split Term must be
+  adjacent and in order: `code-review` matches `code review`, not `codereview` or `review code`.
+  Separately typed Terms still combine with OR. Quoted Phrases are not cleaned.
 - Consequences of the tokenizer difference: on SQLite `orchidee` finds "orchidée", on PostgreSQL it
-  does not. In case-sensitive mode accents must match exactly on both. PostgreSQL may also keep
-  addresses and similar strings as single tokens.
+  does not. In case-sensitive mode accents must match exactly on both. PostgreSQL can index
+  `user@example.com` as a single token, so a sequence of its words may not match the address.
 - A failed PostgreSQL search statement runs inside a savepoint so that Fallback can still query.
 - All index hits are read and ordered in the application before the page is cut, so cost grows with
   the number of matches, including matches the caller cannot see.
@@ -568,7 +571,6 @@ Differences between this specification (or specification 008) and the shipped ap
 
 | ID     | Deviation                                                                                                                                                                                                                      |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| KD-001 | Operator characters are removed from inside Terms, not only around them: `code-review` becomes `codereview` and `std::vector` becomes `stdvector`, which do not match the stored text. No Fallback follows, because the engine reports no error. Quoting the Term works. |
 | KD-002 | The browser client reads `prompts` as an object keyed by numeric identifier and so lists results in ascending identifier order, losing relevance and update-time ordering, within and across pages.                              |
 | KD-003 | Snippets are taken from the body only. Specification 008 (FR-005), `SPEC_DATABASE` REQ-SRCH-012 and `SPEC_APP` also name the note. Specification 008 also says the title is highlighted for title-only matches; the client does not highlight titles. |
 | KD-004 | A whitespace-only Query sent to the interface is matched literally (Items containing those spaces) instead of being ignored. The client treats it as empty unless another criterion is active.                                   |

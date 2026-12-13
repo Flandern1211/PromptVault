@@ -26,7 +26,7 @@ MATCH_END = "[[/MATCH]]"
 # Characters that are FTS5/tsquery operators or punctuation with no
 # standalone meaning as search text. A token made up only of these is
 # dropped rather than passed to the query engine (FR-011).
-_OPERATOR_CHARS = set('"*^:()-+~|&!<>@')
+_OPERATOR_RE = re.compile(r'["*^:()+~|&!<>@-]+')
 
 _QUOTED_PHRASE_RE = re.compile(r'"([^"]+)"')
 _TOKEN_RE = re.compile(r"[^\s]+")
@@ -39,8 +39,8 @@ class SafeQuery:
     """A sanitized search query, dialect-agnostic.
 
     ``terms`` are bare (unquoted) words to be OR-joined; ``phrases`` are
-    quoted substrings to be matched as phrases and OR'd in alongside the
-    bare terms (research.md Decision 4 — OR semantics, not AND).
+    quoted substrings and words separated by operators within a single
+    token. Both kinds of phrase are OR'd with the bare terms.
     """
 
     terms: list[str] = field(default_factory=list)
@@ -75,21 +75,12 @@ def active_dialect(session: Session) -> str:
     return session.get_bind().dialect.name
 
 
-def _clean_token(token: str) -> str:
-    """Strip operator/punctuation characters anywhere in the token, not just
-    at the ends — a mid-token operator (e.g. ``foo&bar``, ``a|b``) would
-    otherwise reach ``to_tsquery``/FTS5 MATCH unescaped and can raise a
-    syntax error there, which FR-011 requires never happens.
-    """
-    return "".join(ch for ch in token if ch not in _OPERATOR_CHARS)
-
-
 def sanitize_fts_query(raw: str | None) -> SafeQuery | None:
     """Sanitize raw user input into a SafeQuery, or None to signal fallback.
 
     - Extracts "quoted phrases" first.
     - Splits the remainder on whitespace into bare tokens.
-    - Strips operator-only punctuation from each token; drops empty results.
+    - Treats operators inside a token as word boundaries, dropping empty results.
     - Returns None when nothing usable remains (caller falls back to the
       substring/ilike path per FR-010/FR-011).
     """
@@ -108,8 +99,22 @@ def sanitize_fts_query(raw: str | None) -> SafeQuery | None:
 
     terms: list[str] = []
     for token in _TOKEN_RE.findall(remainder):
-        cleaned = _clean_token(token)
-        if cleaned:
+        # Keep "code-review" as one adjacent match, not "codereview" or
+        # two independent OR clauses. Neither engine sees the operator.
+        cleaned = _OPERATOR_RE.sub(" ", token).strip()
+        if " " in cleaned:
+            # A leading apostrophe in foo-'bar would open a tsquery quote.
+            # Leave combining marks and tokens like 1.2 to the index tokenizer.
+            parts = [
+                part
+                for part in cleaned.replace("'", " ").split()
+                if _WORD_RE.search(part)
+            ]
+            if len(parts) > 1:
+                phrases.append(" ".join(parts))
+            else:
+                terms.extend(parts)
+        elif cleaned:
             terms.append(cleaned)
 
     query = SafeQuery(terms=terms, phrases=phrases)

@@ -343,6 +343,67 @@ class TestFallbackSanitizationAndPhrases:
 
         assert total == len(results)
 
+    @pytest.mark.parametrize("case_sensitive", [False, True])
+    @pytest.mark.parametrize(
+        ("query", "title", "decoy"),
+        [
+            ("code-review", "code-review", "codereview"),
+            ("std::vector", "std::vector", "stdvector"),
+            ("code-review", "code review", "review code"),
+            ("foo-'bar", "foo bar", "foo other bar"),
+            ("foo-'bar", "foo 'bar", "foobar"),
+            ("a-b-c", "a b c", "a c b"),
+            ("it's-ok", "it s ok", "it ok"),
+            ("foo-'", "foo", "foobar"),
+            # Keep combining marks and engine-specific tokens intact.
+            ("fe\u0302te-bleue", "fe\u0302te bleue", "fe te bleue"),
+            ("release-1.2", "release 1.2", "release 1.3"),
+            ("foo-example.com", "foo example.com", "foo example.org"),
+            ("-foo", "foo", "foobar"),
+            ("C++", "C", "CPU"),
+        ],
+    )
+    def test_punctuation_inside_a_term_preserves_word_boundaries(
+        self,
+        fts_dialect_matrix: Session,
+        query: str,
+        title: str,
+        decoy: str,
+        case_sensitive: bool,
+    ):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        hit = _make_prompt(session, user, category, title=title)
+        _make_prompt(session, user, category, title=decoy)
+        _make_prompt(session, user, category, title="code only or vector only")
+        session.commit()
+
+        items, total = PromptRepository(session).search_page(
+            query=query, case_sensitive=case_sensitive
+        )
+
+        assert [p.id for p, _ in items] == [hit.id]
+        assert total == 1
+
+    def test_split_term_and_bare_term_match_independently(
+        self, fts_dialect_matrix: Session
+    ):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        body_hit = _make_prompt(
+            session, user, category, title="Guide", prompt="start a code review"
+        )
+        bare_hit = _make_prompt(session, user, category, title="deploy")
+        _make_prompt(session, user, category, title="code awaiting review")
+        session.commit()
+
+        items, total = PromptRepository(session).search_page(query="code-review deploy")
+
+        assert {p.id for p, _ in items} == {body_hit.id, bare_hit.id}
+        assert total == 2
+
     def test_quoted_phrase_matches_as_a_unit(self, fts_dialect_matrix: Session):
         session = fts_dialect_matrix
         user = _make_user(session)
