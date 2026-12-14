@@ -129,7 +129,7 @@
                     type="button"
                     aria-label="Create a new backup of your data"
                     data-i18n-aria-label="backup.createBtnAriaLabel"
-                    class="flex-1 px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                    class="flex-1 px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                     onclick="createBackup()"
                     data-i18n="backup.createBtn"
                   >
@@ -360,7 +360,7 @@
             </div>
             <div id="schedule-last-run" class="text-sm text-muted-ink hidden dark:text-muted-ink"></div>
             <div class="flex gap-2">
-              <button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2" onclick="saveSchedule()" data-i18n="backup.saveScheduleBtn">
+              <button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2" onclick="saveSchedule()" data-i18n="backup.saveScheduleBtn">
                 Save Schedule
               </button>
             </div>
@@ -395,7 +395,7 @@
               </div>
             </div>
             <div class="flex gap-2">
-              <button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white rounded-lg transition" onclick="saveEncryptionConfig()" data-i18n="actions.save">
+              <button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition" onclick="saveEncryptionConfig()" data-i18n="actions.save">
                 Save
               </button>
               <button type="button" id="encryption-rotate-btn" class="hidden px-4 py-2 text-sm font-medium bg-warning hover:bg-warning text-white rounded-lg transition" onclick="rotateEncryptionKey()" data-i18n="backup.encryptionRotateBtn">
@@ -444,7 +444,7 @@
               </div>
             </div>
             <div class="flex gap-2">
-              <button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white rounded-lg transition" onclick="addCloudProvider()" data-i18n="backup.cloudAddProviderBtn">
+              <button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition" onclick="addCloudProvider()" data-i18n="backup.cloudAddProviderBtn">
                 Add Provider
               </button>
             </div>
@@ -514,7 +514,7 @@
                     </div>
                     <div class="flex items-center justify-end gap-2 p-6 border-t border-line dark:border-line-strong">
                       <button type="button" class="px-4 py-2 text-sm font-medium bg-active text-ink hover:bg-active rounded-lg transition dark:bg-canvas dark:text-ink dark:hover:bg-canvas" onclick="hideRestorePreview()" data-i18n="actions.cancel">Cancel</button>
-                      <button type="button" id="confirm-selective-restore-btn" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white rounded-lg transition" data-i18n="backup.restoreSelectedBtn">Restore Selected</button>
+                      <button type="button" id="confirm-selective-restore-btn" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition" data-i18n="backup.restoreSelectedBtn">Restore Selected</button>
                     </div>
                   </div>
                 </div>

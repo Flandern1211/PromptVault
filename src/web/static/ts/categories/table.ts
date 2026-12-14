@@ -150,7 +150,10 @@ export function renderRows(
       <td class="py-2 pr-4 text-ink-2 dark:text-muted-ink">${item.usage_count}</td>
       <td class="py-2 pr-4">
         <div class="flex items-center gap-2">
-          <button data-action="save" class="px-3 py-1 bg-accent text-white rounded hover:bg-accent">
+          <button
+            data-action="save"
+            class="px-3 py-1 bg-accent-solid text-white rounded hover:bg-accent-solid-hover"
+          >
             ${saveLabel}
           </button>
           <button

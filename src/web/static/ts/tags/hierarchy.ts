@@ -159,7 +159,7 @@ async function renderPromptDetails(
         <button
           type="button"
           data-assign-tags="${id}"
-          class="px-3 py-1 bg-accent text-white rounded hover:bg-accent transition"
+          class="px-3 py-1 bg-accent-solid text-white rounded hover:bg-accent-solid-hover transition"
         >
           ${tUnsafe('actions.applyTags')}
         </button>

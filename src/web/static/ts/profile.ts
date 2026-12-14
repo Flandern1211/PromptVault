@@ -371,7 +371,7 @@ async function loadSessions(): Promise<void> {
                   </div>
                   ${raw(
                     session.is_current
-                      ? '<span class="px-2 py-1 text-xs bg-accent text-white rounded">Current Session</span>'
+                      ? '<span class="px-2 py-1 text-xs bg-accent-solid text-white rounded">Current Session</span>'
                       : ''
                   )}
                 </div>

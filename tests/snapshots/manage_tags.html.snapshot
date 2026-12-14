@@ -113,7 +113,7 @@ id="new-menu-btn"
 aria-haspopup="menu"
 aria-expanded="false"
 aria-controls="new-menu"
-class="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-control bg-accent-solid px-2.5 text-xs font-semibold text-white shadow-raised hover:bg-accent-hover forced-colors:[border:1px_solid_ButtonText] md:h-8"
+class="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-control bg-accent-solid px-2.5 text-xs font-semibold text-white shadow-raised hover:bg-accent-solid-hover forced-colors:[border:1px_solid_ButtonText] md:h-8"
 >
 <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-plus"></use></svg><span data-i18n="nav.new">New</span><svg class="hidden h-3.5 w-3.5 md:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-down"></use></svg>
 </button>
@@ -619,7 +619,7 @@ data-i18n="[aria-label]management.pickColor"
 <button
 type="submit"
 name="create_tag"
-class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.create"
 >
 Create
@@ -677,7 +677,7 @@ Create your first tag to organize your prompts
 <button
 type="button"
 onclick="document.getElementById('tag-create-name').focus()"
-class="px-6 py-3 text-base font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="px-6 py-3 text-base font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="emptyStates.noTags.action"
 >
 Create Tag
@@ -719,7 +719,7 @@ Actions
 type="button"
 id="tag-save-all-btn"
 name="save_all_tags"
-class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.saveAll"
 >
 Save All
@@ -728,7 +728,7 @@ Save All
 type="button"
 id="tag-selection-merge-btn"
 name="merge_selected_tags"
-class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.mergeSelected"
 >
 Merge Selected
@@ -809,7 +809,7 @@ Sources will be merged into the target and removed.
 type="button"
 id="tag-merge-btn"
 name="merge_tags"
-class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.merge"
 >
 Merge
@@ -864,7 +864,7 @@ aria-live="assertive"
 type="button"
 id="tag-find-replace-btn"
 name="find_replace_tags"
-class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.replace"
 >
 Replace
@@ -959,7 +959,7 @@ Download your tag definitions.
 type="button"
 id="tag-export-btn"
 name="export_tags"
-class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.export"
 >
 Export JSON
@@ -1010,7 +1010,7 @@ aria-live="assertive"
 type="button"
 id="tag-import-btn"
 name="import_tags"
-class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.import"
 >
 Import

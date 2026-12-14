@@ -188,10 +188,11 @@
    themes, because `text-white` cannot adapt. Colours match the light tokens. */
 @theme {
   --color-accent-solid: #5e6ad2;
+  --color-accent-solid-hover: #515cc4;
   --color-ink-solid: #28282c;
-  --color-danger-solid: #d1574f;
-  --color-warning-solid: #c98224;
-  --color-success-solid: #4c956c;
+  --color-danger-solid: #b8403a;
+  --color-warning-solid: #90591f;
+  --color-success-solid: #3a7654;
 }
 
 /* Base element resets */

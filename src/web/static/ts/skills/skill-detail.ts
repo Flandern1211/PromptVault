@@ -199,7 +199,10 @@ export function openSkillDetail(
     const buttons = document.createElement('div');
     buttons.className = 'flex justify-end gap-2';
     const cancel = button(t('skills.edit.cancel'), 'bg-active text-ink hover:bg-active');
-    const save = button(t('skills.edit.save'), 'bg-accent-solid text-white hover:bg-accent-hover');
+    const save = button(
+      t('skills.edit.save'),
+      'bg-accent-solid text-white hover:bg-accent-solid-hover'
+    );
     save.type = 'submit';
     buttons.append(cancel, save);
     form.appendChild(buttons);
@@ -339,7 +342,7 @@ export function openSkillDetail(
     actions.className = 'skill-actions flex flex-wrap gap-2 mb-6';
     const download = document.createElement('a');
     download.href = downloadSkillUrl(skill.id);
-    download.className = `${BUTTON_BASE} skill-download-btn inline-flex items-center bg-accent-solid text-white hover:bg-accent-hover`;
+    download.className = `${BUTTON_BASE} skill-download-btn inline-flex items-center bg-accent-solid text-white hover:bg-accent-solid-hover`;
     download.textContent = t('skills.download.button');
     download.setAttribute('aria-label', t('skills.download.aria'));
     download.setAttribute('download', '');
