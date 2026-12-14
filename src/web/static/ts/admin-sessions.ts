@@ -210,7 +210,7 @@ function displaySessions(): void {
           </td>
           <td class="px-6 py-4 whitespace-nowrap text-sm">
             <button
-              class="px-3 py-1 bg-danger-soft text-danger rounded hover:bg-danger text-xs font-medium focus:outline-2 focus:outline-danger focus:outline-offset-1"
+              class="px-3 py-1 bg-danger-soft text-danger rounded hover:bg-danger-solid hover:text-white text-xs font-medium focus:outline-2 focus:outline-danger focus:outline-offset-1"
               data-revoke-user-id="${userId}"
               data-revoke-session-id="${sessionId}"
               data-revoke-username="${username}"

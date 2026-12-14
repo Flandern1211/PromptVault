@@ -115,6 +115,16 @@ describe('row content', () => {
     expect(row.querySelector('.row-preview')?.textContent).toBe('The body is never shown');
   });
 
+  it('hides the prompt preview from assistive technology', () => {
+    const row = createListRow(prompt(), 'library', false);
+    expect(row.querySelector('.row-preview')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('keeps a skill description available to assistive technology', () => {
+    const row = createSkillRow(skill(), false);
+    expect(row.querySelector('.row-preview')?.hasAttribute('aria-hidden')).toBe(false);
+  });
+
   it('does not render a preview when the summary has none', () => {
     const row = createListRow(prompt({ prompt: '' }), 'library', false);
     expect(row.querySelector('.row-preview')).toBeNull();
@@ -136,6 +146,15 @@ describe('row content', () => {
     expect(actions?.querySelector('.copy-btn')).not.toBeNull();
     expect(actions?.classList.contains('w-[54px]')).toBe(false);
   });
+
+  it.each(['read', 'edit'] as const)(
+    'does not offer favourite for a shared %s-only prompt',
+    (permission) => {
+      const row = createListRow(prompt({ permission }), 'shared', false);
+      expect(row.querySelector('.favorite-btn')).toBeNull();
+      expect(row.querySelector('.copy-btn')).not.toBeNull();
+    }
+  );
 
   it('copies the prompt body from the row without selecting it', () => {
     const row = createListRow(prompt(), 'library', false);

@@ -190,9 +190,13 @@
   --color-accent-solid: #5e6ad2;
   --color-accent-solid-hover: #515cc4;
   --color-ink-solid: #28282c;
+  --color-ink-solid-hover: #3c3e45;
   --color-danger-solid: #b8403a;
+  --color-danger-solid-hover: #a33630;
   --color-warning-solid: #90591f;
+  --color-warning-solid-hover: #7a4b1a;
   --color-success-solid: #3a7654;
+  --color-success-solid-hover: #316347;
 }
 
 /* Base element resets */
@@ -267,6 +271,17 @@
   button {
     font-family: var(--font-sans);
     cursor: pointer;
+  }
+
+  /* iOS Safari zooms the viewport when a focused form control is below 16px.
+     Keep the compact 13px desktop scale, but never zoom on phones. */
+  @media (max-width: 767.98px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+    select,
+    textarea {
+      /* Utility text-sm/text-xs must not re-introduce the iOS zoom. */
+      font-size: 16px !important;
+    }
   }
 
   /* Keyboard Navigation and Focus Indicators */

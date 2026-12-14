@@ -69,8 +69,8 @@ function renderCloudProviders(providers: CloudProvider[]): void {
         <div class="text-xs text-muted-ink break-words dark:text-muted-ink">${escapeHtml(p.provider_type)} — ${escapeHtml(p.bucket_name)}${endpointPart}</div>
       </div>
       <div class="flex gap-2 shrink-0">
-        <button class="px-2 py-1 text-xs bg-success hover:bg-success text-white rounded" data-provider-id="${pid}" data-i18n="backup.testBtn" onclick="testCloudProvider(this.dataset.providerId)">${escapeHtml(t('backup.testBtn'))}</button>
-        <button class="px-2 py-1 text-xs bg-danger hover:bg-danger text-white rounded" data-provider-id="${pid}" data-i18n="backup.deleteBtn" onclick="deleteCloudProvider(this.dataset.providerId)">${escapeHtml(t('backup.deleteBtn'))}</button>
+        <button class="px-2 py-1 text-xs bg-success-solid hover:bg-success-solid-hover text-white rounded" data-provider-id="${pid}" data-i18n="backup.testBtn" onclick="testCloudProvider(this.dataset.providerId)">${escapeHtml(t('backup.testBtn'))}</button>
+        <button class="px-2 py-1 text-xs bg-danger-solid hover:bg-danger-solid-hover text-white rounded" data-provider-id="${pid}" data-i18n="backup.deleteBtn" onclick="deleteCloudProvider(this.dataset.providerId)">${escapeHtml(t('backup.deleteBtn'))}</button>
       </div>
     </div>`;
     })

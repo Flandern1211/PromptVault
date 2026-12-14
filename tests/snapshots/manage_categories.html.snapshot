@@ -901,7 +901,7 @@ class="size-6 rounded text-accent focus:ring-2 focus:ring-accent focus:ring-offs
 type="button"
 id="category-bulk-delete-btn"
 name="bulk_delete_categories"
-class="w-full px-4 py-2 text-sm font-semibold bg-danger-solid text-white rounded-lg hover:bg-danger-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2"
+class="w-full px-4 py-2 text-sm font-semibold bg-danger-solid text-white rounded-lg hover:bg-danger-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2"
 data-i18n="actions.delete"
 >
 Delete

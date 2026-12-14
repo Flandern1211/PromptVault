@@ -509,7 +509,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   const seen = new Set(orderedIds);
   orderedIds.push(...Object.keys(prompts).filter((id) => !seen.has(id)));
   const entries = orderedIds.map((id) => [id, prompts[id]!] as const);
-  if (appliedQuery?.mode !== 'search') {
+  if (appliedQuery?.mode === 'browse') {
     const timestamp = (item: ItemResponse): number =>
       parseTimestamp(item.updated_at ?? item.created_at)?.getTime() ?? 0;
     entries.sort(([, left], [, right]) => timestamp(right) - timestamp(left));
@@ -518,7 +518,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   const now = new Date();
   let previousGroup: DateGroup | null = null;
   for (const [id, prompt] of entries) {
-    if (appliedQuery?.mode !== 'search') {
+    if (appliedQuery?.mode === 'browse') {
       const group = dateGroup(prompt.updated_at ?? prompt.created_at, now);
       if (group !== previousGroup) {
         appendGroupLabel(container, group);

@@ -332,7 +332,7 @@ function renderManage(container: HTMLElement): void {
         <button
           type="button"
           id="totp-disable-start"
-          class="px-4 py-2 text-sm bg-danger-soft text-danger rounded-md hover:bg-danger dark:bg-canvas dark:text-danger dark:hover:bg-canvas font-medium"
+          class="px-4 py-2 text-sm bg-danger-soft text-danger rounded-md hover:bg-danger-solid hover:text-white dark:bg-canvas dark:text-danger dark:hover:bg-danger-solid font-medium"
         >
           ${tf('auth.profile.twoFactor.disableButton', 'Disable two-factor authentication')}
         </button>

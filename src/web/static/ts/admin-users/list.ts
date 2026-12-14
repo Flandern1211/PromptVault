@@ -172,7 +172,7 @@ export function renderUsersTable(
                 user.username === 'system'
                   ? ''
                   : `<button
-                class="px-3 py-1 bg-danger-soft text-danger rounded hover:bg-danger text-xs font-medium focus:outline-2 focus:outline-danger focus:outline-offset-1"
+                class="px-3 py-1 bg-danger-soft text-danger rounded hover:bg-danger-solid hover:text-white text-xs font-medium focus:outline-2 focus:outline-danger focus:outline-offset-1"
                 data-action="delete-user"
                 data-user-id="${user.id}"
                 data-user-name="${user.username}"

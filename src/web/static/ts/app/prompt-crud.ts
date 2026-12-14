@@ -112,6 +112,13 @@ export function setEditorSaveState(state: 'idle' | 'dirty' | 'saving' | 'error')
   label.dataset.state = state;
 }
 
+/** Recompute the label from the live form/session, including tag chips and undo. */
+export function syncEditorSaveState(): void {
+  const session = getPromptEditorSession();
+  if (!session || session.saving) return;
+  setEditorSaveState(hasUnsavedPromptChanges() ? 'dirty' : 'idle');
+}
+
 function setSaveButtonSaving(saving: boolean): void {
   const button = document.getElementById('save-prompt-btn') as HTMLButtonElement | null;
   if (!button) return;

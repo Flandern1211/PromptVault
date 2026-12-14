@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('i18next', () => ({
   default: {
@@ -39,10 +39,13 @@ import {
   deletePrompt,
   editPrompt,
   setPromptEditorRefreshCallbacks,
+  syncEditorSaveState,
   toggleFavorite,
   type PromptEditorRefreshCallbacks,
 } from '../prompt-crud';
 import { promptCache } from '../prompt-list';
+import { endPromptEditorSession, startPromptEditorSession } from '../prompt-editor-guard';
+import { setSelectedTags } from '../tag-autocomplete';
 import { APIRequestError } from '@/utils/api';
 import type { PromptResponse } from '@/types/api/responses';
 
@@ -71,6 +74,53 @@ function makePrompt(overrides: Partial<PromptResponse> = {}): PromptResponse {
 }
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+afterEach(() => {
+  endPromptEditorSession();
+});
+
+describe('editor save state', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    document.body.innerHTML = `
+      <form id="prompt-form">
+        <input name="title" value="Title" />
+        <textarea name="prompt">Body</textarea>
+        <input id="prompt-tags" name="tags" type="hidden" />
+        <input id="prompt-tags-input" />
+        <div id="tag-chips"></div>
+      </form>
+      <span id="editor-save-state"></span>`;
+    startPromptEditorSession();
+  });
+
+  it('tracks the real form diff and returns to idle after undo', () => {
+    const form = document.getElementById('prompt-form') as HTMLFormElement;
+    form.addEventListener('input', syncEditorSaveState);
+    const title = form.querySelector<HTMLInputElement>('input[name="title"]')!;
+
+    title.value = 'Changed';
+    title.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(document.getElementById('editor-save-state')?.dataset.state).toBe('dirty');
+
+    title.value = 'Title';
+    title.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(document.getElementById('editor-save-state')?.dataset.state).toBe('idle');
+  });
+
+  it('tracks tag chips and their removal through the hidden field', () => {
+    const form = document.getElementById('prompt-form') as HTMLFormElement;
+    form.addEventListener('input', syncEditorSaveState);
+
+    setSelectedTags(['alpha']);
+    expect((document.getElementById('prompt-tags') as HTMLInputElement)?.value).toBe('alpha');
+    expect(document.getElementById('editor-save-state')?.dataset.state).toBe('dirty');
+
+    setSelectedTags([]);
+    expect((document.getElementById('prompt-tags') as HTMLInputElement)?.value).toBe('');
+    expect(document.getElementById('editor-save-state')?.dataset.state).toBe('idle');
+  });
+});
 
 describe('copyPromptText', () => {
   beforeEach(() => {

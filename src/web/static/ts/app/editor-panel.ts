@@ -20,9 +20,23 @@ const BACKGROUND_SELECTOR = [
 ].join(',');
 
 let previousFocus: HTMLElement | null = null;
+// The mobile drawer is already inert while closed; the editor must put it
+// back exactly as it found it rather than always clearing the attribute.
+let previousInert = new Map<HTMLElement, boolean>();
 
 function backgroundElements(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>(BACKGROUND_SELECTOR));
+}
+
+/** jsdom and older engines track inert as an attribute, not the property. */
+function isInert(element: HTMLElement): boolean {
+  return element.inert === true || element.hasAttribute('inert');
+}
+
+function setInert(element: HTMLElement, value: boolean): void {
+  element.inert = value;
+  if (value) element.setAttribute('inert', '');
+  else element.removeAttribute('inert');
 }
 
 /** False for elements that a layout engine would not paint (hidden, inert). */
@@ -44,27 +58,54 @@ function focusableElements(panel: HTMLElement): HTMLElement[] {
 
 export function openEditorPanel(panel: HTMLElement): void {
   previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  backgroundElements().forEach((element) => {
-    element.inert = true;
+  previousInert = new Map(
+    backgroundElements().map((element) => [element, isInert(element)] as const)
+  );
+  previousInert.forEach((_wasInert, element) => {
+    setInert(element, true);
   });
   window.requestAnimationFrame(() => {
     panel.querySelector<HTMLInputElement>('#prompt-title')?.focus();
   });
 }
 
+function canRestoreFocus(target: HTMLElement | null): target is HTMLElement {
+  return Boolean(
+    target?.isConnected &&
+    isRendered(target) &&
+    !target.matches(':disabled') &&
+    target.getAttribute('aria-disabled') !== 'true' &&
+    !target.closest('[inert]')
+  );
+}
+
+/** The first row that can actually take focus, skipping hidden or disabled ones. */
+function firstFocusableRow(): HTMLElement | null {
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('#prompts-list .row-link'));
+  return rows.find((row) => canRestoreFocus(row)) ?? null;
+}
+
+function restoreFocus(target: HTMLElement | null): void {
+  if (canRestoreFocus(target)) {
+    target.focus({ preventScroll: true });
+    if (document.activeElement === target) return;
+  }
+  const firstRow = firstFocusableRow();
+  if (firstRow) {
+    firstRow.focus({ preventScroll: true });
+    if (document.activeElement === firstRow) return;
+  }
+  document.querySelector<HTMLElement>('#main-content')?.focus({ preventScroll: true });
+}
+
 export function closeEditorPanel(): void {
-  backgroundElements().forEach((element) => {
-    element.inert = false;
+  previousInert.forEach((wasInert, element) => {
+    setInert(element, wasInert);
   });
+  previousInert.clear();
   const target = previousFocus;
   previousFocus = null;
-  if (target?.isConnected) {
-    target.focus({ preventScroll: true });
-    return;
-  }
-  const firstRow = document.querySelector<HTMLElement>('#prompts-list .row-link');
-  if (firstRow) firstRow.focus({ preventScroll: true });
-  else document.querySelector<HTMLElement>('#main-content')?.focus({ preventScroll: true });
+  restoreFocus(target);
 }
 
 /** Keep Tab inside the dialog while it is open. */

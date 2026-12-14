@@ -161,6 +161,15 @@ describe('list states', () => {
         (title) => title.textContent
       )
     ).toEqual(['Prompt 3', 'Prompt 1', 'Prompt 2']);
+
+    document.dispatchEvent(new CustomEvent('language-changed'));
+    expect(document.querySelectorAll('#prompts-list .prompt-group-label')).toHaveLength(0);
+    expect(
+      Array.from(
+        document.querySelectorAll('#prompts-list .row-title'),
+        (title) => title.textContent
+      )
+    ).toEqual(['Prompt 3', 'Prompt 1', 'Prompt 2']);
   });
 
   it('redraws the rows when the language changes', async () => {

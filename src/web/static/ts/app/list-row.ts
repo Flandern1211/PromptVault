@@ -195,19 +195,21 @@ function actionButton(label: string, path: string, className: string): HTMLButto
 /** Inline favourite and copy controls; both stay out of the row link. */
 function createRowActions(item: PromptResponse): HTMLDivElement {
   const actions = element('div', 'row-actions flex shrink-0 items-center justify-end gap-0.5 pr-1');
-  const favoriteLabel = item.favorite
-    ? t('library.row.removeFavorite', { title: item.title })
-    : t('library.row.addFavorite', { title: item.title });
-  const favorite = actionButton(favoriteLabel, STAR_PATH, 'favorite-btn row-favorite');
-  favorite.classList.toggle('is-active', Boolean(item.favorite));
-  favorite.setAttribute('aria-pressed', String(Boolean(item.favorite)));
-  favorite.querySelector('svg')?.classList.toggle('fill-warning', Boolean(item.favorite));
-  favorite.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    itemActionHandlers?.onToggleFavorite(item);
-  });
-  actions.appendChild(favorite);
+  if (itemPermissions(item).isOwner) {
+    const favoriteLabel = item.favorite
+      ? t('library.row.removeFavorite', { title: item.title })
+      : t('library.row.addFavorite', { title: item.title });
+    const favorite = actionButton(favoriteLabel, STAR_PATH, 'favorite-btn row-favorite');
+    favorite.classList.toggle('is-active', Boolean(item.favorite));
+    favorite.setAttribute('aria-pressed', String(Boolean(item.favorite)));
+    favorite.querySelector('svg')?.classList.toggle('fill-warning', Boolean(item.favorite));
+    favorite.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      itemActionHandlers?.onToggleFavorite(item);
+    });
+    actions.appendChild(favorite);
+  }
 
   const copy = actionButton(t('actions.copyPrompt'), COPY_PATH, 'copy-btn');
   const RESTORE_AFTER_MS = 1400;
@@ -287,6 +289,7 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
       'row-preview mt-0.5 block truncate font-mono text-[11.5px] leading-4 text-muted-ink'
     );
     line.textContent = preview.replace(/\s+/g, ' ').trim();
+    if (!isSkillItem(item)) line.setAttribute('aria-hidden', 'true');
     body.appendChild(line);
   }
 

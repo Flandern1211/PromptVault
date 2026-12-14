@@ -71,6 +71,9 @@ export function syncHiddenTags(): void {
     return;
   }
   hidden.value = selectedTags.join(', ');
+  // Chips are changed programmatically, so the form never sees a native input
+  // event. Emit one so the editor label and discard guard read the real state.
+  hidden.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 export function renderTagChips(): void {

@@ -18,6 +18,8 @@ function mount(): void {
     </div>
     <section id="reading-pane"><button id="pane-btn">Copy</button></section>
     <footer role="contentinfo"><a id="footer-link" href="/docs">Docs</a></footer>
+    <div id="mobile-sidebar" inert></div>
+    <main id="main-content" tabindex="-1"></main>
     <div id="prompt-editor" role="dialog" aria-modal="true" aria-labelledby="prompt-editor-heading" tabindex="-1">
       <h2 id="prompt-editor-heading">Prompt</h2>
       <button id="cancel-btn-edit-modal">Back</button>
@@ -51,6 +53,7 @@ const backgrounds = (): HTMLElement[] =>
     '#library-layout',
     '#reading-pane',
     'footer[role="contentinfo"]',
+    '#mobile-sidebar',
   ]
     .map((selector) => document.querySelector<HTMLElement>(selector)!)
     .filter(Boolean);
@@ -86,11 +89,20 @@ describe('editor panel', () => {
       expect(panel().hasAttribute('inert')).toBe(false);
     });
 
+    it('keeps a background region that was already inert', () => {
+      const drawer = document.getElementById('mobile-sidebar')!;
+      expect(drawer.hasAttribute('inert')).toBe(true);
+      openEditorPanel(panel());
+      closeEditorPanel();
+      expect(drawer.hasAttribute('inert')).toBe(true);
+    });
+
     it('restores the background when the panel closes', () => {
       openEditorPanel(panel());
       closeEditorPanel();
       for (const element of backgrounds()) {
-        expect(element.inert, element.id || element.tagName).not.toBe(true);
+        if (element.id === 'mobile-sidebar') continue; // it started inert
+        expect(element.hasAttribute('inert'), element.id || element.tagName).toBe(false);
       }
     });
   });
@@ -125,6 +137,30 @@ describe('editor panel', () => {
       opener.remove();
       closeEditorPanel();
       expect(document.activeElement).toBe(nextRow);
+    });
+
+    it('falls back when the opener became hidden', () => {
+      const opener = document.getElementById('row-link')!;
+      const nextRow = document.createElement('a');
+      nextRow.className = 'row-link';
+      nextRow.href = '/prompts/2';
+      opener.after(nextRow);
+      opener.focus();
+      openEditorPanel(panel());
+      runFrames();
+      opener.hidden = true;
+      closeEditorPanel();
+      expect(document.activeElement).toBe(nextRow);
+    });
+
+    it('falls back when the opener became disabled', () => {
+      const opener = document.getElementById('row-link') as HTMLAnchorElement;
+      opener.focus();
+      openEditorPanel(panel());
+      runFrames();
+      opener.setAttribute('aria-disabled', 'true');
+      closeEditorPanel();
+      expect(document.activeElement).toBe(document.getElementById('main-content'));
     });
 
     it('falls back to the main content when no row can take focus', () => {

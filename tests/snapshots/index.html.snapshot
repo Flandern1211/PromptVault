@@ -881,7 +881,7 @@ style="display: none"
 <button
 type="button"
 id="bulk-delete-btn"
-class="min-h-11 lg:min-h-0 rounded-control bg-danger-solid px-3 py-1.5 text-xs font-semibold text-white hover:bg-danger-hover transition focus-ring"
+class="min-h-11 lg:min-h-0 rounded-control bg-danger-solid px-3 py-1.5 text-xs font-semibold text-white hover:bg-danger-solid-hover transition focus-ring"
 aria-label="Delete all selected prompts"
 data-i18n="[aria-label]actions.bulkDeletePrompts"
 >
@@ -1570,7 +1570,7 @@ Cancel
 <button
 type="button"
 id="confirm-bulk-delete-btn"
-class="px-4 py-2 text-sm font-semibold rounded-lg bg-danger-solid text-white hover:bg-danger-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2"
+class="px-4 py-2 text-sm font-semibold rounded-lg bg-danger-solid text-white hover:bg-danger-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2"
 data-i18n="trash.move"
 >
 Move to Trash

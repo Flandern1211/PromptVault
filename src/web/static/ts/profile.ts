@@ -403,7 +403,7 @@ async function loadSessions(): Promise<void> {
                   class="min-h-11 min-w-11 px-3 py-1 text-sm ${raw(
                     session.is_current
                       ? 'bg-active text-muted-ink cursor-not-allowed'
-                      : 'bg-danger hover:bg-danger text-white'
+                      : 'bg-danger-solid hover:bg-danger-solid-hover text-white'
                   )} rounded-md font-medium"
                 >
                   ${t('auth.profile.revokeSession') || 'Revoke'}

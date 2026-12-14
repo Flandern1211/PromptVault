@@ -64,7 +64,7 @@ import {
   showPromptFieldError,
   getPromptLiveValidationState,
 } from './prompt-form';
-import { handlePromptSubmit, setEditorSaveState, showNewPromptForm } from './prompt-crud';
+import { handlePromptSubmit, showNewPromptForm, syncEditorSaveState } from './prompt-crud';
 import { handleSuggestTags, loadAvailableTags, setupTagAutocomplete } from './tag-autocomplete';
 import {
   hideDiffModal,
@@ -457,7 +457,8 @@ function setupEventListeners(): void {
   promptForm?.addEventListener('submit', (event) => {
     void handlePromptSubmit(event as SubmitEvent);
   });
-  promptForm?.addEventListener('input', () => setEditorSaveState('dirty'));
+  promptForm?.addEventListener('input', syncEditorSaveState);
+  promptForm?.addEventListener('change', syncEditorSaveState);
   const cancelBtn = document.getElementById('cancel-btn-edit-modal');
   cancelBtn?.addEventListener('click', () => requestPromptEditorClose());
   document

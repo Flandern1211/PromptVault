@@ -131,7 +131,7 @@ function createBackupItem(backup: BackupItem): string {
                 <h4 class="font-semibold text-ink min-w-0 truncate dark:text-ink" title="${backupId}${isCompressed}">${backupId}${isCompressed}</h4>
                 <div class="flex gap-2 flex-shrink-0">
                     <button class="px-3 py-1 bg-accent-solid hover:bg-accent-solid-hover text-white rounded text-xs font-medium transition whitespace-nowrap" data-backup-id="${backupId}" data-i18n="backup.restoreBtn" onclick="showRestoreModal(this.dataset.backupId)">${escapeHtml(t('backup.restoreBtn'))}</button>
-                    <button class="px-3 py-1 bg-danger hover:bg-danger text-white rounded text-xs font-medium transition whitespace-nowrap" data-backup-id="${backupId}" data-i18n="backup.deleteBtn" onclick="showDeleteModal(this.dataset.backupId)">${escapeHtml(t('backup.deleteBtn'))}</button>
+                    <button class="px-3 py-1 bg-danger-solid hover:bg-danger-solid-hover text-white rounded text-xs font-medium transition whitespace-nowrap" data-backup-id="${backupId}" data-i18n="backup.deleteBtn" onclick="showDeleteModal(this.dataset.backupId)">${escapeHtml(t('backup.deleteBtn'))}</button>
                 </div>
             </div>
             <div class="flex items-center gap-2 mb-2">${storageBadge}${encryptedBadge}</div>

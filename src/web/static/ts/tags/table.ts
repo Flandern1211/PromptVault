@@ -220,7 +220,7 @@ export function renderRows(
           <button
             id="delete-btn-${item.id}"
             data-action="delete"
-            class="px-3 py-1 bg-danger text-white rounded hover:bg-danger"
+            class="px-3 py-1 bg-danger-solid text-white rounded hover:bg-danger-solid-hover"
           >
             ${deleteLabel}
           </button>

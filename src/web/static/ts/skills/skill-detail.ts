@@ -356,7 +356,7 @@ export function openSkillDetail(
     );
     const remove = button(
       t('skills.delete.button'),
-      'skill-delete-btn bg-danger-soft text-danger hover:bg-danger'
+      'skill-delete-btn bg-danger-soft text-danger hover:bg-danger-solid hover:text-white'
     );
     edit.addEventListener('click', () => openEditForm(skill));
     replace.addEventListener('click', () =>
