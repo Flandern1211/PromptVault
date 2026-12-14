@@ -964,22 +964,17 @@ docker inspect promptvault-web --format '{{range .Config.Env}}{{println .}}{{end
 
 ### Production Environment File
 
-Docker Compose reads the `.env` next to `docker-compose.yml` and substitutes it into the compose file. That is the same file you use for local development, so development values reach a production stack started from the same directory. Compose only takes these variables from it: `ENVIRONMENT`, `LOG_LEVEL`, `POSTGRES_PASSWORD`, `DISABLE_RATE_LIMITING`, `UVICORN_RELOAD`, `JWT_ACCESS_TOKEN_EXPIRE_SECONDS`, `JWT_REFRESH_TOKEN_EXPIRE_SECONDS`, `DOCS_APP_URL` and `VITE_DOCS_PORTAL_URL`. The `.env` file itself is not copied into the image (`.dockerignore` excludes it).
+Select a separate `.env.production` on every production command. Compose forwards the application settings from that file, including authentication, email, rate limits, and cloud backup credentials. Compose supplies the database and Redis URLs, data directory, and JWT key paths. Exported shell variables take precedence over the selected file.
 
-Keep a separate file for production and pass it on every command. The Compose web service defaults to `UVICORN_RELOAD=false`, which disables the file watcher.
+Create `.env.production` if it does not exist. Git already ignores it. Add the values below and preserve your existing production settings, including `POSTGRES_PASSWORD`. If you send password reset emails, set `APP_BASE_URL` to the public application URL.
+
+```dotenv
+ENVIRONMENT=production
+LOG_LEVEL=WARNING
+DISABLE_RATE_LIMITING=false
+```
 
 ```bash
-# .env.production must be gitignored before it holds secrets
-echo '.env.production' >> .gitignore
-cp .env .env.production
-
-sed -i.bak \
-  -e 's/^ENVIRONMENT=.*/ENVIRONMENT=production/' \
-  -e 's/^LOG_LEVEL=.*/LOG_LEVEL=WARNING/' \
-  -e 's/^DISABLE_RATE_LIMITING=.*/DISABLE_RATE_LIMITING=false/' \
-  .env.production && rm .env.production.bak
-grep -E '^(ENVIRONMENT|LOG_LEVEL|DISABLE_RATE_LIMITING)=' .env.production
-
 # Preview what Compose will use, then start
 docker compose --env-file .env.production config --quiet
 docker-compose --env-file .env.production up -d

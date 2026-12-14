@@ -9,21 +9,13 @@ Führen Sie diese Schritte auf dem Server aus, auf dem PromptVault mit Docker Co
 
 ## Eine separate Umgebungsdatei verwenden {#use-a-separate-environment-file}
 
-Führen Sie diese Befehle im PromptVault-Projektordner aus. Stellen Sie sicher, dass Git die neue Datei ignoriert, bevor sie Geheimnisse enthält:
+Legen Sie `.env.production` im Projektordner an, falls die Datei noch nicht existiert. Git ignoriert sie bereits. Fügen Sie diese Einstellungen hinzu und übernehmen Sie vorhandene Produktionswerte, einschließlich Ihres aktuellen `POSTGRES_PASSWORD`.
 
-```bash
-echo '.env.production' >> .gitignore
-cp .env .env.production
-
-sed -i.bak \
-  -e 's/^ENVIRONMENT=.*/ENVIRONMENT=production/' \
-  -e 's/^LOG_LEVEL=.*/LOG_LEVEL=WARNING/' \
-  -e 's/^DISABLE_RATE_LIMITING=.*/DISABLE_RATE_LIMITING=false/' \
-  .env.production && rm .env.production.bak
-grep -E '^(ENVIRONMENT|LOG_LEVEL|DISABLE_RATE_LIMITING)=' .env.production
+```dotenv
+ENVIRONMENT=production
+LOG_LEVEL=WARNING
+DISABLE_RATE_LIMITING=false
 ```
-
-Der letzte Befehl muss `ENVIRONMENT=production`, `LOG_LEVEL=WARNING` und `DISABLE_RATE_LIMITING=false` anzeigen. Fehlt eine Variable in der Ausgabe, ergänzen Sie sie in `.env.production`.
 
 Sagen Sie Docker Compose, dass es die neue Datei verwenden soll. Tun Sie das einmal in jedem Terminalfenster, das Sie für die Produktion nutzen; jeder `docker-compose`-Befehl in diesem Fenster verwendet sie dann:
 
@@ -34,13 +26,7 @@ docker-compose up -d
 
 `COMPOSE_ENV_FILES` setzt Docker Compose 2.24 oder neuer voraus (prüfen Sie mit `docker-compose version`). Bei einer älteren Version fügen Sie stattdessen `--env-file .env.production` zu jedem `docker-compose`-Befehl hinzu.
 
-Docker Compose gibt nur diese Variablen aus der Datei an die Container weiter:
-
-- `ENVIRONMENT`, `LOG_LEVEL`, `DISABLE_RATE_LIMITING` und `POSTGRES_PASSWORD`
-- `JWT_ACCESS_TOKEN_EXPIRE_SECONDS` und `JWT_REFRESH_TOKEN_EXPIRE_SECONDS`
-- `DOCS_APP_URL` und `VITE_DOCS_PORTAL_URL`
-
-Die übrigen Werte in `.env` (etwa `DATABASE_URL`) gelten nur, wenn Sie PromptVault direkt auf einem Computer ausführen, nicht mit Docker Compose. Die Seite [Konfiguration](../configuration/index.md) beschreibt jede Variable.
+Compose übergibt die Anwendungseinstellungen aus der ausgewählten Datei, etwa für Authentifizierung, Anfragelimits, E-Mail und Cloud-Backups. Compose stellt die URLs für Datenbank und Redis, das Datenverzeichnis und die JWT-Schlüsselpfade bereit. Es verwendet `POSTGRES_PASSWORD` für die Datenbank und die Verbindung der Anwendung sowie `DOCS_APP_URL` und `VITE_DOCS_PORTAL_URL` beim Build. Wenn Sie E-Mails zum Zurücksetzen von Passwörtern versenden, setzen Sie `APP_BASE_URL` auf die öffentliche URL der Anwendung. Exportierte Shell-Variablen haben Vorrang. Siehe [Konfiguration](../configuration/index.md).
 
 `ENVIRONMENT=production` kann strengeres Verhalten erzwingen als die Entwicklung. Lesen Sie nach dem Wechsel `docker-compose logs --tail 30 web` und beheben Sie, was dort gemeldet wird.
 
