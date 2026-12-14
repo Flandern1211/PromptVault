@@ -121,6 +121,9 @@ function createBackupItem(backup: BackupItem): string {
     ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-medium" title="${escapeHtml(cloudProviderName)}">☁️ ${escapeHtml(t('backup.cloudBadge'))}</span>`
     : '';
   const storageBadge = `${localBadge}${cloudBadge}`;
+  const downloadLink = backup.storage_path
+    ? `<a class="px-3 py-1 bg-gray-200 hover:bg-gray-300 text-gray-900 rounded text-xs font-medium transition whitespace-nowrap dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-100" href="/api/backups/${escapeHtml(encodeURIComponent(backup.backup_id))}/download" download data-i18n="backup.downloadBtn">${escapeHtml(t('backup.downloadBtn'))}</a>`
+    : '';
   const encryptedBadge = backup.is_encrypted
     ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-medium" title="${escapeHtml(t('backup.encryptedTooltip'))}">🔒 ${escapeHtml(t('backup.encryptedBadge'))}</span>`
     : '';
@@ -129,7 +132,8 @@ function createBackupItem(backup: BackupItem): string {
         <div class="border-b border-gray-200 py-4 dark:border-gray-600" data-id="${backupId}" data-encrypted="${backup.is_encrypted ? 'true' : 'false'}">
             <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-0 mb-3">
                 <h4 class="font-semibold text-gray-900 min-w-0 truncate dark:text-gray-100" title="${backupId}${isCompressed}">${backupId}${isCompressed}</h4>
-                <div class="flex gap-2 flex-shrink-0">
+                <div class="flex flex-wrap gap-2 flex-shrink-0">
+                    ${downloadLink}
                     <button class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-medium transition whitespace-nowrap" data-backup-id="${backupId}" data-i18n="backup.restoreBtn" onclick="showRestoreModal(this.dataset.backupId)">${escapeHtml(t('backup.restoreBtn'))}</button>
                     <button class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs font-medium transition whitespace-nowrap" data-backup-id="${backupId}" data-i18n="backup.deleteBtn" onclick="showDeleteModal(this.dataset.backupId)">${escapeHtml(t('backup.deleteBtn'))}</button>
                 </div>

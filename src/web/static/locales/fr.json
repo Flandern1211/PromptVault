@@ -427,6 +427,7 @@
     "restoreWarning": "La restauration remplace vos données actuelles. L’application tente d’abord de les sauvegarder automatiquement.",
     "restoreInProgress": "Restauration de la sauvegarde... veuillez patienter.",
     "restoreRedirect": "Restauration terminée. Redirection vers l'application principale...",
+    "downloadBtn": "Télécharger",
     "restoreBtn": "Restaurer",
     "cloudBadge": "Cloud",
     "localBadge": "Local",

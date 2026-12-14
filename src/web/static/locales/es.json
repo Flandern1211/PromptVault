@@ -427,6 +427,7 @@
     "restoreWarning": "La restauración reemplaza tus datos actuales. La aplicación intenta guardarlos automáticamente en una copia de seguridad antes de restaurar.",
     "restoreInProgress": "Restaurando la copia de seguridad... por favor espere.",
     "restoreRedirect": "Restauración completada. Redirigiendo a la aplicación principal...",
+    "downloadBtn": "Descargar",
     "restoreBtn": "Restaurar",
     "cloudBadge": "Nube",
     "localBadge": "Local",

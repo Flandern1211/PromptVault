@@ -203,8 +203,6 @@ An administrator views a monitoring dashboard showing backup history, success/fa
 
 The authoritative contract is `docs/SPECS/SPEC_APP.md` section 6.2.8. The feature is shipped, with these gaps and differences:
 
-- **FR-027 download (US: export)**: no download route and no UI action exist. `GET /api/backups/{id}` and `GET /api/backups/{id}/download` in `contracts/backup-api.md` are the target and are tracked as #238.
-- **FR-025 quota**: the quota is hard-coded to 10 GiB in `backup_audit_service.py`, not configurable ("configured quota limit"). #238 plans to make it configurable.
 - **FR-005, FR-006 incremental backups**: not delivered. No code writes `delta_payload` or `parent_backup_id`; the API creates only `full` backups, and `backup_kind` is only a recorded value (scheduled runs record the schedule frequency).
 - **FR-013 cloud providers**: only S3-compatible providers are accepted. Google Drive and Dropbox are rejected as unsupported.
 - **FR-022 filtering**: the list API filters by tag, kind and date range; there is no size filter, and the backup page has no filter controls.

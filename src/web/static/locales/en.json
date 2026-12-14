@@ -547,6 +547,7 @@
     "restoreWarning": "Restoring replaces your current data. The app automatically attempts to back up your current data first.",
     "restoreInProgress": "Restoring backup... please wait.",
     "restoreRedirect": "Restore completed. Redirecting to the main app...",
+    "downloadBtn": "Download",
     "restoreBtn": "Restore",
     "cloudBadge": "Cloud",
     "localBadge": "Local",
