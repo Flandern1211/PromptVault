@@ -60,7 +60,7 @@ const TAG_CHIP_BASE =
   'skill-tag-chip px-2.5 py-1 text-xs font-medium rounded-full border focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 const TAG_CHIP_OFF =
   'bg-surface dark:bg-canvas text-ink-2 dark:text-ink border-line-strong dark:border-line-strong hover:bg-raised dark:hover:bg-canvas';
-const TAG_CHIP_ON = 'bg-accent-solid text-white border-accent hover:bg-accent-hover';
+const TAG_CHIP_ON = 'bg-accent-solid text-white border-accent hover:bg-accent-solid-hover';
 
 function field(
   labelText: string,
@@ -217,7 +217,7 @@ function openArchiveDialog(options: ArchiveDialogOptions): void {
   const submit = document.createElement('button');
   submit.type = 'submit';
   submit.className =
-    'px-4 py-2 text-sm font-medium rounded-md bg-accent-solid text-white hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60';
+    'px-4 py-2 text-sm font-medium rounded-md bg-accent-solid text-white hover:bg-accent-solid-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60';
   submit.textContent = options.submitLabel;
   buttons.append(cancel, submit);
   form.appendChild(buttons);

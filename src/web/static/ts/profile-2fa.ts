@@ -78,7 +78,7 @@ function renderIdle(container: HTMLElement): void {
     <button
       type="button"
       id="totp-start-enrollment"
-      class="min-h-11 px-4 py-2 bg-accent text-white rounded-md hover:bg-accent font-medium"
+      class="min-h-11 px-4 py-2 bg-accent-solid text-white rounded-md hover:bg-accent-solid-hover font-medium"
     >
       ${tf('auth.profile.twoFactor.startButton', 'Set up two-factor authentication')}
     </button>
@@ -198,7 +198,7 @@ function renderScanning(container: HTMLElement, data: TotpEnrollResponse): void 
         <div class="flex gap-3">
           <button
             type="submit"
-            class="px-4 py-2 bg-accent text-white rounded-md hover:bg-accent font-medium"
+            class="px-4 py-2 bg-accent-solid text-white rounded-md hover:bg-accent-solid-hover font-medium"
           >
             ${tf('auth.profile.twoFactor.confirmButton', 'Verify and enable')}
           </button>
@@ -284,7 +284,7 @@ function renderRecoveryCodes(container: HTMLElement, codes: string[]): void {
         <button
           type="button"
           id="totp-recovery-codes-done"
-          class="px-4 py-2 bg-accent text-white rounded-md hover:bg-accent font-medium"
+          class="px-4 py-2 bg-accent-solid text-white rounded-md hover:bg-accent-solid-hover font-medium"
         >
           ${tf('auth.profile.twoFactor.doneButton', 'Done')}
         </button>
@@ -420,7 +420,7 @@ function renderReauthForm(
         <div class="flex gap-3">
           <button
             type="submit"
-            class="px-4 py-2 bg-accent text-white rounded-md hover:bg-accent font-medium"
+            class="px-4 py-2 bg-accent-solid text-white rounded-md hover:bg-accent-solid-hover font-medium"
           >
             ${submitLabel}
           </button>

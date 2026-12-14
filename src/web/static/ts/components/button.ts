@@ -24,7 +24,8 @@ export function createButton(label: string, props: ButtonProps = {}): HTMLButton
 
   // Variant classes - following design system colors
   const variantClasses: Record<string, string> = {
-    primary: 'bg-accent text-white hover:bg-accent hover:scale-105 focus:ring-accent',
+    primary:
+      'bg-accent-solid text-white hover:bg-accent-solid-hover hover:scale-105 focus:ring-accent',
     secondary:
       'bg-active text-ink hover:bg-active hover:scale-105 focus:ring-accent dark:bg-canvas dark:text-ink dark:hover:bg-canvas',
     accent: 'bg-warning text-white hover:bg-warning hover:scale-105 focus:ring-warning',

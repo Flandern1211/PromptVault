@@ -181,7 +181,7 @@ function createNavItem(item: NavItemProps): HTMLElement {
 
   // Active/inactive states
   const stateClasses = item.active
-    ? 'bg-accent text-white'
+    ? 'bg-accent-solid text-white'
     : 'text-ink hover:bg-raised dark:text-ink dark:hover:bg-canvas';
 
   // Disabled state

@@ -213,7 +213,7 @@ export function renderRows(
           <button
             id="save-btn-${item.id}"
             data-action="save"
-            class="px-3 py-1 bg-accent text-white rounded hover:bg-accent"
+            class="px-3 py-1 bg-accent-solid text-white rounded hover:bg-accent-solid-hover"
           >
             ${saveLabel}
           </button>

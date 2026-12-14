@@ -168,7 +168,7 @@ function displaySessions(): void {
         : 'hover:bg-canvas dark:hover:bg-canvas';
       const textClass = session.is_current ? 'font-semibold' : '';
       const currentBadge = session.is_current
-        ? html`<span class="ml-2 px-2 py-1 bg-accent text-white text-xs rounded font-medium"
+        ? html`<span class="ml-2 px-2 py-1 bg-accent-solid text-white text-xs rounded font-medium"
             >${t('admin.sessions.currentBadge')}</span
           >`
         : '';

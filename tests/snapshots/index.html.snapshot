@@ -229,7 +229,7 @@ id="new-menu-btn"
 aria-haspopup="menu"
 aria-expanded="false"
 aria-controls="new-menu"
-class="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-control bg-accent-solid px-2.5 text-xs font-semibold text-white shadow-raised hover:bg-accent-hover forced-colors:[border:1px_solid_ButtonText] md:h-8"
+class="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-control bg-accent-solid px-2.5 text-xs font-semibold text-white shadow-raised hover:bg-accent-solid-hover forced-colors:[border:1px_solid_ButtonText] md:h-8"
 >
 <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-plus"></use></svg><span data-i18n="nav.new">New</span><svg class="hidden h-3.5 w-3.5 md:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-down"></use></svg>
 </button>
@@ -963,7 +963,7 @@ aria-live="polite"
 <!-- Load failure: replaces the skeleton, announced, with a retry action -->
 <div id="prompts-error-state" role="alert" class="hidden m-4 rounded-card border border-danger/40 bg-danger-solid/5 p-6 text-center">
 <p class="mb-4 text-sm font-semibold text-danger" data-i18n="messages.loadPromptsFailed">We couldn't load your prompts. Check your connection and try again.</p>
-<button type="button" id="prompts-retry-btn" class="rounded-control bg-accent-solid px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition-colors focus-ring" data-i18n="actions.retry">Try again</button>
+<button type="button" id="prompts-retry-btn" class="rounded-control bg-accent-solid px-3 py-2 text-xs font-semibold text-white hover:bg-accent-solid-hover transition-colors focus-ring" data-i18n="actions.retry">Try again</button>
 </div>
 <!-- Empty State for the view (shown by renderPrompts when the view has no items); content depends on the view -->
 <div id="prompts-empty-state" class="hidden m-4 rounded-card border border-line bg-surface p-8 text-center">
@@ -971,7 +971,7 @@ aria-live="polite"
 <button
 type="button"
 id="empty-state-new-prompt-btn"
-class="rounded-control bg-accent-solid px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
+class="rounded-control bg-accent-solid px-3 py-2 text-xs font-semibold text-white hover:bg-accent-solid-hover transition focus-ring"
 data-i18n="nav.newPrompt"
 >
 New Prompt
@@ -993,7 +993,7 @@ Clear filters
 <button
 type="button"
 id="search-empty-new-prompt-btn"
-class="rounded-control bg-accent-solid px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
+class="rounded-control bg-accent-solid px-3 py-2 text-xs font-semibold text-white hover:bg-accent-solid-hover transition focus-ring"
 data-i18n="emptyStates.noSearchResults.createPrompt"
 >
 Create a prompt
@@ -1295,7 +1295,7 @@ Cancel
 <button
 type="submit"
 id="save-prompt-btn"
-class="inline-flex h-8 items-center gap-1.5 rounded-control bg-accent px-3 text-xs font-semibold text-white shadow-raised hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-60"
+class="inline-flex h-8 items-center gap-1.5 rounded-control bg-accent-solid px-3 text-xs font-semibold text-white shadow-raised hover:bg-accent-solid-hover focus-ring disabled:cursor-not-allowed disabled:opacity-60"
 data-i18n="actions.save"
 >
 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
@@ -1306,7 +1306,7 @@ data-i18n="actions.save"
 </div>
 </main>
 </div>
-<footer class="mt-8 border-t border-line bg-sidebar px-4 py-5" role="contentinfo" aria-label="Site footer">
+<footer class="mt-8 border-t border-line bg-canvas px-4 py-5" role="contentinfo" aria-label="Site footer">
 <div class="mx-auto max-w-7xl">
 <div class="flex flex-col items-center justify-between gap-3 md:flex-row">
 <p class="text-xs text-muted-ink">PromptVault is licensed under <a href="https://www.mozilla.org/en-US/MPL/2.0/" class="text-accent hover:text-accent-hover underline" target="_blank" rel="noopener noreferrer">Mozilla Public License 2.0</a>.
@@ -1406,7 +1406,7 @@ Close
 <button
 type="button"
 id="compare-versions-btn"
-class="hidden px-4 py-2 text-sm font-semibold rounded-lg bg-accent-solid text-white hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="hidden px-4 py-2 text-sm font-semibold rounded-lg bg-accent-solid text-white hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="version.compare"
 >
 Compare Selected
@@ -1631,7 +1631,7 @@ Cancel
 <button
 type="button"
 id="confirm-bulk-tag-btn"
-class="px-4 py-2 text-sm font-semibold rounded-lg bg-accent-solid text-white hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="px-4 py-2 text-sm font-semibold rounded-lg bg-accent-solid text-white hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.applyTags"
 >
 Apply Tags

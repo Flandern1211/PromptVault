@@ -33,7 +33,7 @@ export interface PromptViewHandlers {
 
 const FOCUS_RING =
   'focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent';
-const PRIMARY_BUTTON = `inline-flex h-8 items-center justify-center gap-1.5 rounded-control bg-accent px-3 text-xs font-semibold text-white shadow-raised hover:bg-accent-hover ${FOCUS_RING}`;
+const PRIMARY_BUTTON = `inline-flex h-8 items-center justify-center gap-1.5 rounded-control bg-accent-solid px-3 text-xs font-semibold text-white shadow-raised hover:bg-accent-solid-hover ${FOCUS_RING}`;
 const GRAY_BUTTON = `inline-flex h-8 items-center justify-center rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink-2 hover:bg-raised ${FOCUS_RING}`;
 const OPEN_MARK = 'rounded-sm bg-warning/15 px-0.5 font-medium text-warning';
 const FILLED_MARK = 'rounded-sm bg-accent-soft px-0.5 font-medium text-ink';

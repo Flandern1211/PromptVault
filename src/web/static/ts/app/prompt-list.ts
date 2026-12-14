@@ -414,7 +414,6 @@ const GROUP_KEYS: Record<DateGroup, string> = {
 function appendGroupLabel(container: HTMLElement, group: DateGroup): void {
   const label = document.createElement('li');
   label.className = 'prompt-group-label';
-  label.setAttribute('role', 'presentation');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('fill', 'none');

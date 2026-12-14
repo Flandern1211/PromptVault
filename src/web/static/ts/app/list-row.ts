@@ -235,7 +235,7 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
   title.id = titleId;
   heading.appendChild(title);
   heading.appendChild(
-    element('span', 'prompt-id shrink-0 text-[11px] text-faint', `PRM-${item.id}`)
+    element('span', 'prompt-id shrink-0 text-[11px] text-muted-ink', `PRM-${item.id}`)
   );
   if (item.favorite) {
     const star = icon(STAR_PATH, 'row-favorite h-3.5 w-3.5 shrink-0 fill-warning text-warning');

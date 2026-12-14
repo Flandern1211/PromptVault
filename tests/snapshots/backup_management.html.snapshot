@@ -110,7 +110,7 @@ id="new-menu-btn"
 aria-haspopup="menu"
 aria-expanded="false"
 aria-controls="new-menu"
-class="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-control bg-accent-solid px-2.5 text-xs font-semibold text-white shadow-raised hover:bg-accent-hover forced-colors:[border:1px_solid_ButtonText] md:h-8"
+class="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-control bg-accent-solid px-2.5 text-xs font-semibold text-white shadow-raised hover:bg-accent-solid-hover forced-colors:[border:1px_solid_ButtonText] md:h-8"
 >
 <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-plus"></use></svg><span data-i18n="nav.new">New</span><svg class="hidden h-3.5 w-3.5 md:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-down"></use></svg>
 </button>
@@ -588,7 +588,7 @@ class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outli
 type="button"
 aria-label="Create a new backup of your data"
 data-i18n-aria-label="backup.createBtnAriaLabel"
-class="flex-1 px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+class="flex-1 px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 onclick="createBackup()"
 data-i18n="backup.createBtn"
 >
@@ -810,7 +810,7 @@ Scheduled backups are never encrypted, even if encryption is enabled below, beca
 </div>
 <div id="schedule-last-run" class="text-sm text-muted-ink hidden dark:text-muted-ink"></div>
 <div class="flex gap-2">
-<button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2" onclick="saveSchedule()" data-i18n="backup.saveScheduleBtn">
+<button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2" onclick="saveSchedule()" data-i18n="backup.saveScheduleBtn">
 Save Schedule
 </button>
 </div>
@@ -844,7 +844,7 @@ Backup Encryption
 </div>
 </div>
 <div class="flex gap-2">
-<button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white rounded-lg transition" onclick="saveEncryptionConfig()" data-i18n="actions.save">
+<button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition" onclick="saveEncryptionConfig()" data-i18n="actions.save">
 Save
 </button>
 <button type="button" id="encryption-rotate-btn" class="hidden px-4 py-2 text-sm font-medium bg-warning hover:bg-warning text-white rounded-lg transition" onclick="rotateEncryptionKey()" data-i18n="backup.encryptionRotateBtn">
@@ -892,7 +892,7 @@ Cloud Storage Providers
 </div>
 </div>
 <div class="flex gap-2">
-<button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white rounded-lg transition" onclick="addCloudProvider()" data-i18n="backup.cloudAddProviderBtn">
+<button type="button" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition" onclick="addCloudProvider()" data-i18n="backup.cloudAddProviderBtn">
 Add Provider
 </button>
 </div>
@@ -988,7 +988,7 @@ rel="noopener noreferrer"
 </div>
 <div class="flex items-center justify-end gap-2 p-6 border-t border-line dark:border-line-strong">
 <button type="button" class="px-4 py-2 text-sm font-medium bg-active text-ink hover:bg-active rounded-lg transition dark:bg-canvas dark:text-ink dark:hover:bg-canvas" onclick="hideRestorePreview()" data-i18n="actions.cancel">Cancel</button>
-<button type="button" id="confirm-selective-restore-btn" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-hover text-white rounded-lg transition" data-i18n="backup.restoreSelectedBtn">Restore Selected</button>
+<button type="button" id="confirm-selective-restore-btn" class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition" data-i18n="backup.restoreSelectedBtn">Restore Selected</button>
 </div>
 </div>
 </div>
