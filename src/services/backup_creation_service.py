@@ -38,6 +38,12 @@ class BackupCreationService:
     ) -> str | None:
         from src.services.backup_audit_service import BackupAuditService
 
+        if backup_kind != "full":
+            raise ValueError(
+                f"Unsupported backup kind {backup_kind!r}: only 'full' backups "
+                "are created."
+            )
+
         audit_service = BackupAuditService()
         backup_path = None
         artifact_installed = False

@@ -216,18 +216,13 @@ class BackupSchedulerService:
                 )
                 encrypt = False
 
-            frequency = "daily"
-            with get_db_session() as session:
-                repo = BackupScheduleRepository(session)
-                active = repo.get_active()
-                if active:
-                    frequency = active.frequency or "daily"
-
+            # Every backup is a full dump; the schedule frequency lives on the
+            # schedule, not in the backup's kind.
             backup_id = self.backup_service.create_backup(
                 custom_name="scheduled",
                 created_by="scheduler",
                 encrypt=encrypt,
-                backup_kind=frequency,
+                backup_kind="full",
             )
 
             if backup_id and cloud_provider_id:

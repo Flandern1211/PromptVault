@@ -15,7 +15,7 @@ A full restore replaces the whole database, so everything in Trash at that momen
 
 Administrators configure automatic backups from the Backups page (**Settings**, then **Backups**). Choose a daily, weekly, or monthly schedule and a time, then enable the schedule. If a scheduled backup would start while another backup is still running, PromptVault skips the new run and records that decision.
 
-The first backup for an installation (or the first after a prior backup becomes unusable) is always a full backup; subsequent scheduled backups are incremental, storing only what changed since the last full backup to keep storage usage down.
+Every backup, scheduled or manual, is a full backup: it contains everything and can be restored on its own, without any earlier backup.
 
 ## Integrity Verification {#integrity-verification}
 

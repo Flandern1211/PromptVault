@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Scheduled backups are recorded as `full` instead of taking the schedule frequency (`daily`, `weekly`, `monthly`) as their kind, and a data migration corrects existing rows. Every backup is a full backup that restores on its own; the user guide no longer promises incremental backups, which the application never created, and `create_backup` rejects any other kind (#243).
+
 - A full restore keeps its own backup records and audit entry. The restored backup, the pre-restore backup and every later backup stay in the `backups` table with their checksum and tags, and the `backup.restore` entry links to the restored backup instead of losing its ID (#197).
 
 - A restore, full or selective, now refuses a backup whose file no longer matches its stored SHA-256 (`409`, nothing changed), and aborts when the pre-restore backup cannot be created. New backups record their checksum when they are created, and compression keeps it in step; backups with no stored checksum still restore, with a warning (#248).

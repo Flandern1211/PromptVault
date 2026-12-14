@@ -15,7 +15,7 @@ Une restauration complète remplace toute la base de données : le contenu de la
 
 Les administrateurs configurent les sauvegardes automatiques depuis la page Sauvegardes (**Paramètres**, puis **Sauvegardes**). Choisissez une fréquence quotidienne, hebdomadaire ou mensuelle, ainsi qu'une heure, puis activez la planification. Si une sauvegarde planifiée doit démarrer alors qu'une autre est déjà en cours, PromptVault ignore la nouvelle exécution et enregistre cette décision.
 
-La première sauvegarde d'une installation (ou la première après qu'une sauvegarde précédente devienne inutilisable) est toujours une sauvegarde complète ; les sauvegardes planifiées suivantes sont incrémentales, ne stockant que ce qui a changé depuis la dernière sauvegarde complète afin de limiter l'espace de stockage utilisé.
+Toute sauvegarde, planifiée ou manuelle, est une sauvegarde complète : elle contient tout et peut être restaurée seule, sans aucune sauvegarde antérieure.
 
 ## Vérification d'intégrité {#integrity-verification}
 

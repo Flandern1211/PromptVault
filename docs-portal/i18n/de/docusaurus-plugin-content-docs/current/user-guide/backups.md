@@ -15,7 +15,7 @@ Eine vollständige Wiederherstellung ersetzt die gesamte Datenbank. Alles, was s
 
 Administratoren konfigurieren automatische Backups auf der Seite Sicherungen (**Einstellungen**, dann **Sicherungen**). Wählen Sie einen täglichen, wöchentlichen oder monatlichen Zeitplan und eine Uhrzeit, und aktivieren Sie dann den Zeitplan. Würde ein geplantes Backup starten, während ein anderes noch läuft, überspringt PromptVault den neuen Lauf und protokolliert diese Entscheidung.
 
-Das erste Backup einer Installation (oder das erste nach einem unbrauchbar gewordenen vorherigen Backup) ist immer ein vollständiges Backup; nachfolgende geplante Backups sind inkrementell und speichern nur, was sich seit dem letzten vollständigen Backup geändert hat, um den Speicherverbrauch gering zu halten.
+Jedes Backup, ob geplant oder manuell, ist ein vollständiges Backup: Es enthält alles und kann ohne ein früheres Backup allein wiederhergestellt werden.
 
 ## Integritätsprüfung {#integrity-verification}
 

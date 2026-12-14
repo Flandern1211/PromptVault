@@ -171,7 +171,7 @@ For detailed usage instructions, see [Version Control Documentation](docs/VERSIO
 
 ### Data Backup System
 
-Backups are created automatically before risky operations (deletes, import replace) and pre-restore, or on demand/schedule from the `/backup-management` page. They support at-rest encryption (Argon2id-derived AES-256-GCM), optional upload to S3-compatible storage, checksum-based incremental/delta storage, gzip compression, configurable retention cleanup, and an append-only audit log.
+Backups are created automatically before risky operations (deletes, import replace) and pre-restore, or on demand/schedule from the `/backup-management` page. They support at-rest encryption (Argon2id-derived AES-256-GCM), optional upload to S3-compatible storage, SHA-256 integrity checksums, gzip compression, configurable retention cleanup, and an append-only audit log.
 
 For technical details, see the [Database Specification](docs/SPECS/SPEC_DATABASE.md) and [003-enhanced-backup-restore](specs/003-enhanced-backup-restore/) spec.
 
