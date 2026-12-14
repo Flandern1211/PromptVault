@@ -5,8 +5,6 @@
 
 Responses use `application/json`. Operations that create, restore, delete, schedule, encrypt or configure providers require the administrator role. Read operations (list, stats, schedule, encryption, providers, monitoring, audit log) are open to any authenticated user. `docs/SPECS/SPEC_APP.md` section 6.2.8 is the authoritative contract; this file records the original design and flags where the shipped code differs.
 
-> **Not yet implemented, see #238**: `GET /api/backups/{backup_id}` and `GET /api/backups/{backup_id}/download` are kept below as the target contract, but no such routes exist in `src/web/routers/backup.py`. Ticket #238 builds them (admin-only, audit event `backup.download`, UI download action).
-
 ---
 
 ## Backup CRUD
@@ -82,7 +80,7 @@ Create a manual backup. Administrator only. Rate limited as expensive.
 
 ### `GET /api/backups/{backup_id}`
 
-**Not yet implemented, see #238.** Target contract: get metadata for a single backup (administrator only, `404` for an unknown ID).
+Get metadata for a single backup (administrator only, `404` for an unknown ID).
 
 **Response 200**: Single backup object (same shape as list item).
 **Response 404**: Backup not found.
@@ -100,9 +98,10 @@ Delete a backup and its file. Administrator only.
 
 ### `GET /api/backups/{backup_id}/download`
 
-**Not yet implemented, see #238.** Target contract: download the backup file directly (encrypted backups download as stored, still encrypted).
+Download the locally stored backup file. Administrator only. Encrypted backups download as stored. The server records a `backup.download` audit event when it accepts the download.
 
 **Response 200**: `application/octet-stream` with `Content-Disposition: attachment`.
+**Response 404**: Backup or local file not found.
 
 ---
 
@@ -326,7 +325,7 @@ Dashboard summary statistics.
 }
 ```
 
-`storage_quota_bytes` is hard-coded to 10 GiB (10737418240) in `src/services/backup_audit_service.py` and is not configurable; `quota_warning` turns true above 90% of it. Ticket #238 plans to make it configurable.
+`BACKUP_STORAGE_QUOTA_BYTES` sets `storage_quota_bytes` as a positive integer in bytes. An unset or invalid value defaults to 10 GiB (10737418240). `quota_warning` turns true when usage exceeds 90% of the quota.
 
 ### `GET /api/backup-audit-log`
 

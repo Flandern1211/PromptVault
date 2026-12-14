@@ -9,6 +9,7 @@ backup-related operations.
 """
 
 import logging
+import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -21,6 +22,24 @@ from src.db.repositories.backup_audit_log_repository import BackupAuditLogReposi
 from src.db.session import get_db_session
 
 logger = logging.getLogger(__name__)
+
+_DEFAULT_STORAGE_QUOTA_BYTES = 10 * 1024**3
+
+
+def _storage_quota_bytes() -> int:
+    raw_quota = os.getenv("BACKUP_STORAGE_QUOTA_BYTES")
+    if raw_quota is None:
+        return _DEFAULT_STORAGE_QUOTA_BYTES
+    try:
+        quota = int(raw_quota)
+        if quota > 0:
+            return quota
+    except ValueError:
+        pass
+    logger.warning(
+        "BACKUP_STORAGE_QUOTA_BYTES must be a positive integer. Using 10 GiB."
+    )
+    return _DEFAULT_STORAGE_QUOTA_BYTES
 
 
 def _isoformat_utc(dt: datetime | None) -> str | None:
@@ -63,6 +82,11 @@ class BackupAuditService:
         """
         try:
             with get_db_session() as session:
+                if operation == "backup.download" and backup_id is not None:
+                    # Backups recovered from sidecar metadata may have no database row.
+                    detail = {**(detail or {}), "backup_id": backup_id}
+                    if session.get(Backup, backup_id) is None:
+                        backup_id = None
                 repo = BackupAuditLogRepository(session)
                 repo.append(
                     id=str(uuid.uuid4()),
@@ -138,7 +162,7 @@ class BackupAuditService:
 
             history = self._compute_history(session)
 
-            storage_quota = 10 * 1024 * 1024 * 1024
+            storage_quota = _storage_quota_bytes()
             quota_warning = total_size > storage_quota * 0.9
 
             return {
@@ -153,7 +177,9 @@ class BackupAuditService:
                 "last_backup_status": (
                     "success"
                     if last_backup and last_backup.succeeded
-                    else "failure" if last_backup else None
+                    else "failure"
+                    if last_backup
+                    else None
                 ),
                 "history": history,
             }

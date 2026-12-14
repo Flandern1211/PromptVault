@@ -425,6 +425,7 @@
     "restoreWarning": "Beim Wiederherstellen werden Ihre aktuellen Daten ersetzt. Die App versucht vorher automatisch, Ihre aktuellen Daten zu sichern.",
     "restoreInProgress": "Sicherung wird wiederhergestellt... bitte warten.",
     "restoreRedirect": "Wiederherstellung abgeschlossen. Weiterleitung zur Hauptanwendung...",
+    "downloadBtn": "Herunterladen",
     "restoreBtn": "Wiederherstellen",
     "cloudBadge": "Cloud",
     "localBadge": "Lokal",

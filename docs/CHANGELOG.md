@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Administrators can fetch individual backup metadata and download stored backup files from the backup list. Encrypted files remain encrypted and downloads are audited. Set `BACKUP_STORAGE_QUOTA_BYTES` to configure the monitoring quota (defaults to 10 GiB) (#238).
+
 - Users can delete their own account (`DELETE /api/auth/me`) from a danger zone on the profile page. It re-authenticates with the password (plus a 2FA code when enabled), revokes all sessions, removes the user's share grants, leaves their prompts ownerless and refuses the last active admin (#234).
 
 ### Fixed
