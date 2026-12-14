@@ -28,6 +28,7 @@ export async function confirmAsync(options: {
   cancelLabel: string;
   showClose?: boolean;
   destructive?: boolean;
+  closeOnBack?: boolean;
 }): Promise<boolean> {
   return await new Promise<boolean>((resolve) => {
     let settled = false;
@@ -42,6 +43,7 @@ export async function confirmAsync(options: {
       content: makeMessageNode(options.message),
       size: 'sm',
       showClose: options.showClose ?? true,
+      closeOnBack: options.closeOnBack ?? false,
       actions: [
         {
           label: options.cancelLabel,

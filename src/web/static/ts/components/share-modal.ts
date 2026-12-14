@@ -45,7 +45,7 @@ export interface ShareModalHandle {
  */
 export function createShareModal(
   prompt: Pick<PromptResponse, 'id' | 'title' | 'legacy_public'>,
-  options: { onClose?: () => void } = {}
+  options: { onClose?: () => void; closeOnBack?: boolean } = {}
 ): ShareModalHandle {
   let selectedUser: UserSuggestion | null = null;
 
@@ -399,6 +399,7 @@ export function createShareModal(
     title: t('sharing.title'),
     content: body,
     size: 'md',
+    closeOnBack: options.closeOnBack ?? false,
     onClose: () => {
       resetForm();
       options.onClose?.();

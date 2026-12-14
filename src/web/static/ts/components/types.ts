@@ -157,6 +157,7 @@ export interface ModalProps extends BaseComponentProps {
   closable?: boolean;
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
+  closeOnBack?: boolean;
   showClose?: boolean;
   onClose?: () => void;
 }

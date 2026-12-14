@@ -14,6 +14,7 @@ import {
   row,
   searchLibrary,
 } from '../e2e/helpers/library';
+import { buildZip } from '../e2e/helpers/zip';
 
 test('a prompt has an address that survives sign-in and Back', async ({
   page,
@@ -133,4 +134,104 @@ test('closing History or the editor shows changes made elsewhere', async ({ page
   await promptAction(page, title, '.edit-btn');
   await page.locator('#cancel-btn-edit-modal').click();
   await expect(content).toHaveText('Third wording.');
+});
+
+test('Back dismisses Share and cancels Trash before navigating between prompts', async ({
+  page,
+}) => {
+  const token = randomUUID();
+  const first = `First ${token}`;
+  const second = `Second ${token}`;
+  await createPrompt(page, first, 'First prompt.');
+  const id = await createPrompt(page, second, 'Second prompt.');
+
+  await page.goto('/');
+  await openPrompt(page, first);
+  for (const [action, name] of [
+    ['.share-btn', `Share “${second}”`],
+    ['.delete-btn', 'Move to Trash'],
+  ] as const) {
+    await promptAction(page, second, action);
+    const dialog = page.getByRole('dialog', { name, exact: true });
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    await expect(paneTitle(page)).toHaveText(second);
+    await expect(page).toHaveURL(new RegExp(`/prompts/${id}$`));
+  }
+  expect((await page.request.get(`/api/prompts/${id}`)).ok()).toBe(true);
+  await page.goBack();
+  await expect(paneTitle(page)).toHaveText(first);
+});
+
+test('the prompt load error updates when the language changes', async ({ page }) => {
+  const title = `Load error ${randomUUID()}`;
+  const id = await createPrompt(page, title, 'Temporarily unavailable.');
+  await page.route(`**/api/prompts/${id}`, (route) => route.fulfill({ status: 500 }));
+  await page.goto(`/prompts/${id}`);
+  await expect(pane(page)).toHaveAttribute('data-pane-state', 'load-error');
+  await expect(paneTitle(page)).toHaveText("This prompt couldn't be loaded.");
+
+  await page.locator('#account-menu-btn').click();
+  await page.locator('#account-menu [data-lang="fr"]').click();
+  await expect(paneTitle(page)).toHaveText('Impossible de charger ce prompt.');
+  await expect(pane(page)).toContainText('Erreur inconnue');
+  await expect(pane(page).getByRole('button', { name: 'Réessayer', exact: true })).toBeVisible();
+});
+
+test('a skill summary survives cancelling New prompt and backing out of skill detail', async ({
+  page,
+}) => {
+  const title = `skill-${randomUUID()}`;
+  const response = await page.request.post('/api/skills/import', {
+    multipart: {
+      archive: {
+        name: `${title}.zip`,
+        mimeType: 'application/zip',
+        buffer: buildZip({
+          [`${title}/SKILL.md`]: `---\nname: ${title}\ndescription: Test skill.\n---\n# Test\n`,
+        }),
+      },
+    },
+  });
+  expect(response.ok()).toBe(true);
+  await createPrompt(page, `Prompt ${title}`, 'A neighboring row.');
+  await page.goto('/');
+  await searchLibrary(page, title);
+  const links = page.locator('#prompts-list .row-link');
+  await expect(links).toHaveCount(2);
+  const skill = row(page, title).and(page.locator('[data-item-type="skill"]')).locator('.row-link');
+  if (
+    (await links
+      .first()
+      .evaluate((link) => link.closest('.prompt-item')?.getAttribute('data-item-type'))) === 'skill'
+  ) {
+    await links.last().focus();
+    await page.keyboard.press('ArrowUp');
+  } else {
+    await links.first().focus();
+    await page.keyboard.press('ArrowDown');
+  }
+  await expect(pane(page)).toHaveAttribute('data-pane-state', 'skill-summary');
+
+  await page.locator('#new-menu-btn').click();
+  await page.locator('#new-prompt-btn').click();
+  await expect(page.locator('#prompt-editor')).toBeVisible();
+  await page.locator('#cancel-btn-edit-modal').click();
+  await expect.poll(() => page.evaluate(() => history.state?.modal ?? null)).toBeNull();
+  await expect(paneTitle(page)).toHaveText(title);
+
+  await skill.click();
+  const detail = page.locator('.skill-detail-overlay');
+  await expect(detail).toBeVisible();
+  await detail.locator('.skill-delete-btn').click();
+  const confirm = page.getByRole('dialog', { name: 'Move to Trash', exact: true });
+  await expect(confirm).toBeVisible();
+  await page.goBack();
+  await expect(confirm).toBeHidden();
+  await expect(detail).toBeVisible();
+
+  await page.goBack();
+  await expect(detail).toHaveCount(0);
+  await expect(paneTitle(page)).toHaveText(title);
 });

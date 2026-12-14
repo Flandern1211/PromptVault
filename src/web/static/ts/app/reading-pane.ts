@@ -397,6 +397,7 @@ function redraw(): void {
   else if (paneState === 'nothing-selected') showNothingSelected();
   else if (paneState === 'not-found') showNotFound();
   else if (paneState === 'offline-not-found') showNotFound(true);
+  else if (paneState === 'load-error') showLoadError();
 }
 
 export function initReadingPane(): void {

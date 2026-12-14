@@ -175,7 +175,7 @@ describe('replace files', () => {
     const onChanged = vi.fn();
     openSkillDetail(7, { initial: skill(), onChanged });
     q('.skill-replace-btn').click();
-    expect(replaceDialogMock).toHaveBeenCalledWith(7, expect.any(Function));
+    expect(replaceDialogMock).toHaveBeenCalledWith(7, expect.any(Function), undefined);
 
     const done = replaceDialogMock.mock.calls[0]?.[1] as (updated: SkillDetail) => void;
     done(skill({ title: 'after replace' }));

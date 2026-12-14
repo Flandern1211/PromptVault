@@ -6,6 +6,7 @@
 
 import type { ModalProps } from './types';
 import { createButton } from './button';
+import { openDialogHistory } from '@/utils/dialog-history';
 import { createFocusTrap } from '@/utils/keyboard-nav';
 
 /**
@@ -97,8 +98,7 @@ export function createModal(props: ModalProps): {
         onClick: () => {
           // Pass fromAction=true so that close() does not invoke onClose.
           // The action's own onClick is responsible for resolving the promise.
-          close(true);
-          action.onClick();
+          close(true, action.onClick);
         },
       });
       footer.appendChild(button);
@@ -128,7 +128,12 @@ export function createModal(props: ModalProps): {
   // not invoke onClose, which would incorrectly resolve the promise as cancelled.
   let closedByAction = false;
 
+  let popDialogEntry: ReturnType<typeof openDialogHistory> | undefined;
+
   const open = () => {
+    if (props.closeOnBack && !popDialogEntry) {
+      popDialogEntry = openDialogHistory(() => finishClose(false));
+    }
     // Store reference to currently focused element before opening modal
     previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -155,7 +160,17 @@ export function createModal(props: ModalProps): {
     focusTrap.activate();
   };
 
-  const close = (fromAction = false) => {
+  const close = (fromAction = false, onClosed?: () => void): void => {
+    const finish = (): void => {
+      finishClose(fromAction);
+      onClosed?.();
+    };
+    if (popDialogEntry) popDialogEntry(finish);
+    else finish();
+  };
+
+  const finishClose = (fromAction: boolean): void => {
+    popDialogEntry = undefined;
     // If this close was triggered by an action button, record it so that any
     // subsequent close() call (e.g. from dialogs.ts action onClick calling
     // modal.close() after the wrapper already ran close(true)) does not invoke
