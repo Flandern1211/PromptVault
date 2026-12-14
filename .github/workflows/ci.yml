@@ -120,6 +120,9 @@ jobs:
       - name: Generate JWT keys (secrets/ is not versioned)
         run: .venv/bin/python scripts/generate_jwt_keys.py
 
+      - name: Check production Compose settings
+        run: python3 scripts/check_compose_env.py
+
       - name: Test
         run: make test
 
