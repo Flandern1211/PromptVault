@@ -37,7 +37,7 @@ from src.services.logging_service import logging_service
 from src.utils.diff_utils import compute_character_diff
 from src.web.dependencies.bypass import (
     get_current_user_or_default,
-    get_current_user_or_none,
+    get_optional_api_user,
 )
 from src.web.middleware.rate_limit import limiter, write_limit
 from src.web.models import VersionRevertRequest
@@ -88,7 +88,7 @@ def _check_read_access(prompt_id_int: int, user: User | None, db: Session) -> bo
 @router.get("/{prompt_id}/versions")
 async def get_version_history(
     prompt_id: str,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_optional_api_user),
     db: Session = Depends(get_db),
 ):
     """Get version history for a specific prompt"""
@@ -135,7 +135,7 @@ async def compare_versions(
     prompt_id: str,
     v1: str | None = None,
     v2: str | None = None,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_optional_api_user),
     db: Session = Depends(get_db),
 ):
     """Compare two versions of a prompt"""
@@ -232,7 +232,7 @@ async def compare_versions(
 async def get_specific_version(
     prompt_id: str,
     version_id: str,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_optional_api_user),
     db: Session = Depends(get_db),
 ):
     """Get a specific version of a prompt"""

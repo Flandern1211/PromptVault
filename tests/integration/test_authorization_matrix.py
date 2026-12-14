@@ -420,14 +420,18 @@ def test_ownerless_prompt_is_for_admins_and_grantees(api, other, admin):
 
 
 @pytest.mark.parametrize("path", ["versions", "skill"])
-def test_stale_credential_on_other_reads_is_unauthenticated(api, viewer, path):
+def test_stale_credential_challenges_version_and_skill_reads(api, viewer, path):
     stale = {"Authorization": "Bearer not-a-token"}
     if path == "skill":
         url = f"/api/skills/{api.seed_skill(OWNER_ID)}"
     else:
         url = f"/api/prompts/{_create(api, viewer)}/versions"
 
-    assert api.client.get(url, headers=stale).status_code == 404
+    assert api.client.get(url).status_code == 404
+
+    response = api.client.get(url, headers=stale)
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == 'Bearer error="invalid_token"'
 
 
 # --- Skills ------------------------------------------------------------------

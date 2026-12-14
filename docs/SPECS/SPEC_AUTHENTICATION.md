@@ -356,14 +356,14 @@ These rules were introduced in 1.19.0. The empty list and search result for Lega
 | ------------------------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------ |
 | Prompt list and search                                                         | `200` with an empty result                  | `401`                                      |
 | Prompt detail, copy-with-version                                               | `404` (as if absent, even if legacy-public) | `401`                                      |
-| Version history, diff, version detail                                          | `404`                                       | `404`                                      |
-| Skill reads                                                                    | `404`                                       | `404`                                      |
+| Version history, diff, version detail                                          | `404`                                       | `401`                                      |
+| Skill reads                                                                    | `404`                                       | `401`                                      |
 | Favourites filter                                                              | `401`                                       | `401`                                      |
 | Create, edit, delete, favourite, share, revert                                 | `401`                                       | `401`                                      |
 | Tag and category lists, suggestions, management; trash; import/export; backups | `401`                                       | `401`                                      |
 
 - Legacy-public means readable by *signed-in* users only. It never makes a prompt readable to an Unauthenticated Request.
-- On prompt list, search, detail and copy-with-version, invalid or expired credentials return `401` with `WWW-Authenticate: Bearer error="invalid_token"`, rather than being treated as anonymous, so that clients can discard the stale credential and sign in again.
+- On prompt list, search, detail, copy-with-version, version reads and skill reads, invalid or expired credentials return `401` with `WWW-Authenticate: Bearer error="invalid_token"` so clients can refresh and retry.
 - A token of a revoked session counts as an invalid credential (SEC-AUTH-016).
 - A locked-out account's tokens are refused (`401`), and a user subject to the 2FA enrollment requirement receives `403` (REQ-AUTH-016); neither silently degrades to anonymous access.
 - Responses for an invisible prompt must be identical to those for a non-existent prompt and must not contain prompt content.
@@ -439,7 +439,7 @@ The system records `2fa.enroll_started`, `2fa.enabled`, `2fa.disabled`, `2fa.dis
 - **AC-AUTH-017**: When an admin sets 2FA as required for a role, a non-enrolled user of that role gets `enrollment_required: true` at login and `403` with the `X-TOTP-Enrollment-Required` header on non-exempt endpoints; enrolled users and other roles are unaffected; unsetting the policy lifts the restriction. Only admins can read or set the policy.
 - **AC-AUTH-018**: A `viewer` can create a prompt, which they own, and can edit and delete their own prompts. A `viewer` cannot manage tags or categories (`403`) but can read the lists.
 - **AC-AUTH-019**: An `editor` or `admin` can manage tags and categories; an editor's orphan reports and reassignments cover only their own prompts, and an admin's cover all.
-- **AC-AUTH-020**: With `AUTH_ENABLED=true`, an Unauthenticated Request receives an empty prompt list, `404` for prompt detail, copy-with-version and version routes (including for legacy-public prompts), and `401` for writes, the favourites filter, tag and category endpoints; and invalid or expired credentials on prompt list, search, detail and copy-with-version return `401` with `WWW-Authenticate: Bearer error="invalid_token"`.
+- **AC-AUTH-020**: With `AUTH_ENABLED=true`, an Unauthenticated Request receives an empty prompt list, `404` for prompt detail, copy-with-version and version routes (including for legacy-public prompts), and `401` for writes, the favourites filter, tag and category endpoints; and invalid or expired credentials on prompt list, search, detail, copy-with-version, version reads and skill reads return `401` with `WWW-Authenticate: Bearer error="invalid_token"`.
 - **AC-AUTH-021**: Granting a user `read` access to a private prompt makes it visible to them and appears in their `shared-with-me` listing; revoking the grant ends that access immediately; granting is limited to the owner or an admin and rejects self-sharing, unknown users, and inactive users with a generic error.
 - **AC-AUTH-022**: A token issued before an account lockout is refused (`401`) while the account is locked.
 - **AC-AUTH-023**: A TOTP code that was accepted once is refused afterwards; a challenge token presented as a bearer token is refused; a correct password alone does not reset the failed-attempt counter of a 2FA-enabled account.

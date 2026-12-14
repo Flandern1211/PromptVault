@@ -363,13 +363,19 @@ class TestCreatePromptAnonymous:
 
 
 @pytest.mark.parametrize(
-    "url",
-    ["/api/prompts/search?search=API&ranked=false", "/api/prompts", None],
-    ids=["search", "list", "single"],
+    "path",
+    ["/search?search=API&ranked=false", "", "/{id}", "/{id}/versions"],
+    ids=["search", "list", "single", "versions"],
 )
-def test_prompt_reads_resume_after_access_token_expires(api_client, url):
+def test_prompt_reads_resume_after_access_token_expires(
+    api_client, owned_prompt_id, path
+):
     from src.config import auth_config
     from src.services.auth.jwt_service import JWTService
+
+    url = "/api/prompts" + path.format(id=owned_prompt_id)
+    if path.endswith("/versions"):
+        assert api_client.get(url).status_code == 404
 
     login = api_client.post(
         "/api/auth/login",
@@ -377,17 +383,13 @@ def test_prompt_reads_resume_after_access_token_expires(api_client, url):
     )
     assert login.status_code == 200
 
-    def visible_ids(response):
-        body = response.json()
-        return set(body["prompts"]) if "prompts" in body else {body["id"]}
-
-    if url is None:
-        listed = api_client.get("/api/prompts").json()["prompts"]
-        url = f"/api/prompts/{next(iter(listed))}"
     initial_response = api_client.get(url)
     assert initial_response.status_code == 200
-    expected_ids = visible_ids(initial_response)
-    assert expected_ids
+    initial_body = initial_response.json()
+    if "prompts" in initial_body:
+        assert initial_body["prompts"]
+    if "versions" in initial_body:
+        assert initial_body["versions"]
 
     expired_config = auth_config.auth_settings.model_copy(
         update={"jwt_access_token_expire_seconds": -60}
@@ -413,4 +415,26 @@ def test_prompt_reads_resume_after_access_token_expires(api_client, url):
     assert refresh.status_code == 200
     response = api_client.get(url)
     assert response.status_code == 200
-    assert visible_ids(response) == expected_ids
+    assert response.json() == initial_body
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/prompts/{id}/versions/compare?v1=missing&v2=missing",
+        "/prompts/{id}/versions/missing",
+        "/skills/0",
+        "/skills/0/files/content?path=SKILL.md",
+        "/skills/0/files/raw?path=SKILL.md",
+        "/skills/0/download",
+    ],
+)
+def test_optional_reads_challenge_invalid_credentials(
+    api_client, owned_prompt_id, path
+):
+    url = "/api" + path.format(id=owned_prompt_id)
+    assert api_client.get(url).status_code == 404
+
+    response = api_client.get(url, headers={"Authorization": "Bearer invalid"})
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == 'Bearer error="invalid_token"'
