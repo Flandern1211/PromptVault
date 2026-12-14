@@ -5,7 +5,7 @@
  */
 
 import type { ItemResponse, PromptListResponse } from '@/types';
-import { setTranslatedText, t } from '@/utils/i18n';
+import { setTranslatedText, t, tUnsafe } from '@/utils/i18n';
 import { apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import {
@@ -30,7 +30,8 @@ import {
   endPromptEditorSession,
   hasUnsavedPromptChanges,
 } from './prompt-editor-guard';
-import { createListRow, findRowLink, markOpenRow } from './list-row';
+import { closeEditorPanel } from './editor-panel';
+import { createListRow, findRowLink, markOpenRow, parseTimestamp } from './list-row';
 import { currentLibraryView, viewBaseFilter } from './library-view';
 import { getSelection, isValidRef, popEditorEntry, subscribeSelection } from './library-selection';
 import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
@@ -77,9 +78,7 @@ export function updateLoadMoreControl(): void {
   if (!loadMoreBtn || !loadMoreContainer) {
     return;
   }
-  const editor = document.getElementById('prompt-editor');
-  const listVisible = !editor || editor.classList.contains('hidden');
-  toggleElement(loadMoreContainer, listVisible && paginationState.hasNext);
+  toggleElement(loadMoreContainer, paginationState.hasNext);
   loadMoreBtn.disabled = paginationState.isLoadingMore;
   loadMoreBtn.textContent = paginationState.isLoadingMore
     ? t('messages.loading')
@@ -257,9 +256,7 @@ export function closePromptEditor(): void {
   }
   endPromptEditorSession();
   hideElement(promptEditor);
-  showElement(document.getElementById('library-layout'));
-  showElement(document.getElementById('prompts-list'));
-  showElement(document.getElementById('pull-refresh-toolbar'));
+  closeEditorPanel();
   setPaginationControlsVisible(true);
   if (history.state?.modal === 'editor') popEditorEntry();
   editorClosedCallback?.();
@@ -344,7 +341,7 @@ function updateSearchResultsInfo(
   // Show results count info
   if (searchResultsInfo) {
     searchResultsInfo.className =
-      'mx-4 my-3 px-4 py-3 bg-blue-50 text-blue-900 dark:bg-blue-900/40 dark:text-blue-100 rounded-lg text-sm';
+      'mx-4 my-3 hidden rounded-card border border-line bg-raised px-3 py-2 text-xs text-ink-2';
 
     const hasAllResults = resultCount === totalCount;
     let infoText = '';
@@ -389,6 +386,49 @@ function updateSearchResultsInfo(
 
 function buildRow(id: string, item: ItemResponse): HTMLLIElement {
   return createListRow({ ...item, id: Number(id) }, currentLibraryView(), false);
+}
+
+type DateGroup = 'today' | 'yesterday' | 'week' | 'month' | 'older';
+
+function dateGroup(value: string | null | undefined, now: Date): DateGroup {
+  const date = parseTimestamp(value);
+  if (!date) return 'older';
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const time = date.getTime();
+  const day = 86_400_000;
+  if (time >= start) return 'today';
+  if (time >= start - day) return 'yesterday';
+  if (time >= start - 7 * day) return 'week';
+  if (time >= start - 30 * day) return 'month';
+  return 'older';
+}
+
+const GROUP_KEYS: Record<DateGroup, string> = {
+  today: 'library.group.today',
+  yesterday: 'library.group.yesterday',
+  week: 'library.group.week',
+  month: 'library.group.month',
+  older: 'library.group.older',
+};
+
+function appendGroupLabel(container: HTMLElement, group: DateGroup): void {
+  const label = document.createElement('li');
+  label.className = 'prompt-group-label';
+  label.setAttribute('role', 'presentation');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', 'm6 9 6 6 6-6');
+  svg.appendChild(path);
+  const heading = document.createElement('h2');
+  heading.className = 'text-[11px] font-medium text-muted-ink';
+  heading.textContent = tUnsafe(GROUP_KEYS[group]);
+  label.append(svg, heading);
+  container.appendChild(label);
 }
 
 /**
@@ -461,10 +501,16 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   // Hide empty states and show prompts container
   hideElement(promptsEmptyState);
   hideElement(searchEmptyState);
-  const editor = document.getElementById('prompt-editor');
-  toggleElement(container, !editor || editor.classList.contains('hidden'));
+  toggleElement(container, true);
 
+  const now = new Date();
+  let previousGroup: DateGroup | null = null;
   for (const [id, prompt] of Object.entries(prompts)) {
+    const group = dateGroup(prompt.updated_at ?? prompt.created_at, now);
+    if (group !== previousGroup) {
+      appendGroupLabel(container, group);
+      previousGroup = group;
+    }
     container.appendChild(buildRow(id, prompt));
   }
 

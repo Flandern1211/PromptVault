@@ -39,7 +39,10 @@
     "settings": "Paramètres",
     "organize": "Organiser",
     "adminSections": "Administration",
-    "documentationExternal": "Documentation (ouvre le site de documentation)"
+    "documentationExternal": "Documentation (ouvre le site de documentation)",
+    "workspace": "Espace de travail",
+    "searchOptions": "Options de recherche",
+    "toggleTheme": "Changer le thème de couleur"
   },
   "actions": {
     "add": "Ajouter",
@@ -101,8 +104,8 @@
     "addTag": "Ajouter une étiquette"
   },
   "messages": {
-    "copied": "Copié!",
-    "copyFailed": "Échec de la copie",
+    "copied": "Copié dans le presse-papiers",
+    "copyFailed": "Échec de la copie. Sélectionnez le contenu et copiez-le manuellement.",
     "loadPromptsFailed": "Impossible de charger vos prompts. Vérifiez votre connexion et réessayez.",
     "loading": "Chargement...",
     "saving": "Enregistrement...",
@@ -127,7 +130,8 @@
     "bulkTagProvideAtLeastOne": "Indiquez au moins un tag à ajouter ou à supprimer.",
     "bulkTagUpdateSuccess": "Tags mis à jour pour les prompts sélectionnés.",
     "bulkTagUpdateFailed": "Échec de la mise à jour des tags.",
-    "refreshing": "Actualisation…"
+    "refreshing": "Actualisation…",
+    "saved": "Enregistré"
   },
   "validation": {
     "errorSummaryHeader": "Veuillez corriger les erreurs suivantes :",
@@ -283,7 +287,12 @@
     "unsavedChangesTitle": "Abandonner les modifications non enregistrées ?",
     "unsavedChangesMessage": "Vos modifications seront perdues si vous quittez l’éditeur.",
     "keepEditing": "Continuer la modification",
-    "discardChanges": "Abandonner les modifications"
+    "discardChanges": "Abandonner les modifications",
+    "editorIdle": "Toutes les modifications sont enregistrées",
+    "editorDirty": "Modifications non enregistrées",
+    "saving": "Enregistrement…",
+    "saveFailed": "Échec de l'enregistrement. Vos modifications sont conservées.",
+    "editorShortcut": "⌘ / Ctrl + S pour enregistrer"
   },
   "version": {
     "selected": "Sélectionnée",
@@ -1161,7 +1170,9 @@
       "favorite": "Favori",
       "moreTags_one": "+{{count}} étiquette",
       "moreTags_many": "+{{count}} étiquettes",
-      "moreTags_other": "+{{count}} étiquettes"
+      "moreTags_other": "+{{count}} étiquettes",
+      "addFavorite": "Ajouter {{title}} aux favoris",
+      "removeFavorite": "Retirer {{title}} des favoris"
     },
     "pane": {
       "label": "Volet de lecture",
@@ -1177,7 +1188,8 @@
       "owner": "Propriétaire : {{name}}",
       "promptLength_one": "Prompt · {{count}} caractère",
       "promptLength_many": "Prompt · {{count}} caractères",
-      "promptLength_other": "Prompt · {{count}} caractères"
+      "promptLength_other": "Prompt · {{count}} caractères",
+      "backShort": "Retour"
     },
     "skill": {
       "open": "Ouvrir le skill",
@@ -1188,6 +1200,13 @@
       "category": "Catégorie",
       "tags": "Étiquettes",
       "active": "{{name}} · {{count}}"
+    },
+    "group": {
+      "today": "Aujourd'hui",
+      "yesterday": "Hier",
+      "week": "7 derniers jours",
+      "month": "30 derniers jours",
+      "older": "Plus ancien"
     }
   }
 }

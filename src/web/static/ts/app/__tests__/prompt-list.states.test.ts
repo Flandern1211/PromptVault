@@ -116,6 +116,27 @@ describe('list states', () => {
     updateListItem('9', { favorite: true });
   });
 
+  it('groups rows by when they were last updated', async () => {
+    const now = new Date();
+    const daysAgo = (days: number): string =>
+      new Date(now.getTime() - days * 86_400_000).toISOString();
+    apiGet.mockResolvedValueOnce({
+      prompts: {
+        '1': { ...item(1), updated_at: daysAgo(0) },
+        '2': { ...item(2), updated_at: daysAgo(3) },
+        '3': { ...item(3), updated_at: daysAgo(90) },
+      },
+      has_next: false,
+      total_count: 3,
+    });
+    await loadPrompts();
+    const labels = Array.from(
+      document.querySelectorAll('#prompts-list .prompt-group-label h2'),
+      (heading) => heading.textContent
+    );
+    expect(labels).toEqual(['library.group.today', 'library.group.week', 'library.group.older']);
+  });
+
   it('redraws the rows when the language changes', async () => {
     await load([1]);
     const row = document.querySelector('#prompts-list .prompt-item');

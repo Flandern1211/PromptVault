@@ -11,9 +11,14 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 -->
 <li id="prompts-skeleton" aria-hidden="true">
   {% for _ in range(8) %}
-  <div class="border-b border-gray-100 dark:border-gray-700/60 px-4 py-3 animate-pulse">
-    <div class="h-4 w-2/3 rounded bg-gray-200 dark:bg-gray-700 mb-2"></div>
-    <div class="h-3 w-1/3 rounded bg-gray-200 dark:bg-gray-700"></div>
+  <div class="mx-auto flex w-full max-w-[880px] items-center gap-3 border-b border-line px-3 py-3 animate-pulse">
+    <div class="h-4 w-4 rounded bg-raised"></div>
+    <div class="h-4 w-4 rounded bg-raised"></div>
+    <div class="min-w-0 flex-1">
+      <div class="h-3.5 w-2/3 rounded bg-raised mb-2"></div>
+      <div class="h-3 w-1/3 rounded bg-raised"></div>
+    </div>
+    <div class="h-3 w-16 rounded bg-raised"></div>
   </div>
   {% endfor %}
 </li>
@@ -21,34 +26,41 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 
 {# Server-rendered row of the anonymous Library view; list-row.ts replaces it. #}
 {% macro list_row(prompt_id, prompt_info) %}
-<li class="prompt-item list-row flex items-stretch border-b border-gray-100 dark:border-gray-700/60" data-id="{{ prompt_id }}" data-item-type="prompt" data-nav-label="{{ prompt_info.data.title }}">
-  <label class="row-check flex w-11 shrink-0 cursor-pointer items-center justify-center lg:w-auto lg:items-start lg:justify-start lg:pl-4 lg:pt-3">
-    <input type="checkbox" class="prompt-checkbox size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500" data-prompt-id="{{ prompt_id }}" aria-labelledby="prompt-title-{{ prompt_id }}" />
+<li class="prompt-item list-row group relative mx-auto flex w-full max-w-[880px] items-center rounded-control border border-transparent bg-canvas hover:bg-hover" data-id="{{ prompt_id }}" data-item-type="prompt" data-nav-label="{{ prompt_info.data.title }}">
+  <label class="row-check flex w-11 shrink-0 cursor-pointer items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-lg:opacity-100 lg:w-5">
+    <input type="checkbox" class="prompt-checkbox size-4 rounded-control accent-accent focus-ring" data-prompt-id="{{ prompt_id }}" aria-labelledby="prompt-title-{{ prompt_id }}" />
   </label>
-  <a href="/prompts/{{ prompt_id }}" class="row-link block min-h-11 min-w-0 flex-1 py-3 pl-1 pr-4 lg:pl-3 text-gray-900 dark:text-gray-100 no-underline">
-    <span id="prompt-title-{{ prompt_id }}" class="row-title block truncate text-[0.9375rem] font-semibold">{{ prompt_info.data.title }}</span>
-    <span class="row-meta mt-1 flex items-center gap-1.5 overflow-hidden text-xs">
-      {% if prompt_info.data.category %}
-      <span class="rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 font-medium" data-category-pill="true" data-category-name="{{ prompt_info.data.category }}">{{ prompt_info.data.category }}</span>
+  <a href="/prompts/{{ prompt_id }}" class="row-link flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-2 pr-1 text-left text-ink no-underline hover:text-ink lg:pl-3">
+    <span class="grid h-4 w-4 shrink-0 place-items-center text-muted-ink" aria-hidden="true">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5h8L19 8v12.5H6zM14 3.5V8h5M9 12h7M9 15h7"/></svg>
+    </span>
+    <span class="min-w-0 flex-1">
+      <span class="flex min-w-0 items-center gap-2">
+        <span id="prompt-title-{{ prompt_id }}" class="row-title truncate text-[13px] font-medium text-ink">{{ prompt_info.data.title }}</span>
+        <span class="shrink-0 text-[11px] text-faint">PRM-{{ prompt_id }}</span>
+      </span>
+      <span class="mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px]">
+        {% if prompt_info.data.category %}
+        <span class="inline-flex h-5 shrink-0 items-center rounded-[4px] bg-raised px-1.5 font-medium text-ink-2" data-category-pill="true" data-category-name="{{ prompt_info.data.category }}">{{ prompt_info.data.category }}</span>
+        {% endif %}
+        {% for tag in (prompt_info.data.tags or [])[:3] %}
+        <span class="inline-flex h-5 shrink-0 items-center rounded-[4px] border border-line bg-surface px-1.5 text-ink-2" data-tag-pill="true" data-tag-name="{{ tag }}">{{ tag }}</span>
+        {% endfor %}
+      </span>
+      {% if prompt_info.data.prompt %}
+      <span class="row-preview mt-0.5 block truncate font-mono text-[11.5px] leading-4 text-muted-ink">{{ prompt_info.data.prompt }}</span>
       {% endif %}
-      {% for tag in (prompt_info.data.tags or [])[:3] %}
-      <span class="rounded-full border border-gray-300 dark:border-gray-600 px-2 py-px" data-tag-pill="true" data-tag-name="{{ tag }}">{{ tag }}</span>
-      {% endfor %}
     </span>
   </a>
 </li>
 {% endmacro %}
 
-{#
-  Filters for 1024 to 1279 px, where the sidebar is hidden (014, FR-043).
-  filters-toolbar.ts moves the search block and the Filters panel's category and
-  tag lists in here, so each control exists once.
-#}
+{# Filters for 1024 to 1279 px, where the sidebar is hidden. #}
 {% macro filters_toolbar(library_view) %}
-{% set toolbar_button = 'inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-gray-300 dark:border-gray-600 px-3 text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 data-[active=true]:border-blue-300 data-[active=true]:bg-blue-50 data-[active=true]:text-blue-900 dark:data-[active=true]:border-blue-500 dark:data-[active=true]:bg-blue-900/40 dark:data-[active=true]:text-blue-100 focus:outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-[#4a90e2]' %}
+{% set toolbar_button = 'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border border-line bg-surface px-2.5 text-xs text-ink-2 hover:bg-raised data-[active=true]:border-accent/40 data-[active=true]:bg-accent-soft data-[active=true]:text-ink focus-ring' %}
 <div id="library-filters-toolbar" class="mt-3 hidden space-y-3 lg:max-xl:block" role="group" aria-label="Filters" data-i18n="[aria-label]library.toolbar.label">
   <div id="library-search-slot-toolbar"></div>
-  <div class="flex flex-wrap items-center gap-2 text-sm font-medium">
+  <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
     {% for name, key, text in [('category', 'library.toolbar.category', 'Category'), ('tags', 'library.toolbar.tags', 'Tags')] %}
     <div class="relative" data-toolbar-filter="{{ name }}">
       <button type="button" id="toolbar-{{ name }}-btn" class="{{ toolbar_button }}" aria-expanded="false" aria-controls="toolbar-{{ name }}-panel">
@@ -56,12 +68,12 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         <span class="hidden" data-toolbar-count></span>
         <span aria-hidden="true">▾</span>
       </button>
-      <div id="toolbar-{{ name }}-panel" class="absolute left-0 top-full z-20 mt-1 hidden w-60 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-2 shadow-lg"></div>
+      <div id="toolbar-{{ name }}-panel" class="absolute left-0 top-full z-20 mt-1 hidden w-60 rounded-card border border-line bg-surface p-2 shadow-popover"></div>
     </div>
     {% endfor %}
     <div class="{% if library_view == 'skills' %}hidden {% endif %}ml-auto">
       <label for="item-type-filter-toolbar" class="sr-only" data-i18n="filters.itemType.label">Type</label>
-      <select id="item-type-filter-toolbar" class="item-type-filter h-9 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700">
+      <select id="item-type-filter-toolbar" class="item-type-filter h-8 rounded-control border border-line bg-surface px-2 text-xs text-ink focus-ring">
         <option value="all" selected data-i18n="filters.itemType.all">All</option>
         <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
         <option value="skill" data-i18n="filters.itemType.skill">Skills</option>

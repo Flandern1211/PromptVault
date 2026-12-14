@@ -25,7 +25,7 @@
     <meta name="apple-mobile-web-app-title" content="PromptVault" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#3B82F6" />
+    <meta name="theme-color" content="#5E6AD2" />
     {{ scripts.load_css('app', true) }}
     <style>
       @keyframes spin {
@@ -40,78 +40,33 @@
       /* Category and Tag list styling */
       [id^="categories-list"] li,
       [id^="tags-list"] li {
-        padding: 0.5rem 1rem;
-        font-size: 0.875rem;
-        color: #374151;
-        border-radius: 0.5rem;
+        padding: 0.375rem 0.5rem;
+        font-size: 0.75rem;
+        color: var(--color-ink-2);
+        border-radius: 6px;
         cursor: pointer;
         border: 1px solid transparent;
-        transition: all 200ms;
-      }
-
-      .dark [id^="categories-list"] li,
-      .dark [id^="tags-list"] li {
-        color: #d1d5db;
+        transition: background-color 150ms, color 150ms;
       }
 
       [id^="categories-list"] li:hover,
       [id^="tags-list"] li:hover {
-        background-color: #f3f4f6;
-        border-color: #d1d5db;
-      }
-
-      .dark [id^="categories-list"] li:hover,
-      .dark [id^="tags-list"] li:hover {
-        background-color: #374151;
-        border-color: #4b5563;
+        background-color: var(--color-hover);
+        color: var(--color-ink);
       }
 
       [id^="categories-list"] li:focus-visible,
       [id^="tags-list"] li:focus-visible {
-        outline: 2px solid #3b82f6;
+        outline: 2px solid var(--color-accent);
         outline-offset: 2px;
-        background-color: #f3f4f6;
-      }
-
-      .dark [id^="categories-list"] li:focus-visible,
-      .dark [id^="tags-list"] li:focus-visible {
-        background-color: #374151;
+        background-color: var(--color-hover);
       }
 
       [id^="categories-list"] li.active,
       [id^="tags-list"] li.active {
-        background-color: #eff6ff;
-        color: #1e40af;
-        border-color: #93c5fd;
-        font-weight: 500;
-      }
-
-      .dark [id^="categories-list"] li.active,
-      .dark [id^="tags-list"] li.active {
-        background-color: #1e3a8a;
-        color: #dbeafe;
-        border-color: #3b82f6;
-      }
-
-      [id^="categories-list"] li.active:hover,
-      [id^="tags-list"] li.active:hover {
-        background-color: #dbeafe;
-      }
-
-      .dark [id^="categories-list"] li.active:hover,
-      .dark [id^="tags-list"] li.active:hover {
-        background-color: #1e40af;
-      }
-
-      [id^="categories-list"] li.active:focus-visible,
-      [id^="tags-list"] li.active:focus-visible {
-        outline: 2px solid #1e40af;
-        outline-offset: 2px;
-      }
-
-      .dark [id^="categories-list"] li.active:focus-visible,
-      .dark [id^="tags-list"] li.active:focus-visible {
-        outline-color: #93c5fd;
+        background-color: var(--color-active);
+        color: var(--color-ink);
+        font-weight: 550;
       }
 
       /* Clear All Filters button - use visibility instead of display for smooth layout */
@@ -137,7 +92,7 @@
     <script src="https://cdn.jsdelivr.net/npm/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
-  <body class="bg-gray-50 dark:bg-gray-900">
+  <body class="bg-canvas text-ink">
     {% import "macros/app_shell.html" as app_shell %}
     {% import "macros/index_sidebar.html" as index_sidebar %}
     {% import "macros/index_mobile_drawer.html" as index_mobile_drawer %}
@@ -151,7 +106,7 @@
     {% import "macros/bulk_tag_modal.html" as bulk_tag_modal %}
     <div id="keyboard-navigation-announcer" class="sr-only" aria-live="polite"></div>
 
-    <div class="app min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
+    <div class="pv-lib app min-h-screen bg-canvas text-ink flex flex-col">
       <!-- Persistent offline indicator (FR-010) -->
       <div
         id="offline-indicator"
@@ -166,8 +121,8 @@
       <!-- App shell: header, primary navigation and the single mobile drawer (also renders the skip link) -->
       {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
-      <div class="flex">
-        {{ index_sidebar.desktop_sidebar(categories, tags, auth_enabled) }}
+      <div class="flex flex-1 min-h-0">
+        {{ index_sidebar.desktop_sidebar(categories, tags, auth_enabled, library_view) }}
 
         {{ index_mobile_drawer.search_overlay() }}
 
@@ -177,18 +132,18 @@
             {{ index_mobile_drawer.filters_panel(categories, tags) }}
           </div>
 
-          <div id="library-layout" class="lg:grid lg:h-[calc(100dvh-4rem)] lg:grid-cols-[380px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)]">
-            <div id="library-list-column" class="flex min-w-0 flex-col bg-white dark:bg-gray-800 lg:min-h-0 lg:border-r lg:border-gray-200 lg:dark:border-gray-700">
+          <div id="library-layout" class="lg:h-[calc(100dvh-3rem)]">
+            <div id="library-list-column" class="flex min-w-0 flex-col bg-canvas lg:min-h-0">
               <!-- List header -->
-              <div id="library-list-header" class="border-b border-gray-200 dark:border-gray-700 px-4 pb-3 pt-4">
+              <div id="library-list-header" class="border-b border-line px-4 pb-3 pt-4 sm:px-6 lg:px-7">
                 <div id="library-list-title" class="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <h1 id="library-view-title" class="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                  <h1 id="library-view-title" class="text-xl font-semibold tracking-[-0.025em] text-ink">
                     <span data-i18n="views.{{ library_view }}.title">{{ view_titles[library_view] }}</span>
                   </h1>
                   <!-- Result count: filled by the client (views.resultCount) after each search or filter change; announced politely, focus does not move -->
                   <p
                     id="library-result-count"
-                    class="text-sm text-gray-700 dark:text-gray-300"
+                    class="text-xs text-muted-ink"
                     role="status"
                     aria-live="polite"
                     aria-atomic="true"
@@ -199,15 +154,15 @@
                 <h2 class="sr-only">Bulk Actions</h2>
                 <div
                   id="bulk-actions-toolbar"
-                  class="p-3 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded-lg flex flex-wrap items-center justify-between gap-2"
+                  class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-raised p-2"
                   style="display: none"
                 >
-                  <span id="selected-count" class="text-sm font-semibold text-amber-900 dark:text-amber-100">0 selected</span>
+                  <span id="selected-count" class="px-1 text-xs font-semibold text-ink">0 selected</span>
                   <div class="flex flex-wrap gap-2 items-center">
                     <button
                       type="button"
                       id="bulk-delete-btn"
-                      class="min-h-11 lg:min-h-0 px-3 py-1.5 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                      class="min-h-11 lg:min-h-0 rounded-control bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:bg-danger-hover transition focus-ring"
                       aria-label="Delete all selected prompts"
                       data-i18n="[aria-label]actions.bulkDeletePrompts"
                     >
@@ -216,7 +171,7 @@
                     <button
                       type="button"
                       id="bulk-tag-btn"
-                      class="min-h-11 lg:min-h-0 px-3 py-1.5 text-sm font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                      class="min-h-11 lg:min-h-0 rounded-control border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-2 hover:bg-raised transition focus-ring"
                       data-i18n="actions.bulkTag"
                     >
                       Tag Selected
@@ -224,7 +179,7 @@
                     <button
                       type="button"
                       id="clear-selection-btn"
-                      class="min-h-11 lg:min-h-0 px-3 py-1.5 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                      class="min-h-11 lg:min-h-0 rounded-control px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-active transition focus-ring"
                     >
                       <span data-i18n="actions.clearSelection">Clear Selection</span>
                     </button>
@@ -234,15 +189,15 @@
                 {{ index_prompt_list.filters_toolbar(library_view) }}
 
                 <div id="library-list-controls" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <label for="select-all-checkbox" class="hidden md:flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-                    <input type="checkbox" id="select-all-checkbox" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
+                  <label for="select-all-checkbox" class="hidden md:flex items-center gap-2 cursor-pointer text-xs text-ink-2">
+                    <input type="checkbox" id="select-all-checkbox" class="size-4 rounded-control accent-accent focus-ring" />
                     <span data-i18n="actions.selectAll">Select All</span>
                   </label>
                   <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 ml-auto lg:max-xl:hidden">
-                    <label for="item-type-filter" class="text-sm text-gray-700 dark:text-gray-300" data-i18n="filters.itemType.label">Type</label>
+                    <label for="item-type-filter" class="text-xs text-ink-2" data-i18n="filters.itemType.label">Type</label>
                     <select
                       id="item-type-filter"
-                      class="item-type-filter min-h-11 lg:min-h-0 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 py-1.5 px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+                      class="item-type-filter h-8 rounded-control border border-line bg-surface px-2 text-xs text-ink focus-ring"
                     >
                       <option value="all" selected data-i18n="filters.itemType.all">All</option>
                       <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
@@ -253,30 +208,28 @@
               </div>
 
               <div id="library-list-scroll" class="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-                <!-- Search Results Info -->
                 <h2 class="sr-only">Search Results</h2>
                 <div
                   id="search-results-info"
-                  class="mx-4 my-3 px-4 py-3 bg-blue-50 text-blue-900 dark:bg-blue-900/40 dark:text-blue-100 rounded-lg text-sm hidden"
+                  class="mx-4 my-3 hidden rounded-card border border-line bg-raised px-3 py-2 text-xs text-ink-2"
                   role="status"
                   aria-live="polite"
                 ></div>
 
           <!-- Load failure: replaces the skeleton, announced, with a retry action -->
-          <div id="prompts-error-state" role="alert" class="hidden m-4 p-6 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/30 text-center">
-            <p class="text-base font-semibold text-red-900 dark:text-red-100 mb-4" data-i18n="messages.loadPromptsFailed">We couldn't load your prompts. Check your connection and try again.</p>
-            <button type="button" id="prompts-retry-btn" class="px-4 py-2 text-sm font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 transition-colors focus-ring" data-i18n="actions.retry">Try again</button>
+          <div id="prompts-error-state" role="alert" class="hidden m-4 rounded-card border border-danger/40 bg-danger/5 p-6 text-center">
+            <p class="mb-4 text-sm font-semibold text-danger" data-i18n="messages.loadPromptsFailed">We couldn't load your prompts. Check your connection and try again.</p>
+            <button type="button" id="prompts-retry-btn" class="rounded-control bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition-colors focus-ring" data-i18n="actions.retry">Try again</button>
           </div>
 
           <!-- Empty State for the view (shown by renderPrompts when the view has no items); content depends on the view -->
-          <div id="prompts-empty-state" class="hidden text-center m-4 p-8 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
-            <div class="text-5xl text-gray-400 mb-4" aria-hidden="true">{% if library_view == 'favorites' %}⭐{% elif library_view == 'shared' %}📥{% elif library_view == 'skills' %}🧩{% else %}📝{% endif %}</div>
-            <p id="prompts-empty-message" class="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-6" data-i18n="views.{{ library_view }}.empty">{{ view_empty[library_view] }}</p>
+          <div id="prompts-empty-state" class="hidden m-4 rounded-card border border-line bg-surface p-8 text-center">
+            <p id="prompts-empty-message" class="mb-5 text-sm text-ink-2" data-i18n="views.{{ library_view }}.empty">{{ view_empty[library_view] }}</p>
             {% if library_view == 'library' %}
             <button
               type="button"
               id="empty-state-new-prompt-btn"
-              class="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              class="rounded-control bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
               data-i18n="nav.newPrompt"
             >
               New Prompt
@@ -285,7 +238,7 @@
             <button
               id="empty-state-import-skill-link"
               type="button"
-              class="px-6 py-3 text-base font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              class="rounded-control bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
               data-i18n="nav.importSkill"
             >
               Import skill
@@ -294,7 +247,7 @@
             <a
               id="empty-state-library-link"
               href="/"
-              class="inline-block px-6 py-3 text-base font-semibold rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              class="inline-block rounded-control border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-2 hover:bg-raised transition focus-ring"
               data-i18n="nav.views.library"
             >
               Library
@@ -303,15 +256,14 @@
           </div>
 
           <!-- Empty State for Search Results: names the cause and offers a way out -->
-          <div id="search-empty-state" class="hidden text-center m-4 p-8 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
-            <div class="text-5xl text-gray-400 mb-4" aria-hidden="true">🔍</div>
-            <h2 id="search-empty-title" class="text-xl font-semibold text-gray-700 dark:text-gray-300 mb-2 break-words" aria-live="polite" data-i18n="emptyStates.noSearchResults.title">No results found</h2>
-            <p id="search-empty-filters" class="text-sm text-gray-700 dark:text-gray-300 mb-6 break-words"></p>
-            <div class="flex flex-wrap justify-center gap-3">
+          <div id="search-empty-state" class="hidden m-4 rounded-card border border-line bg-surface p-8 text-center">
+            <h2 id="search-empty-title" class="mb-2 break-words text-base font-semibold text-ink" aria-live="polite" data-i18n="emptyStates.noSearchResults.title">No results found</h2>
+            <p id="search-empty-filters" class="mb-5 break-words text-xs text-ink-2"></p>
+            <div class="flex flex-wrap justify-center gap-2">
               <button
                 type="button"
                 id="empty-state-clear-filters-btn"
-                class="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                class="rounded-control border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-2 hover:bg-raised transition focus-ring"
                 data-i18n="emptyStates.noSearchResults.action"
               >
                 Clear filters
@@ -319,7 +271,7 @@
               <button
                 type="button"
                 id="search-empty-new-prompt-btn"
-                class="px-4 py-2.5 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                class="rounded-control bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
                 data-i18n="emptyStates.noSearchResults.createPrompt"
               >
                 Create a prompt
@@ -352,7 +304,7 @@
           </div>
 
           <h2 class="sr-only">Prompts List</h2>
-          <ul id="prompts-list" aria-label="Prompts and skills" data-i18n="[aria-label]library.list.label">
+          <ul id="prompts-list" class="mx-auto w-full max-w-[880px]" aria-label="Prompts and skills" data-i18n="[aria-label]library.list.label">
             {% if auth_enabled or library_view != 'library' %}
             {# Auth mode keeps prompts private until the client check passes. Favorites,
                Shared with me and Skills are filtered client-side, so the unfiltered
@@ -367,11 +319,11 @@
           </ul>
 
           <!-- Load More (pagination) -->
-          <div id="load-more-container" class="hidden flex justify-center p-4">
+          <div id="load-more-container" class="hidden justify-center p-4">
             <button
               type="button"
               id="load-more-btn"
-              class="w-full min-h-11 lg:min-h-10 px-6 py-2 text-sm font-medium rounded-lg bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              class="min-h-11 lg:min-h-8 rounded-control border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-raised transition focus-ring disabled:opacity-50 disabled:cursor-not-allowed"
               aria-live="polite"
               data-i18n="actions.loadMore"
             >
@@ -380,10 +332,10 @@
           </div>
 
           <div id="page-size-control" class="flex items-center justify-center gap-2 py-3">
-            <label for="page-size-select" class="text-sm text-gray-700 dark:text-gray-300" data-i18n="nav.perPage">Per page:</label>
+            <label for="page-size-select" class="text-xs text-muted-ink" data-i18n="nav.perPage">Per page:</label>
             <select
               id="page-size-select"
-              class="min-h-11 lg:min-h-0 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 py-1.5 px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+              class="h-8 rounded-control border border-line bg-surface px-2 text-xs text-ink focus-ring"
             >
               <option value="25" selected>25</option>
               <option value="50">50</option>
@@ -392,15 +344,13 @@
           </div>
               </div>
 
-              <p class="hidden lg:block border-t border-gray-200 dark:border-gray-700 px-4 py-2 text-xs text-gray-600 dark:text-gray-300" data-i18n="library.list.hint">↑ ↓ to move · Enter to read · Esc back to list</p>
+              <p class="hidden border-t border-line px-4 py-2 text-[11px] text-muted-ink lg:block" data-i18n="library.list.hint">↑ ↓ to move · Enter to read · Esc back to list</p>
             </div>
 
-            <section id="reading-pane" class="min-w-0 bg-gray-50 dark:bg-gray-900 lg:min-h-0 lg:overflow-y-auto" aria-label="Reading pane" data-i18n="[aria-label]library.pane.label"></section>
+            <section id="reading-pane" class="min-w-0 bg-surface lg:min-h-0 lg:overflow-y-auto" aria-label="Reading pane" data-i18n="[aria-label]library.pane.label"></section>
           </div>
 
-          <div class="mx-auto max-w-7xl px-4 lg:px-6 [&>#prompt-editor]:my-6">
-            {{ index_prompt_editor.prompt_editor(categories) }}
-          </div>
+          {{ index_prompt_editor.prompt_editor(categories) }}
         </main>
       </div>
 

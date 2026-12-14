@@ -7,12 +7,10 @@
 /**
  * Rows of the library list (014-library-reading-pane).
  *
- * A row is an `<li>` holding the bulk checkbox and one link to the prompt's
- * address (a button for skills, which have none). The open row carries
- * `aria-current` and only one row is in the tab order at a time.
- *
- * Built with createElement/textContent only: titles, tags and search snippets
- * are user content and never parsed as HTML.
+ * A row is an `<li>` holding the bulk checkbox, one link to the prompt's
+ * address (a button for skills, which have none) and the inline actions.
+ * Built with createElement/textContent only: titles, tags, previews and search
+ * snippets are user content and never parsed as HTML.
  */
 
 import type { ItemResponse, PromptResponse, SkillSummary } from '@/types';
@@ -39,6 +37,8 @@ export interface ItemActionHandlers {
   onToggleFavorite: (prompt: PromptResponse) => void;
   onShowHistory: (id: number, title: string) => void;
   onCopyWithVersion: (id: PromptId, values: Map<string, string>) => void;
+  /** Copy a prompt directly from its list row. */
+  onCopy: (id: PromptId, text: string) => void;
   /** Open the share modal for this prompt (owner/admin only, 007-prompt-sharing). */
   onShare: (prompt: PromptResponse) => void;
   /** Open a skill's detail view (011-skill-packages). Skills never use onEdit. */
@@ -96,8 +96,8 @@ const SNIPPET_MATCH_END = '[[/MATCH]]';
 const FOCUS_OUTLINE =
   'focus:outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:-outline-offset-3 focus-visible:outline-[#4a90e2]';
 const ROW_CLASS =
-  'prompt-item list-row flex touch-pan-y items-stretch border-b border-gray-100 bg-white hover:bg-gray-50 has-[[aria-current=true]]:bg-blue-50 has-[[aria-current=true]]:ring-1 has-[[aria-current=true]]:ring-inset has-[[aria-current=true]]:ring-blue-300 dark:border-gray-700/60 dark:bg-gray-800 dark:hover:bg-gray-700/40 dark:has-[[aria-current=true]]:bg-blue-900/40 dark:has-[[aria-current=true]]:ring-blue-500/60';
-const LINK_CLASS = `row-link block min-h-11 min-w-0 flex-1 cursor-pointer py-3 pl-1 pr-4 text-left text-gray-900 no-underline hover:text-gray-900 hover:no-underline dark:text-gray-100 dark:hover:text-gray-100 lg:pl-3 ${FOCUS_OUTLINE}`;
+  'prompt-item list-row group relative flex touch-pan-y items-center rounded-control border border-transparent bg-canvas hover:bg-hover has-[[aria-current=true]]:bg-accent-soft has-[[aria-current=true]]:border-accent/30';
+const LINK_CLASS = `row-link flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-2 pr-1 text-left text-ink no-underline hover:text-ink lg:pl-3 ${FOCUS_OUTLINE}`;
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -108,6 +108,23 @@ function element<K extends keyof HTMLElementTagNameMap>(
   node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+function icon(path: string, className: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', className);
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.7');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  shape.setAttribute('d', path);
+  svg.appendChild(shape);
+  return svg;
 }
 
 /**
@@ -122,7 +139,8 @@ function appendSnippet(target: HTMLElement, snippet: string): void {
     } else if (chunk === SNIPPET_MATCH_END) {
       marked = false;
     } else if (chunk) {
-      if (marked) target.appendChild(element('mark', '', chunk));
+      if (marked)
+        target.appendChild(element('mark', 'rounded-sm bg-accent-soft text-inherit', chunk));
       else target.appendChild(document.createTextNode(chunk));
     }
   }
@@ -138,8 +156,8 @@ export function createPill(
   const pill = element(
     'span',
     isCategory
-      ? 'rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200'
-      : 'rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300',
+      ? 'inline-flex h-5 shrink-0 items-center rounded-[4px] bg-raised px-1.5 text-[11px] font-medium text-ink-2'
+      : 'inline-flex h-5 shrink-0 items-center rounded-[4px] border border-line bg-surface px-1.5 text-[11px] text-ink-2',
     name
   );
   const mapped = color ?? (isCategory ? getCategoryColorMap() : getTagColorMap())[name];
@@ -158,43 +176,77 @@ export function createPill(
   return pill;
 }
 
-function createStar(): SVGSVGElement {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', 'row-favorite h-4 w-4 shrink-0 fill-amber-500 text-amber-600');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.5');
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', t('library.row.favorite'));
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute(
-    'd',
-    'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z'
-  );
-  svg.appendChild(path);
-  return svg;
+const STAR_PATH = 'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z';
+const COPY_PATH =
+  'M9 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3';
+const DOC_PATH = 'M6 3.5h8L19 8v12.5H6zM14 3.5V8h5M9 12h7M9 15h7';
+
+function actionButton(label: string, path: string, className: string): HTMLButtonElement {
+  const button = element('button', `row-action ${className}`);
+  button.type = 'button';
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.appendChild(icon(path, 'h-3.5 w-3.5'));
+  return button;
 }
 
-/** The two text lines of a row (plus the search snippet when there is one). */
+/** Inline favourite and copy controls; both stay out of the row link. */
+function createRowActions(item: PromptResponse): HTMLDivElement {
+  const actions = element(
+    'div',
+    'row-actions flex w-[54px] shrink-0 items-center justify-end gap-0.5 pr-1'
+  );
+  const favoriteLabel = item.favorite
+    ? t('library.row.removeFavorite', { title: item.title })
+    : t('library.row.addFavorite', { title: item.title });
+  const favorite = actionButton(favoriteLabel, STAR_PATH, 'favorite-btn row-favorite');
+  favorite.classList.toggle('is-active', Boolean(item.favorite));
+  favorite.setAttribute('aria-pressed', String(Boolean(item.favorite)));
+  favorite.querySelector('svg')?.classList.toggle('fill-warning', Boolean(item.favorite));
+  favorite.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    itemActionHandlers?.onToggleFavorite(item);
+  });
+  actions.appendChild(favorite);
+
+  const copy = actionButton(t('actions.copyPrompt'), COPY_PATH, 'copy-btn');
+  copy.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    itemActionHandlers?.onCopy(String(item.id), item.prompt);
+    copy.classList.add('copy-flash');
+    copy.replaceChildren(icon('m5 12 4.5 4.5L19 7', 'h-3.5 w-3.5'));
+    window.setTimeout(() => {
+      copy.classList.remove('copy-flash');
+      copy.replaceChildren(icon(COPY_PATH, 'h-3.5 w-3.5'));
+    }, 1400);
+  });
+  actions.appendChild(copy);
+  return actions;
+}
+
+/** The two text lines of a row, plus a search snippet when there is one. */
 function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): void {
-  const heading = element('span', 'flex items-center gap-2');
-  const title = element('span', 'row-title truncate text-[0.9375rem] font-semibold', item.title);
+  const heading = element('span', 'flex min-w-0 items-center gap-2');
+  const title = element('span', 'row-title truncate text-[13px] font-medium text-ink', item.title);
   title.id = titleId;
   heading.appendChild(title);
-  if (item.favorite) heading.appendChild(createStar());
-  const date = parseTimestamp(item.updated_at ?? item.created_at);
-  if (date) {
-    const time = element(
-      'time',
-      'row-date ml-auto shrink-0 pl-1 text-xs text-gray-600 dark:text-gray-300',
-      formatRowDate(date)
-    );
-    time.dateTime = date.toISOString();
-    heading.appendChild(time);
+  heading.appendChild(
+    element('span', 'prompt-id shrink-0 text-[11px] text-faint', `PRM-${item.id}`)
+  );
+  if (item.favorite) {
+    const star = icon(STAR_PATH, 'row-favorite h-3.5 w-3.5 shrink-0 fill-warning text-warning');
+    star.setAttribute('role', 'img');
+    star.setAttribute('aria-label', t('library.row.favorite'));
+    heading.appendChild(star);
   }
   body.appendChild(heading);
 
-  const meta = element('span', 'row-meta mt-1 flex items-center gap-1.5 overflow-hidden text-xs');
+  const meta = element(
+    'span',
+    'row-meta mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px]'
+  );
   if (isSkillItem(item)) {
     const badge = createTypeBadge('skill');
     badge.classList.add('shrink-0');
@@ -212,10 +264,7 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
     meta.appendChild(tag);
   }
   if (tags.length > 3) {
-    const more = element(
-      'span',
-      'row-more-tags shrink-0 font-medium text-gray-600 dark:text-gray-300'
-    );
+    const more = element('span', 'row-more-tags shrink-0 font-medium text-muted-ink');
     const count = tags.length - 3;
     const visible = element('span', '', `+${count}`);
     visible.setAttribute('aria-hidden', 'true');
@@ -224,10 +273,20 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
   }
   if (meta.childElementCount > 0) body.appendChild(meta);
 
+  const preview = isSkillItem(item) ? item.description : item.prompt;
+  if (preview) {
+    const line = element(
+      'span',
+      'row-preview mt-0.5 block truncate font-mono text-[11.5px] leading-4 text-muted-ink'
+    );
+    line.textContent = preview.replace(/\s+/g, ' ').trim();
+    body.appendChild(line);
+  }
+
   if (item.match_context) {
     const snippet = element(
       'span',
-      'prompt-match-context mt-1 line-clamp-2 text-xs italic text-gray-600 dark:text-gray-300'
+      'prompt-match-context mt-0.5 line-clamp-2 text-[11px] italic text-ink-2'
     );
     appendSnippet(snippet, item.match_context);
     body.appendChild(snippet);
@@ -244,14 +303,13 @@ function createRowShell(item: ItemResponse): { row: HTMLLIElement; titleId: stri
   row.dataset.navLabel = item.title || '';
   if (selectedPromptIds.has(numericId)) row.classList.add('selected');
 
-  // The label is the 44 px hit area of the checkbox below `lg`.
   const hitArea = element(
     'label',
-    'row-check flex w-11 shrink-0 cursor-pointer items-center justify-center lg:w-auto lg:items-start lg:justify-start lg:pl-4 lg:pt-3'
+    'row-check flex w-11 shrink-0 cursor-pointer items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-lg:w-11 max-lg:opacity-100 lg:w-5'
   );
   const checkbox = element(
     'input',
-    'prompt-checkbox size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500'
+    'prompt-checkbox size-4 rounded-control accent-accent focus-ring'
   );
   checkbox.type = 'checkbox';
   checkbox.dataset.promptId = id;
@@ -289,7 +347,26 @@ export function createSkillRow(item: SkillSummary, isOpen: boolean): HTMLLIEleme
   open.type = 'button';
   open.tabIndex = -1;
   if (isOpen) open.setAttribute('aria-current', 'true');
-  fillRowBody(open, item, titleId);
+
+  const status = element(
+    'span',
+    'status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink'
+  );
+  status.appendChild(icon(DOC_PATH, 'h-4 w-4'));
+  const main = element('span', 'min-w-0 flex-1');
+  fillRowBody(main, item, titleId);
+  const date = parseTimestamp(item.updated_at ?? item.created_at);
+  if (date) {
+    const time = element(
+      'time',
+      'row-time hidden w-20 shrink-0 text-right text-[11px] text-muted-ink sm:block',
+      formatRowDate(date)
+    );
+    time.dateTime = date.toISOString();
+    open.append(status, main, time);
+  } else {
+    open.append(status, main);
+  }
   row.appendChild(open);
   return row;
 }
@@ -307,8 +384,28 @@ export function createListRow(
   link.tabIndex = -1;
   link.draggable = false;
   if (isOpen) link.setAttribute('aria-current', 'true');
-  fillRowBody(link, item, titleId);
+
+  const status = element(
+    'span',
+    'status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink'
+  );
+  status.appendChild(icon(DOC_PATH, 'h-4 w-4'));
+  const main = element('span', 'min-w-0 flex-1');
+  fillRowBody(main, item, titleId);
+  const date = parseTimestamp(item.updated_at ?? item.created_at);
+  if (date) {
+    const time = element(
+      'time',
+      'row-time hidden w-20 shrink-0 text-right text-[11px] text-muted-ink sm:block',
+      formatRowDate(date)
+    );
+    time.dateTime = date.toISOString();
+    link.append(status, main, time);
+  } else {
+    link.append(status, main);
+  }
   row.appendChild(link);
+  row.appendChild(createRowActions(item));
   attachRowSwipe(row, item);
   return row;
 }

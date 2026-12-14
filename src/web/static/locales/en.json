@@ -39,7 +39,10 @@
     "settings": "Settings",
     "organize": "Organize",
     "adminSections": "Admin",
-    "documentationExternal": "Documentation (opens the documentation site)"
+    "documentationExternal": "Documentation (opens the documentation site)",
+    "workspace": "Workspace",
+    "searchOptions": "Search options",
+    "toggleTheme": "Toggle color theme"
   },
   "actions": {
     "add": "Add",
@@ -101,8 +104,8 @@
     "addTag": "Add Tag"
   },
   "messages": {
-    "copied": "Copied!",
-    "copyFailed": "Copy failed",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Copy failed. Select the content and copy it manually.",
     "loadPromptsFailed": "We couldn't load your prompts. Check your connection and try again.",
     "loading": "Loading...",
     "saving": "Saving...",
@@ -127,7 +130,8 @@
     "bulkTagProvideAtLeastOne": "Provide at least one tag to add or remove.",
     "bulkTagUpdateSuccess": "Tags updated for selected prompts.",
     "bulkTagUpdateFailed": "Failed to update tags.",
-    "refreshing": "Refreshing…"
+    "refreshing": "Refreshing…",
+    "saved": "Saved"
   },
   "validation": {
     "errorSummaryHeader": "Please correct the following errors:",
@@ -403,7 +407,12 @@
     "unsavedChangesTitle": "Discard unsaved changes?",
     "unsavedChangesMessage": "Your changes to this prompt will be lost if you leave the editor.",
     "keepEditing": "Keep editing",
-    "discardChanges": "Discard changes"
+    "discardChanges": "Discard changes",
+    "editorIdle": "All changes saved",
+    "editorDirty": "Unsaved changes",
+    "saving": "Saving…",
+    "saveFailed": "Save failed. Your changes are kept.",
+    "editorShortcut": "⌘ / Ctrl + S to save"
   },
   "version": {
     "selected": "Selected",
@@ -1157,7 +1166,9 @@
       "today": "Today",
       "favorite": "Favorite",
       "moreTags_one": "+{{count}} more tag",
-      "moreTags_other": "+{{count}} more tags"
+      "moreTags_other": "+{{count}} more tags",
+      "addFavorite": "Add {{title}} to favorites",
+      "removeFavorite": "Remove {{title}} from favorites"
     },
     "pane": {
       "label": "Reading pane",
@@ -1172,7 +1183,8 @@
       "updated": "Updated {{date}}",
       "owner": "Owner {{name}}",
       "promptLength_one": "Prompt · {{count}} character",
-      "promptLength_other": "Prompt · {{count}} characters"
+      "promptLength_other": "Prompt · {{count}} characters",
+      "backShort": "Back"
     },
     "skill": {
       "open": "Open skill",
@@ -1183,6 +1195,13 @@
       "category": "Category",
       "tags": "Tags",
       "active": "{{name}} · {{count}}"
+    },
+    "group": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "Previous 7 days",
+      "month": "Previous 30 days",
+      "older": "Older"
     }
   }
 }
