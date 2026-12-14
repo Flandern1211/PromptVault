@@ -199,6 +199,22 @@ class TestRunScheduledBackup:
             or call_kwargs.kwargs.get("encrypt", False) is False
         )
 
+    def test_scheduled_backup_is_recorded_as_full(self, scheduler_service):
+        for frequency in ("daily", "weekly", "monthly"):
+            scheduler_service.upsert_schedule(
+                enabled=True, frequency=frequency, hour=2, minute=0
+            )
+            mock_backup_service = MagicMock()
+            mock_backup_service.create_backup.return_value = "backup-123"
+            scheduler_service._backup_service = mock_backup_service
+
+            scheduler_service._run_scheduled_backup()
+
+            assert (
+                mock_backup_service.create_backup.call_args.kwargs["backup_kind"]
+                == "full"
+            )
+
 
 class TestSerializeSchedule:
     def test_serialize_all_fields(self, scheduler_service):

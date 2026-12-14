@@ -6,7 +6,7 @@
 
 This model tracks backup metadata for both PostgreSQL (pg_dump) and
 SQLite (file copy) backup operations, with support for encryption,
-cloud storage, incremental backups, and integrity verification.
+cloud storage, and integrity verification.
 """
 
 from datetime import datetime
@@ -49,8 +49,9 @@ class Backup(Base):
         created_at: Timestamp when backup was created
         succeeded: Whether backup completed successfully
         backup_metadata: Additional backup metadata as JSON
-        backup_kind: 'full' or 'incremental'
-        parent_backup_id: FK to parent full backup for incremental backups
+        backup_kind: Always 'full'. The application creates no incremental
+            backups; 'incremental' is reserved
+        parent_backup_id: Unused. Reserved for incremental backups
         checksum: SHA-256 hex digest of backup file
         integrity_verified_at: Last successful integrity check timestamp
         is_encrypted: Whether backup file is AES-256-GCM encrypted
@@ -60,7 +61,7 @@ class Backup(Base):
         cloud_path: Remote path/key in cloud bucket
         cloud_uploaded_at: When cloud upload completed
         tags: Admin-assigned labels as JSON array
-        delta_payload: For incremental backups, the diff payload as JSON
+        delta_payload: Unused. Reserved for incremental backups
     """
 
     __tablename__ = "backups"

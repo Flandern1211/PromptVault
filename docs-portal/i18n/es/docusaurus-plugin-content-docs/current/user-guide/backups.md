@@ -15,7 +15,7 @@ Una restauración completa reemplaza toda la base de datos, por lo que todo lo q
 
 Los administradores configuran las copias de seguridad automáticas desde la página Copias de seguridad (**Ajustes**, luego **Copias de seguridad**). Elija una programación diaria, semanal o mensual y una hora; después active la programación. Si una copia programada se iniciara mientras otra sigue en ejecución, PromptVault omite la nueva ejecución y registra esa decisión.
 
-La primera copia de seguridad de una instalación (o la primera después de que una copia anterior deje de ser utilizable) siempre es una copia completa; las copias de seguridad programadas posteriores son incrementales, almacenando solo lo que cambió desde la última copia completa para mantener bajo el uso de almacenamiento.
+Toda copia de seguridad, programada o manual, es una copia completa: contiene todo y se puede restaurar por sí sola, sin necesidad de ninguna copia anterior.
 
 ## Verificación de integridad {#integrity-verification}
 
