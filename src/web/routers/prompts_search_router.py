@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from src.config.auth_config import auth_settings
 from src.db.models.user import User
-from src.db.repositories.prompt_repository import SIGNED_OUT_VIEWER, PromptRepository
+from src.db.repositories.prompt_repository import PromptRepository
 from src.db.session import get_db
 from src.web.routers.prompts_shared import (
     DEFAULT_PAGE_SIZE,
@@ -24,27 +24,8 @@ from src.web.routers.prompts_shared import (
     _prompt_to_dict,
     get_prompt_reader,
     normalize_pagination,
+    prompt_visibility_scope,
 )
-
-
-def _visibility_scope(user: User | None) -> str | None:
-    """Resolve the visible_to_user_id argument for PromptRepository scoping.
-
-    Admins and anonymous-mode (user=None with auth disabled) see everything
-    (None = unscoped). Any other authenticated user is scoped to their own
-    owned + shared + legacy-public prompts. When auth is enabled but the
-    request is unauthenticated, scope to a sentinel that matches nothing —
-    an anonymous caller under AUTH_ENABLED=true has no visibility (research
-    §1: read-visibility scoping only applies when auth is enabled).
-    """
-    if not auth_settings.auth_enabled:
-        return None
-    if user is None:
-        return SIGNED_OUT_VIEWER
-    if user.role == "admin":
-        return None
-    return user.id
-
 
 ItemTypeFilter = Literal["all", "prompt", "skill"]
 
@@ -123,7 +104,7 @@ async def list_prompts(
     page, limit = normalize_pagination(page, limit)
 
     prompt_repo = PromptRepository(db)
-    visible_to_user_id = _visibility_scope(user)
+    visible_to_user_id = prompt_visibility_scope(user)
     shared_only = filter == "shared-with-me"
     type_filter = _item_type_arg(item_type)
     # No search query here, so the plain-listing path applies regardless of
@@ -260,7 +241,7 @@ async def search_prompts(
     category_filter = category if category else None
     tag_filter = [tag] if tag else None
     favorite_filter = favorites if favorites else None
-    visible_to_user_id = _visibility_scope(user)
+    visible_to_user_id = prompt_visibility_scope(user)
     shared_only = filter == "shared-with-me"
 
     prompts, total_count = prompt_repo.search_page(

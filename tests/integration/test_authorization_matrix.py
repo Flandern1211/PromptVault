@@ -165,6 +165,71 @@ def test_taxonomy_is_library_wide_and_created_by_any_role(api, viewer, other):
 # --- Insufficient or no permission level -------------------------------------
 
 
+@pytest.mark.parametrize(
+    ("method", "route", "grantee_status", "owner_status"),
+    [
+        ("PUT", "/api/prompts/{id}", 403, 200),
+        ("PATCH", "/api/prompts/{id}", 403, 200),
+        ("DELETE", "/api/prompts/{id}", 403, 200),
+        ("PUT", "/api/prompts/{id}/favorite", 403, 200),
+        ("POST", "/api/prompts/{id}/copy-with-version", 200, 200),
+        ("POST", "/api/prompts/{id}/versions/{version}/revert", 403, 200),
+        ("GET", "/api/prompts/{id}/shares", 403, 200),
+        ("POST", "/api/prompts/{id}/shares", 403, 200),
+        ("DELETE", f"/api/prompts/{{id}}/shares/{OTHER_ID}", 403, 200),
+        ("POST", "/api/trash/{id}/restore", 404, 200),
+        ("DELETE", "/api/trash/{id}", 404, 204),
+    ],
+)
+def test_prompt_route_visibility(
+    api, viewer, other, method, route, grantee_status, owner_status
+):
+    client = api.client
+    prompt_id = _create(api, viewer, semantic_version="1.0.0")
+    path = f"/api/prompts/{prompt_id}"
+    version = client.get(f"{path}/versions", headers=viewer).json()["versions"][0]
+    url = route.format(id=prompt_id, version=version["version_id"])
+    unknown_id = 999999
+    missing_url = route.format(id=unknown_id, version=version["version_id"])
+    request_args = {}
+    if method == "PUT" and route.endswith("/{id}"):
+        request_args["data"] = BODY
+    elif method == "PATCH":
+        request_args["json"] = {"legacy_public": False}
+    elif method == "POST" and route.endswith("/shares"):
+        request_args["json"] = {"identifier": "authz_other", "permission": "edit"}
+
+    # Check the same ID before granting access and, for Trash routes,
+    # after moving the item into Trash.
+    if route.startswith("/api/trash/"):
+        removed = client.delete(path, headers=viewer)
+        assert removed.status_code == 200
+        if method == "DELETE":
+            request_args["json"] = {
+                "operation_id": removed.headers["X-Undo-Operation-Id"]
+            }
+
+    hidden = client.request(method, url, headers=other, **request_args)
+    missing = client.request(method, missing_url, headers=other, **request_args)
+    assert hidden.status_code == missing.status_code == 404
+    assert hidden.text == missing.text.replace(
+        f"Prompt with ID {unknown_id} not found",
+        f"Prompt with ID {prompt_id} not found",
+    )
+
+    _grant(prompt_id, OTHER_ID, "read")
+    grantee = client.request(method, url, headers=other, **request_args)
+    assert grantee.status_code == grantee_status, grantee.text
+    if grantee_status == 404:
+        assert grantee.content == missing.content
+
+    if method == "PATCH":
+        with get_db_session() as session:
+            session.get(Prompt, prompt_id).legacy_public = True
+    owner = client.request(method, url, headers=viewer, **request_args)
+    assert owner.status_code == owner_status, owner.text
+
+
 @pytest.mark.parametrize("access", ["read grant", "legacy-public"])
 def test_read_level_cannot_change_a_prompt(api, viewer, other, access):
     prompt_id = _create(api, viewer)

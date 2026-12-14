@@ -41,7 +41,7 @@ from src.services.logging_service import logging_service
 from src.web.dependencies.auth import get_user_or_bypass
 from src.web.middleware.rate_limit import expensive_limit, limiter
 from src.web.models import ExportFormat, ExportRequest, ImportMode, ImportRequest
-from src.web.routers.prompts_search_router import _visibility_scope
+from src.web.routers.prompts_shared import prompt_visibility_scope
 from src.web.validators import (
     create_secure_temp_file,
     get_file_extension_from_format,
@@ -156,7 +156,7 @@ async def export_prompts(
             include_metadata=include_metadata,
         )
 
-        scope = _visibility_scope(user)
+        scope = prompt_visibility_scope(user)
         prompts = data_service.load_prompts(scope)  # prompts only: skills are excluded
         skills_excluded = _count_skills(scope)
         if validated_data.include_favorites:
@@ -299,7 +299,7 @@ async def import_prompts(
                 web_app.data_service,
                 web_app.backup_service,
                 user_id=user.id if user else None,
-                visible_to_user_id=_visibility_scope(user),
+                visible_to_user_id=prompt_visibility_scope(user),
             )
         except ImportExportError as exc:
             record_validation_event(
@@ -357,7 +357,7 @@ async def get_import_export_stats(
     """Get current import/export statistics"""
     data_service = _app().data_service
     try:
-        scope = _visibility_scope(user)
+        scope = prompt_visibility_scope(user)
         prompts = data_service.load_prompts(scope)
 
         total_prompts = len(prompts)

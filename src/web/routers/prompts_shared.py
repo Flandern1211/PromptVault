@@ -4,9 +4,7 @@
 
 """Shared helpers for the prompt routers.
 
-These helpers were extracted verbatim from the original ``prompts.py`` module
-so that the CRUD and search routers can share them without duplication. Behavior
-is unchanged.
+Common visibility, permission, and response helpers live here.
 """
 
 import logging
@@ -17,6 +15,7 @@ from sqlalchemy.orm import Session
 from src.config.auth_config import auth_settings
 from src.db.models.prompt import Prompt
 from src.db.models.user import User
+from src.db.repositories.prompt_repository import SIGNED_OUT_VIEWER
 from src.services.exceptions import ItemIsSkillError
 from src.web.dependencies.auth import get_current_user_or_none
 
@@ -99,6 +98,25 @@ def effective_permission(
     return None
 
 
+def prompt_visibility_scope(user: User | None) -> str | None:
+    """Resolve the visible_to_user_id argument for PromptRepository scoping.
+
+    Admins and anonymous-mode (user=None with auth disabled) see everything
+    (None = unscoped). Any other authenticated user is scoped to their own
+    owned + shared + legacy-public prompts. When auth is enabled but the
+    request is unauthenticated, scope to a sentinel that matches nothing —
+    an anonymous caller under AUTH_ENABLED=true has no visibility (research
+    §1: read-visibility scoping only applies when auth is enabled).
+    """
+    if not auth_settings.auth_enabled:
+        return None
+    if user is None:
+        return SIGNED_OUT_VIEWER
+    if user.role == "admin":
+        return None
+    return user.id
+
+
 def owned_items_scope(user: User | None) -> str | None:
     """Owner id that limits a report of items to the caller's own.
 
@@ -129,8 +147,8 @@ def check_prompt_access(
 
     Raises:
         HTTPException: 403 if the user's effective level is below the
-            required one; the caller decides whether to raise 404 instead
-            for read-path existence hiding.
+            required one. Callers must scope the lookup to visible prompts
+            before checking the required level.
     """
     if not auth_settings.auth_enabled:
         return

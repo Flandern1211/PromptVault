@@ -202,7 +202,7 @@ All requirements use normative language:
   - validation failures: a general error message, human-readable details and machine-readable error entries (type, location, message),
   - domain and unexpected failures: an `error` message and the request ID,
   - authentication, authorization and not-found failures raised by the web layer: a `detail` message.  
-    On read paths, the existence of an item the caller may not see MUST NOT be disclosed: such an item is reported as `404`.
+    On reads and single-item writes, the existence of an item the caller may not see MUST NOT be disclosed: such an item is reported as `404`.
 
 - **REQ-012 (Delete to Trash)**  
   Deleting a prompt or a skill MUST move it to Trash instead of removing it, and MUST NOT create a backup. The owner or an administrator MAY delete an item; bulk delete is administrator-only. A successful delete MUST return an Operation ID in the `X-Undo-Operation-Id` response header. A trashed item MUST be absent from listing, search, favorites, shared views and counts, and every ordinary request for it MUST return `404`. A bulk delete MUST be atomic (see INV-006).
@@ -288,8 +288,8 @@ This section defines the **observable contracts** of the main HTTP API. It does 
   - Sharing, visibility, trash, Skill metadata, restore, schedule, encryption and provider operations use `application/json`.
   - File upload: `multipart/form-data`.
 - All responses MUST be valid JSON when they include a body, except file downloads (export, Skill files and archives).
-- Authentication: where an operation says "any authenticated user", the caller must be signed in when authentication is enabled (`401` otherwise). A signed-in caller with too low a role or level receives `403`. Reads of prompts and skills accept an unauthenticated caller only for what is publicly visible; a stale or invalid credential on a prompt read yields `401` so the client can refresh and retry.
-- Visibility: on read paths, an item the caller cannot see is reported as `404`, never `403`. Write paths check the caller's level after finding the item and report `403` when it is too low; they report `404` only for an item that does not exist or is in Trash. Sharing routes hide an invisible prompt as `404`.
+- Authentication: where an operation says "any authenticated user", the caller must be signed in when authentication is enabled (`401` otherwise). A signed-in caller with too low a role or insufficient permission on a visible item receives `403`. Reads of prompts and skills accept an unauthenticated caller only for what is publicly visible; a stale or invalid credential on a prompt read yields `401` so the client can refresh and retry.
+- Visibility: reads and single-item writes report `404` for an item that is missing or invisible to the caller. A visible item requires the permission level of the requested operation. Trash operations apply the visibility rules for Trash.
 - Status codes:
   - `400 Bad Request` for format or transport-level issues (invalid file, malformed identifier, rejected archive, refused sharing request).
   - `401` unauthenticated, `403` forbidden, `404` not found or hidden.
@@ -423,8 +423,8 @@ When the new `semantic_version` is lower than the previous one, the update still
 | Status | Condition                                                  |
 | ------ | ---------------------------------------------------------- |
 | 401    | Authentication required                                    |
-| 403    | Caller lacks `edit` level                                  |
-| 404    | Prompt not found (or trashed)                              |
+| 403    | Caller can see the prompt but lacks `edit` level                                  |
+| 404    | Prompt not found, invisible, or trashed                              |
 | 409    | `ITEM_IS_SKILL`                                            |
 | 422    | Validation or constraint violation                         |
 | 429    | Rate limit exceeded                                        |
@@ -449,7 +449,7 @@ When the new `semantic_version` is lower than the previous one, the update still
 { "success": true }
 ```
 
-**Error Responses:** `401`, `403` (not the owner or an administrator), `404` (unknown or already in Trash), `429`.
+**Error Responses:** `401`, `403` (visible to a non-owner), `404` (unknown, invisible, or already in Trash), `429`.
 
 ---
 
@@ -682,15 +682,15 @@ Backups are database snapshots with optional AES-256-GCM encryption (Argon2id-de
 ##### Toggle Favorite
 
 - **Method & Path**: `PUT /api/prompts/{id}/favorite`
-- **Auth**: Required. The owner or an administrator (`403` for anyone else, including an `edit` grantee). No body.
-- Flips the favorite flag and returns `{"success": true, "favorite": <new value>}`. `404` for an unknown prompt; `409 ITEM_IS_SKILL` (a skill's favorite changes through the Skill metadata edit).
+- **Auth**: Required. The owner or an administrator (`403` for other callers who can see it, including an `edit` grantee). No body.
+- Flips the favorite flag and returns `{"success": true, "favorite": <new value>}`. `404` for an unknown or invisible prompt; `409 ITEM_IS_SKILL` (a skill's favorite changes through the Skill metadata edit).
 
 ##### Un-grandfather a Legacy-Public Prompt
 
 - **Method & Path**: `PATCH /api/prompts/{id}`
 - **Auth**: Required. The owner or an administrator.
 - **Request Body (JSON)**: `{"legacy_public": false}`. The transition is one-way: `true` is refused with `400`, as is a prompt that is already private.
-- Effect: the prompt stops being readable through the legacy-public flag; no grants are created. Returns the updated Item summary. `403` for a caller who is not the owner or an administrator; `404` when the prompt does not exist; `409 ITEM_IS_SKILL`; `422` for a malformed body; `429` when rate limited.
+- Effect: the prompt stops being readable through the legacy-public flag; no grants are created. Returns the updated Item summary. `403` for a caller who can see the prompt but is neither its owner nor an administrator; `404` when the prompt is missing or invisible; `409 ITEM_IS_SKILL`; `422` for a malformed body; `429` when rate limited.
 
 ---
 

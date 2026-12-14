@@ -90,8 +90,11 @@ class PromptRepository(BaseRepository[Prompt]):
         """Base query for normal item access."""
         return self.session.query(Prompt).filter(Prompt.trashed_at.is_(None))
 
-    def get_by_id(self, id: int) -> Prompt | None:
-        return self.active_query().filter(Prompt.id == id).first()
+    def get_by_id(
+        self, id: int, *, visible_to_user_id: str | None = None
+    ) -> Prompt | None:
+        query = self.active_query().filter(Prompt.id == id)
+        return self._apply_visibility_filter(query, visible_to_user_id, False).first()
 
     def get_all(self, skip: int = 0, limit: int | None = None) -> list[Prompt]:
         return self.active_query().offset(skip).limit(limit).all()
@@ -107,16 +110,26 @@ class PromptRepository(BaseRepository[Prompt]):
         elif dialect == "postgresql":
             self.session.execute(text("LOCK TABLE prompts IN ROW EXCLUSIVE MODE"))
 
-    def lock_trash_targets(self, ids: list[int], *, in_trash: bool) -> list[Prompt]:
+    def lock_trash_targets(
+        self,
+        ids: list[int],
+        *,
+        in_trash: bool,
+        visible_to_user_id: str | None = None,
+        owner_id: str | None = None,
+    ) -> list[Prompt]:
         """Read and lock lifecycle targets in stable order for this transaction."""
         predicate = (
             Prompt.trashed_at.is_not(None) if in_trash else Prompt.trashed_at.is_(None)
         )
+        query = self.session.query(Prompt).filter(predicate)
+        query = self._apply_visibility_filter(query, visible_to_user_id, False)
+        if owner_id is not None:
+            query = query.filter(Prompt.user_id == owner_id)
         return [
             item
             for batch in batched(sorted(ids), 500, strict=False)
-            for item in self.session.query(Prompt)
-            .filter(Prompt.id.in_(batch), predicate)
+            for item in query.filter(Prompt.id.in_(batch))
             .order_by(Prompt.id)
             .populate_existing()
             .with_for_update()
@@ -665,7 +678,9 @@ class PromptRepository(BaseRepository[Prompt]):
             with_rows=False,
         ).total
 
-    def get_with_relationships(self, prompt_id: int) -> Prompt | None:
+    def get_with_relationships(
+        self, prompt_id: int, *, visible_to_user_id: str | None = None
+    ) -> Prompt | None:
         """Get a prompt with all relationships eagerly loaded.
 
         This method eagerly loads category, tags, versions, branches, and user
@@ -673,13 +688,14 @@ class PromptRepository(BaseRepository[Prompt]):
 
         Args:
             prompt_id: Prompt ID
+            visible_to_user_id: Restrict the lookup to prompts visible to this user
 
         Returns:
             Prompt with all relationships loaded, or None if not found
         """
+        query = self.active_query().filter(Prompt.id == prompt_id)
         return (
-            self.active_query()
-            .filter(Prompt.id == prompt_id)
+            self._apply_visibility_filter(query, visible_to_user_id, False)
             .options(
                 joinedload(Prompt.category),
                 joinedload(Prompt.tags),

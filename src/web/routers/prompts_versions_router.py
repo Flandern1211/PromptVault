@@ -41,7 +41,11 @@ from src.web.dependencies.bypass import (
 )
 from src.web.middleware.rate_limit import limiter, write_limit
 from src.web.models import VersionRevertRequest
-from src.web.routers.prompts_shared import effective_permission, reject_if_skill
+from src.web.routers.prompts_shared import (
+    effective_permission,
+    prompt_visibility_scope,
+    reject_if_skill,
+)
 
 logger = logging_service.get_logger(__name__)
 
@@ -287,7 +291,9 @@ async def revert_to_version(
             content={"error": "Validation failed", "details": e.errors()},
         )
 
-    prompt = PromptRepository(db).get_by_id(prompt_id_int)
+    prompt = PromptRepository(db).get_by_id(
+        prompt_id_int, visible_to_user_id=prompt_visibility_scope(user)
+    )
     reject_if_skill(prompt, user, db)
     if prompt is None:
         return JSONResponse(status_code=404, content={"error": "Prompt not found"})
