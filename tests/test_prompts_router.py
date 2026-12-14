@@ -216,6 +216,96 @@ def test_save_assigns_version_numbers_and_defaults_for_blank_notes(
     assert listing.json()["prompts"][str(prompt_id)]["semantic_version"] == "2.0.0"
 
 
+class TestSemanticVersionOnUpdate:
+    """PUT semantic_version: omitted preserves, present and empty clears."""
+
+    FIELDS = {"title": "Labelled prompt", "prompt": "Body"}
+
+    def _create(self, api_client, api_auth_headers, version="1.2.3"):
+        created = api_client.post(
+            "/api/prompts",
+            headers=api_auth_headers,
+            data={**self.FIELDS, "semantic_version": version},
+        )
+        assert created.status_code == 201
+        return f"/api/prompts/{created.json()['prompt_id']}"
+
+    def _stored(self, api_client, api_auth_headers, url):
+        return api_client.get(url, headers=api_auth_headers).json()["semantic_version"]
+
+    def _history(self, api_client, api_auth_headers, url):
+        versions = api_client.get(f"{url}/versions", headers=api_auth_headers).json()[
+            "versions"
+        ]
+        return [(v["version_number"], v["semantic_version"]) for v in versions]
+
+    def test_omitted_field_preserves_the_version(self, api_client, api_auth_headers):
+        url = self._create(api_client, api_auth_headers)
+
+        saved = api_client.put(
+            url, headers=api_auth_headers, data={**self.FIELDS, "prompt": "Edited"}
+        )
+
+        assert saved.status_code == 200
+        assert self._stored(api_client, api_auth_headers, url) == "1.2.3"
+        assert self._history(api_client, api_auth_headers, url) == [
+            (2, "1.2.3"),
+            (1, "1.2.3"),
+        ]
+
+    @pytest.mark.parametrize("empty", ["", "   "])
+    def test_empty_field_clears_the_version_and_history_is_untouched(
+        self, api_client, api_auth_headers, empty
+    ):
+        url = self._create(api_client, api_auth_headers)
+
+        saved = api_client.put(
+            url,
+            headers=api_auth_headers,
+            data={**self.FIELDS, "semantic_version": empty},
+        )
+
+        assert saved.status_code == 200
+        assert "X-Version-Downgrade" not in saved.headers
+        assert self._stored(api_client, api_auth_headers, url) is None
+        assert self._history(api_client, api_auth_headers, url) == [
+            (2, None),
+            (1, "1.2.3"),
+        ]
+
+    def test_a_cleared_version_can_be_set_again(self, api_client, api_auth_headers):
+        url = self._create(api_client, api_auth_headers)
+        api_client.put(
+            url,
+            headers=api_auth_headers,
+            data={**self.FIELDS, "semantic_version": ""},
+        )
+
+        saved = api_client.put(
+            url,
+            headers=api_auth_headers,
+            data={**self.FIELDS, "semantic_version": "0.1.0"},
+        )
+
+        assert saved.status_code == 200
+        assert "X-Version-Downgrade" not in saved.headers
+        assert self._stored(api_client, api_auth_headers, url) == "0.1.0"
+
+    def test_invalid_value_is_rejected_and_keeps_the_version(
+        self, api_client, api_auth_headers
+    ):
+        url = self._create(api_client, api_auth_headers)
+
+        rejected = api_client.put(
+            url,
+            headers=api_auth_headers,
+            data={**self.FIELDS, "semantic_version": "1.0"},
+        )
+
+        assert rejected.status_code == 422
+        assert self._stored(api_client, api_auth_headers, url) == "1.2.3"
+
+
 class TestVersionDowngradeHeader:
     """update_prompt's X-Version-Downgrade response header behavior."""
 
