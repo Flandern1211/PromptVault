@@ -1145,14 +1145,17 @@ class TestBackupService:
         info = db_backup_service.get_backup_info(backup_id)
         assert info["compressed"] is True
 
-    def test_restore_pre_backup_failure_warning(self, db_backup_service):
-        """Test that restore warns if pre-restore backup fails."""
+    def test_restore_aborts_when_pre_restore_backup_fails(self, db_backup_service):
+        """A restore without its pre-restore backup must not change anything."""
         backup_id = db_backup_service.create_backup(f"test_{uuid.uuid4().hex[:8]}")
 
-        with patch.object(db_backup_service, "create_backup", return_value=None):
-            # Should still succeed but log warning
-            success = db_backup_service.restore_backup(backup_id)
-            assert success is True
+        with (
+            patch.object(db_backup_service, "create_backup", return_value=None),
+            patch("src.services.backup_restore_service.SqliteDumpStrategy") as strategy,
+        ):
+            with pytest.raises(BackupError, match="pre-restore backup"):
+                db_backup_service.restore_backup(backup_id)
+            strategy.return_value.restore.assert_not_called()
 
     def test_update_backup_record(self, db_backup_service):
         """Test updating backup record metadata."""

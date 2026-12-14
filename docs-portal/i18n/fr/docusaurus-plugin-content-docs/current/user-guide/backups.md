@@ -21,6 +21,8 @@ La première sauvegarde d'une installation (ou la première après qu'une sauveg
 
 Le contenu de chaque sauvegarde est validé après sa création, et le résultat est enregistré. Une somme de contrôle est stockée avec les métadonnées de chaque sauvegarde afin de pouvoir revérifier son intégrité ultérieurement. Vous pouvez aussi déclencher manuellement un test d'intégrité sur une sauvegarde existante à tout moment depuis la page de gestion des sauvegardes — utile avant d'en avoir réellement besoin pour une restauration.
 
+La restauration vérifie elle-même la somme de contrôle. Si le fichier de sauvegarde ne correspond plus à celle-ci, parce qu'il a été modifié ou endommagé, PromptVault refuse la restauration, ne modifie rien et consigne le refus dans le journal d'audit. Une sauvegarde créée avant l'enregistrement des sommes de contrôle se restaure sans cette vérification tant que vous ne l'avez pas vérifiée une fois. Une restauration s'arrête aussi, sans toucher à vos données, si la sauvegarde de sécurité qu'elle effectue d'abord ne peut pas être créée. Cela s'applique aux restaurations complètes et sélectives.
+
 ## Chiffrement {#encryption}
 
 Les sauvegardes peuvent être chiffrées avec une clé que vous fournissez avant leur écriture sur le stockage ; PromptVault ne stocke jamais les clés de chiffrement en clair. La rotation des clés est prise en charge — les sauvegardes déjà chiffrées avec une clé précédente restent accessibles pendant la transition vers une nouvelle clé.

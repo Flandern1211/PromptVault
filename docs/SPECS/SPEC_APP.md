@@ -631,17 +631,18 @@ Backups are database snapshots with optional AES-256-GCM encryption (Argon2id-de
 ##### Create Backup
 
 - Form fields: `name` (optional, safe characters, max 64), `encrypt` (boolean), `passphrase` (required when `encrypt` is true, else `422`; never stored), `cloud_provider_id` (uploads the backup after creation).
+- Records the SHA-256 of the backup file as stored (encrypted, when `encrypt` is true). Compressing a backup recomputes it, and is skipped for a backup that already fails its checksum.
 - Returns `{"success": true, "backup_id": "..."}`; `500 {"error": ...}` when creation fails. Rate limited as expensive.
 
 ##### Restore Backup
 
 - Body (JSON, optional): `passphrase` (for an encrypted backup), `prompt_ids` (selective restore).
 - Behavior:
-  - MUST create a pre-restore backup before changing anything (INV-003),
-  - MUST verify the target backup's checksum before restoring,
+  - MUST verify the target backup's checksum before changing anything: the SHA-256 of the backup file as stored (before decompression or decryption) MUST equal the stored checksum, else the restore is refused with `409` and nothing changes. A backup with no stored checksum (made before checksums were recorded and never verified) is restored, with a logged warning,
+  - MUST create a pre-restore backup before changing anything (INV-003), and MUST abort, changing nothing, when that backup cannot be created,
   - MUST restore state from the given backup, or only the listed prompts for a selective restore (which never overwrites skills or trashed items),
-  - MUST record the operation in the backup audit log.
-- Returns `{"success": true}` for a full restore, or `{"restored": true, "pre_restore_backup_id", "count"}` for a selective one. Failures use the domain error body with its own status (`404` unknown backup, `400` wrong passphrase) and a request ID. Rate limited as expensive.
+  - MUST keep the `backups` records of every backup, including the restored one and the pre-restore backup, after a full restore, and record the operation in the backup audit log linked to the restored backup. Refusals and aborts are recorded there as failures.
+- Returns `{"success": true}` for a full restore, or `{"restored": true, "pre_restore_backup_id", "count"}` for a selective one. Failures use the domain error body with its own status (`404` unknown backup, `400` wrong passphrase, `409` checksum mismatch, `500` pre-restore backup could not be created) and a request ID. Rate limited as expensive.
 - `restore-preview` takes the same `passphrase` and returns the differences a restore would cause, without changing anything.
 
 ##### Verify, Tags, Delete
@@ -860,7 +861,7 @@ Each criterion is testable and maps to one or more requirements.
   Then the system MUST:
   - create at least one backup before applying the operation,
   - make that backup visible in `GET /api/backups`.  
-    Given a Replace import whose pre-import backup cannot be created, the system MUST change nothing.  
+    Given a Replace import whose pre-import backup cannot be created, the system MUST change nothing. The same holds for a full or selective restore whose pre-restore backup cannot be created.  
     The earlier criterion, which required a backup for delete, is superseded by `specs/013-prompt-skill-trash`; see AC-007.
 
 - **AC-004 (Import Validation)**  
@@ -876,7 +877,9 @@ Each criterion is testable and maps to one or more requirements.
   Then the system MUST:
   - create a pre-restore backup,
   - restore the state from the chosen backup,
-  - ensure Version history remains consistent with the restored data.
+  - ensure Version history remains consistent with the restored data,
+  - keep the restored backup and the pre-restore backup in `GET /api/backups`, and link the audit entry to the restored backup.  
+    Given a backup whose file no longer matches its stored checksum, the system MUST refuse the restore with `409` and change nothing.
 
 - **AC-006 (Test Coverage)**  
   When the test suite is executed in CI,  

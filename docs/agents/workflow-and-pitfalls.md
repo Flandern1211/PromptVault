@@ -18,3 +18,13 @@
 - Don't break database migrations — test with both SQLite and PostgreSQL when modifying models (see [python-style.md#alembic-migrations](python-style.md#alembic-migrations)).
 - Don't leave `console.log` in committed frontend code.
 - Don't skip database session cleanup.
+
+## Fresh worktrees
+
+A new git worktree starts without the files git ignores. Set it up before running tests, and don't search the code for the cause of these errors:
+
+- **`ModuleNotFoundError: No module named 'sqlalchemy'`**: there is no `.venv`. Run `make install-backend` (needs Python 3.14+). Call tools as `.venv/bin/python -m pytest`, not the system `python3`.
+- **`JWT private key not found at .../secrets/jwt/private_key.pem`**: the `secrets/` directory is gitignored, so each worktree has none. Many tests then fail or error (auth, backup router, shell markup). Run `.venv/bin/python scripts/generate_jwt_keys.py` once. It creates throwaway local keys and nothing to commit. Never commit `secrets/`.
+- **`node_modules` missing** (frontend work only): run `make install-frontend`.
+
+Do not copy keys from another checkout or from production.

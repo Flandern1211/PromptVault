@@ -21,6 +21,8 @@ Das erste Backup einer Installation (oder das erste nach einem unbrauchbar gewor
 
 Der Inhalt jedes Backups wird nach der Erstellung validiert, und das Ergebnis wird gespeichert. Eine Prüfsumme wird zusammen mit den Metadaten jedes Backups abgelegt, damit die Integrität später erneut geprüft werden kann. Sie können jederzeit auch manuell einen Integritätstest für ein vorhandenes Backup über die Backup-Verwaltungsseite auslösen — nützlich, bevor Sie sich tatsächlich auf eine Wiederherstellung verlassen müssen.
 
+Die Wiederherstellung prüft die Prüfsumme selbst. Stimmt die Backup-Datei nicht mehr damit überein, weil sie verändert oder beschädigt wurde, lehnt PromptVault die Wiederherstellung ab, ändert nichts und protokolliert die Ablehnung im Audit-Protokoll. Ein Backup, das vor der Speicherung von Prüfsummen erstellt wurde, wird ohne diese Prüfung wiederhergestellt, bis Sie es einmal geprüft haben. Eine Wiederherstellung bricht außerdem ab, ohne Ihre Daten zu ändern, wenn das Sicherheits-Backup, das sie zuerst anlegt, nicht erstellt werden kann. Das gilt für vollständige und selektive Wiederherstellungen.
+
 ## Verschlüsselung {#encryption}
 
 Backups können mit einem von Ihnen bereitgestellten Schlüssel verschlüsselt werden, bevor sie gespeichert werden; PromptVault speichert Verschlüsselungsschlüssel niemals im Klartext. Schlüsselrotation wird unterstützt — bereits mit einem vorherigen Schlüssel verschlüsselte Backups bleiben während des Übergangs zu einem neuen Schlüssel zugänglich.

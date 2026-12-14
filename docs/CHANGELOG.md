@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A full restore keeps its own backup records and audit entry. The restored backup, the pre-restore backup and every later backup stay in the `backups` table with their checksum and tags, and the `backup.restore` entry links to the restored backup instead of losing its ID (#197).
+
+- A restore, full or selective, now refuses a backup whose file no longer matches its stored SHA-256 (`409`, nothing changed), and aborts when the pre-restore backup cannot be created. New backups record their checksum when they are created, and compression keeps it in step; backups with no stored checksum still restore, with a warning (#248).
+
 - A wrong password or code during account re-authentication counts as one failed attempt. Account lockout starts at the configured threshold (#260).
 
 - The API client no longer fails on successful `204 No Content` responses.

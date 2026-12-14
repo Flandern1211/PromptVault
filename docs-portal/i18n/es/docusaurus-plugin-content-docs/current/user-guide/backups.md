@@ -21,6 +21,8 @@ La primera copia de seguridad de una instalación (o la primera después de que 
 
 El contenido de cada copia de seguridad se valida después de crearla, y el resultado se registra. Se almacena una suma de comprobación junto a los metadatos de cada copia de seguridad para poder volver a verificar su integridad más adelante. También puede activar manualmente una prueba de integridad en cualquier copia de seguridad existente en cualquier momento desde la página de gestión de copias de seguridad — útil antes de necesitar realmente confiar en una restauración.
 
+La restauración comprueba la suma de comprobación por sí misma. Si el archivo de la copia de seguridad ya no coincide con ella, porque se modificó o se dañó, PromptVault rechaza la restauración, no cambia nada y registra el rechazo en el registro de auditoría. Una copia creada antes de que se almacenaran las sumas de comprobación se restaura sin esta comprobación hasta que la verifique una vez. Una restauración también se detiene, sin modificar sus datos, si no se puede crear la copia de seguridad previa que realiza primero. Esto se aplica a las restauraciones completas y selectivas.
+
 ## Cifrado {#encryption}
 
 Las copias de seguridad se pueden cifrar con una clave que usted proporcione antes de escribirlas en el almacenamiento; PromptVault nunca almacena claves de cifrado en texto plano. Se admite la rotación de claves — las copias de seguridad ya cifradas con una clave anterior permanecen accesibles durante la transición a una nueva.

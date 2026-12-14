@@ -21,6 +21,8 @@ The first backup for an installation (or the first after a prior backup becomes 
 
 Every backup's contents are validated after creation, and the result is recorded. A checksum is stored alongside each backup's metadata so its integrity can be re-checked later. You can also manually trigger an integrity test on any existing backup at any time from the backup management page — useful before you actually need to rely on a restore.
 
+Restoring checks the checksum for you. If the backup file no longer matches it, because it was altered or damaged, PromptVault refuses the restore, changes nothing, and records the refusal in the audit log. A backup made before checksums were stored restores without this check until you verify it once. A restore also stops, with your data unchanged, if the safety backup it takes first cannot be created. This applies to full and selective restores.
+
 ## Encryption {#encryption}
 
 Backups can be encrypted with a key you provide before they're written to storage; PromptVault never stores encryption keys in plain text. Key rotation is supported — backups already encrypted under a previous key remain accessible during the transition to a new one.

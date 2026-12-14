@@ -6,12 +6,16 @@
 JSON sidecar file (used as a fallback when the DB record is unavailable).
 """
 
+import hashlib
 import json
 import os
 import re
 from typing import Any
 
+import sqlalchemy as sa
+
 from src.db.models import Backup
+from src.db.models.backup_storage_provider import BackupStorageProvider
 from src.db.session import get_db_session
 from src.services.exceptions import BackupError
 from src.services.logging_service import logging_service
@@ -19,6 +23,15 @@ from src.services.logging_service import logging_service
 logger = logging_service.get_logger(__name__)
 
 _BACKUP_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+
+
+def compute_file_checksum(path: str) -> str:
+    """Return the SHA-256 hex digest of the file as stored on disk."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 class BackupMetadataStore:
@@ -141,6 +154,7 @@ class BackupMetadataStore:
         encryption_salt: str | None = None,
         encryption_nonce: str | None = None,
         backup_kind: str = "full",
+        checksum: str | None = None,
     ) -> None:
         """Save backup metadata to database."""
         try:
@@ -158,6 +172,7 @@ class BackupMetadataStore:
                     is_encrypted=is_encrypted,
                     encryption_salt=encryption_salt,
                     encryption_nonce=encryption_nonce,
+                    checksum=checksum,
                 )
                 session.add(backup)
                 session.flush()
@@ -169,6 +184,59 @@ class BackupMetadataStore:
                 exc_info=exc,
             )
             raise
+
+    def get_checksum(self, backup_id: str) -> str | None:
+        """Return the stored SHA-256 of the backup file, if one was recorded."""
+        with get_db_session() as session:
+            backup = session.query(Backup).filter_by(id=backup_id).first()
+            return backup.checksum if backup else None
+
+    def set_checksum(self, backup_id: str, checksum: str) -> None:
+        """Replace the stored SHA-256 (the file was rewritten, e.g. compressed)."""
+        with get_db_session() as session:
+            backup = session.query(Backup).filter_by(id=backup_id).first()
+            if backup:
+                backup.checksum = checksum
+
+    @staticmethod
+    def capture_backup_rows() -> list[dict[str, Any]]:
+        """Copy every `backups` row (all columns) before a restore replaces the DB."""
+        columns = [attr.key for attr in sa.inspect(Backup).column_attrs]
+        with get_db_session() as session:
+            return [
+                {column: getattr(row, column) for column in columns}
+                for row in session.query(Backup).all()
+            ]
+
+    @staticmethod
+    def reregister_backup_rows(rows: list[dict[str, Any]]) -> int:
+        """Re-insert captured rows that a restore dropped; return how many.
+
+        A snapshot never contains the rows of backups taken after it, so a full
+        restore leaves the `backups` table without them while their files stay
+        on disk. Rows the restored database already has are left as restored.
+        """
+        with get_db_session() as session:
+            present = {row_id for (row_id,) in session.query(Backup.id)}
+            providers = {
+                row_id for (row_id,) in session.query(BackupStorageProvider.id)
+            }
+            missing = [row for row in rows if row["id"] not in present]
+            for row in missing:
+                values = dict(row)
+                # Parents are linked once every row exists; a provider the
+                # restored database does not know would break its foreign key.
+                values["parent_backup_id"] = None
+                if values["cloud_provider_id"] not in providers:
+                    values["cloud_provider_id"] = None
+                session.add(Backup(**values))
+            session.flush()
+            known = present | {row["id"] for row in missing}
+            for row in missing:
+                parent_id = row["parent_backup_id"]
+                if parent_id in known:
+                    session.get(Backup, row["id"]).parent_backup_id = parent_id  # type: ignore[union-attr]
+            return len(missing)
 
     def update_backup_record(self, backup_id: str, metadata: dict[str, Any]) -> None:
         """Update an existing backup record with refreshed metadata."""
