@@ -51,7 +51,7 @@ export async function saveEncryptionConfig(): Promise<void> {
     if (!passphrase) {
       if (statusEl) {
         statusEl.textContent = t('backup.encryptionPassphraseRequiredToEnable');
-        statusEl.className = 'text-sm text-red-600 mt-2';
+        statusEl.className = 'text-sm text-danger mt-2';
       }
       return;
     }
@@ -68,7 +68,7 @@ export async function saveEncryptionConfig(): Promise<void> {
       statusEl.textContent = isEnabled
         ? t('backup.encryptionEnabledStatus')
         : t('backup.encryptionDisabledStatus');
-      statusEl.className = 'text-sm text-green-600 mt-2';
+      statusEl.className = 'text-sm text-success mt-2';
     }
     if (passphraseEl) passphraseEl.value = '';
     void loadEncryptionConfig();
@@ -76,7 +76,7 @@ export async function saveEncryptionConfig(): Promise<void> {
     reportError(BACKUP_COMPONENT, 'saveEncryptionConfig', error);
     if (statusEl) {
       statusEl.textContent = t('backup.encryptionSaveFailed');
-      statusEl.className = 'text-sm text-red-600 mt-2';
+      statusEl.className = 'text-sm text-danger mt-2';
     }
   }
 }
@@ -96,7 +96,7 @@ export async function rotateEncryptionKey(): Promise<void> {
   if (!oldPassphrase || !newPassphrase) {
     if (statusEl) {
       statusEl.textContent = t('backup.encryptionRotationPassphrasesRequired');
-      statusEl.className = 'text-sm text-red-600 mt-2';
+      statusEl.className = 'text-sm text-danger mt-2';
     }
     return;
   }
@@ -113,7 +113,7 @@ export async function rotateEncryptionKey(): Promise<void> {
     });
     if (statusEl) {
       statusEl.textContent = t('backup.encryptionRotationSuccess');
-      statusEl.className = 'text-sm text-green-600 mt-2';
+      statusEl.className = 'text-sm text-success mt-2';
     }
     if (oldPassphraseEl) oldPassphraseEl.value = '';
     if (newPassphraseEl) newPassphraseEl.value = '';
@@ -122,7 +122,7 @@ export async function rotateEncryptionKey(): Promise<void> {
     reportError(BACKUP_COMPONENT, 'rotateEncryptionKey', error);
     if (statusEl) {
       statusEl.textContent = t('backup.encryptionRotationFailed');
-      statusEl.className = 'text-sm text-red-600 mt-2';
+      statusEl.className = 'text-sm text-danger mt-2';
     }
   }
 }

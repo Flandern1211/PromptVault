@@ -635,7 +635,7 @@ function init(): void {
 
   document.querySelectorAll<HTMLButtonElement>('button').forEach((btn) => {
     const ringColor =
-      btn.classList.contains('bg-red-600') || btn.classList.contains('bg-red-700')
+      btn.classList.contains('bg-danger') || btn.classList.contains('bg-danger')
         ? '#ef4444'
         : '#3b82f6';
     applyFocusStyles(btn, ringColor);

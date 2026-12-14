@@ -160,7 +160,7 @@ export function showProgress(containerId: string, message: string): void {
   }
   if (status) {
     status.textContent = message;
-    status.className = 'text-sm text-blue-700 dark:text-blue-300 mt-2';
+    status.className = 'text-sm text-accent dark:text-accent mt-2';
   }
 }
 
@@ -189,10 +189,10 @@ export function showStatus(
   element.textContent = message;
   const colorClass =
     type === 'success'
-      ? 'text-green-700 dark:text-green-300'
+      ? 'text-success dark:text-success'
       : type === 'error'
-        ? 'text-red-700 dark:text-red-300'
-        : 'text-blue-700 dark:text-blue-300';
+        ? 'text-danger dark:text-danger'
+        : 'text-accent dark:text-accent';
   element.className = `text-sm ${colorClass} mt-2`;
 
   const container = element.parentElement;

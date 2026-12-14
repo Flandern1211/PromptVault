@@ -55,7 +55,7 @@ export function createShareModal(
   // --- Current grants list (US3) ----------------------------------------
   const grantsSection = document.createElement('div');
   const grantsHeading = document.createElement('h3');
-  grantsHeading.className = 'font-medium text-gray-900 text-sm mb-1 dark:text-gray-100';
+  grantsHeading.className = 'font-medium text-ink text-sm mb-1 dark:text-ink';
   grantsHeading.textContent = t('sharing.title');
   const grantsList = document.createElement('ul');
   grantsList.className = 'flex flex-col gap-1 mb-2';
@@ -64,7 +64,7 @@ export function createShareModal(
   function renderGrant(share: ShareResponse): void {
     const row = document.createElement('li');
     row.className =
-      'flex items-center justify-between text-sm px-2 py-1 rounded bg-gray-50 dark:bg-gray-900';
+      'flex items-center justify-between text-sm px-2 py-1 rounded bg-canvas dark:bg-canvas';
 
     const label = document.createElement('span');
     label.textContent = `${share.grantee.username} — ${t(`sharing.permission.${share.permission}`)}`;
@@ -86,7 +86,7 @@ export function createShareModal(
     grantsList.innerHTML = '';
     if (shares.length === 0) {
       const empty = document.createElement('li');
-      empty.className = 'text-sm text-gray-500 dark:text-gray-300';
+      empty.className = 'text-sm text-muted-ink dark:text-ink';
       empty.textContent = t('sharing.no_shares');
       grantsList.appendChild(empty);
       return;
@@ -157,7 +157,7 @@ export function createShareModal(
   pickerWrapper.className = 'relative';
 
   const pickerLabel = document.createElement('label');
-  pickerLabel.className = 'block font-medium text-gray-900 text-sm mb-1 dark:text-gray-100';
+  pickerLabel.className = 'block font-medium text-ink text-sm mb-1 dark:text-ink';
   pickerLabel.textContent = t('sharing.picker_placeholder');
   const pickerInputId = 'share-modal-user-input';
   pickerLabel.htmlFor = pickerInputId;
@@ -168,7 +168,7 @@ export function createShareModal(
   pickerInput.placeholder = t('sharing.picker_placeholder');
   pickerInput.autocomplete = 'off';
   pickerInput.className =
-    'w-full px-3 py-2 rounded-md bg-gray-100 border-2 border-gray-100 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 dark:bg-gray-800 dark:border-gray-500 dark:focus:bg-gray-900';
+    'w-full px-3 py-2 rounded-md bg-raised border-2 border-line focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent transition-all duration-200 dark:bg-canvas dark:border-faint dark:focus:bg-canvas';
   pickerInput.setAttribute('role', 'combobox');
   pickerInput.setAttribute('aria-expanded', 'false');
   pickerInput.setAttribute('aria-autocomplete', 'list');
@@ -177,16 +177,16 @@ export function createShareModal(
   const resultsListId = 'share-modal-user-results';
   resultsList.id = resultsListId;
   resultsList.className =
-    'absolute z-10 mt-1 w-full max-h-48 overflow-y-auto rounded-md border border-gray-200 bg-white shadow-lg hidden dark:bg-gray-800 dark:border-gray-600';
+    'absolute z-10 mt-1 w-full max-h-48 overflow-y-auto rounded-md border border-line bg-surface shadow-popover hidden dark:bg-canvas dark:border-line-strong';
   resultsList.setAttribute('role', 'listbox');
   pickerInput.setAttribute('aria-controls', resultsListId);
 
   const selectedHint = document.createElement('p');
-  selectedHint.className = 'text-sm text-gray-500 mt-1 hidden dark:text-gray-300';
+  selectedHint.className = 'text-sm text-muted-ink mt-1 hidden dark:text-ink';
 
   const searchHint = document.createElement('p');
   searchHint.id = 'share-modal-search-hint';
-  searchHint.className = 'mt-1 text-sm text-gray-600 dark:text-gray-300';
+  searchHint.className = 'mt-1 text-sm text-ink-2 dark:text-ink';
   setTranslatedText(searchHint, 'sharing.picker_minimum', { count: MIN_QUERY_LENGTH });
   pickerInput.setAttribute('aria-describedby', searchHint.id);
 
@@ -219,7 +219,7 @@ export function createShareModal(
 
     if (users.length === 0) {
       const empty = document.createElement('li');
-      empty.className = 'px-3 py-2 text-sm text-gray-500 dark:text-gray-300';
+      empty.className = 'px-3 py-2 text-sm text-muted-ink dark:text-ink';
       empty.textContent = t('sharing.picker_no_results');
       resultsList.appendChild(empty);
       resultsList.classList.remove('hidden');
@@ -229,7 +229,7 @@ export function createShareModal(
 
     users.forEach((user) => {
       const item = document.createElement('li');
-      item.className = 'px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700';
+      item.className = 'px-3 py-2 text-sm cursor-pointer hover:bg-canvas dark:hover:bg-canvas';
       item.setAttribute('role', 'option');
       item.textContent = user.username;
 
@@ -293,7 +293,7 @@ export function createShareModal(
 
   // --- Permission select -------------------------------------------------
   const permissionLabel = document.createElement('label');
-  permissionLabel.className = 'block font-medium text-gray-900 text-sm mb-1 dark:text-gray-100';
+  permissionLabel.className = 'block font-medium text-ink text-sm mb-1 dark:text-ink';
   permissionLabel.textContent = t('sharing.grant');
   const permissionSelectId = 'share-modal-permission-select';
   permissionLabel.htmlFor = permissionSelectId;
@@ -314,7 +314,7 @@ export function createShareModal(
 
   // --- Error area ---------------------------------------------------------
   const errorMessage = document.createElement('p');
-  errorMessage.className = 'text-sm text-red-500 hidden dark:text-red-300';
+  errorMessage.className = 'text-sm text-danger hidden dark:text-danger';
   errorMessage.setAttribute('role', 'alert');
 
   // --- Footer buttons (built manually, not via ModalProps.actions: that

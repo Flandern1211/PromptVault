@@ -27,22 +27,22 @@
     <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
     <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
-  <body class="bg-white dark:bg-gray-800">
+  <body class="bg-surface dark:bg-canvas">
     {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
     <!-- Main Content -->
     <main id="main-content" role="main" class="max-w-4xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="auth.profile.title">
+      <h1 class="text-2xl font-bold text-ink mb-6 dark:text-ink" data-i18n="auth.profile.title">
         Your Profile
       </h1>
       <!-- Profile Info Section -->
       <section
         aria-labelledby="profile-info-heading"
-        class="mb-8 bg-white border border-gray-200 rounded-lg p-6 dark:bg-gray-800 dark:border-gray-700"
+        class="mb-8 bg-surface border border-line rounded-lg p-6 dark:bg-canvas dark:border-line-strong"
       >
         <h2
           id="profile-info-heading"
-          class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100"
+          class="text-xl font-bold text-ink mb-6 dark:text-ink"
           data-i18n="auth.profile.profileInfo"
         >
           Profile Information
@@ -53,7 +53,7 @@
           <div>
             <label
               for="user-username"
-              class="block text-sm font-medium text-gray-900 mb-2 dark:text-gray-100"
+              class="block text-sm font-medium text-ink mb-2 dark:text-ink"
               data-i18n="auth.profile.username"
               >Username</label
             >
@@ -62,7 +62,7 @@
               id="user-username"
               readonly
               tabindex="-1"
-              class="w-full px-3 py-2 text-sm text-gray-900 border border-gray-600 rounded-md placeholder-gray-700 dark:placeholder-gray-400 bg-gray-50 cursor-not-allowed dark:bg-gray-900 dark:text-gray-100 dark:border-gray-500"
+              class="w-full px-3 py-2 text-sm text-ink border border-line-strong rounded-md placeholder-muted-ink dark:placeholder-faint bg-canvas cursor-not-allowed dark:bg-canvas dark:text-ink dark:border-faint"
             />
           </div>
 
@@ -70,7 +70,7 @@
           <div>
             <label
               for="user-email"
-              class="block text-sm font-medium text-gray-900 mb-2 dark:text-gray-100"
+              class="block text-sm font-medium text-ink mb-2 dark:text-ink"
               data-i18n="auth.profile.email"
               >Email</label
             >
@@ -79,7 +79,7 @@
               id="user-email"
               readonly
               tabindex="-1"
-              class="w-full px-3 py-2 text-sm text-gray-900 border border-gray-600 rounded-md placeholder-gray-700 dark:placeholder-gray-400 bg-gray-50 cursor-not-allowed dark:bg-gray-900 dark:text-gray-100 dark:border-gray-500"
+              class="w-full px-3 py-2 text-sm text-ink border border-line-strong rounded-md placeholder-muted-ink dark:placeholder-faint bg-canvas cursor-not-allowed dark:bg-canvas dark:text-ink dark:border-faint"
             />
           </div>
 
@@ -87,29 +87,29 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
             <div>
               <span
-                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                class="block text-sm font-medium text-ink-2 dark:text-ink"
                 data-i18n="auth.profile.memberSince"
                 >Member Since</span
               >
-              <span id="user-created" class="text-gray-900 dark:text-gray-100"></span>
+              <span id="user-created" class="text-ink dark:text-ink"></span>
             </div>
             <div>
               <span
-                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                class="block text-sm font-medium text-ink-2 dark:text-ink"
                 data-i18n="auth.profile.lastLogin"
                 >Last Login</span
               >
-              <span id="user-last-login" class="text-gray-900 dark:text-gray-100"></span>
+              <span id="user-last-login" class="text-ink dark:text-ink"></span>
             </div>
           </div>
         </div>
       </section>
 
       <!-- Security Section -->
-      <section class="mb-8 border-b border-gray-300 pb-6 dark:border-gray-600">
-        <h2 class="mb-4 text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="auth.profile.appearance">Appearance</h2>
-        <label for="profile-theme" class="block mb-2 text-sm font-medium text-gray-900 dark:text-gray-100" data-i18n="auth.profile.theme">Theme</label>
-        <select id="profile-theme" disabled class="min-h-9 rounded-md border border-gray-500 bg-white px-3 text-gray-900 dark:border-gray-400 dark:bg-gray-800 dark:text-gray-100">
+      <section class="mb-8 border-b border-line-strong pb-6 dark:border-line-strong">
+        <h2 class="mb-4 text-lg font-semibold text-ink dark:text-ink" data-i18n="auth.profile.appearance">Appearance</h2>
+        <label for="profile-theme" class="block mb-2 text-sm font-medium text-ink dark:text-ink" data-i18n="auth.profile.theme">Theme</label>
+        <select id="profile-theme" disabled class="min-h-9 rounded-md border border-faint bg-surface px-3 text-ink dark:border-line-strong dark:bg-canvas dark:text-ink">
           <option value="system" data-i18n="auth.profile.themeSystem">System</option>
           <option value="light" data-i18n="auth.profile.themeLight">Light</option>
           <option value="dark" data-i18n="auth.profile.themeDark">Dark</option>
@@ -118,11 +118,11 @@
 
       <section
         aria-labelledby="security-heading"
-        class="mb-8 bg-white border border-gray-200 rounded-lg p-6 dark:bg-gray-800 dark:border-gray-700"
+        class="mb-8 bg-surface border border-line rounded-lg p-6 dark:bg-canvas dark:border-line-strong"
       >
         <h2
           id="security-heading"
-          class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100"
+          class="text-xl font-bold text-ink mb-6 dark:text-ink"
           data-i18n="auth.profile.security"
         >
           Security
@@ -130,7 +130,7 @@
 
         <div>
           <h3
-            class="text-sm font-medium text-gray-900 mb-4 dark:text-gray-100"
+            class="text-sm font-medium text-ink mb-4 dark:text-ink"
             data-i18n="auth.profile.changePassword"
           >
             Change Password
@@ -148,17 +148,17 @@
             <div>
               <label
                 for="current-password"
-                class="block text-sm font-medium text-gray-900 mb-2 dark:text-gray-100"
+                class="block text-sm font-medium text-ink mb-2 dark:text-ink"
                 data-i18n="auth.profile.currentPassword"
                 >Current Password
-                <span aria-label="required" class="text-red-600 ml-1">*</span>
+                <span aria-label="required" class="text-danger ml-1">*</span>
               </label>
               <div class="relative">
                 <input
                   type="password"
                   id="current-password"
                   name="current_password"
-                  class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-gray-900 border border-gray-600 rounded-md placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:text-gray-100 dark:border-gray-500"
+                  class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-ink border border-line-strong rounded-md placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:text-ink dark:border-faint"
                   data-i18n="[placeholder]auth.profile.currentPasswordPlaceholder"
                   required
                   autocomplete="current-password"
@@ -167,7 +167,7 @@
                 />
                 <button
                   type="button"
-                  class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-gray-700 hover:text-gray-900 rounded dark:text-gray-300 dark:hover:text-gray-100"
+                  class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-ink-2 hover:text-ink rounded dark:text-ink dark:text-ink"
                   id="toggle-current-password"
                   aria-label="Toggle password visibility"
                   data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
@@ -176,10 +176,10 @@
                   <span class="text-xl" aria-hidden="true">👁️</span>
                 </button>
               </div>
-              <p id="current-password-hint" class="text-xs text-gray-700 mt-1 dark:text-gray-300">Required field.</p>
+              <p id="current-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">Required field.</p>
               <p
                 id="current-password-error"
-                class="text-red-700 text-xs mt-1 hidden"
+                class="text-danger text-xs mt-1 hidden"
                 role="alert"
                 aria-live="assertive"
               ></p>
@@ -189,17 +189,17 @@
             <div>
               <label
                 for="new-password"
-                class="block text-sm font-medium text-gray-900 mb-2 dark:text-gray-100"
+                class="block text-sm font-medium text-ink mb-2 dark:text-ink"
                 data-i18n="auth.profile.newPassword"
                 >New Password
-                <span aria-label="required" class="text-red-600 ml-1">*</span>
+                <span aria-label="required" class="text-danger ml-1">*</span>
               </label>
               <div class="relative">
                 <input
                   type="password"
                   id="new-password"
                   name="new_password"
-                  class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-gray-900 border border-gray-600 rounded-md placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:text-gray-100 dark:border-gray-500"
+                  class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-ink border border-line-strong rounded-md placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:text-ink dark:border-faint"
                   data-i18n="[placeholder]auth.profile.newPasswordPlaceholder"
                   required
                   autocomplete="new-password"
@@ -208,7 +208,7 @@
                 />
                 <button
                   type="button"
-                  class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-gray-700 hover:text-gray-900 rounded dark:text-gray-300 dark:hover:text-gray-100"
+                  class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-ink-2 hover:text-ink rounded dark:text-ink dark:text-ink"
                   id="toggle-new-password"
                   aria-label="Toggle password visibility"
                   data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
@@ -217,29 +217,29 @@
                   <span class="text-xl" aria-hidden="true">👁️</span>
                 </button>
               </div>
-              <p id="new-password-hint" class="text-xs text-gray-700 mt-1 dark:text-gray-300">
+              <p id="new-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">
                 Minimum 12 characters.
               </p>
               <p
                 id="new-password-error"
-                class="text-red-700 text-xs mt-1 hidden"
+                class="text-danger text-xs mt-1 hidden"
                 role="alert"
                 aria-live="assertive"
               ></p>
 
               <!-- Password Strength Indicator -->
               <div id="password-strength" class="mt-2" aria-live="polite">
-                <div class="h-2 bg-gray-200 rounded-full overflow-hidden dark:bg-gray-700">
+                <div class="h-2 bg-active rounded-full overflow-hidden dark:bg-canvas">
                   <div
                     id="strength-bar-fill"
-                    class="h-full w-0 transition-all duration-200 bg-gray-300"
+                    class="h-full w-0 transition-all duration-200 bg-active"
                   ></div>
                 </div>
-                <p id="strength-text" class="text-xs text-gray-700 mt-1 dark:text-gray-300"></p>
+                <p id="strength-text" class="text-xs text-ink-2 mt-1 dark:text-ink"></p>
               </div>
 
               <!-- Password Requirements -->
-              <ul id="password-policy" class="mt-3 space-y-1 text-xs text-gray-700 dark:text-gray-300">
+              <ul id="password-policy" class="mt-3 space-y-1 text-xs text-ink-2 dark:text-ink">
                 <li id="policy-length" class="policy-requirement">
                   <span class="policy-icon">○</span>
                   <span data-i18n="auth.register.policyLength">At least 12 characters</span>
@@ -273,17 +273,17 @@
             <div>
               <label
                 for="confirm-new-password"
-                class="block text-sm font-medium text-gray-900 mb-2 dark:text-gray-100"
+                class="block text-sm font-medium text-ink mb-2 dark:text-ink"
                 data-i18n="auth.profile.confirmNewPassword"
                 >Confirm New Password
-                <span aria-label="required" class="text-red-600 ml-1">*</span>
+                <span aria-label="required" class="text-danger ml-1">*</span>
               </label>
               <div class="relative">
                 <input
                   type="password"
                   id="confirm-new-password"
                   name="confirm_password"
-                  class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-gray-900 border border-gray-600 rounded-md placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:text-gray-100 dark:border-gray-500"
+                  class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-ink border border-line-strong rounded-md placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:text-ink dark:border-faint"
                   data-i18n="[placeholder]auth.profile.confirmNewPasswordPlaceholder"
                   required
                   autocomplete="new-password"
@@ -292,7 +292,7 @@
                 />
                 <button
                   type="button"
-                  class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-gray-700 hover:text-gray-900 rounded dark:text-gray-300 dark:hover:text-gray-100"
+                  class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-ink-2 hover:text-ink rounded dark:text-ink dark:text-ink"
                   id="toggle-confirm-new-password"
                   aria-label="Toggle password visibility"
                   data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
@@ -301,12 +301,12 @@
                   <span class="text-xl" aria-hidden="true">👁️</span>
                 </button>
               </div>
-              <p id="confirm-new-password-hint" class="text-xs text-gray-700 mt-1 dark:text-gray-300">
+              <p id="confirm-new-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">
                 Must match the new password field.
               </p>
               <p
                 id="confirm-new-password-error"
-                class="text-red-700 text-xs mt-1 hidden"
+                class="text-danger text-xs mt-1 hidden"
                 role="alert"
                 aria-live="assertive"
               ></p>
@@ -316,14 +316,14 @@
             <div class="border-t pt-4 mt-4 flex gap-3">
               <button
                 type="submit"
-                class="min-h-11 px-6 py-2 bg-blue-800 text-white rounded-md hover:bg-blue-900 font-medium"
+                class="min-h-11 px-6 py-2 bg-accent-solid text-white rounded-md hover:bg-accent-hover font-medium"
                 data-i18n="auth.profile.updatePassword"
               >
                 Update Password
               </button>
               <button
                 type="button"
-                class="min-h-11 px-6 py-2 bg-gray-300 text-gray-900 rounded-md hover:bg-gray-400 font-medium dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-100"
+                class="min-h-11 px-6 py-2 bg-active text-ink rounded-md hover:bg-faint font-medium dark:bg-canvas dark:hover:bg-canvas dark:text-ink"
                 onclick="document.getElementById('change-password-form').reset()"
                 data-i18n="actions.cancel"
               >
@@ -334,9 +334,9 @@
         </div>
 
         <!-- Two-Factor Authentication (TOTP) -->
-        <div class="mt-8 border-t border-gray-200 dark:border-gray-700 pt-6">
+        <div class="mt-8 border-t border-line dark:border-line-strong pt-6">
           <h3
-            class="text-sm font-medium text-gray-900 mb-4 dark:text-gray-100"
+            class="text-sm font-medium text-ink mb-4 dark:text-ink"
             data-i18n="auth.profile.twoFactor.title"
           >
             Two-Factor Authentication
@@ -432,17 +432,17 @@
       <!-- Sessions Section -->
       <section
         aria-labelledby="sessions-heading"
-        class="mb-8 bg-white border border-gray-200 rounded-lg p-6 dark:bg-gray-800 dark:border-gray-700"
+        class="mb-8 bg-surface border border-line rounded-lg p-6 dark:bg-canvas dark:border-line-strong"
       >
         <h2
           id="sessions-heading"
-          class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100"
+          class="text-xl font-bold text-ink mb-6 dark:text-ink"
           data-i18n="auth.profile.sessions"
         >
           Active Sessions
         </h2>
         <div id="sessions-list" class="space-y-3">
-          <div class="text-gray-700 text-sm dark:text-gray-300" data-i18n="messages.loading">Loading...</div>
+          <div class="text-ink-2 text-sm dark:text-ink" data-i18n="messages.loading">Loading...</div>
         </div>
       </section>
     </main>

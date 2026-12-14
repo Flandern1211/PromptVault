@@ -21,24 +21,24 @@ export function createInput(props: InputProps = {}): HTMLInputElement {
 
   // Default state: gray background, border on focus
   let stateClasses =
-    'bg-gray-100 border-2 border-gray-100 focus:border-blue-500 focus:bg-white focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-500 dark:focus:bg-gray-900';
+    'bg-raised border-2 border-line focus:border-accent focus:bg-surface focus:ring-accent dark:bg-canvas dark:border-faint dark:focus:bg-canvas';
 
   // Error state: red border and background
   if (props.error) {
-    stateClasses = 'bg-red-50 border-2 border-red-500 focus:border-red-600 focus:ring-red-500';
+    stateClasses = 'bg-danger-soft border-2 border-danger focus:border-danger focus:ring-danger';
   }
 
   // Success state: green border and background
   if (props.success) {
     stateClasses =
-      'bg-green-50 border-2 border-green-500 focus:border-green-600 focus:ring-green-500';
+      'bg-success-soft border-2 border-success focus:border-success focus:ring-success';
   }
 
   // Disabled state
   const disabledClasses = props.disabled ? 'opacity-50 cursor-not-allowed' : '';
 
   // Readonly state
-  const readonlyClasses = props.readonly ? 'bg-gray-50 cursor-default dark:bg-gray-900' : '';
+  const readonlyClasses = props.readonly ? 'bg-canvas cursor-default dark:bg-canvas' : '';
 
   // Build class list
   let classList = `${baseClasses} ${stateClasses} ${disabledClasses} ${readonlyClasses}`;
@@ -94,24 +94,24 @@ export function createTextarea(props: TextareaProps = {}): HTMLTextAreaElement {
 
   // Default state
   let stateClasses =
-    'bg-gray-100 border-2 border-gray-100 focus:border-blue-500 focus:bg-white focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-500 dark:focus:bg-gray-900';
+    'bg-raised border-2 border-line focus:border-accent focus:bg-surface focus:ring-accent dark:bg-canvas dark:border-faint dark:focus:bg-canvas';
 
   // Error state
   if (props.error) {
-    stateClasses = 'bg-red-50 border-2 border-red-500 focus:border-red-600 focus:ring-red-500';
+    stateClasses = 'bg-danger-soft border-2 border-danger focus:border-danger focus:ring-danger';
   }
 
   // Success state
   if (props.success) {
     stateClasses =
-      'bg-green-50 border-2 border-green-500 focus:border-green-600 focus:ring-green-500';
+      'bg-success-soft border-2 border-success focus:border-success focus:ring-success';
   }
 
   // Disabled state
   const disabledClasses = props.disabled ? 'opacity-50 cursor-not-allowed' : '';
 
   // Readonly state
-  const readonlyClasses = props.readonly ? 'bg-gray-50 cursor-default dark:bg-gray-900' : '';
+  const readonlyClasses = props.readonly ? 'bg-canvas cursor-default dark:bg-canvas' : '';
 
   // Build class list
   let classList = `${baseClasses} ${stateClasses} ${disabledClasses} ${readonlyClasses}`;
@@ -240,7 +240,7 @@ export function createFileInput(props: FileUploadProps = {}): HTMLDivElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className =
-    'w-full px-4 py-2 bg-gray-100 border-2 border-gray-300 border-dashed rounded-md text-gray-700 hover:bg-gray-200 hover:border-gray-400 transition-all duration-200 cursor-pointer dark:bg-gray-800 dark:text-gray-200 dark:border-gray-500 dark:hover:bg-gray-700';
+    'w-full px-4 py-2 bg-raised border-2 border-line-strong border-dashed rounded-md text-ink-2 hover:bg-active hover:border-line-strong transition-all duration-200 cursor-pointer dark:bg-canvas dark:text-ink dark:border-faint dark:hover:bg-canvas';
   button.textContent = 'Choose File';
 
   if (props.disabled) {
@@ -250,7 +250,7 @@ export function createFileInput(props: FileUploadProps = {}): HTMLDivElement {
 
   // File name display
   const fileDisplay = document.createElement('span');
-  fileDisplay.className = 'ml-2 text-sm text-gray-600 dark:text-gray-300';
+  fileDisplay.className = 'ml-2 text-sm text-ink-2 dark:text-ink';
 
   button.addEventListener('click', () => input.click());
 

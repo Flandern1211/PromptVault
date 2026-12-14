@@ -104,7 +104,7 @@ export function showProgress(operation: 'export' | 'import', messageKey: string)
   }
   if (statusElement) {
     statusElement.textContent = tUnsafe(`importExport.${messageKey}`);
-    statusElement.className = 'text-sm text-blue-700 dark:text-blue-300 mt-2';
+    statusElement.className = 'text-sm text-accent dark:text-accent mt-2';
   }
 }
 
@@ -125,10 +125,10 @@ export function showStatus(
   statusElement.textContent = message;
   const colorClass =
     type === 'success'
-      ? 'text-green-700 dark:text-green-300'
+      ? 'text-success dark:text-success'
       : type === 'error'
-        ? 'text-red-700 dark:text-red-300'
-        : 'text-blue-700 dark:text-blue-300';
+        ? 'text-danger dark:text-danger'
+        : 'text-accent dark:text-accent';
   statusElement.className = `text-sm ${colorClass} mt-2`;
 
   showElement(progressContainer);
@@ -136,7 +136,7 @@ export function showStatus(
   if (type === 'success') {
     setTimeout(() => {
       statusElement.textContent = '';
-      statusElement.className = 'text-sm text-blue-700 dark:text-blue-300 mt-2';
+      statusElement.className = 'text-sm text-accent dark:text-accent mt-2';
       hideElement(progressContainer);
     }, 3000);
   }

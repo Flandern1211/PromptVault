@@ -165,11 +165,11 @@ function updatePolicyRequirements(checks: PasswordChecks): void {
         icon.textContent = met ? '✓' : '○';
       }
       if (met) {
-        element.classList.add('text-green-600');
-        element.classList.remove('text-gray-600');
+        element.classList.add('text-success');
+        element.classList.remove('text-ink-2');
       } else {
-        element.classList.add('text-gray-600');
-        element.classList.remove('text-green-600');
+        element.classList.add('text-ink-2');
+        element.classList.remove('text-success');
       }
     }
   });
@@ -186,21 +186,21 @@ function updatePasswordStrength(password: string): void {
   strengthBar.className = 'h-full transition-all duration-200';
 
   if (strength >= 5) {
-    strengthBar.classList.add('bg-green-500', 'w-full');
+    strengthBar.classList.add('bg-success', 'w-full');
     strengthText.textContent = t('auth.register.strengthStrong') || 'Strong password';
-    strengthText.className = 'text-xs text-green-600 mt-1';
+    strengthText.className = 'text-xs text-success mt-1';
   } else if (strength >= 3) {
-    strengthBar.classList.add('bg-yellow-500', 'w-3/5');
+    strengthBar.classList.add('bg-warning', 'w-3/5');
     strengthText.textContent = t('auth.register.strengthMedium') || 'Medium password';
-    strengthText.className = 'text-xs text-yellow-600 mt-1';
+    strengthText.className = 'text-xs text-warning mt-1';
   } else if (password.length > 0) {
-    strengthBar.classList.add('bg-red-500', 'w-2/5');
+    strengthBar.classList.add('bg-danger', 'w-2/5');
     strengthText.textContent = t('auth.register.strengthWeak') || 'Weak password';
-    strengthText.className = 'text-xs text-red-600 mt-1';
+    strengthText.className = 'text-xs text-danger mt-1';
   } else {
-    strengthBar.classList.add('bg-gray-300', 'w-0');
+    strengthBar.classList.add('bg-active', 'w-0');
     strengthText.textContent = '';
-    strengthText.className = 'text-xs text-gray-600 mt-1';
+    strengthText.className = 'text-xs text-ink-2 mt-1';
   }
 
   updatePolicyRequirements(checks);
@@ -316,7 +316,7 @@ async function loadSessions(): Promise<void> {
 
   // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
   sessionsList.innerHTML =
-    '<div class="text-gray-600 text-sm dark:text-gray-400" data-i18n="messages.loading">Loading...</div>';
+    '<div class="text-ink-2 text-sm dark:text-muted-ink" data-i18n="messages.loading">Loading...</div>';
 
   try {
     const data = await apiGet<{ sessions?: SessionItem[] }>(`${API_BASE}/sessions`);
@@ -330,7 +330,7 @@ async function loadSessions(): Promise<void> {
     if (sessions.length === 0) {
       // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
       sessionsList.innerHTML =
-        '<p class="text-gray-600 text-sm dark:text-gray-400">No active sessions</p>';
+        '<p class="text-ink-2 text-sm dark:text-muted-ink">No active sessions</p>';
       return;
     }
 
@@ -346,37 +346,37 @@ async function loadSessions(): Promise<void> {
         const sessionId = session.id || session.session_id || '';
 
         // Determine badge color based on expiration status
-        let badgeClass = 'bg-gray-100 text-gray-700';
+        let badgeClass = 'bg-raised text-ink-2';
         if (expirationStatus.status === 'expired') {
-          badgeClass = 'bg-red-100 text-red-700';
+          badgeClass = 'bg-danger-soft text-danger';
         } else if (expirationStatus.status === 'expiring-soon') {
-          badgeClass = 'bg-amber-100 text-amber-700';
+          badgeClass = 'bg-warning-soft text-warning';
         }
 
         return html`
           <div
-            class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 ${raw(
+            class="border border-line dark:border-line-strong rounded-lg p-4 ${raw(
               session.is_current
-                ? 'bg-blue-50 border-blue-300 dark:bg-blue-950 dark:border-blue-800'
-                : 'bg-white dark:bg-gray-800'
+                ? 'bg-accent-soft border-accent dark:bg-canvas dark:border-accent'
+                : 'bg-surface dark:bg-canvas'
             )}"
             data-session-id="${sessionId}"
           >
             <div class="flex justify-between items-start">
               <div class="flex-1">
                 <div class="flex items-center gap-2 mb-2">
-                  <div class="font-medium text-gray-900 dark:text-gray-100">
+                  <div class="font-medium text-ink dark:text-ink">
                     <span data-i18n="${deviceDisplay ? '' : 'auth.profile.unknownDevice'}"
                       >${deviceDisplay || t('auth.profile.unknownDevice')}</span
                     >
                   </div>
                   ${raw(
                     session.is_current
-                      ? '<span class="px-2 py-1 text-xs bg-blue-700 text-white rounded">Current Session</span>'
+                      ? '<span class="px-2 py-1 text-xs bg-accent text-white rounded">Current Session</span>'
                       : ''
                   )}
                 </div>
-                <div class="text-sm text-gray-600 mb-1 dark:text-gray-400">
+                <div class="text-sm text-ink-2 mb-1 dark:text-muted-ink">
                   <span data-i18n="${browserDisplay ? '' : 'auth.profile.unknownBrowser'}"
                     >${browserDisplay || t('auth.profile.unknownBrowser')}</span
                   >
@@ -385,7 +385,7 @@ async function loadSessions(): Promise<void> {
                     >${osDisplay || t('auth.profile.unknownOS')}</span
                   >
                 </div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">
+                <div class="text-xs text-muted-ink dark:text-muted-ink">
                   IP: ${session.ip_address || 'Unknown'} | Last used:
                   ${formatDate(session.last_used_at)} | Expires: ${formatDate(session.expires_at)}
                   ${raw(
@@ -403,8 +403,8 @@ async function loadSessions(): Promise<void> {
                   ${raw(session.is_current ? 'disabled' : '')}
                   class="min-h-11 min-w-11 px-3 py-1 text-sm ${raw(
                     session.is_current
-                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                      : 'bg-red-700 hover:bg-red-800 text-white'
+                      ? 'bg-active text-muted-ink cursor-not-allowed'
+                      : 'bg-danger hover:bg-danger text-white'
                   )} rounded-md font-medium"
                 >
                   ${t('auth.profile.revokeSession') || 'Revoke'}
@@ -431,7 +431,7 @@ async function loadSessions(): Promise<void> {
   } catch (error) {
     reportError('profile', 'loadSessions', error);
     // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-    sessionsList.innerHTML = '<p class="text-red-500 text-sm">Failed to load sessions</p>';
+    sessionsList.innerHTML = '<p class="text-danger text-sm">Failed to load sessions</p>';
   }
 }
 

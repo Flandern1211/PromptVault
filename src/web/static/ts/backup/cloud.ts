@@ -26,7 +26,7 @@ export async function loadCloudProviders(): Promise<void> {
     const list = document.getElementById('cloud-providers-list');
     if (list)
       // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
-      list.innerHTML = `<div class="text-gray-500 text-sm dark:text-gray-400">${escapeHtml(t('backup.noProvidersConfigured'))}</div>`;
+      list.innerHTML = `<div class="text-muted-ink text-sm dark:text-muted-ink">${escapeHtml(t('backup.noProvidersConfigured'))}</div>`;
   }
 }
 
@@ -53,7 +53,7 @@ function renderCloudProviders(providers: CloudProvider[]): void {
 
   if (providers.length === 0) {
     // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
-    list.innerHTML = `<div class="text-gray-500 text-sm dark:text-gray-400">${escapeHtml(t('backup.noProvidersConfigured'))}</div>`;
+    list.innerHTML = `<div class="text-muted-ink text-sm dark:text-muted-ink">${escapeHtml(t('backup.noProvidersConfigured'))}</div>`;
     return;
   }
 
@@ -63,14 +63,14 @@ function renderCloudProviders(providers: CloudProvider[]): void {
       const pid = escapeHtml(p.id);
       const endpointPart = p.endpoint_url ? ` (${escapeHtml(p.endpoint_url)})` : '';
       return `
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-200 py-3 dark:border-gray-600">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-line py-3 dark:border-line-strong">
       <div class="min-w-0">
-        <div class="font-medium text-gray-900 break-words dark:text-gray-100">${escapeHtml(p.name)}</div>
-        <div class="text-xs text-gray-500 break-words dark:text-gray-400">${escapeHtml(p.provider_type)} — ${escapeHtml(p.bucket_name)}${endpointPart}</div>
+        <div class="font-medium text-ink break-words dark:text-ink">${escapeHtml(p.name)}</div>
+        <div class="text-xs text-muted-ink break-words dark:text-muted-ink">${escapeHtml(p.provider_type)} — ${escapeHtml(p.bucket_name)}${endpointPart}</div>
       </div>
       <div class="flex gap-2 shrink-0">
-        <button class="px-2 py-1 text-xs bg-green-600 hover:bg-green-700 text-white rounded" data-provider-id="${pid}" data-i18n="backup.testBtn" onclick="testCloudProvider(this.dataset.providerId)">${escapeHtml(t('backup.testBtn'))}</button>
-        <button class="px-2 py-1 text-xs bg-red-600 hover:bg-red-700 text-white rounded" data-provider-id="${pid}" data-i18n="backup.deleteBtn" onclick="deleteCloudProvider(this.dataset.providerId)">${escapeHtml(t('backup.deleteBtn'))}</button>
+        <button class="px-2 py-1 text-xs bg-success hover:bg-success text-white rounded" data-provider-id="${pid}" data-i18n="backup.testBtn" onclick="testCloudProvider(this.dataset.providerId)">${escapeHtml(t('backup.testBtn'))}</button>
+        <button class="px-2 py-1 text-xs bg-danger hover:bg-danger text-white rounded" data-provider-id="${pid}" data-i18n="backup.deleteBtn" onclick="deleteCloudProvider(this.dataset.providerId)">${escapeHtml(t('backup.deleteBtn'))}</button>
       </div>
     </div>`;
     })
@@ -91,7 +91,7 @@ export async function addCloudProvider(): Promise<void> {
   if (!name || !bucket || !accessKey || !secretKey) {
     if (statusEl) {
       statusEl.textContent = t('backup.cloudProviderFieldsRequired');
-      statusEl.className = 'text-sm text-red-600 mt-2';
+      statusEl.className = 'text-sm text-danger mt-2';
     }
     return;
   }
@@ -112,14 +112,14 @@ export async function addCloudProvider(): Promise<void> {
     });
     if (statusEl) {
       statusEl.textContent = t('backup.cloudProviderAdded');
-      statusEl.className = 'text-sm text-green-600 mt-2';
+      statusEl.className = 'text-sm text-success mt-2';
     }
     void loadCloudProviders();
   } catch (error) {
     reportError(BACKUP_COMPONENT, 'addCloudProvider', error);
     if (statusEl) {
       statusEl.textContent = t('backup.cloudProviderAddFailed');
-      statusEl.className = 'text-sm text-red-600 mt-2';
+      statusEl.className = 'text-sm text-danger mt-2';
     }
   }
 }
@@ -132,13 +132,13 @@ export async function testCloudProvider(providerId: string): Promise<void> {
     );
     if (statusEl) {
       statusEl.textContent = result.success ? `✓ ${result.message}` : `✗ ${result.message}`;
-      statusEl.className = `text-sm mt-2 ${result.success ? 'text-green-600' : 'text-red-600'}`;
+      statusEl.className = `text-sm mt-2 ${result.success ? 'text-success' : 'text-danger'}`;
     }
   } catch (error) {
     reportError(BACKUP_COMPONENT, 'testCloudProvider', error, { providerId });
     if (statusEl) {
       statusEl.textContent = t('backup.cloudProviderTestFailed');
-      statusEl.className = 'text-sm text-red-600 mt-2';
+      statusEl.className = 'text-sm text-danger mt-2';
     }
   }
 }
@@ -149,14 +149,14 @@ export async function deleteCloudProvider(providerId: string): Promise<void> {
     await apiFetch(`/api/backup-providers/${providerId}`, { method: 'DELETE' });
     if (statusEl) {
       statusEl.textContent = t('backup.cloudProviderDeleted');
-      statusEl.className = 'text-sm text-green-600 mt-2';
+      statusEl.className = 'text-sm text-success mt-2';
     }
     void loadCloudProviders();
   } catch (error) {
     reportError(BACKUP_COMPONENT, 'deleteCloudProvider', error, { providerId });
     if (statusEl) {
       statusEl.textContent = t('backup.cloudProviderDeleteFailed');
-      statusEl.className = 'text-sm text-red-600 mt-2';
+      statusEl.className = 'text-sm text-danger mt-2';
     }
   }
 }

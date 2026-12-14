@@ -20,10 +20,10 @@ export function createCard(content: HTMLElement | string, props: CardProps = {})
 
   // Variant classes
   const variantClasses: Record<string, string> = {
-    default: 'bg-white dark:bg-gray-800',
-    bordered: 'bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-600',
-    elevated: 'bg-white shadow-md hover:shadow-lg dark:bg-gray-800',
-    colored: props.backgroundColor ? props.backgroundColor : 'bg-blue-50',
+    default: 'bg-surface dark:bg-canvas',
+    bordered: 'bg-surface border border-line dark:bg-canvas dark:border-line-strong',
+    elevated: 'bg-surface shadow-popover hover:shadow-popover dark:bg-canvas',
+    colored: props.backgroundColor ? props.backgroundColor : 'bg-accent-soft',
   };
 
   // Padding classes
@@ -55,7 +55,7 @@ export function createCard(content: HTMLElement | string, props: CardProps = {})
   if (props.title) {
     const titleElement = document.createElement('h3');
     titleElement.textContent = props.title;
-    titleElement.className = 'text-xl font-bold text-gray-900 mb-2 dark:text-gray-100';
+    titleElement.className = 'text-xl font-bold text-ink mb-2 dark:text-ink';
     card.appendChild(titleElement);
   }
 
@@ -63,7 +63,7 @@ export function createCard(content: HTMLElement | string, props: CardProps = {})
   if (props.description) {
     const descElement = document.createElement('p');
     descElement.textContent = props.description;
-    descElement.className = 'text-sm text-gray-600 mb-4 dark:text-gray-300';
+    descElement.className = 'text-sm text-ink-2 mb-4 dark:text-ink';
     card.appendChild(descElement);
   }
 
@@ -80,7 +80,7 @@ export function createCard(content: HTMLElement | string, props: CardProps = {})
   // Add footer if provided
   if (props.footer) {
     const footerElement = document.createElement('div');
-    footerElement.className = 'mt-4 pt-4 border-t border-gray-200 dark:border-gray-600';
+    footerElement.className = 'mt-4 pt-4 border-t border-line dark:border-line-strong';
     if (typeof props.footer === 'string') {
       // eslint-disable-next-line no-restricted-properties -- generic component sink; no caller passes untrusted data as a string
       footerElement.innerHTML = props.footer;
@@ -133,7 +133,7 @@ export function createWhiteCard(
 /**
  * Creates a colored card with custom background
  * @param content - Card content
- * @param color - Tailwind background color class (e.g., 'bg-blue-50', 'bg-green-50')
+ * @param color - Tailwind background color class (e.g., 'bg-accent-soft', 'bg-success-soft')
  * @param props - Additional card properties
  * @returns Colored card component
  */

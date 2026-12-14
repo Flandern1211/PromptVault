@@ -263,7 +263,7 @@ for (const route of ROUTES) {
 }
 
 // Dedicated test for focus indicator visibility
-test('FOCUS: Verify 3px outline with 2px offset on buttons', async ({ browser }) => {
+test('FOCUS: Verify 2px outline with 2px offset on buttons', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
 
@@ -292,15 +292,15 @@ test('FOCUS: Verify 3px outline with 2px offset on buttons', async ({ browser })
     expect(buttonStyles).not.toBeNull();
     expect(buttonStyles?.outlineStyle).toBe('solid');
 
-    // Parse outline width (typically "3px" format)
+    // Parse outline width (the refresh uses a 2px accent ring)
     const widthValue = buttonStyles?.outlineWidth ? parseInt(buttonStyles.outlineWidth, 10) : 0;
-    expect(widthValue).toBe(3);
+    expect(widthValue).toBe(2);
 
     // Parse outline offset
     const offsetValue = buttonStyles?.outlineOffset ? parseInt(buttonStyles.outlineOffset, 10) : 0;
     expect(offsetValue).toBe(2);
 
-    // Check outline color - should be a dark blue (#1e40af or similar)
+    // Check outline color - the indigo accent (#5e6ad2) or its dark-theme variant
     expect(buttonStyles?.outlineColor).not.toBe('transparent');
   } finally {
     await context.close();
@@ -337,7 +337,7 @@ test('FOCUS: Verify focus indicators on form inputs', async ({ browser }) => {
     expect(inputStyles?.outlineStyle).toBe('solid');
 
     const widthValue = inputStyles?.outlineWidth ? parseInt(inputStyles.outlineWidth, 10) : 0;
-    expect(widthValue).toBe(3);
+    expect(widthValue).toBe(2);
 
     const offsetValue = inputStyles?.outlineOffset ? parseInt(inputStyles.outlineOffset, 10) : 0;
     expect(offsetValue).toBe(2);
@@ -376,7 +376,7 @@ test('FOCUS: Verify focus indicators on links', async ({ browser }) => {
     expect(linkStyles?.outlineStyle).toBe('solid');
 
     const widthValue = linkStyles?.outlineWidth ? parseInt(linkStyles.outlineWidth, 10) : 0;
-    expect(widthValue).toBe(3);
+    expect(widthValue).toBe(2);
 
     const offsetValue = linkStyles?.outlineOffset ? parseInt(linkStyles.outlineOffset, 10) : 0;
     expect(offsetValue).toBe(2);

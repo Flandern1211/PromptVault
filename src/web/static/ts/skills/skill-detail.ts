@@ -54,7 +54,7 @@ export interface SkillDetailHandle {
 }
 
 const BUTTON_BASE =
-  'min-h-[44px] md:min-h-0 px-3 py-1.5 text-sm font-medium rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700';
+  'min-h-[44px] md:min-h-0 px-3 py-1.5 text-sm font-medium rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
 function button(label: string, className: string): HTMLButtonElement {
   const el = document.createElement('button');
@@ -94,7 +94,7 @@ export function openSkillDetail(
 
   const panel = document.createElement('div');
   panel.className =
-    'skill-detail-panel relative mx-auto my-0 md:my-8 max-w-6xl bg-white dark:bg-gray-900 md:rounded-lg shadow-lg p-4 md:p-6 min-h-full md:min-h-0';
+    'skill-detail-panel relative mx-auto my-0 md:my-8 max-w-6xl bg-surface dark:bg-canvas md:rounded-lg shadow-popover p-4 md:p-6 min-h-full md:min-h-0';
   overlay.appendChild(panel);
 
   const trap = createFocusTrap(overlay, { manageFocus: false });
@@ -132,18 +132,15 @@ export function openSkillDetail(
 
   const closeButton = button(
     t('skills.detail.close'),
-    'skill-close-btn bg-gray-200 text-gray-900 hover:bg-gray-300'
+    'skill-close-btn bg-active text-ink hover:bg-active'
   );
   closeButton.addEventListener('click', close);
 
   const showLoadError = (error: unknown): void => {
     const { message } = describeSkillError(toSkillApiError(error));
     panel.replaceChildren(
-      paragraph(
-        t('skills.detail.loadError'),
-        'skill-load-error text-red-700 dark:text-red-400 mb-2'
-      ),
-      paragraph(message, 'text-sm text-gray-600 dark:text-gray-300 mb-4'),
+      paragraph(t('skills.detail.loadError'), 'skill-load-error text-danger dark:text-danger mb-2'),
+      paragraph(message, 'text-sm text-ink-2 dark:text-ink mb-4'),
       closeButton
     );
   };
@@ -173,11 +170,11 @@ export function openSkillDetail(
       const label = document.createElement('label');
       element.id = `skill-edit-${name}`;
       label.htmlFor = element.id;
-      label.className = 'block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1';
+      label.className = 'block text-sm font-medium text-ink-2 dark:text-ink mb-1';
       label.textContent = labelText;
       element.value = value;
       element.className =
-        'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700';
+        'w-full rounded-lg border border-line-strong dark:border-line-strong bg-surface dark:bg-canvas text-ink dark:text-ink px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
       inputs[name] = element;
       wrapper.append(label, element);
       form.appendChild(wrapper);
@@ -198,8 +195,7 @@ export function openSkillDetail(
     addField('note', t('skills.edit.noteLabel'), skill.note, document.createElement('textarea'));
 
     const favoriteWrapper = document.createElement('label');
-    favoriteWrapper.className =
-      'flex items-center gap-2 mb-3 text-sm text-gray-700 dark:text-gray-200';
+    favoriteWrapper.className = 'flex items-center gap-2 mb-3 text-sm text-ink-2 dark:text-ink';
     const favorite = document.createElement('input');
     favorite.type = 'checkbox';
     favorite.checked = Boolean(skill.favorite);
@@ -208,15 +204,15 @@ export function openSkillDetail(
 
     const status = paragraph(
       '',
-      'skill-edit-status text-sm text-red-700 dark:text-red-400 mb-3 hidden'
+      'skill-edit-status text-sm text-danger dark:text-danger mb-3 hidden'
     );
     status.setAttribute('role', 'alert');
     form.appendChild(status);
 
     const buttons = document.createElement('div');
     buttons.className = 'flex justify-end gap-2';
-    const cancel = button(t('skills.edit.cancel'), 'bg-gray-200 text-gray-900 hover:bg-gray-300');
-    const save = button(t('skills.edit.save'), 'bg-blue-700 text-white hover:bg-blue-800');
+    const cancel = button(t('skills.edit.cancel'), 'bg-active text-ink hover:bg-active');
+    const save = button(t('skills.edit.save'), 'bg-accent-solid text-white hover:bg-accent-hover');
     save.type = 'submit';
     buttons.append(cancel, save);
     form.appendChild(buttons);
@@ -293,14 +289,14 @@ export function openSkillDetail(
     const heading = document.createElement('h2');
     heading.id = `skill-detail-title-${skill.id}`;
     heading.className =
-      'skill-title text-2xl font-bold text-gray-900 dark:text-gray-100 break-words flex items-center flex-wrap gap-2';
+      'skill-title text-2xl font-bold text-ink dark:text-ink break-words flex items-center flex-wrap gap-2';
     heading.append(document.createTextNode(skill.title), createTypeBadge('skill'));
     overlay.setAttribute('aria-labelledby', heading.id);
     titleBlock.appendChild(heading);
     titleBlock.appendChild(
       paragraph(
         skill.description || t('skills.detail.noDescription'),
-        'skill-description text-sm text-gray-700 dark:text-gray-200 mt-1'
+        'skill-description text-sm text-ink-2 dark:text-ink mt-1'
       )
     );
     header.append(titleBlock, closeButton);
@@ -308,13 +304,13 @@ export function openSkillDetail(
     // Meta
     const meta = document.createElement('dl');
     meta.className =
-      'skill-meta grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700 dark:text-gray-200 mb-4';
+      'skill-meta grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-ink-2 dark:text-ink mb-4';
     const addMeta = (label: string, value: string): void => {
       if (!value) return;
       const row = document.createElement('div');
       row.className = 'flex gap-2';
       const dt = document.createElement('dt');
-      dt.className = 'font-medium text-gray-500 dark:text-gray-400';
+      dt.className = 'font-medium text-muted-ink dark:text-muted-ink';
       dt.textContent = label;
       const dd = document.createElement('dd');
       dd.className = 'break-words';
@@ -336,7 +332,7 @@ export function openSkillDetail(
     if (skill.format_warnings.length > 0) {
       warnings = document.createElement('div');
       warnings.className =
-        'skill-warnings rounded-lg bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 text-sm mb-4';
+        'skill-warnings rounded-lg bg-warning-soft border border-warning text-warning px-4 py-3 text-sm mb-4';
       const warningHeading = document.createElement('p');
       warningHeading.className = 'font-semibold mb-1';
       warningHeading.textContent = t('skills.detail.warnings');
@@ -355,21 +351,21 @@ export function openSkillDetail(
     actions.className = 'skill-actions flex flex-wrap gap-2 mb-6';
     const download = document.createElement('a');
     download.href = downloadSkillUrl(skill.id);
-    download.className = `${BUTTON_BASE} skill-download-btn inline-flex items-center bg-blue-700 text-white hover:bg-blue-800`;
+    download.className = `${BUTTON_BASE} skill-download-btn inline-flex items-center bg-accent-solid text-white hover:bg-accent-hover`;
     download.textContent = t('skills.download.button');
     download.setAttribute('aria-label', t('skills.download.aria'));
     download.setAttribute('download', '');
     const edit = button(
       t('skills.edit.button'),
-      'skill-edit-btn bg-gray-100 text-gray-800 hover:bg-gray-200'
+      'skill-edit-btn bg-raised text-ink hover:bg-active'
     );
     const replace = button(
       t('skills.replace.button'),
-      'skill-replace-btn bg-gray-100 text-gray-800 hover:bg-gray-200'
+      'skill-replace-btn bg-raised text-ink hover:bg-active'
     );
     const remove = button(
       t('skills.delete.button'),
-      'skill-delete-btn bg-red-100 text-red-700 hover:bg-red-200'
+      'skill-delete-btn bg-danger-soft text-danger hover:bg-danger'
     );
     edit.addEventListener('click', () => openEditForm(skill));
     replace.addEventListener('click', () =>
@@ -389,10 +385,10 @@ export function openSkillDetail(
     const instructions = document.createElement('section');
     instructions.className = 'mb-6';
     const instructionsHeading = document.createElement('h3');
-    instructionsHeading.className = 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2';
+    instructionsHeading.className = 'text-lg font-semibold text-ink dark:text-ink mb-2';
     instructionsHeading.textContent = t('skills.detail.instructions');
     const body = document.createElement('div');
-    body.className = 'skill-instructions max-w-none text-sm text-gray-800 dark:text-gray-100';
+    body.className = 'skill-instructions max-w-none text-sm text-ink dark:text-ink';
     // eslint-disable-next-line no-restricted-properties -- instructions_html is sanitised server-side (markdown-it with raw HTML off, then nh3 allow-list)
     body.innerHTML = html`${raw(skill.instructions_html)}`;
     instructions.append(instructionsHeading, body);
@@ -400,7 +396,7 @@ export function openSkillDetail(
     // Files: tree beside viewer on large screens, stacked on small ones.
     const filesSection = document.createElement('section');
     const filesHeading = document.createElement('h3');
-    filesHeading.className = 'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2';
+    filesHeading.className = 'text-lg font-semibold text-ink dark:text-ink mb-2';
     filesHeading.textContent = t('skills.detail.filesHeading');
     const layout = document.createElement('div');
     layout.className = 'grid grid-cols-1 lg:grid-cols-[minmax(14rem,1fr)_2fr] gap-4';
@@ -413,7 +409,7 @@ export function openSkillDetail(
     });
     const treeWrapper = document.createElement('div');
     treeWrapper.className =
-      'rounded-lg border border-gray-200 dark:border-gray-700 p-2 max-h-[60vh] overflow-auto';
+      'rounded-lg border border-line dark:border-line-strong p-2 max-h-[60vh] overflow-auto';
     treeWrapper.appendChild(tree.element);
     layout.append(treeWrapper, viewer.element);
     filesSection.append(filesHeading, layout);
@@ -432,7 +428,7 @@ export function openSkillDetail(
 
   // Loading state, then the data.
   panel.appendChild(
-    paragraph(t('skills.detail.loading'), 'skill-loading text-sm text-gray-600 dark:text-gray-300')
+    paragraph(t('skills.detail.loading'), 'skill-loading text-sm text-ink-2 dark:text-ink')
   );
   document.body.appendChild(overlay);
   trap.activate();

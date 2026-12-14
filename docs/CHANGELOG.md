@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The library has a new look: a 48 px bar with a search box and theme toggle, a workspace sidebar, a compact list grouped by when each prompt was last updated, and a one-click copy on every row. Each row shows a one-line preview of the prompt, and New and Edit open a panel attached to the right edge instead of a centred card, so the list stays in view.
 
+- Every other page moved to the same Linear palette and type scale: page backgrounds, cards, inputs, tables and buttons now use the indigo accent, the new neutral greys and 13 px text in both light and dark themes, and the keyboard focus ring is a 2 px accent outline everywhere.
+
 ### Fixed
 
 - A full restore keeps its own backup records and audit entry. The restored backup, the pre-restore backup and every later backup stay in the `backups` table with their checksum and tags, and the `backup.restore` entry links to the restored backup instead of losing its ID (#197).

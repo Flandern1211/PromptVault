@@ -40,7 +40,7 @@ export function createTabs(
   props?: TabsProps
 ): HTMLDivElement {
   const tabsContainer = document.createElement('div');
-  tabsContainer.className = `border-b border-gray-200 ${props?.className || ''}`.trim();
+  tabsContainer.className = `border-b border-line ${props?.className || ''}`.trim();
   tabsContainer.setAttribute('role', 'tablist');
 
   if (props?.id) tabsContainer.id = props.id;
@@ -63,8 +63,8 @@ export function createTabs(
 
     // Active/inactive states
     const stateClasses = tab.active
-      ? 'border-blue-500 text-blue-600 dark:text-blue-300'
-      : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300 dark:text-gray-300 dark:hover:text-gray-100';
+      ? 'border-accent text-accent dark:text-accent'
+      : 'border-transparent text-ink-2 hover:text-ink hover:border-line-strong dark:text-ink dark:text-ink';
 
     tabButton.className = `${baseClasses} ${stateClasses}`.trim();
 
@@ -75,23 +75,23 @@ export function createTabs(
         if (t.id === tab.id) {
           btn.classList.remove(
             'border-transparent',
-            'text-gray-600',
-            'dark:text-gray-300',
-            'dark:hover:text-gray-100',
-            'hover:text-gray-900',
-            'hover:border-gray-300'
+            'text-ink-2',
+            'dark:text-ink',
+            'dark:text-ink',
+            'hover:text-ink',
+            'hover:border-line-strong'
           );
-          btn.classList.add('border-blue-500', 'text-blue-600', 'dark:text-blue-300');
+          btn.classList.add('border-accent', 'text-accent', 'dark:text-accent');
           btn.setAttribute('aria-selected', 'true');
         } else {
-          btn.classList.remove('border-blue-500', 'text-blue-600', 'dark:text-blue-300');
+          btn.classList.remove('border-accent', 'text-accent', 'dark:text-accent');
           btn.classList.add(
             'border-transparent',
-            'text-gray-600',
-            'dark:text-gray-300',
-            'dark:hover:text-gray-100',
-            'hover:text-gray-900',
-            'hover:border-gray-300'
+            'text-ink-2',
+            'dark:text-ink',
+            'dark:text-ink',
+            'hover:text-ink',
+            'hover:border-line-strong'
           );
           btn.setAttribute('aria-selected', 'false');
         }
@@ -136,7 +136,7 @@ export function createBreadcrumbs(
     if (index > 0) {
       const separator = document.createElement('span');
       separator.textContent = props?.separator || '/';
-      separator.className = 'text-gray-400 dark:text-gray-300';
+      separator.className = 'text-muted-ink dark:text-ink';
       separator.setAttribute('aria-hidden', 'true');
       li.appendChild(separator);
     }
@@ -145,7 +145,7 @@ export function createBreadcrumbs(
     if (index === items.length - 1) {
       const current = document.createElement('span');
       current.textContent = item.label;
-      current.className = 'text-gray-900 font-medium dark:text-gray-100';
+      current.className = 'text-ink font-medium dark:text-ink';
       current.setAttribute('aria-current', 'page');
       li.appendChild(current);
     } else {
@@ -154,7 +154,7 @@ export function createBreadcrumbs(
       link.href = item.href;
       link.textContent = item.label;
       link.className =
-        'text-blue-600 hover:text-blue-800 hover:underline transition-colors duration-200 dark:text-blue-300 dark:hover:text-blue-200';
+        'text-accent hover:text-accent hover:underline transition-colors duration-200 dark:text-accent dark:text-accent';
       li.appendChild(link);
     }
 
@@ -181,8 +181,8 @@ function createNavItem(item: NavItemProps): HTMLElement {
 
   // Active/inactive states
   const stateClasses = item.active
-    ? 'bg-blue-700 text-white'
-    : 'text-gray-900 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-700';
+    ? 'bg-accent text-white'
+    : 'text-ink hover:bg-raised dark:text-ink dark:hover:bg-canvas';
 
   // Disabled state
   const disabledClasses = item.disabled ? 'opacity-50 cursor-not-allowed pointer-events-none' : '';

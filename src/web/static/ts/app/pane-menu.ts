@@ -23,7 +23,7 @@ export interface PaneMenuItem {
 const MENU_ID = 'pane-actions-menu';
 const ITEM_SELECTOR = '[role="menuitem"]';
 const ITEM_CLASS =
-  'min-h-11 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 focus:outline-none focus-visible:bg-gray-100 focus-visible:outline-3 focus-visible:outline-solid focus-visible:-outline-offset-3 focus-visible:outline-[#4a90e2] dark:text-gray-100 dark:hover:bg-gray-700 dark:focus-visible:bg-gray-700 lg:min-h-10';
+  'min-h-11 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-ink hover:bg-raised focus:outline-none focus-visible:bg-raised focus-visible:outline-3 focus-visible:outline-solid focus-visible:-outline-offset-3 focus-visible:outline-[#4a90e2] dark:text-ink dark:hover:bg-canvas dark:focus-visible:bg-canvas lg:min-h-10';
 
 let outsideListenerAttached = false;
 
@@ -45,10 +45,10 @@ function menuItem(item: PaneMenuItem): HTMLButtonElement {
     button.classList.add(
       'mt-1.5',
       'border-t',
-      'border-gray-200',
-      'dark:border-gray-700',
-      '!text-red-700',
-      'dark:!text-red-300'
+      'border-line',
+      'dark:border-line-strong',
+      'text-danger',
+      'dark:text-danger'
     );
   }
   const label = document.createElement('span');
@@ -56,7 +56,7 @@ function menuItem(item: PaneMenuItem): HTMLButtonElement {
   button.appendChild(label);
   if (item.description) {
     const description = document.createElement('span');
-    description.className = 'block text-xs font-normal text-gray-600 dark:text-gray-300';
+    description.className = 'block text-xs font-normal text-ink-2 dark:text-ink';
     description.textContent = item.description;
     button.appendChild(description);
   }
@@ -76,7 +76,7 @@ export function createPaneMenu(items: PaneMenuItem[]): HTMLDivElement {
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.className =
-    'pane-menu-btn flex h-11 w-11 items-center justify-center rounded-md bg-gray-100 text-gray-900 hover:bg-gray-200 focus:outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#4a90e2] dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 lg:h-10 lg:w-10';
+    'pane-menu-btn flex h-11 w-11 items-center justify-center rounded-md bg-raised text-ink hover:bg-active focus:outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#4a90e2] dark:bg-canvas dark:text-ink dark:hover:bg-canvas lg:h-10 lg:w-10';
   trigger.dataset.paneFocus = 'menu';
   trigger.setAttribute('aria-haspopup', 'menu');
   trigger.setAttribute('aria-expanded', 'false');
@@ -94,7 +94,7 @@ export function createPaneMenu(items: PaneMenuItem[]): HTMLDivElement {
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', t('actions.moreActions'));
   menu.className =
-    'pane-menu-list absolute right-0 top-[calc(100%+4px)] z-20 hidden w-64 max-w-[calc(100vw-1rem)] rounded-lg border border-gray-200 bg-white p-1.5 shadow-lg dark:border-gray-700 dark:bg-gray-800';
+    'pane-menu-list absolute right-0 top-[calc(100%+4px)] z-20 hidden w-64 max-w-[calc(100vw-1rem)] border border-line bg-surface p-1.5 shadow-popover dark:border-line-strong';
   menu.append(...items.map(menuItem));
 
   const entries = (): HTMLElement[] =>

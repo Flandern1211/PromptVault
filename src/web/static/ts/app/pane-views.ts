@@ -178,7 +178,7 @@ function createLabels(prompt: PromptResponse): HTMLDivElement {
     labels.appendChild(
       element(
         'span',
-        'shared-badge rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/60 dark:text-green-100',
+        'shared-badge rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success dark:bg-canvas/60 dark:text-success',
         t('sharing.badge')
       )
     );
@@ -186,7 +186,7 @@ function createLabels(prompt: PromptResponse): HTMLDivElement {
     labels.appendChild(
       element(
         'span',
-        'legacy-public-badge rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/60 dark:text-amber-100',
+        'legacy-public-badge rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning dark:bg-canvas/60 dark:text-warning',
         t('sharing.legacy_public_badge')
       )
     );
@@ -323,7 +323,7 @@ export function setFavoriteState(control: HTMLElement, isFavorite: boolean): voi
   const label = isFavorite ? t('actions.removeFavorite') : t('actions.addFavorite');
   control.setAttribute('aria-label', label);
   control.title = label;
-  control.querySelector('svg')?.classList.toggle('fill-amber-500', isFavorite);
+  control.querySelector('svg')?.classList.toggle('fill-warning', isFavorite);
 }
 
 function menuItems(prompt: PromptResponse, handlers: PromptViewHandlers): PaneMenuItem[] {

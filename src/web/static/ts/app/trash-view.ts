@@ -35,8 +35,8 @@ function button(label: string, handler: () => void, danger = false): HTMLButtonE
   control.className =
     'min-h-11 rounded-md border px-3 text-sm font-medium ' +
     (danger
-      ? 'border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-950'
-      : 'border-gray-300 text-gray-800 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-700');
+      ? 'border-danger text-danger hover:bg-danger-soft dark:border-danger dark:text-danger dark:hover:bg-canvas'
+      : 'border-line-strong text-ink hover:bg-raised dark:border-line-strong dark:text-ink dark:hover:bg-canvas');
   control.addEventListener('click', handler);
   return control;
 }
@@ -45,9 +45,9 @@ export function openTrashView(refresh: () => Promise<void>): void {
   const content = document.createElement('div');
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
-  status.className = 'text-sm text-gray-700 dark:text-gray-300';
+  status.className = 'text-sm text-ink-2 dark:text-ink';
   const list = document.createElement('ul');
-  list.className = 'divide-y divide-gray-200 dark:divide-gray-700';
+  list.className = 'divide-y divide-line dark:divide-line-strong';
   const pagination = document.createElement('div');
   pagination.className = 'mt-4 flex flex-wrap gap-2';
   content.append(status, list, pagination);
@@ -96,10 +96,10 @@ export function openTrashView(refresh: () => Promise<void>): void {
         const description = document.createElement('div');
         description.className = 'min-w-0';
         const title = document.createElement('h3');
-        title.className = 'break-words font-semibold text-gray-900 dark:text-gray-100';
+        title.className = 'break-words font-semibold text-ink dark:text-ink';
         title.textContent = item.title;
         const metadata = document.createElement('p');
-        metadata.className = 'text-sm text-gray-600 dark:text-gray-300';
+        metadata.className = 'text-sm text-ink-2 dark:text-ink';
         const kind = t(item.item_type === 'skill' ? 'trash.skill' : 'trash.prompt');
         const deleted = dateFormat.format(new Date(item.trashed_at));
         metadata.textContent = [

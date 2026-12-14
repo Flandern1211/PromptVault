@@ -27,7 +27,7 @@
     <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
     <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
-  <body class="bg-gray-50 min-h-screen dark:bg-gray-900">
+  <body class="bg-canvas min-h-screen dark:bg-canvas">
     <div class="min-h-screen flex flex-col">
       {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
@@ -37,7 +37,7 @@
         role="main"
         class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full"
       >
-        <h1 class="text-3xl font-bold text-gray-900 mb-4 md:mb-0 dark:text-gray-100" data-i18n="admin.users.title">
+        <h1 class="text-3xl font-bold text-ink mb-4 md:mb-0 dark:text-ink" data-i18n="admin.users.title">
           User Management
         </h1>
         <!-- Page Header -->
@@ -47,7 +47,7 @@
               <button
                 type="button"
                 id="add-user-btn"
-                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium transition"
+                class="px-4 py-2 bg-accent-solid hover:bg-accent-hover text-white rounded font-medium transition"
                 data-i18n="admin.users.addUser"
               >
                 Add User
@@ -55,7 +55,7 @@
               <button
                 type="button"
                 id="refresh-users-btn"
-                class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded font-medium transition"
+                class="px-4 py-2 bg-ink-solid hover:bg-ink-2 text-white rounded font-medium transition"
                 data-i18n="actions.refresh"
               >
                 Refresh
@@ -65,12 +65,12 @@
         </div>
 
         <!-- Filters -->
-        <div class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
+        <div class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label
                 for="search-input"
-                class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300 invisible"
+                class="block text-sm font-medium text-ink-2 mb-1 dark:text-ink invisible"
                 aria-hidden="true"
                 >Search</label
               >
@@ -83,10 +83,10 @@
                 aria-label="Search users"
                 data-i18n="[aria-label]admin.users.searchPlaceholder"
                 data-i18n-placeholder="admin.users.searchPlaceholder"
-                class="w-full pl-3 pr-10 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full pl-3 pr-10 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
               />
               <svg
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none w-5 h-5 transition-colors"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-ink pointer-events-none w-5 h-5 transition-colors"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -105,14 +105,14 @@
             <div>
               <label
                 for="role-filter"
-                class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300"
+                class="block text-sm font-medium text-ink-2 mb-1 dark:text-ink"
                 data-i18n="admin.users.filterRole"
                 >Role:</label
               >
               <select
                 id="role-filter"
                 name="role_filter"
-                class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
               >
                 <option value="all" data-i18n="admin.users.allRoles">All Roles</option>
                 <option value="viewer" data-i18n="admin.users.roleViewer">Viewer</option>
@@ -123,14 +123,14 @@
             <div>
               <label
                 for="status-filter"
-                class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300"
+                class="block text-sm font-medium text-ink-2 mb-1 dark:text-ink"
                 data-i18n="admin.users.filterStatus"
                 >Status:</label
               >
               <select
                 id="status-filter"
                 name="status_filter"
-                class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
               >
                 <option value="all" data-i18n="admin.users.allStatuses">All Statuses</option>
                 <option value="active" data-i18n="admin.users.statusActive">Active</option>
@@ -143,40 +143,40 @@
 
         <!-- Stats Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <div class="text-3xl font-bold text-gray-900 dark:text-gray-100" id="total-users">0</div>
-            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.totalUsers">
+          <div class="bg-surface rounded-lg shadow p-6 dark:bg-canvas">
+            <div class="text-3xl font-bold text-ink dark:text-ink" id="total-users">0</div>
+            <div class="text-sm text-ink-2 mt-1 dark:text-ink" data-i18n="admin.users.totalUsers">
               Total Users
             </div>
           </div>
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <div class="text-3xl font-bold text-green-600" id="active-users">0</div>
-            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.activeUsers">
+          <div class="bg-surface rounded-lg shadow p-6 dark:bg-canvas">
+            <div class="text-3xl font-bold text-success" id="active-users">0</div>
+            <div class="text-sm text-ink-2 mt-1 dark:text-ink" data-i18n="admin.users.activeUsers">
               Active Users
             </div>
           </div>
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <div class="text-3xl font-bold text-red-600" id="locked-users">0</div>
-            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.lockedUsers">
+          <div class="bg-surface rounded-lg shadow p-6 dark:bg-canvas">
+            <div class="text-3xl font-bold text-danger" id="locked-users">0</div>
+            <div class="text-sm text-ink-2 mt-1 dark:text-ink" data-i18n="admin.users.lockedUsers">
               Locked Users
             </div>
           </div>
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <div class="text-3xl font-bold text-blue-600" id="admin-users">0</div>
-            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.adminUsers">Admins</div>
+          <div class="bg-surface rounded-lg shadow p-6 dark:bg-canvas">
+            <div class="text-3xl font-bold text-accent" id="admin-users">0</div>
+            <div class="text-sm text-ink-2 mt-1 dark:text-ink" data-i18n="admin.users.adminUsers">Admins</div>
           </div>
         </div>
 
         <!-- 2FA Enforcement Policy (User Story 4) -->
-        <div class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
+        <div class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
           <h2
             id="totp-2fa-policy-title"
-            class="text-lg font-bold text-gray-900 mb-1 dark:text-gray-100"
+            class="text-lg font-bold text-ink mb-1 dark:text-ink"
             data-i18n="admin.users.twoFactorPolicy.title"
           >
             Two-Factor Authentication Policy
           </h2>
-          <p class="text-sm text-gray-700 mb-4 dark:text-gray-300" data-i18n="admin.users.twoFactorPolicy.description">
+          <p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="admin.users.twoFactorPolicy.description">
             Require members of a role to have two-factor authentication enabled. Non-enrolled
             users in a required role are routed into mandatory enrollment after login.
           </p>
@@ -184,60 +184,60 @@
         </div>
 
         <!-- Users Table -->
-        <div class="bg-white rounded-lg shadow overflow-hidden dark:bg-gray-800">
+        <div class="bg-surface rounded-lg shadow overflow-hidden dark:bg-canvas">
           <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700" aria-label="User Management">
+            <table class="min-w-full divide-y divide-line dark:divide-line-strong" aria-label="User Management">
               <caption class="sr-only">
                 User Management - Complete list of all system users with their email, role, status,
                 last login, active sessions, and management options
               </caption>
-              <thead class="bg-gray-50 dark:bg-gray-900">
+              <thead class="bg-canvas dark:bg-canvas">
                 <tr>
                   <th
                     scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider dark:text-gray-300"
+                    class="px-6 py-3 text-left text-xs font-medium text-ink-2 uppercase tracking-wider dark:text-ink"
                     data-i18n="admin.users.username"
                   >
                     Username
                   </th>
                   <th
                     scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider dark:text-gray-300"
+                    class="px-6 py-3 text-left text-xs font-medium text-ink-2 uppercase tracking-wider dark:text-ink"
                     data-i18n="admin.users.email"
                   >
                     Email
                   </th>
                   <th
                     scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider dark:text-gray-300"
+                    class="px-6 py-3 text-left text-xs font-medium text-ink-2 uppercase tracking-wider dark:text-ink"
                     data-i18n="admin.users.role"
                   >
                     Role
                   </th>
                   <th
                     scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider dark:text-gray-300"
+                    class="px-6 py-3 text-left text-xs font-medium text-ink-2 uppercase tracking-wider dark:text-ink"
                     data-i18n="admin.users.status"
                   >
                     Status
                   </th>
                   <th
                     scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider dark:text-gray-300"
+                    class="px-6 py-3 text-left text-xs font-medium text-ink-2 uppercase tracking-wider dark:text-ink"
                     data-i18n="admin.users.lastLogin"
                   >
                     Last Login
                   </th>
                   <th
                     scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider dark:text-gray-300"
+                    class="px-6 py-3 text-left text-xs font-medium text-ink-2 uppercase tracking-wider dark:text-ink"
                     data-i18n="admin.users.sessions"
                   >
                     Sessions
                   </th>
                   <th
                     scope="col"
-                    class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider dark:text-gray-300"
+                    class="px-6 py-3 text-left text-xs font-medium text-ink-2 uppercase tracking-wider dark:text-ink"
                     aria-label="Actions"
                     data-i18n="admin.users.actions"
                   >
@@ -245,9 +245,9 @@
                   </th>
                 </tr>
               </thead>
-              <tbody id="users-table-body" class="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
+              <tbody id="users-table-body" class="bg-surface divide-y divide-line dark:bg-canvas dark:divide-line-strong">
                 <tr>
-                  <td colspan="7" class="px-6 py-4 text-center text-gray-700 dark:text-gray-300">
+                  <td colspan="7" class="px-6 py-4 text-center text-ink-2 dark:text-ink">
                     <div data-i18n="messages.loading">Loading...</div>
                   </td>
                 </tr>
@@ -257,22 +257,22 @@
 
           <!-- Pagination -->
           <div
-            class="bg-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200 dark:bg-gray-900 dark:border-gray-700"
+            class="bg-canvas px-6 py-4 flex items-center justify-between border-t border-line dark:bg-canvas dark:border-line-strong"
           >
             <button
               type="button"
               id="prev-page"
-              class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+              class="px-4 py-2 bg-active text-ink-2 rounded hover:bg-active disabled:opacity-50 disabled:cursor-not-allowed dark:bg-canvas dark:text-ink dark:hover:bg-canvas"
               disabled
               data-i18n="admin.users.previous"
             >
               Previous
             </button>
-            <span id="page-info" class="text-sm text-gray-700 dark:text-gray-300"></span>
+            <span id="page-info" class="text-sm text-ink-2 dark:text-ink"></span>
             <button
               type="button"
               id="next-page"
-              class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+              class="px-4 py-2 bg-active text-ink-2 rounded hover:bg-active disabled:opacity-50 disabled:cursor-not-allowed dark:bg-canvas dark:text-ink dark:hover:bg-canvas"
               disabled
               data-i18n="admin.users.next"
             >
@@ -293,18 +293,18 @@
       role="dialog"
       class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50"
     >
-      <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto dark:bg-gray-800">
-        <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+      <div class="bg-surface rounded-lg shadow-panel max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto dark:bg-canvas">
+        <div class="flex items-center justify-between p-6 border-b border-line dark:border-line-strong">
           <h2
             id="user-detail-title"
-            class="text-xl font-bold text-gray-900 dark:text-gray-100"
+            class="text-xl font-bold text-ink dark:text-ink"
             data-i18n="admin.users.userDetails"
           >
             User Details
           </h2>
           <button
             type="button"
-            class="text-gray-400 hover:text-gray-700 text-2xl cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 dark:hover:text-gray-300"
+            class="text-muted-ink hover:text-ink-2 text-2xl cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink"
             aria-label="Close modal"
             data-i18n="[aria-label]actions.close"
             onclick="closeUserDetailModal()"
@@ -314,14 +314,14 @@
         </div>
         <div class="p-6">
           <div id="user-detail-content">
-            <div class="text-gray-700 dark:text-gray-300" data-i18n="messages.loading">Loading...</div>
+            <div class="text-ink-2 dark:text-ink" data-i18n="messages.loading">Loading...</div>
           </div>
         </div>
-        <div class="flex justify-end space-x-3 p-6 border-t border-gray-200 dark:border-gray-700">
+        <div class="flex justify-end space-x-3 p-6 border-t border-line dark:border-line-strong">
           <button
             type="button"
             id="close-user-detail-btn"
-            class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded font-medium transition"
+            class="px-4 py-2 bg-ink-solid hover:bg-ink-2 text-white rounded font-medium transition"
             data-i18n="actions.close"
           >
             Close
@@ -338,18 +338,18 @@
       role="dialog"
       class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50"
     >
-      <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto dark:bg-gray-800">
-        <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+      <div class="bg-surface rounded-lg shadow-panel max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto dark:bg-canvas">
+        <div class="flex items-center justify-between p-6 border-b border-line dark:border-line-strong">
           <h2
             id="edit-user-title"
-            class="text-xl font-bold text-gray-900 dark:text-gray-100"
+            class="text-xl font-bold text-ink dark:text-ink"
             data-i18n="admin.users.editUser"
           >
             Edit User
           </h2>
           <button
             type="button"
-            class="text-gray-400 hover:text-gray-700 text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 dark:hover:text-gray-300"
+            class="text-muted-ink hover:text-ink-2 text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink"
             aria-label="Close modal"
             data-i18n="[aria-label]actions.close"
             onclick="closeEditUserModal()"
@@ -371,7 +371,7 @@
             <div>
               <label
                 for="edit-role"
-                class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                 data-i18n="admin.users.role"
                 >Role</label
               >
@@ -379,7 +379,7 @@
                 id="edit-role"
                 name="role"
                 aria-describedby="edit-form-error"
-                class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
               >
                 <option value="viewer" data-i18n="admin.users.roleViewer">Viewer</option>
                 <option value="editor" data-i18n="admin.users.roleEditor">Editor</option>
@@ -393,9 +393,9 @@
                   type="checkbox"
                   id="edit-is-active"
                   name="is_active"
-                  class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="size-6 text-accent border-line-strong rounded focus:ring-accent dark:border-line-strong text-ink dark:text-ink"
                 />
-                <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="admin.users.activeAccount"
+                <span class="text-sm text-ink-2 dark:text-ink" data-i18n="admin.users.activeAccount"
                   >Active Account</span
                 >
               </label>
@@ -405,27 +405,27 @@
                   type="checkbox"
                   id="edit-email-verified"
                   name="email_verified"
-                  class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="size-6 text-accent border-line-strong rounded focus:ring-accent dark:border-line-strong text-ink dark:text-ink"
                 />
-                <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="admin.users.emailVerified"
+                <span class="text-sm text-ink-2 dark:text-ink" data-i18n="admin.users.emailVerified"
                   >Email Verified</span
                 >
               </label>
             </div>
 
             <p
-              class="text-red-600 text-xs hidden"
+              class="text-danger text-xs hidden"
               id="edit-form-error"
               role="alert"
               aria-live="assertive"
             ></p>
           </form>
         </div>
-        <div class="flex justify-end space-x-3 p-6 border-t border-gray-200 dark:border-gray-700">
+        <div class="flex justify-end space-x-3 p-6 border-t border-line dark:border-line-strong">
           <button
             type="button"
             id="save-user-btn"
-            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium transition"
+            class="px-4 py-2 bg-accent-solid hover:bg-accent-hover text-white rounded font-medium transition"
             data-i18n="actions.save"
           >
             Save
@@ -433,7 +433,7 @@
           <button
             type="button"
             id="cancel-edit-btn"
-            class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded font-medium transition"
+            class="px-4 py-2 bg-ink-solid hover:bg-ink-2 text-white rounded font-medium transition"
             data-i18n="actions.cancel"
           >
             Cancel
@@ -450,18 +450,18 @@
       role="dialog"
       class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50"
     >
-      <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 dark:bg-gray-800">
-        <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+      <div class="bg-surface rounded-lg shadow-panel max-w-md w-full mx-4 dark:bg-canvas">
+        <div class="flex items-center justify-between p-6 border-b border-line dark:border-line-strong">
           <h2
             id="confirm-delete-title"
-            class="text-xl font-bold text-gray-900 dark:text-gray-100"
+            class="text-xl font-bold text-ink dark:text-ink"
             data-i18n="admin.users.confirmDelete"
           >
             Confirm Delete
           </h2>
           <button
             type="button"
-            class="text-gray-400 hover:text-gray-700 text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 dark:hover:text-gray-300"
+            class="text-muted-ink hover:text-ink-2 text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink"
             aria-label="Close modal"
             data-i18n="[aria-label]actions.close"
             onclick="closeConfirmDeleteModal()"
@@ -470,17 +470,17 @@
           </button>
         </div>
         <div class="p-6">
-          <p class="text-gray-700 mb-4 dark:text-gray-300" data-i18n="admin.users.deleteWarning">
+          <p class="text-ink-2 mb-4 dark:text-ink" data-i18n="admin.users.deleteWarning">
             Are you sure you want to permanently delete this user? This action cannot be undone and
             will remove all user data from the database.
           </p>
-          <p class="font-bold text-red-600"><strong id="delete-username"></strong></p>
+          <p class="font-bold text-danger"><strong id="delete-username"></strong></p>
         </div>
-        <div class="flex justify-end space-x-3 p-6 border-t border-gray-200 dark:border-gray-700">
+        <div class="flex justify-end space-x-3 p-6 border-t border-line dark:border-line-strong">
           <button
             type="button"
             id="confirm-delete-btn"
-            class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded font-medium transition"
+            class="px-4 py-2 bg-danger-solid hover:bg-danger-hover text-white rounded font-medium transition"
             data-i18n="actions.delete"
           >
             Delete
@@ -488,7 +488,7 @@
           <button
             type="button"
             id="cancel-delete-btn"
-            class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded font-medium transition"
+            class="px-4 py-2 bg-ink-solid hover:bg-ink-2 text-white rounded font-medium transition"
             data-i18n="actions.cancel"
           >
             Cancel
@@ -505,18 +505,18 @@
       role="dialog"
       class="hidden fixed inset-0 bg-black/25 flex items-center justify-center z-50"
     >
-      <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto dark:bg-gray-800">
-        <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+      <div class="bg-surface rounded-lg shadow-panel max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto dark:bg-canvas">
+        <div class="flex items-center justify-between p-6 border-b border-line dark:border-line-strong">
           <h2
             id="create-user-title"
-            class="text-xl font-bold text-gray-900 dark:text-gray-100"
+            class="text-xl font-bold text-ink dark:text-ink"
             data-i18n="admin.users.createUser"
           >
             Create New User
           </h2>
           <button
             type="button"
-            class="text-gray-400 hover:text-gray-700 text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 dark:hover:text-gray-300"
+            class="text-muted-ink hover:text-ink-2 text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink"
             aria-label="Close modal"
             data-i18n="[aria-label]actions.close"
             onclick="closeCreateUserModal()"
@@ -536,7 +536,7 @@
             <div>
               <label
                 for="create-username"
-                class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                 data-i18n="admin.users.username"
                 >Username</label
               >
@@ -545,7 +545,7 @@
                 id="create-username"
                 name="username"
                 aria-describedby="create-username-error"
-                class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                 minlength="3"
                 maxlength="32"
                 required
@@ -553,7 +553,7 @@
                 placeholder="3-32 characters, letters, numbers, underscores"
               />
               <p
-                class="text-red-600 text-xs mt-1 hidden"
+                class="text-danger text-xs mt-1 hidden"
                 id="create-username-error"
                 role="alert"
                 aria-live="assertive"
@@ -563,7 +563,7 @@
             <div>
               <label
                 for="create-email"
-                class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                 data-i18n="admin.users.email"
                 >Email</label
               >
@@ -572,13 +572,13 @@
                 id="create-email"
                 name="email"
                 aria-describedby="create-email-error"
-                class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                 required
                 data-i18n="[placeholder]admin.users.emailPlaceholder"
                 placeholder="user@example.com"
               />
               <p
-                class="text-red-600 text-xs mt-1 hidden"
+                class="text-danger text-xs mt-1 hidden"
                 id="create-email-error"
                 role="alert"
                 aria-live="assertive"
@@ -588,7 +588,7 @@
             <div>
               <label
                 for="create-password"
-                class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                 data-i18n="admin.users.password"
                 >Password</label
               >
@@ -598,7 +598,7 @@
                   id="create-password"
                   name="password"
                   aria-describedby="create-password-error create-strength-text create-password-policy"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                   minlength="12"
                   maxlength="128"
                   required
@@ -608,7 +608,7 @@
                 <button
                   type="button"
                   id="toggle-password-create"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-700 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-ink-2 hover:text-ink-2 dark:text-ink dark:text-ink"
                   aria-label="Toggle password visibility"
                   data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
                 >
@@ -616,7 +616,7 @@
                 </button>
               </div>
               <div id="create-password-strength" class="mt-2" aria-live="polite">
-                <div class="h-2 bg-gray-200 rounded overflow-hidden dark:bg-gray-700">
+                <div class="h-2 bg-active rounded overflow-hidden dark:bg-canvas">
                   <div
                     class="h-full transition-all duration-300"
                     id="create-strength-bar-fill"
@@ -625,29 +625,29 @@
                 <p class="text-xs mt-1" id="create-strength-text"></p>
               </div>
               <div id="create-password-policy" class="mt-2 space-y-1">
-                <div id="req-length" class="text-xs text-gray-700 flex items-center gap-2 dark:text-gray-300">
+                <div id="req-length" class="text-xs text-ink-2 flex items-center gap-2 dark:text-ink">
                   <span>○</span>
                   <span data-i18n="auth.register.reqLength">At least 12 characters</span>
                 </div>
-                <div id="req-uppercase" class="text-xs text-gray-700 flex items-center gap-2 dark:text-gray-300">
+                <div id="req-uppercase" class="text-xs text-ink-2 flex items-center gap-2 dark:text-ink">
                   <span>○</span>
                   <span data-i18n="auth.register.reqUppercase">One uppercase letter (A-Z)</span>
                 </div>
-                <div id="req-lowercase" class="text-xs text-gray-700 flex items-center gap-2 dark:text-gray-300">
+                <div id="req-lowercase" class="text-xs text-ink-2 flex items-center gap-2 dark:text-ink">
                   <span>○</span>
                   <span data-i18n="auth.register.reqLowercase">One lowercase letter (a-z)</span>
                 </div>
-                <div id="req-digit" class="text-xs text-gray-700 flex items-center gap-2 dark:text-gray-300">
+                <div id="req-digit" class="text-xs text-ink-2 flex items-center gap-2 dark:text-ink">
                   <span>○</span>
                   <span data-i18n="auth.register.reqDigit">One digit (0-9)</span>
                 </div>
-                <div id="req-special" class="text-xs text-gray-700 flex items-center gap-2 dark:text-gray-300">
+                <div id="req-special" class="text-xs text-ink-2 flex items-center gap-2 dark:text-ink">
                   <span>○</span>
                   <span data-i18n="auth.register.reqSpecial">One special character (!@#$%^&*)</span>
                 </div>
               </div>
               <p
-                class="text-red-600 text-xs mt-1 hidden"
+                class="text-danger text-xs mt-1 hidden"
                 id="create-password-error"
                 role="alert"
                 aria-live="assertive"
@@ -657,7 +657,7 @@
             <div>
               <label
                 for="create-confirm-password"
-                class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                 data-i18n="admin.users.confirmPassword"
                 >Confirm Password</label
               >
@@ -667,7 +667,7 @@
                   id="create-confirm-password"
                   name="confirm_password"
                   aria-describedby="create-confirm-password-error"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                   minlength="12"
                   maxlength="128"
                   required
@@ -677,7 +677,7 @@
                 <button
                   type="button"
                   id="toggle-confirm-password-create"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-700 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-300"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-ink-2 hover:text-ink-2 dark:text-ink dark:text-ink"
                   aria-label="Toggle password visibility"
                   data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
                 >
@@ -685,7 +685,7 @@
                 </button>
               </div>
               <p
-                class="text-red-600 text-xs mt-1 hidden"
+                class="text-danger text-xs mt-1 hidden"
                 id="create-confirm-password-error"
                 role="alert"
                 aria-live="assertive"
@@ -695,14 +695,14 @@
             <div class="border-t pt-4 mt-4">
               <label
                 for="create-role"
-                class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                 data-i18n="admin.users.role"
                 >Role</label
               >
               <select
                 id="create-role"
                 name="role"
-                class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
               >
                 <option value="viewer" data-i18n="admin.users.roleViewer">Viewer</option>
                 <option value="editor" data-i18n="admin.users.roleEditor">Editor</option>
@@ -716,27 +716,27 @@
                   type="checkbox"
                   id="create-email-verified"
                   name="email_verified"
-                  class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="size-6 text-accent border-line-strong rounded focus:ring-accent dark:border-line-strong text-ink dark:text-ink"
                 />
-                <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="admin.users.markEmailVerified"
+                <span class="text-sm text-ink-2 dark:text-ink" data-i18n="admin.users.markEmailVerified"
                   >Mark email as verified</span
                 >
               </label>
             </div>
 
             <p
-              class="text-red-600 text-xs hidden"
+              class="text-danger text-xs hidden"
               id="create-form-error"
               role="alert"
               aria-live="assertive"
             ></p>
           </form>
         </div>
-        <div class="flex justify-end space-x-3 p-6 border-t border-gray-200 dark:border-gray-700">
+        <div class="flex justify-end space-x-3 p-6 border-t border-line dark:border-line-strong">
           <button
             type="button"
             id="create-user-submit-btn"
-            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium transition"
+            class="px-4 py-2 bg-accent-solid hover:bg-accent-hover text-white rounded font-medium transition"
             data-i18n="actions.create"
           >
             Create User
@@ -744,7 +744,7 @@
           <button
             type="button"
             id="create-user-cancel-btn"
-            class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded font-medium transition"
+            class="px-4 py-2 bg-ink-solid hover:bg-ink-2 text-white rounded font-medium transition"
             data-i18n="actions.cancel"
           >
             Cancel

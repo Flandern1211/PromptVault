@@ -26,7 +26,7 @@ describe('renderCharacterDiff', () => {
     const spans = result.querySelectorAll('span');
     expect(spans.length).toBe(1);
     expect(spans[0]?.textContent).toBe('Hello world');
-    expect(spans[0]?.className).toBe('text-gray-700');
+    expect(spans[0]?.className).toBe('text-ink-2');
   });
 
   it('should render delete operations with correct styling', () => {
@@ -37,7 +37,7 @@ describe('renderCharacterDiff', () => {
 
     expect(spans.length).toBe(1);
     expect(spans[0]?.textContent).toBe('removed text');
-    expect(spans[0]?.className).toBe('bg-red-100 line-through text-red-800');
+    expect(spans[0]?.className).toBe('bg-danger-soft line-through text-danger');
   });
 
   it('should render insert operations with correct styling', () => {
@@ -48,7 +48,7 @@ describe('renderCharacterDiff', () => {
 
     expect(spans.length).toBe(1);
     expect(spans[0]?.textContent).toBe('added text');
-    expect(spans[0]?.className).toBe('bg-green-100 font-semibold text-green-800');
+    expect(spans[0]?.className).toBe('bg-success-soft font-semibold text-success');
   });
 
   it('should render mixed operations correctly', () => {
@@ -66,19 +66,19 @@ describe('renderCharacterDiff', () => {
 
     // Check first span (equal)
     expect(spans[0]?.textContent).toBe('Hello ');
-    expect(spans[0]?.className).toBe('text-gray-700');
+    expect(spans[0]?.className).toBe('text-ink-2');
 
     // Check second span (delete)
     expect(spans[1]?.textContent).toBe('world');
-    expect(spans[1]?.className).toBe('bg-red-100 line-through text-red-800');
+    expect(spans[1]?.className).toBe('bg-danger-soft line-through text-danger');
 
     // Check third span (insert)
     expect(spans[2]?.textContent).toBe('universe');
-    expect(spans[2]?.className).toBe('bg-green-100 font-semibold text-green-800');
+    expect(spans[2]?.className).toBe('bg-success-soft font-semibold text-success');
 
     // Check fourth span (equal)
     expect(spans[3]?.textContent).toBe('!');
-    expect(spans[3]?.className).toBe('text-gray-700');
+    expect(spans[3]?.className).toBe('text-ink-2');
   });
 
   it('should escape HTML special characters', () => {
@@ -148,9 +148,9 @@ describe('renderCharacterDiff', () => {
 
     expect(spans.length).toBe(2);
     expect(spans[0]?.textContent).toBe('Hello world');
-    expect(spans[0]?.className).toBe('text-gray-700');
+    expect(spans[0]?.className).toBe('text-ink-2');
     expect(spans[1]?.textContent).toBe('.');
-    expect(spans[1]?.className).toBe('bg-green-100 font-semibold text-green-800');
+    expect(spans[1]?.className).toBe('bg-success-soft font-semibold text-success');
   });
 
   it('should handle unknown operation types with fallback styling', () => {
@@ -160,7 +160,7 @@ describe('renderCharacterDiff', () => {
     const spans = result.querySelectorAll('span');
 
     expect(spans.length).toBe(1);
-    expect(spans[0]?.className).toBe('text-gray-700'); // Falls back to equal styling
+    expect(spans[0]?.className).toBe('text-ink-2'); // Falls back to equal styling
   });
 
   it('should handle operations with special characters', () => {

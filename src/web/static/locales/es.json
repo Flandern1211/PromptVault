@@ -1199,7 +1199,9 @@
       "label": "Filtros",
       "category": "Categoría",
       "tags": "Etiquetas",
-      "active": "{{name}} · {{count}}"
+      "active": "{{name}} · {{count}}",
+      "sortedBy": "Ordenado por",
+      "sortedByUpdated": "Última actualización"
     },
     "group": {
       "today": "Hoy",

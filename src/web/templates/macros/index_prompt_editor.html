@@ -40,7 +40,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         maxlength="200"
         aria-required="true"
         aria-describedby="prompt-title-counter prompt-title-error"
-        class="w-full rounded-control border border-transparent bg-transparent px-1 py-1 text-lg font-semibold tracking-[-0.02em] text-ink placeholder:text-faint hover:border-line focus:border-accent focus:bg-canvas focus:outline-none"
+        class="w-full rounded-control border border-transparent bg-transparent px-1 py-1 text-lg font-semibold tracking-[-0.02em] text-ink placeholder:text-faint hover:border-line focus:border-accent focus:bg-canvas focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
       />
       <div class="mt-1 flex justify-between items-center gap-3">
         <div id="prompt-title-error" class="validation-error text-xs text-danger" role="alert" aria-live="assertive"></div>
@@ -56,7 +56,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
           id="prompt-category"
           name="category"
           aria-describedby="prompt-category-error"
-          class="h-8 w-full rounded-control border border-transparent bg-transparent px-2 text-xs text-ink-2 hover:border-line hover:bg-raised focus:border-accent focus:bg-canvas focus:outline-none"
+          class="h-8 w-full rounded-control border border-transparent bg-transparent px-2 text-xs text-ink-2 hover:border-line hover:bg-raised focus:border-accent focus:bg-canvas focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
         >
           <option value="" data-i18n="categories.noCategory">No category</option>
           {% for category in categories %}
@@ -70,7 +70,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
           <span data-i18n="form.tags">Tags</span>
         </label>
         <div class="relative min-w-0">
-          <div id="tag-chip-input" class="flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-control border border-transparent px-2 py-1 hover:border-line hover:bg-raised focus-within:border-accent focus-within:bg-canvas">
+          <div id="tag-chip-input" class="flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-control border border-transparent px-2 py-1 hover:border-line hover:bg-raised focus-within:border-accent focus-within:bg-canvas focus-within:outline-2 focus-within:outline-accent">
             <div id="tag-chips" class="flex flex-wrap gap-1.5"></div>
             <input
               type="text"
@@ -105,7 +105,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         maxlength="50000"
         aria-required="true"
         aria-describedby="prompt-content-counter prompt-content-error"
-        class="mt-2 min-h-[300px] w-full resize-y rounded-control border border-line bg-canvas px-3 py-3 font-mono text-[13px] leading-[1.75] text-ink placeholder:text-faint focus:border-accent focus:bg-surface focus:outline-none"
+        class="mt-2 min-h-[300px] w-full resize-y rounded-control border border-line bg-canvas px-3 py-3 font-mono text-[13px] leading-[1.75] text-ink placeholder:text-faint focus:border-accent focus:bg-surface focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
       ></textarea>
       <div class="mt-1 flex justify-between items-center gap-3">
         <div id="prompt-content-error" class="validation-error text-xs text-danger" role="alert" aria-live="assertive"></div>
@@ -125,7 +125,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
               placeholder="Describe your changes..."
               maxlength="500"
               aria-describedby="commit-message-counter commit-message-error"
-              class="h-9 w-full rounded-control border border-line bg-canvas px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:bg-surface focus:outline-none"
+              class="h-9 w-full rounded-control border border-line bg-canvas px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:bg-surface focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
             />
             <div class="mt-1 flex justify-between gap-3">
               <div id="commit-message-error" class="validation-error text-xs text-danger" role="alert" aria-live="assertive"></div>
@@ -142,7 +142,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
               placeholder="e.g. 1.0.0"
               maxlength="20"
               aria-describedby="semantic-version-error"
-              class="h-9 w-full rounded-control border border-line bg-canvas px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:bg-surface focus:outline-none"
+              class="h-9 w-full rounded-control border border-line bg-canvas px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:bg-surface focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
             />
             <div id="semantic-version-error" class="validation-error text-xs text-danger" role="alert" aria-live="assertive"></div>
           </div>

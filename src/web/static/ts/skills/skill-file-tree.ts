@@ -95,7 +95,7 @@ export function createFileTree(
   const root = document.createElement('ul');
   root.setAttribute('role', 'tree');
   root.setAttribute('aria-label', t('skills.tree.label'));
-  root.className = 'skill-file-tree text-sm text-gray-800 dark:text-gray-100 space-y-0.5';
+  root.className = 'skill-file-tree text-sm text-ink dark:text-ink space-y-0.5';
 
   let selected: HTMLElement | null = null;
 
@@ -144,7 +144,7 @@ export function createFileTree(
 
       const row = document.createElement('div');
       row.className =
-        'tree-row flex items-center gap-1.5 rounded px-1.5 py-1 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700';
+        'tree-row flex items-center gap-1.5 rounded px-1.5 py-1 cursor-pointer hover:bg-raised dark:hover:bg-canvas';
       row.style.paddingLeft = `${(level - 1) * 12 + 6}px`;
       const icon = document.createElement('span');
       icon.className = 'tree-icon';
