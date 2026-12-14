@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Bulk deletion can remove categories used only by items in Trash. Admins can permanently delete users with tag or category Undo history, and both forms of the system account are protected from deletion (#241, #244).
+
 - Browser Back dismisses Share, Move to Trash and skill detail before changing the library selection. Cancelling New prompt preserves a skill summary, and the prompt load error updates when the language changes (#217).
 
 - Prompt version history now loads after the access token expires by refreshing the session and retrying the request (#209).

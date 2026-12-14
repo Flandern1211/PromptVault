@@ -933,6 +933,44 @@ def test_bulk_delete_categories_mixed_scenarios(api_client, api_auth_headers):
     assert response.status_code == 422
 
 
+@pytest.mark.usefixtures("enforce_sqlite_foreign_keys")
+def test_bulk_delete_category_used_only_by_trashed_prompt(api_client, api_auth_headers):
+    category = api_client.post(
+        "/api/categories", headers=api_auth_headers, json={"name": "Trashed only"}
+    ).json()
+    prompt_id = _create_prompt(
+        api_client, api_auth_headers, title="Trashed prompt", category="Trashed only"
+    )
+    assert (
+        api_client.delete(
+            f"/api/prompts/{prompt_id}", headers=api_auth_headers
+        ).status_code
+        == 200
+    )
+
+    response = api_client.post(
+        "/api/categories/bulk-delete",
+        headers=api_auth_headers,
+        json={"ids": [category["id"]], "confirm": True},
+    )
+    assert response.status_code == 200
+    assert response.json()["affected"] == 1
+    assert (
+        api_client.post(
+            f"/api/trash/{prompt_id}/restore", headers=api_auth_headers
+        ).status_code
+        == 200
+    )
+    prompt = api_client.get(f"/api/prompts/{prompt_id}", headers=api_auth_headers)
+    assert prompt.status_code == 200
+    assert prompt.json()["category"] == ""
+
+    undo = api_client.post("/api/categories/undo", headers=api_auth_headers)
+    assert undo.status_code == 200
+    prompt = api_client.get(f"/api/prompts/{prompt_id}", headers=api_auth_headers)
+    assert prompt.json()["category"] == "Trashed only"
+
+
 def test_bulk_delete_tags_mixed_scenarios(api_client, api_auth_headers):
     tag1 = api_client.post(
         "/api/tags",

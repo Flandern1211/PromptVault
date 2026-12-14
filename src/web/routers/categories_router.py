@@ -333,15 +333,11 @@ async def bulk_delete_categories(
                 {"category": _category_snapshot(category), "prompt_ids": prompt_ids}
             )
 
-    # Clear historical references to avoid FK violations on delete.
+    # Even unused categories can still be referenced by trashed items and versions.
+    category_repo.bulk_clear_from_prompts(payload.ids)
     category_repo.bulk_clear_from_prompt_versions(payload.ids)
 
-    # Now clear category assignments if force=true
-    if payload.force:
-        category_repo.bulk_clear_from_prompts(payload.ids)
-
     deleted = category_repo.delete_many(payload.ids)
-    db.commit()
     if delete_payloads:
         undo_service.push(
             user_id=user.id if user else None,
@@ -349,7 +345,7 @@ async def bulk_delete_categories(
             operation="bulk-delete",
             payload={"items": delete_payloads},
         )
-        db.commit()
+    db.commit()
     return BulkActionResponse(success=True, affected=deleted)
 
 
