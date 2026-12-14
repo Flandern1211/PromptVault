@@ -13,7 +13,7 @@
  * snippets are user content and never parsed as HTML.
  */
 
-import type { ItemResponse, PromptResponse, SkillSummary } from '@/types';
+import type { ItemResponse, PromptItem, PromptResponse, SkillSummary } from '@/types';
 import type { SelectionState } from '@/types/library-selection';
 import { getCurrentLanguage, t } from '@/utils/i18n';
 import { attachSwipeReveal } from '@/gestures';
@@ -44,8 +44,11 @@ export interface ItemActionHandlers {
   ) => Promise<boolean | null>;
   onShowHistory: (id: number, title: string) => void;
   onCopyWithVersion: (id: PromptId, values: Map<string, string>) => void;
-  /** Copy a prompt directly from its list row, resolving after the clipboard settles. */
-  onCopy: (id: PromptId) => Promise<boolean>;
+  /**
+   * Copy an item from its list row, resolving after the clipboard settles.
+   * Skills copy their SKILL.md, not a prompt body.
+   */
+  onCopy: (id: PromptId, kind: 'prompt' | 'skill') => Promise<boolean>;
   /** Open the share modal for this prompt (owner/admin only, 007-prompt-sharing). */
   onShare: (prompt: PromptResponse) => void;
   /** Open a skill's detail view (011-skill-packages). Skills never use onEdit. */
@@ -226,7 +229,12 @@ function createRowActions(item: ItemResponse): HTMLDivElement {
     actions.appendChild(favorite);
   }
 
-  const copy = actionButton(t('actions.copyPrompt'), COPY_PATH, 'copy-btn');
+  const isSkill = isSkillItem(item);
+  const copy = actionButton(
+    t(isSkill ? 'actions.copySkill' : 'actions.copyPrompt'),
+    COPY_PATH,
+    'copy-btn'
+  );
   copy.dataset.id = String(item.id);
   const RESTORE_AFTER_MS = 1400;
   let copyTimer = 0;
@@ -235,7 +243,10 @@ function createRowActions(item: ItemResponse): HTMLDivElement {
     event.stopPropagation();
     copy.disabled = true;
     try {
-      const copied = await itemActionHandlers?.onCopy(String(item.id));
+      const copied = await itemActionHandlers?.onCopy(
+        String(item.id),
+        isSkill ? 'skill' : 'prompt'
+      );
       if (!copied) return;
       window.clearTimeout(copyTimer);
       copy.classList.add('copy-flash');
@@ -353,7 +364,7 @@ function createRowShell(item: ItemResponse): { row: HTMLLIElement; titleId: stri
  * gated like the menu entries they stand for. Rows are never reused, so the
  * listeners go away with the node.
  */
-function attachRowSwipe(row: HTMLLIElement, prompt: PromptResponse): void {
+function attachRowSwipe(row: HTMLLIElement, prompt: PromptItem): void {
   const { canEdit, isOwner } = itemPermissions(prompt);
   const id = String(prompt.id);
   attachSwipeReveal(row, {
@@ -428,7 +439,8 @@ export function createListRow(
   }
   row.appendChild(link);
   row.appendChild(createRowActions(item));
-  attachRowSwipe(row, item as PromptResponse);
+  // A list summary carries no body; the edit action re-fetches the full prompt.
+  attachRowSwipe(row, item);
   return row;
 }
 

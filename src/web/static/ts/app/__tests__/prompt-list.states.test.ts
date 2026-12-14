@@ -21,12 +21,20 @@ vi.mock('@/utils/api', () => ({ apiGet: (...args: unknown[]) => apiGet(...args) 
 
 import { searchState } from '../prompt-filters';
 import {
+  loadMorePrompts,
   loadPrompts,
   promptCache,
   removeListItem,
   setListRenderedCallback,
   updateListItem,
 } from '../prompt-list';
+
+/** Ids of the rows on screen, in document order. */
+const listRowIds = (): string[] =>
+  Array.from(
+    document.querySelectorAll<HTMLElement>('#prompts-list .prompt-item'),
+    (row) => row.dataset.id ?? ''
+  );
 
 const rendered = vi.fn();
 setListRenderedCallback(rendered);
@@ -273,6 +281,28 @@ describe('list states', () => {
         (title) => title.textContent
       )
     ).toEqual(['Prompt 3', 'Prompt 1', 'Prompt 2']);
+  });
+
+  it('never keeps an order id the merge dropped from the cache', async () => {
+    await load([1, 2]);
+    // Search mode keeps the relevance order; the second page names an id it
+    // never delivers, which must not survive in the order.
+    Object.assign(searchState, { searchTerm: 'needle' });
+    apiGet.mockResolvedValueOnce({
+      prompts: { '2': item(2) },
+      order: ['2'],
+      has_next: true,
+      total_count: 3,
+    });
+    await loadPrompts();
+    apiGet.mockResolvedValueOnce({
+      prompts: { '3': item(3) },
+      order: ['99', '3'],
+      has_next: false,
+      total_count: 3,
+    });
+    await loadMorePrompts();
+    expect(listRowIds().sort()).toEqual(['2', '3']);
   });
 
   it('redraws the rows when the language changes', async () => {

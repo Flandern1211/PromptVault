@@ -48,12 +48,38 @@ function isRendered(element: HTMLElement): boolean {
   return style.display !== 'none' && style.visibility !== 'hidden';
 }
 
+/**
+ * Matches elements that can take focus. `[tabindex]` is filtered below by its
+ * value, so a control parked at -1 (or a natively disabled one) is skipped.
+ */
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'area[href]',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'summary',
+  'iframe',
+  'audio[controls]',
+  'video[controls]',
+  '[contenteditable="true"]',
+  '[tabindex]',
+].join(',');
+
+/** False for a control the browser skips: disabled, or tabindex -1 or below. */
+function canReceiveFocus(element: HTMLElement): boolean {
+  if (element.matches(':disabled')) return false;
+  if (element.getAttribute('aria-disabled') === 'true') return false;
+  const tabindex = element.getAttribute('tabindex');
+  return tabindex === null || Number(tabindex) >= 0;
+}
+
+/** Elements of the panel a Tab press can actually land on, in DOM order. */
 function focusableElements(panel: HTMLElement): HTMLElement[] {
-  return Array.from(
-    panel.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
-    )
-  ).filter((element) => isRendered(element));
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (element) => canReceiveFocus(element) && isRendered(element)
+  );
 }
 
 /** True while the edge-attached editor is the active dialog. */
@@ -94,6 +120,19 @@ function firstFocusableRow(): HTMLElement | null {
   return rows.find((row) => canRestoreFocus(row)) ?? null;
 }
 
+/**
+ * The skip link's target: focusing it announces the main region. It sits in a
+ * background that was inert while the panel was open, so the caller restores
+ * the background before this runs.
+ */
+function focusMain(): boolean {
+  const main = document.querySelector<HTMLElement>('#main-content');
+  if (!main) return false;
+  if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+  main.focus({ preventScroll: true });
+  return document.activeElement === main;
+}
+
 function restoreFocus(target: HTMLElement | null): void {
   if (canRestoreFocus(target)) {
     target.focus({ preventScroll: true });
@@ -105,12 +144,7 @@ function restoreFocus(target: HTMLElement | null): void {
     if (document.activeElement === firstRow) return;
   }
   // The main region is the skip-link target: give it a programmatic tab stop.
-  const main = document.querySelector<HTMLElement>('#main-content');
-  if (main) {
-    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
-    main.focus({ preventScroll: true });
-    if (document.activeElement === main || !canRestoreFocus(main)) return;
-  }
+  if (focusMain()) return;
   const header = document.querySelector<HTMLElement>('header[role="banner"]');
   const firstControl = header?.querySelector<HTMLElement>(
     'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -120,6 +154,8 @@ function restoreFocus(target: HTMLElement | null): void {
 }
 
 export function closeEditorPanel(): void {
+  // Restore the background first, so a target inside it can take focus before
+  // the fallback below picks one.
   previousInert.forEach((wasInert, element) => {
     setInert(element, wasInert);
   });

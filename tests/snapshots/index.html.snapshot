@@ -54,7 +54,8 @@ color: var(--color-ink);
 font-weight: 550;
 }
 /* Clear All Filters button - use visibility instead of display for smooth layout */
-#clear-all-filters-btn.hidden {
+#clear-all-filters-btn.hidden,
+#clear-all-filters-btn-toolbar.hidden {
 display: block !important;
 visibility: hidden !important;
 height: 0 !important;
@@ -62,7 +63,8 @@ padding: 0 !important;
 margin: 0 !important;
 pointer-events: none !important;
 }
-#clear-all-filters-btn:not(.hidden) {
+#clear-all-filters-btn:not(.hidden),
+#clear-all-filters-btn-toolbar:not(.hidden) {
 display: block !important;
 visibility: visible !important;
 height: auto !important;
@@ -930,6 +932,14 @@ class="min-h-11 lg:min-h-0 rounded-control px-3 py-1.5 text-xs font-medium text-
 <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
 </select>
 </div>
+</div>
+<div class="flex items-center">
+<button
+type="button"
+id="clear-all-filters-btn-toolbar"
+class="hidden h-8 items-center whitespace-nowrap rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink-2 hover:bg-raised focus-ring"
+data-i18n="nav.clearFilters"
+>Clear All Filters</button>
 </div>
 </div>
 <div id="library-list-controls" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">

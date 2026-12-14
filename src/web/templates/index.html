@@ -70,7 +70,8 @@
       }
 
       /* Clear All Filters button - use visibility instead of display for smooth layout */
-      #clear-all-filters-btn.hidden {
+      #clear-all-filters-btn.hidden,
+      #clear-all-filters-btn-toolbar.hidden {
         display: block !important;
         visibility: hidden !important;
         height: 0 !important;
@@ -79,7 +80,8 @@
         pointer-events: none !important;
       }
 
-      #clear-all-filters-btn:not(.hidden) {
+      #clear-all-filters-btn:not(.hidden),
+      #clear-all-filters-btn-toolbar:not(.hidden) {
         display: block !important;
         visibility: visible !important;
         height: auto !important;

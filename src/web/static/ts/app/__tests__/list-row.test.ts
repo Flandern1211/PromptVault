@@ -163,7 +163,7 @@ describe('row content', () => {
     const row = createListRow(prompt(), 'library', false);
     const list = mount(row);
     row.querySelector<HTMLButtonElement>('.copy-btn')!.click();
-    await vi.waitFor(() => expect(handlers.onCopy).toHaveBeenCalledWith('1'));
+    await vi.waitFor(() => expect(handlers.onCopy).toHaveBeenCalledWith('1', 'prompt'));
     expect(selectByPointer).not.toHaveBeenCalled();
     expect(list.querySelector('.prompt-item')?.getAttribute('aria-current')).toBeNull();
   });
@@ -216,6 +216,19 @@ describe('row content', () => {
     expect(copy.classList.contains('copy-flash')).toBe(false);
   });
 
+  it('un-favourites a stored favourite from the row star', () => {
+    const row = createListRow(prompt({ favorite: true }), 'library', false);
+    mount(row);
+    const star = row.querySelector<HTMLButtonElement>('.favorite-btn')!;
+    expect(star.getAttribute('aria-pressed')).toBe('true');
+    star.click();
+    // The row hands the item over whole; the pane's queue stores the opposite.
+    expect(handlers.onToggleFavorite).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 1, favorite: true })
+    );
+    expect(selectByPointer).not.toHaveBeenCalled();
+  });
+
   it('omits the category chip when there is none', () => {
     const row = createListRow(prompt({ category: '' }), 'library', false);
     expect(row.querySelector('[data-category-pill]')).toBeNull();
@@ -263,6 +276,38 @@ describe('row content', () => {
     const shared = createSkillRow(skill({ permission: 'read' }), false);
     expect(shared.querySelector('.favorite-btn')).toBeNull();
     expect(shared.querySelector('.copy-btn')).not.toBeNull();
+  });
+
+  it('copies a skill through the skill path, not the prompt one', async () => {
+    const row = createSkillRow(skill(), false);
+    mount(row);
+    const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
+    expect(copy.getAttribute('aria-label')).toBe('tr:actions.copySkill');
+    copy.click();
+    await vi.waitFor(() => expect(handlers.onCopy).toHaveBeenCalledWith('7', 'skill'));
+  });
+
+  it('keeps the summary type when wiring the swipe shortcuts', () => {
+    // A list summary has no body; the row only needs the flag fields to gate
+    // the swipe, and the edit path re-fetches the full prompt by id.
+    wide(false);
+    const summary = {
+      ...prompt(),
+      prompt: undefined,
+      preview: 'The body comes later',
+    } as unknown as PromptResponse;
+    const row = createListRow(summary, 'library', false);
+    mount(row);
+    const pointer = (type: string, clientX: number): void => {
+      const event = new MouseEvent(type, { bubbles: true, clientX, clientY: 0 });
+      Object.defineProperty(event, 'pointerId', { value: 1 });
+      Object.defineProperty(event, 'pointerType', { value: 'touch' });
+      row.dispatchEvent(event);
+    };
+    pointer('pointerdown', 200);
+    pointer('pointermove', 320);
+    pointer('pointerup', 320);
+    expect(handlers.onEdit).toHaveBeenCalledWith('1');
   });
 
   it('adds the search snippet only when there is a content match', () => {

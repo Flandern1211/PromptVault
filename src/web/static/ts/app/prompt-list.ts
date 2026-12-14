@@ -110,6 +110,16 @@ function queryUrl(query: AppliedQuery, page: number): string {
     : `/api/prompts?page=${page}&limit=${query.pageSize}`;
 }
 
+/**
+ * Order of one response page: its `order` array, narrowed to the items the
+ * merged cache actually holds so a stale or filtered-out id cannot linger.
+ */
+function orderOfPage(data: PromptListResponse, cache: Record<string, ItemResponse>): string[] {
+  const page = data.prompts || {};
+  const ids = data.order?.length ? data.order : Object.keys(page);
+  return ids.filter((id) => page[id] !== undefined && cache[id] !== undefined);
+}
+
 function setListBusy(busy: boolean): void {
   const promptsList = document.getElementById('prompts-list');
   if (!promptsList) return;
@@ -145,7 +155,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
 
     paginationState.hasNext = data.has_next;
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
-    promptOrder = data.order?.length ? [...data.order] : Object.keys(promptCache);
+    promptOrder = orderOfPage(data, promptCache);
     setListBusy(false);
     renderPrompts(promptCache);
     announceResultCount(data.total_count ?? Object.keys(promptCache).length);
@@ -228,8 +238,11 @@ export async function loadMorePrompts(): Promise<void> {
     state.currentPage = nextPage;
     state.hasNext = data.has_next;
     promptCache = mergePrompts(promptCache, data.prompts || {}, 'append');
-    const incomingOrder = data.order ?? Object.keys(data.prompts || {});
-    promptOrder = [...new Set([...promptOrder, ...incomingOrder])];
+    // The order covers the items actually in the response; an id the merge did
+    // not keep (filtered out, or removed meanwhile) must not stay in it.
+    const incomingOrder = orderOfPage(data, promptCache);
+    promptOrder = [...promptOrder.filter((id) => promptCache[id])];
+    for (const id of incomingOrder) if (!promptOrder.includes(id)) promptOrder.push(id);
     renderPrompts(promptCache);
   } catch (error) {
     if (token !== requestToken) return;
@@ -292,7 +305,11 @@ export function handlePromptEditorPopState(): void {
 }
 
 /** Desktop sidebar and mobile Filters panel buttons that reset every filter. */
-const CLEAR_ALL_FILTERS_BUTTON_IDS = ['clear-all-filters-btn', 'clear-all-filters-btn-mobile'];
+const CLEAR_ALL_FILTERS_BUTTON_IDS = [
+  'clear-all-filters-btn',
+  'clear-all-filters-btn-mobile',
+  'clear-all-filters-btn-toolbar',
+];
 
 /**
  * The filters the user applied. The view's own base filter (Favorites, Skills)
@@ -347,7 +364,13 @@ function updateSearchResultsInfo(
   const resultCount = Object.keys(prompts || {}).length;
   const searchResultsInfo = document.getElementById('search-results-info');
   if (resultCount === 0) {
-    for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) hideElement(document.getElementById(id));
+    // No result clears nothing but the filters themselves, which are the cause.
+    for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) {
+      const button = document.getElementById(id);
+      if (!button) continue;
+      button.textContent = t('nav.clearFilters');
+      showElement(button);
+    }
     return;
   }
 
@@ -556,14 +579,41 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   listRenderedCallback?.(false);
 }
 
-/** Drop an item that no longer exists for this user from the list. */
+/**
+ * Drop an item that no longer exists for this user from the list. A full
+ * redraw would take the row and its focus away, so focus moves to the next
+ * row, else the previous one, else the main region.
+ */
 export function removeListItem(id: string): void {
   if (!promptCache[id]) return;
+  const container = document.getElementById('prompts-list');
+  const row = container ? findRowLink(container, id)?.closest<HTMLElement>('.prompt-item') : null;
+  const hadFocus = Boolean(row && row.contains(document.activeElement));
+  const neighbour = hadFocus ? nextRowAfter(row ?? null) : null;
   delete promptCache[id];
   promptOrder = promptOrder.filter((itemId) => itemId !== id);
   selectedPromptIds.delete(Number(id));
   renderPrompts(promptCache);
   updateBulkActionsUI();
+  if (!hadFocus) return;
+  // The neighbour kept its id, so find it again in the redrawn list.
+  const link =
+    (neighbour ? findRowLink(container ?? document.body, neighbour.dataset.id ?? '') : null) ??
+    container?.querySelector<HTMLElement>('.row-link');
+  if (link) {
+    link.focus({ preventScroll: true });
+    return;
+  }
+  const main = document.querySelector<HTMLElement>('#main-content');
+  if (!main) return;
+  if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+  main.focus({ preventScroll: true });
+}
+
+/** The row after `row`, else the one before it. */
+function nextRowAfter(row: HTMLElement | null): HTMLElement | null {
+  if (!row) return null;
+  return (row.nextElementSibling ?? row.previousElementSibling) as HTMLElement | null;
 }
 
 /** Redraw one row after a change that needs no reload, such as a favourite. */

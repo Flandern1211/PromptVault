@@ -90,6 +90,7 @@
     "refreshPrompts": "Actualizar lista de prompts",
     "bulkDeletePrompts": "Eliminar los prompts seleccionados",
     "copyPrompt": "Copiar el prompt",
+    "copySkill": "Copiar la skill",
     "editPrompt": "Editar el prompt",
     "deletePrompt": "Eliminar el prompt"
   },
@@ -294,6 +295,7 @@
     "discardChanges": "Descartar cambios",
     "editorIdle": "Todos los cambios guardados",
     "editorDirty": "Cambios sin guardar",
+    "editLoadFailed": "No se pudo abrir este prompt para editarlo. Inténtalo de nuevo.",
     "saving": "Guardando…",
     "saveFailed": "Error al guardar. Tus cambios se conservan.",
     "editorShortcut": "⌘ / Ctrl + S para guardar"

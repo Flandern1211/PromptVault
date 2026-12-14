@@ -19,7 +19,7 @@ import { APIRequestError, apiGet } from '@/utils/api';
 import { t } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
 import { substitutePlaceholders } from '@/utils/placeholders';
-import { isSkillItem } from '@/skills/skill-api';
+import { getSkill, getSkillFileContent, isSkillItem } from '@/skills/skill-api';
 import {
   announceSelection,
   clearSelection,
@@ -165,7 +165,7 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
   return {
     onBack: goBack,
     onCopy: () => copyPromptText(substitutePlaceholders(prompt.prompt ?? '', values), id),
-    onCopyPrompt: () => actions()?.onCopy(id) ?? Promise.resolve(false),
+    onCopyPrompt: () => actions()?.onCopy(id, 'prompt') ?? Promise.resolve(false),
     onToggleFavorite: async () => {
       await actions()?.onToggleFavorite(prompt);
     },
@@ -180,8 +180,12 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
 }
 
 /** Copy from a row through the same full-body and placeholder path as the pane. */
-export async function copyRowPrompt(id: PromptId): Promise<boolean> {
+export async function copyRowPrompt(
+  id: PromptId,
+  kind: 'prompt' | 'skill' = 'prompt'
+): Promise<boolean> {
   try {
+    if (kind === 'skill') return await copyRowSkill(id);
     const current = currentItem;
     const samePrompt = Boolean(
       current &&
@@ -199,6 +203,27 @@ export async function copyRowPrompt(id: PromptId): Promise<boolean> {
     showNotification(t('messages.copyFailed'), 'error');
     return false;
   }
+}
+
+/**
+ * A skill has no prompt body: copy its SKILL.md, the entry point of the
+ * package, through the skills API rather than the prompt endpoint.
+ */
+async function copyRowSkill(id: PromptId): Promise<boolean> {
+  const skill = await getSkill(Number(id));
+  const entry =
+    skill.files.find((file) => file.path === 'SKILL.md') ??
+    skill.files.find((file) => file.is_text);
+  if (!entry) {
+    showNotification(t('messages.copyFailed'), 'error');
+    return false;
+  }
+  const file = await getSkillFileContent(skill.id, entry.path);
+  if (!file.is_text || typeof file.text !== 'string') {
+    showNotification(t('messages.copyFailed'), 'error');
+    return false;
+  }
+  return copyPromptText(file.text, id);
 }
 
 /** The pane needs the body; a list summary alone is replaced by the fetched prompt. */
@@ -337,6 +362,7 @@ export function setPaneSkillFavorite(id: string, favorite: boolean): void {
 export function setPaneFavorite(id: string, favorite: boolean): void {
   if (!currentItem || String(currentItem.id) !== id) return;
   currentItem.favorite = favorite;
+  // The pane holds at most one favourite control: the prompt's or the skill's.
   const control = pane()?.querySelector<HTMLElement>('.favorite-btn');
   if (control) setFavoriteState(control, favorite);
 }

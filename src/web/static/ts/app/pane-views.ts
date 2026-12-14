@@ -368,11 +368,18 @@ function createActions(
     favorite.dataset.id = String(prompt.id);
     favorite.dataset.paneFocus = 'favorite';
     favorite.appendChild(icon(STAR_PATH, 'h-5 w-5'));
-    setFavoriteState(favorite, Boolean(prompt.favorite));
+    // The toggle reads the stored flag it renders (aria-pressed), not a class:
+    // nothing else adds one, so a class test would always ask for "on".
+    let isFavorite = Boolean(prompt.favorite);
+    setFavoriteState(favorite, isFavorite);
     favorite.addEventListener('click', () => {
-      const next = !favorite.classList.contains('is-active');
+      const next = !isFavorite;
+      isFavorite = next;
+      setFavoriteState(favorite, next);
       void handlers.onFavoriteToggle(next).then((stored) => {
-        if (stored !== null) setFavoriteState(favorite, stored);
+        if (stored === null) return;
+        isFavorite = stored;
+        setFavoriteState(favorite, stored);
       });
     });
     actions.appendChild(favorite);
@@ -470,14 +477,17 @@ export function createSkillView(
     );
     favorite.dataset.id = String(skill.id);
     favorite.dataset.paneFocus = 'favorite';
-    favorite.classList.toggle('is-active', Boolean(skill.favorite));
-    favorite.setAttribute('aria-pressed', String(Boolean(skill.favorite)));
     favorite.appendChild(icon(STAR_PATH, 'h-5 w-5'));
-    favorite.querySelector('svg')?.classList.toggle('fill-warning', Boolean(skill.favorite));
+    let isFavorite = Boolean(skill.favorite);
+    setFavoriteState(favorite, isFavorite);
     favorite.addEventListener('click', () => {
-      const next = favorite.getAttribute('aria-pressed') !== 'true';
+      const next = !isFavorite;
+      isFavorite = next;
+      setFavoriteState(favorite, next);
       void onFavorite(next).then((stored) => {
-        if (stored !== null) setFavoriteState(favorite, stored);
+        if (stored === null) return;
+        isFavorite = stored;
+        setFavoriteState(favorite, stored);
       });
     });
     controls.appendChild(favorite);

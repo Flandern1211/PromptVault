@@ -6,7 +6,7 @@
 
 import type { PromptResponse } from '@/types';
 import { deleteSkill, isSkillItem } from '@/skills/skill-api';
-import { t, tUnsafe } from '@/utils/i18n';
+import { setTranslatedText, t, tUnsafe } from '@/utils/i18n';
 import { APIRequestError, apiDeleteWithHeaders, apiFetch, apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import { notifyTrashMove } from './trash-undo';
@@ -22,6 +22,7 @@ import {
 } from './tag-autocomplete';
 import { clearVersionCache } from './versions';
 import { openEditorPanel } from './editor-panel';
+import { findRowLink } from './list-row';
 import { closePromptEditor, promptCache } from './prompt-list';
 import {
   confirmPromptEditorDiscard,
@@ -351,6 +352,23 @@ function showCopyFeedback(id: PromptId, message: string): void {
   showNotification(tUnsafe(message), failed ? 'error' : 'success', 2500);
 }
 
+/**
+ * A prompt whose body could not be fetched for editing stays on screen: mark
+ * its row `aria-busy="true"` (the edit did not open), announce the failure in
+ * the polite status line, and keep keyboard focus on the row or pane title.
+ */
+function revealPromptEditorProblem(id: PromptId): void {
+  const list = document.getElementById('prompts-list');
+  const row = list ? findRowLink(list, id)?.closest<HTMLElement>('.prompt-item') : null;
+  row?.setAttribute('aria-busy', 'true');
+  const status = document.getElementById('library-result-count');
+  if (status) setTranslatedText(status, 'prompt.editLoadFailed', {});
+  const focusTarget =
+    row?.querySelector<HTMLElement>('.row-link') ??
+    document.querySelector<HTMLElement>('#reading-pane .pane-title');
+  focusTarget?.focus({ preventScroll: true });
+}
+
 export async function editPrompt(id: PromptId): Promise<void> {
   if (!guardOnlineOnly()) return;
 
@@ -359,10 +377,20 @@ export async function editPrompt(id: PromptId): Promise<void> {
     prompt = await apiGet<PromptResponse>(`/api/prompts/${id}`);
     // A deep-linked prompt outside the loaded list must not become a row.
     if (promptCache[id]) promptCache[id] = prompt;
+    // The body arrived, so the edit is no longer blocked by a failed load.
+    findRowLink(document.getElementById('prompts-list') ?? document.body, id)
+      ?.closest<HTMLElement>('.prompt-item')
+      ?.removeAttribute('aria-busy');
   } catch (error) {
     reportAppIssue('loadPromptForEdit', error, { promptId: id });
     showNotification(t('messages.error'), 'error');
-    reportIfGone(error, id);
+    if (error instanceof APIRequestError && error.status === 404) {
+      reportIfGone(error, id);
+      return;
+    }
+    // Anything else leaves the prompt on screen: say so where it is and keep
+    // focus on it, so a swipe that failed does not silently do nothing.
+    revealPromptEditorProblem(id);
     return;
   }
 

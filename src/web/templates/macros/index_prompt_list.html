@@ -24,30 +24,44 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 </li>
 {% endmacro %}
 
-{# Server-rendered row of the anonymous Library view; list-row.ts replaces it. #}
+{# Server-rendered row of the anonymous Library view; list-row.ts replaces it.
+   The markup mirrors createRowShell/createListRow/fillRowBody in
+   static/ts/app/list-row.ts, so the server rows and the rows the client
+   redraws look and read the same (no PRM id, no status icon in either). #}
 {% macro list_row(prompt_id, prompt_info) %}
-<li class="prompt-item list-row group relative mx-auto flex w-full max-w-[880px] items-center rounded-control border border-transparent bg-canvas hover:bg-hover" data-id="{{ prompt_id }}" data-item-type="prompt" data-nav-label="{{ prompt_info.data.title }}">
-  <label class="row-check flex w-11 shrink-0 cursor-pointer items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-lg:opacity-100 lg:w-5">
-    <input type="checkbox" class="prompt-checkbox size-4 rounded-control accent-accent focus-ring" data-prompt-id="{{ prompt_id }}" aria-labelledby="prompt-title-{{ prompt_id }}" />
+<li class="prompt-item list-row group relative flex touch-pan-y items-center rounded-control border border-transparent transition-[background-color,border-color,box-shadow] duration-100 hover:border-line hover:bg-surface hover:shadow-raised focus-within:bg-surface focus-within:shadow-raised" data-id="{{ prompt_id }}" data-item-type="prompt" data-nav-label="{{ prompt_info.data.title }}">
+  <label class="row-check flex w-11 shrink-0 cursor-pointer items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 max-lg:w-11 max-lg:opacity-100 lg:w-5">
+    <input type="checkbox" class="prompt-checkbox size-4 rounded-control accent-accent focus-ring" data-prompt-id="{{ prompt_id }}" aria-labelledby="prompt-title-{{ prompt_id }}" tabindex="{{ 0 if loop_first else -1 }}" />
   </label>
-  <a href="/prompts/{{ prompt_id }}" class="row-link flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-2 pr-1 text-left text-ink no-underline hover:text-ink lg:pl-3">
-    <span class="grid h-4 w-4 shrink-0 place-items-center text-muted-ink" aria-hidden="true">
-      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5h8L19 8v12.5H6zM14 3.5V8h5M9 12h7M9 15h7"/></svg>
-    </span>
+  <a href="/prompts/{{ prompt_id }}" class="row-link flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-2 pr-1 text-left text-ink no-underline hover:text-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-accent focus-visible:rounded-control lg:pl-3" tabindex="{{ 0 if loop_first else -1 }}" draggable="false">
     <span class="min-w-0 flex-1">
       <span class="flex min-w-0 items-center gap-2">
         <span id="prompt-title-{{ prompt_id }}" class="row-title truncate text-[13px] font-medium text-ink">{{ prompt_info.data.title }}</span>
-        <span class="shrink-0 text-[11px] text-muted-ink">PRM-{{ prompt_id }}</span>
-      </span>
-      <span class="mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px]">
-        {% if prompt_info.data.category %}
-        <span class="inline-flex h-5 shrink-0 items-center rounded-[4px] bg-raised px-1.5 font-medium text-ink-2" data-category-pill="true" data-category-name="{{ prompt_info.data.category }}">{{ prompt_info.data.category }}</span>
+        {% if prompt_info.data.favorite %}
+        <svg class="row-favorite h-3.5 w-3.5 shrink-0 fill-warning text-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" role="img" aria-label="Favorite" data-i18n="[aria-label]library.row.favorite" focusable="false"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z"/></svg>
         {% endif %}
-        {% for tag in (prompt_info.data.tags or [])[:3] %}
-        <span class="inline-flex h-5 shrink-0 items-center rounded-[4px] border border-line bg-surface px-1.5 text-ink-2" data-tag-pill="true" data-tag-name="{{ tag }}">{{ tag }}</span>
-        {% endfor %}
       </span>
+      {% set tags = prompt_info.data.tags or [] %}
+      {% if prompt_info.data.category or tags %}
+      <span class="row-meta mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px]">
+        {% if prompt_info.data.category %}
+        <span class="inline-flex h-5 min-w-0 shrink-0 items-center truncate rounded-[4px] bg-raised px-1.5 text-[11px] font-medium text-ink-2" data-category-pill="true" data-category-name="{{ prompt_info.data.category }}">{{ prompt_info.data.category }}</span>
+        {% endif %}
+        {% for tag in tags[:3] %}
+        <span class="inline-flex h-5 min-w-0 shrink-0 items-center truncate rounded-[4px] border border-line bg-surface px-1.5 text-[11px] text-ink-2" data-tag-pill="true" data-tag-name="{{ tag }}">{{ tag }}</span>
+        {% endfor %}
+        {% if tags|length > 3 %}
+        <span class="row-more-tags shrink-0 font-medium text-muted-ink"><span aria-hidden="true">+{{ tags|length - 3 }}</span></span>
+        {% endif %}
+      </span>
+      {% endif %}
+      {% if prompt_info.data.preview %}
+      <span class="row-preview mt-0.5 block truncate font-mono text-[11.5px] leading-4 text-muted-ink" aria-hidden="true">{{ prompt_info.data.preview }}</span>
+      {% endif %}
     </span>
+    {% if prompt_info.data.updated_at or prompt_info.data.created_at %}
+    <time class="row-time hidden w-20 shrink-0 text-right text-[11px] text-muted-ink sm:block" datetime="{{ prompt_info.data.updated_at or prompt_info.data.created_at }}">{{ prompt_info.data.updated_at or prompt_info.data.created_at }}</time>
+    {% endif %}
   </a>
 </li>
 {% endmacro %}
@@ -77,6 +91,16 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
       </select>
     </div>
+  </div>
+  {# Search stays in the header (its only box); this is the discoverable way
+     back to an unfiltered list at this width, mirroring the sidebar button. #}
+  <div class="flex items-center">
+    <button
+      type="button"
+      id="clear-all-filters-btn-toolbar"
+      class="hidden h-8 items-center whitespace-nowrap rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink-2 hover:bg-raised focus-ring"
+      data-i18n="nav.clearFilters"
+    >Clear All Filters</button>
   </div>
 </div>
 {% endmacro %}

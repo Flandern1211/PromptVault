@@ -100,8 +100,13 @@ function toggleItemFavorite(
 ): Promise<boolean | null> {
   const id = String(item.id);
   const apply = (favorite: boolean): void => {
-    setPaneFavorite(id, favorite);
-    setPaneSkillFavorite(id, favorite);
+    if (kind === 'skill') {
+      setPaneSkillFavorite(id, favorite);
+      const cached = promptCache[id];
+      if (cached && isSkillItem(cached)) cached.favorite = favorite;
+    } else {
+      setPaneFavorite(id, favorite);
+    }
     updateListItem(id, { favorite });
   };
   if (kind === 'skill') {
@@ -120,6 +125,8 @@ function toggleItemFavorite(
       }
     );
   }
+  // `toggleFavorite` reads the current value itself and stores its opposite;
+  // `next` is that opposite for both a row and the pane.
   return toggleFavorite(id, !next, apply);
 }
 
@@ -136,7 +143,7 @@ export function wireLibraryCallbacks(): void {
       return item ? toggleItemFavorite(kind, item, next) : Promise.resolve(null);
     },
     onCopyWithVersion: (id, values) => void copyPromptWithVersion(id, values),
-    onCopy: (id) => copyRowPrompt(id),
+    onCopy: (id, kind) => copyRowPrompt(id, kind),
     onShare: openShareModal,
     onOpenSkill: (id) => openSkill(id),
   });

@@ -229,7 +229,8 @@ class TestSignedInPagesRenderTheShell:
         filled = [
             n
             for n in banner.walk()
-            if n.tag in {"a", "button"} and any(ACCENT_FILL.match(c) for c in n.classes())
+            if n.tag in {"a", "button"}
+            and any(ACCENT_FILL.match(c) for c in n.classes())
         ]
         assert [n.get("id") for n in filled] == ["new-menu-btn"]
 

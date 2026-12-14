@@ -90,6 +90,7 @@
     "refreshPrompts": "Refresh prompt list",
     "bulkDeletePrompts": "Delete selected prompts",
     "copyPrompt": "Copy prompt",
+    "copySkill": "Copy skill",
     "editPrompt": "Edit prompt",
     "deletePrompt": "Delete prompt"
   },
@@ -414,6 +415,7 @@
     "discardChanges": "Discard changes",
     "editorIdle": "All changes saved",
     "editorDirty": "Unsaved changes",
+    "editLoadFailed": "This prompt couldn't be opened for editing. Please try again.",
     "saving": "Saving…",
     "saveFailed": "Save failed. Your changes are kept.",
     "editorShortcut": "⌘ / Ctrl + S to save"

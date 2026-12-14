@@ -185,6 +185,23 @@ describe('editor panel', () => {
       expect(main.getAttribute('tabindex')).toBe('-1');
       expect(document.activeElement).toBe(main);
     });
+
+    it('leaves the main region outside any inert background before focusing it', () => {
+      // The real page nests main inside #library-layout, which the editor made inert.
+      const layout = document.getElementById('library-layout')!;
+      const main = document.getElementById('main-content')!;
+      layout.appendChild(main);
+      document.getElementById('row-link')!.remove();
+      main.removeAttribute('tabindex');
+
+      openEditorPanel(panel());
+      expect(layout.hasAttribute('inert')).toBe(true);
+      closeEditorPanel();
+
+      expect(layout.hasAttribute('inert')).toBe(false);
+      expect(main.closest('[inert]')).toBeNull();
+      expect(document.activeElement).toBe(main);
+    });
   });
 
   describe('focus trap', () => {
@@ -229,6 +246,46 @@ describe('editor panel', () => {
       const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
       trapEditorPanelFocus(event, panel());
       expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('skips a disabled first control and a tabindex=-1 trailing control at the edges', () => {
+      const back = document.getElementById('cancel-btn-edit-modal') as HTMLButtonElement;
+      const save = document.getElementById('save-prompt-btn') as HTMLButtonElement;
+      const hiddenFromTab = document.createElement('button');
+      hiddenFromTab.id = 'history-emulation-btn';
+      hiddenFromTab.tabIndex = -1;
+      hiddenFromTab.textContent = 'Parked';
+      save.after(hiddenFromTab);
+      back.disabled = true;
+
+      // Shift+Tab on a middle control steps back to the first focusable one,
+      // never the disabled Back button.
+      openEditorPanel(panel());
+      const title = document.getElementById('prompt-title');
+      title?.focus();
+      const event = click('prompt-title', true);
+      trapEditorPanelFocus(event, panel());
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(save);
+
+      // Forward Tab from the last focusable control wraps to the first focusable
+      // one (the tabindex=-1 control after Save is not in the trap).
+      const forward = click('save-prompt-btn');
+      trapEditorPanelFocus(forward, panel());
+      expect(forward.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(title);
+    });
+
+    it('never traps on a natively disabled or aria-disabled control', () => {
+      const save = document.getElementById('save-prompt-btn') as HTMLButtonElement;
+      save.setAttribute('aria-disabled', 'true');
+      openEditorPanel(panel());
+      const back = document.getElementById('cancel-btn-edit-modal');
+      back?.focus();
+      const event = click('cancel-btn-edit-modal', true);
+      trapEditorPanelFocus(event, panel());
+      // The last focusable control is the content textarea, not the disabled Save.
+      expect(document.activeElement).toBe(document.getElementById('prompt-content'));
     });
 
     it('parks focus on the panel when it has no visible control', () => {

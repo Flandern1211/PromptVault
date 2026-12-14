@@ -368,7 +368,7 @@ describe('placeholders', () => {
     find<HTMLButtonElement>('.copy-btn').click();
     const expected = substitutePlaceholders(item.prompt, new Map([['[AUDIENCE]', '<heads>']]));
     // The pane copies through the same row handler as the list (wired in the app).
-    await vi.waitFor(() => expect(handlers.onCopy).toHaveBeenCalledWith('1'));
+    await vi.waitFor(() => expect(handlers.onCopy).toHaveBeenCalledWith('1', 'prompt'));
     expect(find('.pane-content').textContent).toBe(expected);
 
     type(0, '');
@@ -393,6 +393,32 @@ describe('placeholders', () => {
     expect(await copyRowPrompt('9')).toBe(true);
     expect(apiGet).toHaveBeenCalledWith('/api/prompts/9');
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('For [AUDIENCE]');
+  });
+
+  it('copies a skill from its SKILL.md through the skills API', async () => {
+    apiGet.mockResolvedValueOnce({
+      id: 7,
+      item_type: 'skill',
+      title: 'PDF report builder',
+      files: [
+        { path: 'README.md', size: 10, is_text: true, sha256: 'a' },
+        { path: 'SKILL.md', size: 20, is_text: true, sha256: 'b' },
+      ],
+    });
+    apiGet.mockResolvedValueOnce({
+      path: 'SKILL.md',
+      size: 20,
+      is_text: true,
+      truncated: false,
+      text: '# PDF\nBuild reports.',
+    });
+
+    expect(await copyRowPrompt('7', 'skill')).toBe(true);
+    expect(apiGet.mock.calls.map((call) => call[0])).toEqual([
+      '/api/skills/7',
+      '/api/skills/7/files/content?path=SKILL.md',
+    ]);
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('# PDF\nBuild reports.');
   });
 
   it('passes the filled values to Copy with version', async () => {
@@ -514,6 +540,53 @@ describe('after actions', () => {
     expect(find('.favorite-btn').getAttribute('aria-pressed')).toBe('true');
     setPaneFavorite('2', false);
     expect(find('.favorite-btn').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('un-favourites a stored favourite from the pane star', async () => {
+    await open(prompt({ favorite: true }));
+    const star = find<HTMLButtonElement>('.favorite-btn');
+    expect(star.getAttribute('aria-pressed')).toBe('true');
+
+    star.click();
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenLastCalledWith('prompt', '1', false)
+    );
+    // The star shows the new state at once, before the request settles.
+    expect(star.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('follows the stored value the server returns', async () => {
+    vi.mocked(handlers.onFavoriteToggle).mockResolvedValueOnce(true);
+    await open(prompt({ favorite: false }));
+
+    find<HTMLButtonElement>('.favorite-btn').click();
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenCalledWith('prompt', '1', true)
+    );
+    expect(find('.favorite-btn').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('un-favourites a skill from the pane star', async () => {
+    vi.mocked(handlers.onFavoriteToggle).mockResolvedValueOnce(false);
+    promptCache['7'] = {
+      id: 7,
+      item_type: 'skill',
+      title: 'PDF report builder',
+      description: 'Builds a report.',
+      category: 'Ops',
+      tags: ['pdf'],
+      file_count: 4,
+      favorite: true,
+      updated_at: null,
+      created_at: null,
+    } as unknown as SkillSummary;
+    selectSkillByKeyboard('7');
+
+    find<HTMLButtonElement>('.favorite-btn').click();
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenCalledWith('skill', '7', false)
+    );
+    expect(find('.favorite-btn').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('returns to nothing selected when the selection is cleared', async () => {

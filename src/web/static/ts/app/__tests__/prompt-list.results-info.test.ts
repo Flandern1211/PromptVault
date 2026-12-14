@@ -97,4 +97,18 @@ describe('search results info line', () => {
 
     expect(document.getElementById('search-results-info')!.textContent).not.toMatch(/filtered by/i);
   });
+
+  it('still offers Clear All Filters when the filters match nothing', async () => {
+    const clear = document.createElement('button');
+    clear.id = 'clear-all-filters-btn-toolbar';
+    clear.textContent = 'stale count';
+    document.body.append(clear);
+    mountView('library');
+    searchState.searchTerm = 'nothing-matches';
+    vi.mocked(apiGet).mockResolvedValueOnce({ prompts: {}, has_next: false, total_count: 0 });
+    await performSearch();
+
+    expect(clear.classList.contains('hidden')).toBe(false);
+    expect(clear.textContent).toBe(en.nav.clearFilters);
+  });
 });

@@ -257,6 +257,46 @@ describe('editPrompt', () => {
     expect(promptCache['9']).toBeUndefined();
   });
 
+  it('marks the row and keeps focus there when the body cannot be fetched', async () => {
+    document.body.innerHTML = `
+      <div id="prompt-editor" class="hidden"></div>
+      <ul id="prompts-list">
+        <li class="prompt-item" data-id="5">
+          <a class="row-link" href="/prompts/5">Row</a>
+        </li>
+      </ul>
+      <p id="library-result-count"></p>`;
+    apiGetMock.mockRejectedValueOnce(new APIRequestError(500, { detail: 'boom' }));
+
+    await editPrompt('5');
+
+    const row = document.querySelector('.prompt-item')!;
+    expect(row.getAttribute('aria-busy')).toBe('true');
+    expect(document.getElementById('library-result-count')?.textContent).toBe(
+      'prompt.editLoadFailed'
+    );
+    expect(document.activeElement).toBe(row.querySelector('.row-link'));
+    expect(document.getElementById('prompt-editor')?.classList.contains('hidden')).toBe(true);
+  });
+
+  it('clears the busy mark once the body is fetched', async () => {
+    document.body.innerHTML = `
+      <div id="prompt-editor" class="hidden"></div>
+      <ul id="prompts-list">
+        <li class="prompt-item" data-id="5" aria-busy="true">
+          <a class="row-link" href="/prompts/5">Row</a>
+        </li>
+      </ul>
+      <input id="prompt-title" /><textarea id="prompt-content"></textarea>
+      <input id="prompt-category" /><input id="commit-message" /><input id="semantic-version" />
+      <div id="tag-chips"></div><form id="prompt-form"></form><span id="editor-save-state"></span>`;
+    apiGetMock.mockResolvedValueOnce(makePrompt({ id: 5 }));
+
+    await editPrompt('5');
+
+    expect(document.querySelector('.prompt-item')?.hasAttribute('aria-busy')).toBe(false);
+  });
+
   it('populates the form fields from the fetched prompt', async () => {
     apiGetMock.mockResolvedValueOnce(
       makePrompt({ title: 'Loaded title', prompt: 'Loaded body', category: 'writing' })

@@ -92,6 +92,12 @@ export function setupSearchEventListeners(clearAllFilters: () => void): void {
   if (clearAllFiltersBtnMobile) {
     clearAllFiltersBtnMobile.addEventListener('click', clearAllFilters);
   }
+
+  // Clear all filters button (tablet toolbar, 1024 to 1279 px)
+  const clearAllFiltersBtnToolbar = document.getElementById('clear-all-filters-btn-toolbar');
+  if (clearAllFiltersBtnToolbar) {
+    clearAllFiltersBtnToolbar.addEventListener('click', clearAllFilters);
+  }
 }
 
 function applyFilterChange(action: () => void): void {
@@ -382,6 +388,11 @@ function resetFilters(): void {
   const clearAllFiltersBtnMobile = document.getElementById('clear-all-filters-btn-mobile');
   if (clearAllFiltersBtnMobile) {
     hideElement(clearAllFiltersBtnMobile);
+  }
+
+  const clearAllFiltersBtnToolbar = document.getElementById('clear-all-filters-btn-toolbar');
+  if (clearAllFiltersBtnToolbar) {
+    hideElement(clearAllFiltersBtnToolbar);
   }
 
   const searchResultsInfo = document.getElementById('search-results-info');
