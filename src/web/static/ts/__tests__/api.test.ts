@@ -178,6 +178,21 @@ describe('api utils', () => {
     expect(response.json).not.toHaveBeenCalled();
   });
 
+  it('returns empty object for a 204 labelled application/json', async () => {
+    const response = {
+      ok: true,
+      status: 204,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: vi.fn().mockRejectedValue(new SyntaxError('Unexpected end of JSON input')),
+    };
+
+    (globalThis.fetch as unknown as Mock).mockResolvedValue(response);
+
+    const result = await apiFetch<Record<string, never>>('/api/test', { method: 'DELETE' });
+    expect(result).toEqual({});
+    expect(response.json).not.toHaveBeenCalled();
+  });
+
   it('throws APIRequestError for bad responses', async () => {
     const response = {
       ok: false,

@@ -656,7 +656,20 @@
       },
       "unknownDevice": "Unbekanntes Gerät",
       "unknownBrowser": "Unbekannter Browser",
-      "unknownOS": "Unbekanntes Betriebssystem"
+      "unknownOS": "Unbekanntes Betriebssystem",
+      "deleteAccount": {
+        "title": "Konto löschen",
+        "description": "Löschen Sie Ihr Konto endgültig und melden Sie sich überall ab. Von Ihnen erstellte Prompts bleiben erhalten, haben aber keinen Eigentümer mehr.",
+        "button": "Mein Konto löschen",
+        "dialogTitle": "Konto löschen?",
+        "dialogWarning": "Dies kann nicht rückgängig gemacht werden. Geben Sie zur Bestätigung Ihr Passwort ein.",
+        "codeLabel": "Authentifizierungs- oder Wiederherstellungscode",
+        "confirm": "Endgültig löschen",
+        "failed": "Falsches Passwort oder falscher Code.",
+        "lastAdmin": "Sie sind der letzte aktive Administrator. Ernennen Sie einen weiteren Administrator, bevor Sie Ihr Konto löschen.",
+        "locked": "Konto vorübergehend gesperrt. Versuchen Sie es später erneut.",
+        "error": "Das Konto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut."
+      }
     }
   },
   "admin": {

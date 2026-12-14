@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Users can delete their own account (`DELETE /api/auth/me`) from a danger zone on the profile page. It re-authenticates with the password (plus a 2FA code when enabled), revokes all sessions, removes the user's share grants, leaves their prompts ownerless and refuses the last active admin (#234).
+
 ### Fixed
+
+- The API client no longer fails on successful `204 No Content` responses.
 
 - Bulk deletion can remove categories used only by items in Trash. Admins can permanently delete users with tag or category Undo history, and both forms of the system account are protected from deletion (#241, #244).
 

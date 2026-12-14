@@ -658,7 +658,20 @@
       },
       "unknownDevice": "Appareil inconnu",
       "unknownBrowser": "Navigateur inconnu",
-      "unknownOS": "Système d’exploitation inconnu"
+      "unknownOS": "Système d’exploitation inconnu",
+      "deleteAccount": {
+        "title": "Supprimer le compte",
+        "description": "Supprimez définitivement votre compte et déconnectez-vous partout. Les prompts que vous avez créés sont conservés, mais n'ont plus de propriétaire.",
+        "button": "Supprimer mon compte",
+        "dialogTitle": "Supprimer votre compte ?",
+        "dialogWarning": "Cette action est irréversible. Saisissez votre mot de passe pour confirmer.",
+        "codeLabel": "Code d'authentification ou de récupération",
+        "confirm": "Supprimer définitivement",
+        "failed": "Mot de passe ou code incorrect.",
+        "lastAdmin": "Vous êtes le dernier administrateur actif. Nommez un autre administrateur avant de supprimer votre compte.",
+        "locked": "Compte temporairement verrouillé. Réessayez plus tard.",
+        "error": "Impossible de supprimer le compte. Veuillez réessayer."
+      }
     }
   },
   "admin": {

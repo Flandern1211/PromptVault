@@ -301,6 +301,22 @@ class TotpService:
 
         return TotpConfirmResult(recovery_codes=plaintext_codes)
 
+    def reauthenticate(self, user: User, password: str, code: str | None) -> None:
+        """Re-authenticate a 2FA-enabled user for a destructive action.
+
+        Requires the password and a current TOTP or recovery code; a missing
+        code counts as a failure. Failures are generic and advance the shared
+        lockout counter.
+
+        Raises:
+            TotpReauthFailedError: Password or code incorrect (401)
+            AccountLockedError: If this failure triggers an account lockout
+        """
+        if not code:
+            self._record_reauth_failure(user)
+            raise TotpReauthFailedError(context={"user_id": user.id})
+        self._reauth(user, password, code)
+
     def _reauth(self, user: User, password: str, code: str) -> None:
         """Verify password + TOTP-or-recovery code, raising generically on failure.
 

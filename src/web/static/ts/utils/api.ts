@@ -313,7 +313,8 @@ async function fetchWithHeaders<T>(
     }
 
     const contentType = response.headers.get('content-type');
-    if (!contentType || !contentType.includes('application/json')) {
+    // A 204 carries no body even when FastAPI labels it application/json.
+    if (response.status === 204 || !contentType || !contentType.includes('application/json')) {
       return { data: {} as T, headers: response.headers };
     }
 

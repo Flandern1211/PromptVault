@@ -18,6 +18,7 @@ import { announce } from '@/utils/a11y';
 import { initSecondaryNav } from '@/utils/secondary-nav';
 import { html, raw } from '@/utils/safe-html';
 import { initProfileTwoFactor } from './profile-2fa';
+import { initDeleteAccount } from './profile-delete-account';
 
 const API_BASE = '/api/auth';
 
@@ -472,6 +473,7 @@ async function loadUserInfo(): Promise<void> {
     }
 
     initProfileTwoFactor(user.totp_enabled ?? false);
+    initDeleteAccount(user.totp_enabled ?? false);
 
     await loadSessions();
   } catch (error) {

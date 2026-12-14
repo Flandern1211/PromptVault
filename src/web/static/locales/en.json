@@ -778,7 +778,20 @@
       },
       "unknownDevice": "Unknown Device",
       "unknownBrowser": "Unknown Browser",
-      "unknownOS": "Unknown OS"
+      "unknownOS": "Unknown OS",
+      "deleteAccount": {
+        "title": "Delete account",
+        "description": "Permanently delete your account and sign out everywhere. Prompts you created are kept, but no longer have an owner.",
+        "button": "Delete my account",
+        "dialogTitle": "Delete your account?",
+        "dialogWarning": "This cannot be undone. Enter your password to confirm.",
+        "codeLabel": "Authentication or recovery code",
+        "confirm": "Delete permanently",
+        "failed": "Incorrect password or code.",
+        "lastAdmin": "You are the last active admin. Promote another admin before deleting your account.",
+        "locked": "Account temporarily locked. Try again later.",
+        "error": "Could not delete the account. Please try again."
+      }
     }
   },
   "admin": {

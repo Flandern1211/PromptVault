@@ -223,7 +223,7 @@ Login responses carry `enrollment_required: true` when the user's role requires 
 | `/api/auth/me`              | PATCH  | Update profile                                                    | Yes  |
 | `/api/auth/me/stats`        | GET    | Get usage stats                                                   | Yes  |
 | `/api/auth/change-password` | POST   | Change password                                                   | Yes  |
-| `/api/auth/me`              | DELETE | Delete own account (REQ-AUTH-009; target behaviour, not yet shipped) | Yes  |
+| `/api/auth/me`              | DELETE | Delete own account (REQ-AUTH-009) | Yes  |
 
 `DELETE /api/auth/me` request: current `password`, plus `code` (TOTP or recovery code) when 2FA is enabled. It returns `401` when re-authentication fails and a client error when the caller is the last active admin.
 
@@ -426,7 +426,7 @@ The system records `2fa.enroll_started`, `2fa.enabled`, `2fa.disabled`, `2fa.dis
 - **AC-AUTH-004**: Token refresh returns a new access token and rotates the refresh token.
 - **AC-AUTH-005**: Refresh token reuse revokes entire token family.
 - **AC-AUTH-006**: Users can update their profile but cannot modify immutable fields (`id`, `role`, `email_verified`).
-- **AC-AUTH-007**: A user who re-authenticates with their password (and a 2FA code when 2FA is enabled) can delete their account via `DELETE /api/auth/me`; all sessions are revoked, grants naming them as grantee are removed, and their prompts remain without an owner. The last remaining active admin is refused, and a wrong password or code leaves the account untouched. *(Target behaviour; not yet available in the current release.)*
+- **AC-AUTH-007**: A user who re-authenticates with their password (and a 2FA code when 2FA is enabled) can delete their account via `DELETE /api/auth/me`; all sessions are revoked, grants naming them as grantee are removed, and their prompts remain without an owner. The last remaining active admin is refused, and a wrong password or code leaves the account untouched.
 - **AC-AUTH-008**: A non-admin user cannot read a prompt on which they hold no permission level (owned, granted, or legacy-public): the response is `404`, identical to that for a non-existent prompt. A user cannot modify a prompt beyond their permission level: a `read` grantee or a user who sees a legacy-public prompt cannot edit it, an `edit` grantee cannot delete it, toggle its favourite, or manage its shares (`403`). A user can edit prompts shared with them at `edit` level. Admins can read and manage every prompt.
 - **AC-AUTH-009**: Admin users can manage user accounts as defined in §4.2: list with filters, view, create, update role/status/email-verified through the single update operation, deactivate (default) or permanently delete, and manage per-user and global sessions. An admin cannot deactivate or delete themselves, and the system user cannot be deleted.
 - **AC-AUTH-010**: Password reset flow successfully generates, validates, and expires tokens.
@@ -450,7 +450,7 @@ The system records `2fa.enroll_started`, `2fa.enabled`, `2fa.disabled`, `2fa.dis
 | ------------------------------------------------- | -------------------------- | ---------------------------------------------------------- |
 | REQ-AUTH-001, 002, 003, 006, 007, 008             | AC-AUTH-001 to 006, 010    | authentication API and service suites                      |
 | REQ-AUTH-004, 005, PAT-AUTH-003                   | AC-AUTH-008, 018, 021      | prompt access, sharing API, copy-with-version access; viewer edit/delete of own prompts: `test_authorization_matrix.py`  |
-| REQ-AUTH-009                                      | AC-AUTH-007                | to be added with the implementation                        |
+| REQ-AUTH-009                                      | AC-AUTH-007                | tests/contract/test_account_self_deletion.py; tests/journeys/delete-own-account.spec.ts |
 | REQ-AUTH-010                                      | AC-AUTH-009                | admin API suite                                            |
 | REQ-AUTH-011 (MAY)                                | none while not implemented | n/a                                                        |
 | REQ-AUTH-012, SEC-AUTH-011                        | AC-AUTH-013                | optional-authentication suite                              |
