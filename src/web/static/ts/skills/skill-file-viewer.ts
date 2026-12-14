@@ -45,8 +45,8 @@ export function createFileViewer(): FileViewerHandle {
     const p = document.createElement('p');
     p.className =
       tone === 'error'
-        ? 'text-sm text-red-700 dark:text-red-400'
-        : 'text-sm text-gray-600 dark:text-gray-300';
+        ? 'text-sm text-danger dark:text-danger'
+        : 'text-sm text-ink-2 dark:text-ink';
     p.textContent = text;
     return p;
   };
@@ -56,16 +56,16 @@ export function createFileViewer(): FileViewerHandle {
     bar.className = 'flex flex-wrap items-center justify-between gap-2 mb-2';
     const info = document.createElement('div');
     const name = document.createElement('h4');
-    name.className = 'viewer-name font-semibold text-gray-900 dark:text-gray-100 break-all';
+    name.className = 'viewer-name font-semibold text-ink dark:text-ink break-all';
     name.textContent = entry.path;
     const size = document.createElement('p');
-    size.className = 'viewer-size text-xs text-gray-500 dark:text-gray-400';
+    size.className = 'viewer-size text-xs text-muted-ink dark:text-muted-ink';
     size.textContent = t('skills.viewer.size', { size: formatBytes(entry.size) });
     info.append(name, size);
 
     const link = document.createElement('a');
     link.className =
-      'viewer-download px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 text-gray-800 hover:bg-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700';
+      'viewer-download px-3 py-1.5 text-xs font-medium rounded-lg bg-raised text-ink hover:bg-active focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
     link.href = skillRawFileUrl(skillId, entry.path);
     link.setAttribute('download', '');
     link.textContent = t('skills.viewer.download');
@@ -95,7 +95,7 @@ export function createFileViewer(): FileViewerHandle {
 
       const pre = document.createElement('pre');
       pre.className =
-        'viewer-text max-h-[60vh] overflow-auto rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 text-xs text-gray-800 dark:text-gray-100 whitespace-pre-wrap break-words';
+        'viewer-text max-h-[60vh] overflow-auto rounded-lg bg-canvas dark:bg-canvas border border-line dark:border-line-strong p-3 text-xs text-ink dark:text-ink whitespace-pre-wrap break-words';
       pre.tabIndex = 0;
       pre.textContent = content.text ?? '';
       const nodes: Node[] = [bar];

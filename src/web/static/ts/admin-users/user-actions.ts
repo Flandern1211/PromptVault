@@ -47,7 +47,7 @@ export async function loadUsers(state: UserListState): Promise<void> {
 
   // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
   tableBody.innerHTML =
-    '<tr><td colspan="7" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400"><div>Loading...</div></td></tr>';
+    '<tr><td colspan="7" class="px-6 py-4 text-center text-muted-ink dark:text-muted-ink"><div>Loading...</div></td></tr>';
 
   try {
     const data: UsersResponse = await fetchUsers({
@@ -83,7 +83,7 @@ export async function loadUsers(state: UserListState): Promise<void> {
     reportError('admin-users', 'loadUsers', error);
     // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
     tableBody.innerHTML =
-      '<tr><td colspan="7" class="px-6 py-4 text-center text-red-600">Error loading users</td></tr>';
+      '<tr><td colspan="7" class="px-6 py-4 text-center text-danger">Error loading users</td></tr>';
   }
 }
 
@@ -91,7 +91,7 @@ export async function viewUser(userId: string): Promise<void> {
   const content = document.getElementById('user-detail-content');
   if (content) {
     // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-    content.innerHTML = '<div class="text-gray-500 dark:text-gray-400">Loading...</div>';
+    content.innerHTML = '<div class="text-muted-ink dark:text-muted-ink">Loading...</div>';
   }
   showModal('user-detail-modal');
 
@@ -100,30 +100,30 @@ export async function viewUser(userId: string): Promise<void> {
     if (content) {
       const roleBadgeClass =
         user.role === 'admin'
-          ? 'bg-red-100 text-red-800'
+          ? 'bg-danger-soft text-danger'
           : user.role === 'editor'
-            ? 'bg-amber-100 text-amber-800'
-            : 'bg-blue-100 text-blue-800';
+            ? 'bg-warning-soft text-warning'
+            : 'bg-accent-soft text-accent';
       const statusClass = getStatusClass(user);
       const statusBadgeClass =
         statusClass === 'active'
-          ? 'bg-green-100 text-green-800'
+          ? 'bg-success-soft text-success'
           : statusClass === 'locked'
-            ? 'bg-red-100 text-red-800'
-            : 'bg-gray-100 text-gray-800';
+            ? 'bg-danger-soft text-danger'
+            : 'bg-raised text-ink';
       // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
       content.innerHTML = html`
         <div class="space-y-4">
-          <div class="flex justify-between py-3 border-b border-gray-200 dark:border-gray-700">
-            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Username:</div>
-            <div class="text-sm text-gray-900 dark:text-gray-100">${user.username}</div>
+          <div class="flex justify-between py-3 border-b border-line dark:border-line-strong">
+            <div class="text-sm font-medium text-muted-ink dark:text-muted-ink">Username:</div>
+            <div class="text-sm text-ink dark:text-ink">${user.username}</div>
           </div>
-          <div class="flex justify-between py-3 border-b border-gray-200 dark:border-gray-700">
-            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Email:</div>
-            <div class="text-sm text-gray-900 dark:text-gray-100">${user.email}</div>
+          <div class="flex justify-between py-3 border-b border-line dark:border-line-strong">
+            <div class="text-sm font-medium text-muted-ink dark:text-muted-ink">Email:</div>
+            <div class="text-sm text-ink dark:text-ink">${user.email}</div>
           </div>
-          <div class="flex justify-between py-3 border-b border-gray-200 dark:border-gray-700">
-            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Role:</div>
+          <div class="flex justify-between py-3 border-b border-line dark:border-line-strong">
+            <div class="text-sm font-medium text-muted-ink dark:text-muted-ink">Role:</div>
             <div class="text-sm">
               <span
                 class="inline-block px-3 py-1 rounded-full text-xs font-medium ${raw(
@@ -134,8 +134,8 @@ export async function viewUser(userId: string): Promise<void> {
               >
             </div>
           </div>
-          <div class="flex justify-between py-3 border-b border-gray-200 dark:border-gray-700">
-            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Status:</div>
+          <div class="flex justify-between py-3 border-b border-line dark:border-line-strong">
+            <div class="text-sm font-medium text-muted-ink dark:text-muted-ink">Status:</div>
             <div class="text-sm">
               <span
                 class="inline-block px-3 py-1 rounded-full text-xs font-medium ${raw(
@@ -145,35 +145,31 @@ export async function viewUser(userId: string): Promise<void> {
               >
             </div>
           </div>
-          <div class="flex justify-between py-3 border-b border-gray-200 dark:border-gray-700">
-            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Email Verified:</div>
-            <div class="text-sm text-gray-900 dark:text-gray-100">
-              ${user.email_verified ? 'Yes' : 'No'}
+          <div class="flex justify-between py-3 border-b border-line dark:border-line-strong">
+            <div class="text-sm font-medium text-muted-ink dark:text-muted-ink">
+              Email Verified:
             </div>
+            <div class="text-sm text-ink dark:text-ink">${user.email_verified ? 'Yes' : 'No'}</div>
           </div>
-          <div class="flex justify-between py-3 border-b border-gray-200 dark:border-gray-700">
-            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Created:</div>
-            <div class="text-sm text-gray-900 dark:text-gray-100">
-              ${formatDate(user.created_at)}
-            </div>
+          <div class="flex justify-between py-3 border-b border-line dark:border-line-strong">
+            <div class="text-sm font-medium text-muted-ink dark:text-muted-ink">Created:</div>
+            <div class="text-sm text-ink dark:text-ink">${formatDate(user.created_at)}</div>
           </div>
-          <div class="flex justify-between py-3 border-b border-gray-200 dark:border-gray-700">
-            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Last Login:</div>
-            <div class="text-sm text-gray-900 dark:text-gray-100">
-              ${formatDate(user.last_login)}
-            </div>
+          <div class="flex justify-between py-3 border-b border-line dark:border-line-strong">
+            <div class="text-sm font-medium text-muted-ink dark:text-muted-ink">Last Login:</div>
+            <div class="text-sm text-ink dark:text-ink">${formatDate(user.last_login)}</div>
           </div>
-          <div class="flex justify-between py-3 border-b border-gray-200 dark:border-gray-700">
-            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">
+          <div class="flex justify-between py-3 border-b border-line dark:border-line-strong">
+            <div class="text-sm font-medium text-muted-ink dark:text-muted-ink">
               Failed Login Attempts:
             </div>
-            <div class="text-sm text-gray-900 dark:text-gray-100">
-              ${user.failed_login_attempts || 0}
-            </div>
+            <div class="text-sm text-ink dark:text-ink">${user.failed_login_attempts || 0}</div>
           </div>
           <div class="flex justify-between py-3">
-            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">Active Sessions:</div>
-            <div class="text-sm text-gray-900 dark:text-gray-100">${user.session_count || 0}</div>
+            <div class="text-sm font-medium text-muted-ink dark:text-muted-ink">
+              Active Sessions:
+            </div>
+            <div class="text-sm text-ink dark:text-ink">${user.session_count || 0}</div>
           </div>
         </div>
       `;
@@ -182,7 +178,7 @@ export async function viewUser(userId: string): Promise<void> {
     reportError('admin-users', 'viewUser', error);
     if (content) {
       // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-      content.innerHTML = '<p class="text-red-600">Failed to load user details</p>';
+      content.innerHTML = '<p class="text-danger">Failed to load user details</p>';
     }
   }
 }

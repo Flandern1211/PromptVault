@@ -94,9 +94,11 @@ export function formatRowDate(date: Date, now: Date = new Date()): string {
 const SNIPPET_MATCH_START = '[[MATCH]]';
 const SNIPPET_MATCH_END = '[[/MATCH]]';
 const FOCUS_OUTLINE =
-  'focus:outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:-outline-offset-3 focus-visible:outline-[#4a90e2]';
+  'focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-accent focus-visible:rounded-control';
+// Rows sit flat on the canvas and lift onto the raised surface with the
+// raised shadow on hover or keyboard focus (Linear row lift).
 const ROW_CLASS =
-  'prompt-item list-row group relative flex touch-pan-y items-center rounded-control border border-transparent bg-canvas hover:bg-hover has-[[aria-current=true]]:bg-accent-soft has-[[aria-current=true]]:border-accent/30';
+  'prompt-item list-row group relative flex touch-pan-y items-center rounded-control border border-transparent transition-[background-color,border-color,box-shadow] duration-100 hover:border-line hover:bg-surface hover:shadow-raised focus-within:bg-surface focus-within:shadow-raised has-[[aria-current=true]]:bg-accent-soft has-[[aria-current=true]]:border-accent/30 has-[[aria-current=true]]:shadow-none';
 const LINK_CLASS = `row-link flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-2 pr-1 text-left text-ink no-underline hover:text-ink lg:pl-3 ${FOCUS_OUTLINE}`;
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -350,7 +352,7 @@ export function createSkillRow(item: SkillSummary, isOpen: boolean): HTMLLIEleme
 
   const status = element(
     'span',
-    'status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink'
+    'status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink transition-colors group-has-[[aria-current=true]]:text-accent'
   );
   status.appendChild(icon(DOC_PATH, 'h-4 w-4'));
   const main = element('span', 'min-w-0 flex-1');
@@ -387,7 +389,7 @@ export function createListRow(
 
   const status = element(
     'span',
-    'status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink'
+    'status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink transition-colors group-has-[[aria-current=true]]:text-accent'
   );
   status.appendChild(icon(DOC_PATH, 'h-4 w-4'));
   const main = element('span', 'min-w-0 flex-1');

@@ -69,7 +69,7 @@ function renderDashboard(stats: MonitoringStats): void {
   if (quotaEl) {
     if (stats.quota_warning) {
       quotaEl.textContent = t('backup.quotaWarningMessage');
-      quotaEl.className = 'text-sm text-red-600 font-medium';
+      quotaEl.className = 'text-sm text-danger font-medium';
     } else {
       quotaEl.textContent = '';
     }
@@ -78,7 +78,7 @@ function renderDashboard(stats: MonitoringStats): void {
   if (historyEl && stats.history.length > 0) {
     const rows = stats.history.map(
       (h) =>
-        html`<tr class="border-b border-gray-100">
+        html`<tr class="border-b border-line">
           <td class="py-1">${h.date}</td>
           <td class="text-right py-1">${h.count}</td>
           <td class="text-right py-1">${h.success}</td>
@@ -101,7 +101,7 @@ function renderDashboard(stats: MonitoringStats): void {
     </table>`;
   } else if (historyEl) {
     // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
-    historyEl.innerHTML = html`<div class="text-gray-500 text-sm dark:text-gray-400">
+    historyEl.innerHTML = html`<div class="text-muted-ink text-sm dark:text-muted-ink">
       ${t('backup.noHistoryData')}
     </div>`;
   }
@@ -124,7 +124,7 @@ function renderAuditLog(entries: AuditEntry[]): void {
 
   if (entries.length === 0) {
     // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
-    el.innerHTML = html`<div class="text-gray-500 text-sm dark:text-gray-400">
+    el.innerHTML = html`<div class="text-muted-ink text-sm dark:text-muted-ink">
       ${t('backup.noAuditEntries')}
     </div>`;
     return;
@@ -132,11 +132,11 @@ function renderAuditLog(entries: AuditEntry[]): void {
 
   const rows = entries.map(
     (e) =>
-      html`<tr class="border-b border-gray-100">
+      html`<tr class="border-b border-line">
         <td class="py-1">${new Date(e.occurred_at).toLocaleString()}</td>
         <td class="py-1">${e.operation}</td>
         <td class="py-1">
-          <span class="${raw(e.outcome === 'success' ? 'text-green-600' : 'text-red-600')}"
+          <span class="${raw(e.outcome === 'success' ? 'text-success' : 'text-danger')}"
             >${e.outcome}</span
           >
         </td>

@@ -110,7 +110,7 @@
       <!-- Persistent offline indicator (FR-010) -->
       <div
         id="offline-indicator"
-        class="hidden bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100 text-sm font-medium text-center py-2 px-4 border-b border-amber-300 dark:border-amber-700"
+        class="hidden bg-warning-soft text-warning dark:bg-canvas dark:text-warning text-sm font-medium text-center py-2 px-4 border-b border-warning dark:border-warning"
         role="status"
         aria-live="polite"
         data-i18n="offline.indicator"
@@ -162,7 +162,7 @@
                     <button
                       type="button"
                       id="bulk-delete-btn"
-                      class="min-h-11 lg:min-h-0 rounded-control bg-danger px-3 py-1.5 text-xs font-semibold text-white hover:bg-danger-hover transition focus-ring"
+                      class="min-h-11 lg:min-h-0 rounded-control bg-danger-solid px-3 py-1.5 text-xs font-semibold text-white hover:bg-danger-hover transition focus-ring"
                       aria-label="Delete all selected prompts"
                       data-i18n="[aria-label]actions.bulkDeletePrompts"
                     >
@@ -193,6 +193,12 @@
                     <input type="checkbox" id="select-all-checkbox" class="size-4 rounded-control accent-accent focus-ring" />
                     <span data-i18n="actions.selectAll">Select All</span>
                   </label>
+                  <!-- Sort: every list is ordered by last update, the default Linear view. -->
+                  <p class="hidden items-center gap-1.5 text-xs text-muted-ink md:flex">
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16m0 0-3-3m3 3 3-3M16 20V4m0 0-3 3m3-3 3 3"/></svg>
+                    <span data-i18n="library.toolbar.sortedBy">Sorted by</span>
+                    <strong class="font-medium text-ink-2" data-i18n="library.toolbar.sortedByUpdated">Last updated</strong>
+                  </p>
                   <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 ml-auto lg:max-xl:hidden">
                     <label for="item-type-filter" class="text-xs text-ink-2" data-i18n="filters.itemType.label">Type</label>
                     <select
@@ -217,9 +223,9 @@
                 ></div>
 
           <!-- Load failure: replaces the skeleton, announced, with a retry action -->
-          <div id="prompts-error-state" role="alert" class="hidden m-4 rounded-card border border-danger/40 bg-danger/5 p-6 text-center">
+          <div id="prompts-error-state" role="alert" class="hidden m-4 rounded-card border border-danger/40 bg-danger-solid/5 p-6 text-center">
             <p class="mb-4 text-sm font-semibold text-danger" data-i18n="messages.loadPromptsFailed">We couldn't load your prompts. Check your connection and try again.</p>
-            <button type="button" id="prompts-retry-btn" class="rounded-control bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition-colors focus-ring" data-i18n="actions.retry">Try again</button>
+            <button type="button" id="prompts-retry-btn" class="rounded-control bg-accent-solid px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition-colors focus-ring" data-i18n="actions.retry">Try again</button>
           </div>
 
           <!-- Empty State for the view (shown by renderPrompts when the view has no items); content depends on the view -->
@@ -229,7 +235,7 @@
             <button
               type="button"
               id="empty-state-new-prompt-btn"
-              class="rounded-control bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
+              class="rounded-control bg-accent-solid px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
               data-i18n="nav.newPrompt"
             >
               New Prompt
@@ -238,7 +244,7 @@
             <button
               id="empty-state-import-skill-link"
               type="button"
-              class="rounded-control bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
+              class="rounded-control bg-accent-solid px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
               data-i18n="nav.importSkill"
             >
               Import skill
@@ -271,7 +277,7 @@
               <button
                 type="button"
                 id="search-empty-new-prompt-btn"
-                class="rounded-control bg-accent px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
+                class="rounded-control bg-accent-solid px-3 py-2 text-xs font-semibold text-white hover:bg-accent-hover transition focus-ring"
                 data-i18n="emptyStates.noSearchResults.createPrompt"
               >
                 Create a prompt
@@ -283,7 +289,7 @@
           <div id="pull-refresh-toolbar" class="flex md:hidden items-center justify-between px-4 py-2">
             <div
               id="pull-refresh-indicator"
-              class="hidden items-center gap-2 text-sm text-gray-600 dark:text-gray-400"
+              class="hidden items-center gap-2 text-sm text-ink-2 dark:text-muted-ink"
               role="status"
               aria-live="polite"
             >
@@ -295,7 +301,7 @@
             <button
               type="button"
               id="refresh-prompts-btn"
-              class="min-h-[44px] px-3 py-2 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors ml-auto"
+              class="min-h-[44px] px-3 py-2 text-sm font-medium rounded-lg bg-raised dark:bg-canvas text-ink-2 dark:text-ink hover:bg-active dark:hover:bg-canvas transition-colors ml-auto"
               aria-label="Refresh prompt list"
               data-i18n="[aria-label]actions.refreshPrompts"
             >

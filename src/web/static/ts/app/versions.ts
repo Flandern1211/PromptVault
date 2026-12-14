@@ -120,7 +120,7 @@ async function loadVersionHistory(promptId: number): Promise<void> {
     if (versionList) {
       // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
       versionList.innerHTML =
-        '<div class="text-center text-gray-500 py-8">' + t('messages.loading') + '</div>';
+        '<div class="text-center text-muted-ink py-8">' + t('messages.loading') + '</div>';
     }
 
     // Check cache first
@@ -154,7 +154,7 @@ async function loadVersionHistory(promptId: number): Promise<void> {
     if (versionList) {
       // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
       versionList.innerHTML =
-        '<div class="text-center text-red-600 py-8">Error loading versions</div>';
+        '<div class="text-center text-danger py-8">Error loading versions</div>';
     }
   }
 }
@@ -168,7 +168,7 @@ function renderVersionHistory(versions: VersionSummary[]): void {
   if (versions.length === 0) {
     // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
     versionList.innerHTML =
-      '<div class="text-center text-gray-500 py-8">' + t('version.noVersions') + '</div>';
+      '<div class="text-center text-muted-ink py-8">' + t('version.noVersions') + '</div>';
     hideVersionCarouselNav();
     return;
   }
@@ -268,7 +268,7 @@ function createVersionItem(
 ): HTMLDivElement {
   const div = document.createElement('div');
   div.className =
-    'version-item bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors';
+    'version-item bg-surface dark:bg-canvas border border-line dark:border-line-strong rounded-lg p-4 cursor-pointer hover:bg-canvas dark:hover:bg-canvas transition-colors';
   div.dataset.versionId = version.version_id;
   div.dataset.navLabel = version.message;
   div.setAttribute('role', 'button');
@@ -292,25 +292,25 @@ function createVersionItem(
   const isLatest = index === 0;
 
   const semVerBadge = version.semantic_version
-    ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">${version.semantic_version}</span>`
-    : `<span class="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100" data-i18n="version.unversioned">${t('version.unversioned')}</span>`;
+    ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-accent-soft text-accent dark:bg-canvas dark:text-accent">${version.semantic_version}</span>`
+    : `<span class="px-2 py-0.5 text-xs font-medium rounded-full bg-raised text-ink-2 dark:bg-canvas dark:text-ink" data-i18n="version.unversioned">${t('version.unversioned')}</span>`;
 
   // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
   div.innerHTML =
     `
         <div class="flex items-center justify-between mb-2">
             <div class="flex items-center gap-2">
-              <span class="text-sm font-semibold text-gray-900 dark:text-gray-100">#${totalVersions - index} ${version.version_id.substring(0, 8)}...</span>
+              <span class="text-sm font-semibold text-ink dark:text-ink">#${totalVersions - index} ${version.version_id.substring(0, 8)}...</span>
               ${semVerBadge}
-              <span class="hidden text-xs font-semibold text-blue-800 dark:text-blue-200" data-version-selected data-i18n="version.selected">${t('version.selected')}</span>
+              <span class="hidden text-xs font-semibold text-accent dark:text-accent" data-version-selected data-i18n="version.selected">${t('version.selected')}</span>
             </div>
-            <span class="text-xs text-gray-600 dark:text-gray-300">${timestamp}</span>
+            <span class="text-xs text-ink-2 dark:text-ink">${timestamp}</span>
         </div>
-        <div class="text-xs text-gray-600 dark:text-gray-300 mb-1">${t('version.author')}: ${escapeHtml(version.author)}</div>
-        <div class="text-sm text-gray-700 dark:text-gray-300 mb-3">${escapeHtml(version.message)}</div>
+        <div class="text-xs text-ink-2 dark:text-ink mb-1">${t('version.author')}: ${escapeHtml(version.author)}</div>
+        <div class="text-sm text-ink-2 dark:text-ink mb-3">${escapeHtml(version.message)}</div>
         <div class="flex gap-2">
-            ${!isLatest ? `<button class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 transition-all hover:scale-105 active:scale-95" onclick="showRevertConfirmation('${version.version_id}')" data-i18n="version.revert">` + t('version.revert') + `</button>` : ''}
-            <button class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100 hover:bg-blue-200 dark:hover:bg-blue-800 transition-all hover:scale-105 active:scale-95" onclick="selectVersionForComparison('${version.version_id}')" data-i18n="version.select">` +
+            ${!isLatest ? `<button class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-active text-ink hover:bg-active dark:bg-canvas dark:text-ink dark:hover:bg-canvas transition-all hover:scale-105 active:scale-95" onclick="showRevertConfirmation('${version.version_id}')" data-i18n="version.revert">` + t('version.revert') + `</button>` : ''}
+            <button class="px-3 py-1.5 text-xs font-medium rounded-lg bg-accent-soft text-accent dark:bg-canvas dark:text-accent hover:bg-accent-soft dark:hover:bg-canvas transition-all hover:scale-105 active:scale-95" onclick="selectVersionForComparison('${version.version_id}')" data-i18n="version.select">` +
     t('version.select') +
     `</button>
         </div>
@@ -335,13 +335,13 @@ function toggleVersionSelection(versionId: string, element: HTMLElement | null):
     element.classList.remove(
       'selected',
       'ring-2',
-      'ring-blue-500',
-      'bg-blue-50',
-      'dark:bg-blue-950'
+      'ring-accent',
+      'bg-accent-soft',
+      'dark:bg-canvas'
     );
   } else {
     selectedVersions.add(versionId);
-    element.classList.add('selected', 'ring-2', 'ring-blue-500', 'bg-blue-50', 'dark:bg-blue-950');
+    element.classList.add('selected', 'ring-2', 'ring-accent', 'bg-accent-soft', 'dark:bg-canvas');
   }
   const selected = selectedVersions.has(versionId);
   element.setAttribute('aria-pressed', String(selected));
@@ -513,7 +513,7 @@ async function updateDiff(): Promise<void> {
     if (diffView) {
       // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
       diffView.innerHTML =
-        '<div class="text-center text-gray-500 py-8">Select different versions to compare</div>';
+        '<div class="text-center text-muted-ink py-8">Select different versions to compare</div>';
     }
     return;
   }
@@ -530,7 +530,7 @@ async function loadAndDisplayDiff(v1Id: string, v2Id: string): Promise<void> {
     if (diffView) {
       // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
       diffView.innerHTML =
-        '<div class="text-center text-gray-500 py-8">' + t('messages.loading') + '</div>';
+        '<div class="text-center text-muted-ink py-8">' + t('messages.loading') + '</div>';
     }
 
     // Check cache first
@@ -560,7 +560,7 @@ async function loadAndDisplayDiff(v1Id: string, v2Id: string): Promise<void> {
     const diffView = document.getElementById('diff-view');
     if (diffView) {
       // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-      diffView.innerHTML = '<div class="text-center text-red-600 py-8">Error loading diff</div>';
+      diffView.innerHTML = '<div class="text-center text-danger py-8">Error loading diff</div>';
     }
   }
 }
@@ -584,16 +584,16 @@ function renderCharacterDiff(operations: DiffOperation[]): HTMLElement {
 
     switch (op.op) {
       case 'equal':
-        span.className = 'text-gray-700';
+        span.className = 'text-ink-2';
         break;
       case 'delete':
-        span.className = 'bg-red-100 line-through text-red-800';
+        span.className = 'bg-danger-soft line-through text-danger';
         break;
       case 'insert':
-        span.className = 'bg-green-100 font-semibold text-green-800';
+        span.className = 'bg-success-soft font-semibold text-success';
         break;
       default:
-        span.className = 'text-gray-700';
+        span.className = 'text-ink-2';
     }
 
     container.appendChild(span);
@@ -613,7 +613,7 @@ function displayDiff(diff: VersionDiffResponse): void {
   if (!diff.changes || Object.keys(diff.changes).length === 0) {
     // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
     diffView.innerHTML =
-      '<div class="text-center text-gray-500 py-8">No changes between these versions</div>';
+      '<div class="text-center text-muted-ink py-8">No changes between these versions</div>';
     return;
   }
 
@@ -627,10 +627,10 @@ function displayDiff(diff: VersionDiffResponse): void {
   Object.entries(diff.changes).forEach(([field, change]) => {
     const fieldDiv = document.createElement('div');
     fieldDiv.className =
-      'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4';
+      'bg-surface dark:bg-canvas border border-line dark:border-line-strong rounded-lg p-4';
 
     const fieldName = document.createElement('div');
-    fieldName.className = 'text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3';
+    fieldName.className = 'text-sm font-semibold text-ink dark:text-ink mb-3';
     fieldName.textContent =
       fieldDisplayNames[field] || field.charAt(0).toUpperCase() + field.slice(1);
     fieldDiv.appendChild(fieldName);
@@ -639,7 +639,7 @@ function displayDiff(diff: VersionDiffResponse): void {
     if (change.diff && change.diff.length > 0) {
       const diffContainer = renderCharacterDiff(change.diff);
       diffContainer.className =
-        'p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg ' +
+        'p-3 bg-canvas dark:bg-canvas border border-line dark:border-line-strong rounded-lg ' +
         diffContainer.className;
       fieldDiv.appendChild(diffContainer);
     } else {
@@ -647,18 +647,18 @@ function displayDiff(diff: VersionDiffResponse): void {
       // Old value
       if (change.old !== null && change.old !== undefined) {
         const oldDiv = document.createElement('div');
-        oldDiv.className = 'mb-2 p-3 bg-red-50 border border-red-200 rounded-lg';
+        oldDiv.className = 'mb-2 p-3 bg-danger-soft border border-danger rounded-lg';
         // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
-        oldDiv.innerHTML = `<strong class="text-red-700" data-i18n="version.diffOld">${escapeHtml(t('version.diffOld'))}</strong> <span class="text-gray-700">${escapeHtml(formatValue(change.old))}</span>`;
+        oldDiv.innerHTML = `<strong class="text-danger" data-i18n="version.diffOld">${escapeHtml(t('version.diffOld'))}</strong> <span class="text-ink-2">${escapeHtml(formatValue(change.old))}</span>`;
         fieldDiv.appendChild(oldDiv);
       }
 
       // New value
       if (change.new !== null && change.new !== undefined) {
         const newDiv = document.createElement('div');
-        newDiv.className = 'p-3 bg-emerald-50 border border-emerald-200 rounded-lg';
+        newDiv.className = 'p-3 bg-success-soft border border-success rounded-lg';
         // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
-        newDiv.innerHTML = `<strong class="text-emerald-700" data-i18n="version.diffNew">${escapeHtml(t('version.diffNew'))}</strong> <span class="text-gray-700">${escapeHtml(formatValue(change.new))}</span>`;
+        newDiv.innerHTML = `<strong class="text-success" data-i18n="version.diffNew">${escapeHtml(t('version.diffNew'))}</strong> <span class="text-ink-2">${escapeHtml(formatValue(change.new))}</span>`;
         fieldDiv.appendChild(newDiv);
       }
     }

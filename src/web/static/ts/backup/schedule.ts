@@ -125,14 +125,14 @@ export async function saveSchedule(): Promise<void> {
     });
     if (statusEl) {
       statusEl.textContent = t('backup.scheduleSaved');
-      statusEl.className = 'text-sm text-green-600 mt-2';
+      statusEl.className = 'text-sm text-success mt-2';
     }
     populateScheduleForm(result);
   } catch (error) {
     reportError(BACKUP_COMPONENT, 'saveSchedule', error);
     if (statusEl) {
       statusEl.textContent = t('backup.scheduleSaveFailed');
-      statusEl.className = 'text-sm text-red-600 mt-2';
+      statusEl.className = 'text-sm text-danger mt-2';
     }
   }
 }

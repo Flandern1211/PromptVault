@@ -127,7 +127,7 @@ async function renderPromptDetails(
     li.className = 'flex flex-col gap-2 md:flex-row md:items-center md:justify-between';
     // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
     li.innerHTML = html`
-      <span class="text-gray-800 dark:text-gray-100"
+      <span class="text-ink dark:text-ink"
         >#${id} — ${title || tUnsafe('management.untitledPrompt')}</span
       >
       <div class="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
@@ -135,12 +135,12 @@ async function renderPromptDetails(
           type="text"
           data-prompt-category="${id}"
           placeholder="${tUnsafe('management.assignPlaceholder')}"
-          class="w-full md:w-56 px-2 py-1 border border-gray-300 rounded dark:border-gray-600"
+          class="w-full md:w-56 px-2 py-1 border border-line-strong rounded dark:border-line-strong"
         />
         <button
           type="button"
           data-assign-category="${id}"
-          class="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+          class="px-3 py-1 bg-accent text-white rounded hover:bg-accent transition"
         >
           ${tUnsafe('categories.assignOrphans')}
         </button>

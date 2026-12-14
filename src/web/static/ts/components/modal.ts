@@ -32,7 +32,7 @@ export function createModal(props: ModalProps): {
   // Modal card container
   const modalContent = document.createElement('div');
   const baseClasses =
-    'bg-white rounded-lg shadow-lg relative flex flex-col max-h-[90vh] dark:bg-gray-800';
+    'bg-surface rounded-lg shadow-popover relative flex flex-col max-h-[90vh] dark:bg-canvas';
   const sizeClasses = getSizeClasses(props.size || 'md');
   const paddingClasses = 'p-6';
 
@@ -50,7 +50,7 @@ export function createModal(props: ModalProps): {
     const title = document.createElement('h2');
     title.id = titleId;
     title.textContent = props.title;
-    title.className = 'text-xl font-bold text-gray-900 dark:text-gray-100';
+    title.className = 'text-xl font-bold text-ink dark:text-ink';
     header.appendChild(title);
     if (!props.ariaLabel) {
       modal.setAttribute('aria-labelledby', titleId);
@@ -62,7 +62,7 @@ export function createModal(props: ModalProps): {
       // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
       closeBtn.innerHTML = '&times;';
       closeBtn.className =
-        'text-gray-400 hover:text-gray-600 text-3xl leading-none transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded dark:text-gray-300 dark:hover:text-gray-100';
+        'text-muted-ink hover:text-ink-2 text-3xl leading-none transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded dark:text-ink dark:text-ink';
       closeBtn.setAttribute('aria-label', 'Close modal');
       closeBtn.addEventListener('click', () => {
         close(false);

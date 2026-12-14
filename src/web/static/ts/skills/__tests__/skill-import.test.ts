@@ -251,7 +251,7 @@ describe('openSkillImportDialog', () => {
 
   it('closes on cancel', () => {
     openSkillImportDialog(vi.fn());
-    const cancel = document.querySelector<HTMLButtonElement>('button[type="button"].bg-gray-200');
+    const cancel = document.querySelector<HTMLButtonElement>('button[type="button"].bg-active');
     cancel?.click();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });

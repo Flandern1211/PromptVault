@@ -99,7 +99,7 @@ export function renderUsersTable(
   if (users.length === 0) {
     // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
     tableBody.innerHTML =
-      '<tr><td colspan="7" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">No users found</td></tr>';
+      '<tr><td colspan="7" class="px-6 py-4 text-center text-muted-ink dark:text-muted-ink">No users found</td></tr>';
     return;
   }
 
@@ -108,25 +108,23 @@ export function renderUsersTable(
     .map((user) => {
       const roleBadgeClass =
         user.role === 'admin'
-          ? 'bg-red-100 text-red-800'
+          ? 'bg-danger-soft text-danger'
           : user.role === 'editor'
-            ? 'bg-amber-100 text-amber-800'
-            : 'bg-blue-100 text-blue-800';
+            ? 'bg-warning-soft text-warning'
+            : 'bg-accent-soft text-accent';
       const statusClass = getStatusClass(user);
       const statusBadgeClass =
         statusClass === 'active'
-          ? 'bg-green-100 text-green-800'
+          ? 'bg-success-soft text-success'
           : statusClass === 'locked'
-            ? 'bg-red-100 text-red-800'
-            : 'bg-gray-100 text-gray-800';
+            ? 'bg-danger-soft text-danger'
+            : 'bg-raised text-ink';
       return html`
-        <tr class="hover:bg-gray-50 dark:hover:bg-gray-800">
-          <td
-            class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100"
-          >
+        <tr class="hover:bg-canvas dark:hover:bg-canvas">
+          <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink dark:text-ink">
             ${user.username}
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-ink-2 dark:text-ink">
             ${user.email}
           </td>
           <td class="px-6 py-4 whitespace-nowrap">
@@ -144,16 +142,16 @@ export function renderUsersTable(
               >${getStatusText(user)}</span
             >
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-ink-2 dark:text-ink">
             ${formatDate(user.last_login)}
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-ink-2 dark:text-ink">
             ${user.session_count || 0}
           </td>
           <td class="px-6 py-4 whitespace-nowrap text-sm">
             <div class="flex space-x-2">
               <button
-                class="px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 text-xs font-medium focus:outline-2 focus:outline-blue-500 focus:outline-offset-1"
+                class="px-3 py-1 bg-accent-soft text-accent rounded hover:bg-accent-soft text-xs font-medium focus:outline-2 focus:outline-accent focus:outline-offset-1"
                 data-action="view-user"
                 data-user-id="${user.id}"
                 aria-label="View user ${user.username}"
@@ -162,7 +160,7 @@ export function renderUsersTable(
                 View
               </button>
               <button
-                class="px-3 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 text-xs font-medium focus:outline-2 focus:outline-gray-500 focus:outline-offset-1 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                class="px-3 py-1 bg-raised text-ink-2 rounded hover:bg-active text-xs font-medium focus:outline-2 focus:outline-muted-ink focus:outline-offset-1 dark:bg-canvas dark:text-ink dark:hover:bg-canvas"
                 data-action="edit-user"
                 data-user-id="${user.id}"
                 aria-label="Edit user ${user.username}"
@@ -174,7 +172,7 @@ export function renderUsersTable(
                 user.username === 'system'
                   ? ''
                   : `<button
-                class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs font-medium focus:outline-2 focus:outline-red-500 focus:outline-offset-1"
+                class="px-3 py-1 bg-danger-soft text-danger rounded hover:bg-danger text-xs font-medium focus:outline-2 focus:outline-danger focus:outline-offset-1"
                 data-action="delete-user"
                 data-user-id="${user.id}"
                 data-user-name="${user.username}"

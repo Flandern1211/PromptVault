@@ -1181,7 +1181,9 @@
       "label": "Filters",
       "category": "Category",
       "tags": "Tags",
-      "active": "{{name}} · {{count}}"
+      "active": "{{name}} · {{count}}",
+      "sortedBy": "Sorted by",
+      "sortedByUpdated": "Last updated"
     },
     "group": {
       "today": "Today",

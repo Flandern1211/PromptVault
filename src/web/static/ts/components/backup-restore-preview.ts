@@ -42,7 +42,7 @@ export async function showRestorePreview(backupId: string, passphrase?: string):
 
   if (statusEl) {
     statusEl.textContent = 'Loading preview...';
-    statusEl.className = 'text-sm text-blue-600';
+    statusEl.className = 'text-sm text-accent';
   }
 
   try {
@@ -61,7 +61,7 @@ export async function showRestorePreview(backupId: string, passphrase?: string):
     reportError(COMPONENT, 'showRestorePreview', error, { backupId });
     if (statusEl) {
       statusEl.textContent = 'Failed to load preview';
-      statusEl.className = 'text-sm text-red-600';
+      statusEl.className = 'text-sm text-danger';
     }
   }
 }
@@ -72,36 +72,36 @@ function renderDiff(diff: RestoreDiff, backupId: string): void {
 
   const { summary, changes } = diff;
 
-  let html = `<div class="mb-4 text-sm font-medium text-gray-700 dark:text-gray-300">
-    Summary: <span class="text-green-600">${summary.added} added</span>,
-    <span class="text-yellow-600">${summary.updated} updated</span>,
-    <span class="text-red-600">${summary.deleted} deleted</span>
+  let html = `<div class="mb-4 text-sm font-medium text-ink-2 dark:text-ink">
+    Summary: <span class="text-success">${summary.added} added</span>,
+    <span class="text-warning">${summary.updated} updated</span>,
+    <span class="text-danger">${summary.deleted} deleted</span>
   </div>`;
 
   html += '<div class="space-y-2 max-h-96 overflow-y-auto">';
 
   for (const item of changes.added) {
-    html += `<div class="flex items-start gap-2 p-2 bg-green-50 rounded border border-green-200">
+    html += `<div class="flex items-start gap-2 p-2 bg-success-soft rounded border border-success">
       <input type="checkbox" class="restore-select mt-1" data-id="${escapeHtml(item.id)}" checked />
-      <div><span class="text-green-700 font-medium text-xs">ADDED</span>
-      <div class="text-sm text-gray-900 dark:text-gray-100">${escapeHtml(item.title)}</div></div>
+      <div><span class="text-success font-medium text-xs">ADDED</span>
+      <div class="text-sm text-ink dark:text-ink">${escapeHtml(item.title)}</div></div>
     </div>`;
   }
 
   for (const item of changes.updated) {
-    html += `<div class="flex items-start gap-2 p-2 bg-yellow-50 rounded border border-yellow-200">
+    html += `<div class="flex items-start gap-2 p-2 bg-warning-soft rounded border border-warning">
       <input type="checkbox" class="restore-select mt-1" data-id="${escapeHtml(item.id)}" checked />
-      <div><span class="text-yellow-700 font-medium text-xs">UPDATED</span>
-      <div class="text-sm text-gray-900 dark:text-gray-100">${escapeHtml(item.title)}</div>
-      <div class="text-xs text-gray-500 dark:text-gray-400">"${escapeHtml(item.before.title)}" → "${escapeHtml(item.after.title)}"</div></div>
+      <div><span class="text-warning font-medium text-xs">UPDATED</span>
+      <div class="text-sm text-ink dark:text-ink">${escapeHtml(item.title)}</div>
+      <div class="text-xs text-muted-ink dark:text-muted-ink">"${escapeHtml(item.before.title)}" → "${escapeHtml(item.after.title)}"</div></div>
     </div>`;
   }
 
   for (const item of changes.deleted) {
-    html += `<div class="flex items-start gap-2 p-2 bg-red-50 rounded border border-red-200">
+    html += `<div class="flex items-start gap-2 p-2 bg-danger-soft rounded border border-danger">
       <input type="checkbox" class="restore-select mt-1" data-id="${escapeHtml(item.id)}" checked />
-      <div><span class="text-red-700 font-medium text-xs">DELETED</span>
-      <div class="text-sm text-gray-900 dark:text-gray-100">${escapeHtml(item.title)}</div></div>
+      <div><span class="text-danger font-medium text-xs">DELETED</span>
+      <div class="text-sm text-ink dark:text-ink">${escapeHtml(item.title)}</div></div>
     </div>`;
   }
 
@@ -126,7 +126,7 @@ async function executeSelectiveRestore(backupId: string): Promise<void> {
   const statusEl = document.getElementById('restore-preview-status');
   if (statusEl) {
     statusEl.textContent = 'Restoring selected prompts...';
-    statusEl.className = 'text-sm text-blue-600';
+    statusEl.className = 'text-sm text-accent';
   }
 
   try {
@@ -137,14 +137,14 @@ async function executeSelectiveRestore(backupId: string): Promise<void> {
     if (result.restored) {
       if (statusEl) {
         statusEl.textContent = `Restored ${promptIds.length} prompts. Pre-restore backup: ${result.pre_restore_backup_id}`;
-        statusEl.className = 'text-sm text-green-600';
+        statusEl.className = 'text-sm text-success';
       }
     }
   } catch (error) {
     reportError(COMPONENT, 'executeSelectiveRestore', error, { backupId });
     if (statusEl) {
       statusEl.textContent = 'Selective restore failed';
-      statusEl.className = 'text-sm text-red-600';
+      statusEl.className = 'text-sm text-danger';
     }
   }
 }

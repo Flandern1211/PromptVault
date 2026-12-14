@@ -27,7 +27,7 @@
     <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
     <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
-  <body class="bg-gray-50 min-h-screen dark:bg-gray-900">
+  <body class="bg-canvas min-h-screen dark:bg-canvas">
     <div class="min-h-screen flex flex-col">
 
       {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
@@ -37,15 +37,15 @@
         role="main"
         class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full"
       >
-        <h1 class="text-3xl font-bold text-gray-900 mb-2 dark:text-gray-100" data-i18n="tags.manage">Manage Tags</h1>
+        <h1 class="text-3xl font-bold text-ink mb-2 dark:text-ink" data-i18n="tags.manage">Manage Tags</h1>
         <div class="mb-6">
-          <p class="text-gray-700 dark:text-gray-300" data-i18n="tags.manageDesc">
+          <p class="text-ink-2 dark:text-ink" data-i18n="tags.manageDesc">
             Create, edit, and remove tags across all prompts.
           </p>
         </div>
 
-        <section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="tags.createTitle">
+        <section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
+          <h2 class="text-lg font-semibold text-ink mb-4 dark:text-ink" data-i18n="tags.createTitle">
             Create Tag
           </h2>
           <form id="tag-create-form" class="space-y-4">
@@ -58,7 +58,7 @@
             ></div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label for="tag-create-name" class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                <label for="tag-create-name" class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                   >Name</label
                 >
                 <input
@@ -68,12 +68,12 @@
                   placeholder="Name"
                   data-i18n-placeholder="management.namePlaceholder"
                   aria-describedby="tag-create-name-error"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                   required
                 />
                 <p
                   id="tag-create-name-error"
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   role="alert"
                   aria-live="assertive"
                 ></p>
@@ -81,7 +81,7 @@
               <div>
                 <label
                   for="tag-create-description"
-                  class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                  class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                   >Description</label
                 >
                 <input
@@ -91,30 +91,30 @@
                   placeholder="Description"
                   data-i18n-placeholder="management.descriptionPlaceholder"
                   aria-describedby="tag-create-description-error"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                 />
                 <p
                   id="tag-create-description-error"
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   role="alert"
                   aria-live="assertive"
                 ></p>
               </div>
               <div>
-                <label for="tag-create-parent" class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                <label for="tag-create-parent" class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                   >Parent</label
                 >
                 <select
                   id="tag-create-parent"
                   name="tag_parent"
                   aria-describedby="tag-create-parent-error"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                 >
                   <option value="" data-i18n="management.parentNone">No parent</option>
                 </select>
                 <p
                   id="tag-create-parent-error"
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   role="alert"
                   aria-live="assertive"
                 ></p>
@@ -122,7 +122,7 @@
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
               <div>
-                <label for="tag-create-color" class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                <label for="tag-create-color" class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                   >Color</label
                 >
                 <div id="tag-create-color-picker-container">
@@ -134,11 +134,11 @@
                     placeholder="Color token or hex"
                     data-i18n-placeholder="management.colorPlaceholder"
                     aria-describedby="tag-create-color-error"
-                    class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                    class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                   />
                   <p
                     id="tag-create-color-error"
-                    class="text-red-600 text-xs mt-1"
+                    class="text-danger text-xs mt-1"
                     role="alert"
                     aria-live="assertive"
                   ></p>
@@ -157,7 +157,7 @@
               <button
                 type="submit"
                 name="create_tag"
-                class="px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                 data-i18n="actions.create"
               >
                 Create
@@ -166,9 +166,9 @@
           </form>
         </section>
 
-        <section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
+        <section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="tags.listTitle">Tags</h2>
+            <h2 class="text-lg font-semibold text-ink dark:text-ink" data-i18n="tags.listTitle">Tags</h2>
             <div class="relative w-full md:w-64">
               <label for="tag-search" class="sr-only">Search tags</label>
               <input
@@ -179,10 +179,10 @@
                 aria-label="Search tags"
                 data-i18n-placeholder="management.searchTagsPlaceholder"
                 data-i18n="[aria-label]management.searchTagsPlaceholder"
-                class="w-full pl-3 pr-10 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full pl-3 pr-10 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
               />
               <svg
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none w-5 h-5 transition-colors"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-ink pointer-events-none w-5 h-5 transition-colors"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -204,20 +204,20 @@
             id="tags-empty-state"
             class="hidden text-center py-12"
           >
-            <div class="text-4xl text-gray-400 mb-4" aria-hidden="true">🏷️</div>
+            <div class="text-4xl text-muted-ink mb-4" aria-hidden="true">🏷️</div>
             <h3
-              class="text-lg font-semibold text-gray-700 mb-2 dark:text-gray-300"
+              class="text-lg font-semibold text-ink-2 mb-2 dark:text-ink"
               data-i18n="emptyStates.noTags.title"
             >
               No tags yet
             </h3>
-            <p class="text-sm text-gray-700 mb-4 dark:text-gray-300" data-i18n="emptyStates.noTags.description">
+            <p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="emptyStates.noTags.description">
               Create your first tag to organize your prompts
             </p>
             <button
               type="button"
               onclick="document.getElementById('tag-create-name').focus()"
-              class="px-6 py-3 text-base font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              class="px-6 py-3 text-base font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               data-i18n="emptyStates.noTags.action"
             >
               Create Tag
@@ -232,7 +232,7 @@
                 each tag
               </caption>
               <thead>
-                <tr class="text-left text-gray-700 border-b dark:text-gray-300">
+                <tr class="text-left text-ink-2 border-b dark:text-ink">
                   <th scope="col" class="py-2 pr-4" data-i18n="management.select">Select</th>
                   <th scope="col" class="py-2 pr-4" data-i18n="management.id">ID</th>
                   <th scope="col" class="py-2 pr-4" data-i18n="management.name">Name</th>
@@ -260,7 +260,7 @@
               type="button"
               id="tag-save-all-btn"
               name="save_all_tags"
-              class="px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               data-i18n="actions.saveAll"
             >
               Save All
@@ -269,7 +269,7 @@
               type="button"
               id="tag-selection-merge-btn"
               name="merge_selected_tags"
-              class="px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               data-i18n="actions.mergeSelected"
             >
               Merge Selected
@@ -278,7 +278,7 @@
               type="button"
               id="tag-selection-find-replace-btn"
               name="find_replace_selected"
-              class="px-4 py-2 text-sm font-medium bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              class="px-4 py-2 text-sm font-medium bg-accent-soft text-accent rounded-lg hover:bg-accent-soft transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               data-i18n="actions.findReplaceSelected"
             >
               Find/Replace Selected
@@ -286,13 +286,13 @@
           </div>
         </section>
 
-        <section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="management.bulkActions">
+        <section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
+          <h2 class="text-lg font-semibold text-ink mb-4 dark:text-ink" data-i18n="management.bulkActions">
             Bulk Actions
           </h2>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
-              <h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="actions.merge">Merge</h3>
+            <div class="border-t border-line-strong pt-4 dark:border-line-strong">
+              <h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="actions.merge">Merge</h3>
               <div
                 id="tag-merge-error-summary"
                 class="validation-error-banner"
@@ -309,17 +309,17 @@
                   placeholder="Target ID"
                   data-i18n-placeholder="management.targetIdPlaceholder"
                   data-i18n="[aria-label]management.targetIdPlaceholder"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                 />
                 <p
                   id="tag-merge-target-error"
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   role="alert"
                   aria-live="assertive"
                 ></p>
                 <p
                   id="tag-merge-target-help"
-                  class="text-xs text-gray-700 dark:text-gray-300"
+                  class="text-xs text-ink-2 dark:text-ink"
                   data-i18n="management.mergeTargetHelp"
                 >
                   Target is the tag that remains after merge.
@@ -332,17 +332,17 @@
                   placeholder="Source IDs (comma-separated)"
                   data-i18n-placeholder="management.sourceIdsPlaceholder"
                   data-i18n="[aria-label]management.sourceIdsPlaceholder"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                 />
                 <p
                   id="tag-merge-sources-error"
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   role="alert"
                   aria-live="assertive"
                 ></p>
                 <p
                   id="tag-merge-sources-help"
-                  class="text-xs text-gray-700 dark:text-gray-300"
+                  class="text-xs text-ink-2 dark:text-ink"
                   data-i18n="management.mergeSourcesHelp"
                 >
                   Sources will be merged into the target and removed.
@@ -351,7 +351,7 @@
                   type="button"
                   id="tag-merge-btn"
                   name="merge_tags"
-                  class="w-full px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                  class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                   data-i18n="actions.merge"
                 >
                   Merge
@@ -359,8 +359,8 @@
               </div>
             </div>
 
-            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
-              <h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="actions.findReplace">
+            <div class="border-t border-line-strong pt-4 dark:border-line-strong">
+              <h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="actions.findReplace">
                 Find & Replace
               </h3>
               <div
@@ -379,11 +379,11 @@
                   placeholder="Find name"
                   data-i18n-placeholder="management.findPlaceholder"
                   data-i18n="[aria-label]management.findPlaceholder"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                 />
                 <p
                   id="tag-find-error"
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   role="alert"
                   aria-live="assertive"
                 ></p>
@@ -395,11 +395,11 @@
                   placeholder="Replace name"
                   data-i18n-placeholder="management.replacePlaceholder"
                   data-i18n="[aria-label]management.replacePlaceholder"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                 />
                 <p
                   id="tag-replace-error"
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   role="alert"
                   aria-live="assertive"
                 ></p>
@@ -407,7 +407,7 @@
                   type="button"
                   id="tag-find-replace-btn"
                   name="find_replace_tags"
-                  class="w-full px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                  class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                   data-i18n="actions.replace"
                 >
                   Replace
@@ -415,8 +415,8 @@
               </div>
             </div>
 
-            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
-              <h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="actions.bulkDelete">
+            <div class="border-t border-line-strong pt-4 dark:border-line-strong">
+              <h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="actions.bulkDelete">
                 Bulk Delete
               </h3>
               <div
@@ -435,23 +435,23 @@
                   placeholder="IDs (comma-separated)"
                   data-i18n-placeholder="management.idsPlaceholder"
                   data-i18n="[aria-label]management.idsPlaceholder"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                 />
                 <p
                   id="tag-bulk-delete-ids-error"
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   role="alert"
                   aria-live="assertive"
                 ></p>
                 <label
                   for="tag-bulk-delete-force"
-                  class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+                  class="flex items-center gap-2 text-sm text-ink-2 dark:text-ink"
                 >
                   <input
                     id="tag-bulk-delete-force"
                     type="checkbox"
                     name="bulk_delete_force"
-                    class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    class="size-6 rounded text-accent focus:ring-2 focus:ring-accent focus:ring-offset-2"
                   />
                   <span data-i18n="management.forceDelete">Force delete (remove from prompts)</span>
                 </label>
@@ -459,7 +459,7 @@
                   type="button"
                   id="tag-bulk-delete-btn"
                   name="bulk_delete_tags"
-                  class="w-full px-4 py-2 text-sm font-semibold bg-red-600 text-white rounded-lg hover:bg-red-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                  class="w-full px-4 py-2 text-sm font-semibold bg-danger-solid text-white rounded-lg hover:bg-danger-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2"
                   data-i18n="actions.delete"
                 >
                   Delete
@@ -472,7 +472,7 @@
               type="button"
               id="tag-undo-btn"
               name="undo_action"
-              class="px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 rounded-lg hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+              class="px-4 py-2 text-sm font-medium bg-active text-ink rounded-lg hover:bg-active transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 dark:bg-canvas dark:text-ink dark:hover:bg-canvas"
               data-i18n="actions.undo"
             >
               Undo
@@ -480,42 +480,42 @@
           </div>
         </section>
 
-        <section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
+        <section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="management.importExport">
+            <h2 class="text-lg font-semibold text-ink dark:text-ink" data-i18n="management.importExport">
               Import & Export
             </h2>
-            <span class="text-xs text-gray-700 dark:text-gray-300" data-i18n="management.importExportHint"
+            <span class="text-xs text-ink-2 dark:text-ink" data-i18n="management.importExportHint"
               >JSON only</span
             >
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
+            <div class="border-t border-line-strong pt-4 dark:border-line-strong">
               <div class="flex items-center justify-between mb-2">
-                <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-100" data-i18n="management.exportTitle">
+                <h3 class="text-sm font-semibold text-ink dark:text-ink" data-i18n="management.exportTitle">
                   Export
                 </h3>
-                <span class="text-xs text-gray-700 dark:text-gray-300">.json</span>
+                <span class="text-xs text-ink-2 dark:text-ink">.json</span>
               </div>
-              <p class="text-sm text-gray-700 mb-4 dark:text-gray-300" data-i18n="management.exportDesc">
+              <p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="management.exportDesc">
                 Download your tag definitions.
               </p>
               <button
                 type="button"
                 id="tag-export-btn"
                 name="export_tags"
-                class="w-full px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                 data-i18n="actions.export"
               >
                 Export JSON
               </button>
             </div>
-            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
+            <div class="border-t border-line-strong pt-4 dark:border-line-strong">
               <div class="flex items-center justify-between mb-2">
-                <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-100" data-i18n="management.importTitle">
+                <h3 class="text-sm font-semibold text-ink dark:text-ink" data-i18n="management.importTitle">
                   Import
                 </h3>
-                <span class="text-xs text-gray-700 dark:text-gray-300">.json</span>
+                <span class="text-xs text-ink-2 dark:text-ink">.json</span>
               </div>
               <div
                 id="tag-import-error-summary"
@@ -524,16 +524,16 @@
                 aria-live="polite"
                 tabindex="-1"
               ></div>
-              <p class="text-sm text-gray-700 mb-4 dark:text-gray-300" data-i18n="management.importDesc">
+              <p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="management.importDesc">
                 Upload a JSON file to create or update tags.
               </p>
               <div class="flex flex-col gap-3">
-                <div id="tag-import-file-help" class="text-xs text-gray-700 dark:text-gray-300">
+                <div id="tag-import-file-help" class="text-xs text-ink-2 dark:text-ink">
                   <p>Supported format: JSON (.json)</p>
                 </div>
                 <label
                   for="tag-import-file"
-                  class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 bg-white px-3 py-4 text-sm text-gray-700 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300"
+                  class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-3 py-4 text-sm text-ink-2 dark:bg-canvas dark:border-line-strong dark:text-ink"
                 >
                   <span data-i18n="management.importDrop">Choose a JSON file</span>
                   <input
@@ -542,12 +542,12 @@
                     type="file"
                     accept="application/json"
                     aria-describedby="tag-import-file-help tag-import-file-error"
-                    class="text-xs text-gray-700 dark:text-gray-300"
+                    class="text-xs text-ink-2 dark:text-ink"
                   />
                 </label>
                 <p
                   id="tag-import-file-error"
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   role="alert"
                   aria-live="assertive"
                 ></p>
@@ -555,7 +555,7 @@
                   type="button"
                   id="tag-import-btn"
                   name="import_tags"
-                  class="w-full px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                  class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                   data-i18n="actions.import"
                 >
                   Import
@@ -565,89 +565,89 @@
           </div>
         </section>
 
-        <section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="management.analytics">
+        <section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
+          <h2 class="text-lg font-semibold text-ink mb-4 dark:text-ink" data-i18n="management.analytics">
             Analytics
           </h2>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-            <div class="border-b border-gray-200 p-4 dark:border-gray-600">
-              <div class="text-sm text-blue-800 dark:text-blue-200" data-i18n="management.total">Total Tags</div>
-              <div id="tag-analytics-total" class="text-2xl font-semibold text-blue-900 dark:text-blue-200">0</div>
+            <div class="border-b border-line p-4 dark:border-line-strong">
+              <div class="text-sm text-accent dark:text-accent" data-i18n="management.total">Total Tags</div>
+              <div id="tag-analytics-total" class="text-2xl font-semibold text-accent dark:text-accent">0</div>
             </div>
-            <div class="border-b border-gray-200 p-4 dark:border-gray-600">
-              <div class="text-sm text-emerald-800 dark:text-emerald-200" data-i18n="management.used">Used</div>
-              <div id="tag-analytics-used" class="text-2xl font-semibold text-emerald-900 dark:text-emerald-200">0</div>
+            <div class="border-b border-line p-4 dark:border-line-strong">
+              <div class="text-sm text-success dark:text-success" data-i18n="management.used">Used</div>
+              <div id="tag-analytics-used" class="text-2xl font-semibold text-success dark:text-success">0</div>
             </div>
-            <div class="border-b border-gray-200 p-4 dark:border-gray-600">
-              <div class="text-sm text-amber-800 dark:text-amber-200" data-i18n="management.unused">Unused</div>
-              <div id="tag-analytics-unused" class="text-2xl font-semibold text-amber-900 dark:text-amber-200">0</div>
+            <div class="border-b border-line p-4 dark:border-line-strong">
+              <div class="text-sm text-warning dark:text-warning" data-i18n="management.unused">Unused</div>
+              <div id="tag-analytics-unused" class="text-2xl font-semibold text-warning dark:text-warning">0</div>
             </div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <h3 class="text-sm font-semibold text-gray-700 mb-2 dark:text-gray-300" data-i18n="management.top">
+              <h3 class="text-sm font-semibold text-ink-2 mb-2 dark:text-ink" data-i18n="management.top">
                 Top Tags
               </h3>
-              <ul id="tag-analytics-top" class="text-sm text-gray-700 space-y-1 dark:text-gray-300"></ul>
+              <ul id="tag-analytics-top" class="text-sm text-ink-2 space-y-1 dark:text-ink"></ul>
             </div>
             <div>
               <h3
-                class="text-sm font-semibold text-gray-700 mb-2 dark:text-gray-300"
+                class="text-sm font-semibold text-ink-2 mb-2 dark:text-ink"
                 data-i18n="management.cooccurrence"
               >
                 Co-occurrence
               </h3>
-              <ul id="tag-analytics-cooccurrence" class="text-sm text-gray-700 space-y-1 dark:text-gray-300"></ul>
+              <ul id="tag-analytics-cooccurrence" class="text-sm text-ink-2 space-y-1 dark:text-ink"></ul>
             </div>
           </div>
         </section>
 
-        <section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="management.hierarchy">
+        <section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
+          <h2 class="text-lg font-semibold text-ink mb-4 dark:text-ink" data-i18n="management.hierarchy">
             Hierarchy
           </h2>
           <div
             id="tag-hierarchy-tree"
-            class="text-sm text-gray-700 space-y-2 max-h-96 overflow-y-auto dark:text-gray-300"
+            class="text-sm text-ink-2 space-y-2 max-h-96 overflow-y-auto dark:text-ink"
           ></div>
         </section>
 
-        <section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="management.orphans">
+        <section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
+          <h2 class="text-lg font-semibold text-ink mb-4 dark:text-ink" data-i18n="management.orphans">
             Orphans
           </h2>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
-              <h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="tags.unusedTitle">
+            <div class="border-t border-line-strong pt-4 dark:border-line-strong">
+              <h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="tags.unusedTitle">
                 Unused tags
               </h3>
-              <p class="text-sm text-gray-700 mb-3 dark:text-gray-300">
+              <p class="text-sm text-ink-2 mb-3 dark:text-ink">
                 <span data-i18n="tags.orphans">Unused tags:</span>
                 <strong id="tag-orphans-count">0</strong>
               </p>
               <ul
                 id="tag-orphans-list"
-                class="text-sm text-gray-700 space-y-1 max-h-48 overflow-y-auto dark:text-gray-300"
+                class="text-sm text-ink-2 space-y-1 max-h-48 overflow-y-auto dark:text-ink"
               ></ul>
             </div>
-            <div class="border-t border-gray-300 pt-4 dark:border-gray-600">
-              <h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="tags.orphanPromptsTitle">
+            <div class="border-t border-line-strong pt-4 dark:border-line-strong">
+              <h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="tags.orphanPromptsTitle">
                 Prompts without tags
               </h3>
-              <p class="text-sm text-gray-700 mb-3 dark:text-gray-300">
+              <p class="text-sm text-ink-2 mb-3 dark:text-ink">
                 <span data-i18n="tags.orphanPromptsLabel">Prompts without tags:</span>
                 <strong id="tag-orphans-prompts-count">0</strong>
               </p>
               <div class="mt-3">
                 <h4
-                  class="text-sm font-semibold text-gray-700 mb-2 dark:text-gray-300"
+                  class="text-sm font-semibold text-ink-2 mb-2 dark:text-ink"
                   data-i18n="management.promptDetails"
                 >
                   Prompt details
                 </h4>
                 <ul
                   id="tag-orphans-prompts-details"
-                  class="text-sm text-gray-700 space-y-1 max-h-48 overflow-y-auto dark:text-gray-300"
+                  class="text-sm text-ink-2 space-y-1 max-h-48 overflow-y-auto dark:text-ink"
                 ></ul>
               </div>
             </div>

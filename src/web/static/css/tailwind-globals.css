@@ -30,18 +30,21 @@
   --color-hover: #f4f4f5;
   --color-active: #efeff1;
   --color-ink: #28282c;
-  --color-ink-2: #5c5e68;
-  --color-muted-ink: #6e707b;
+  --color-ink-2: #50525c;
+  --color-muted-ink: #64666f;
   --color-faint: #b4b6be;
   --color-line: #e9e9ec;
   --color-line-strong: #dcdce0;
   --color-accent: #5e6ad2;
   --color-accent-hover: #515cc4;
   --color-accent-soft: rgb(94 106 210 / 0.12);
-  --color-danger: #d1574f;
-  --color-danger-hover: #bd4a43;
-  --color-warning: #c98224;
-  --color-success: #4c956c;
+  --color-danger: #b8403a;
+  --color-danger-hover: #a33630;
+  --color-danger-soft: rgb(184 64 58 / 0.08);
+  --color-warning: #90591f;
+  --color-warning-soft: rgb(144 89 31 / 0.1);
+  --color-success: #3a7654;
+  --color-success-soft: rgb(58 118 84 / 0.1);
 
   --font-sans:
     Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
@@ -80,8 +83,11 @@
   --color-accent-soft: rgb(123 134 232 / 0.15);
   --color-danger: #e77b73;
   --color-danger-hover: #ef948d;
+  --color-danger-soft: rgb(231 123 115 / 0.1);
   --color-warning: #d7a04e;
+  --color-warning-soft: rgb(215 160 78 / 0.12);
   --color-success: #71b58a;
+  --color-success-soft: rgb(113 181 138 / 0.12);
   --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
   --shadow-panel: -8px 0 32px rgb(0 0 0 / 0.36), -1px 0 0 rgb(255 255 255 / 0.03);
   --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.06);
@@ -177,6 +183,17 @@
   --transition-duration-default: 200ms;
 }
 
+/* Solid fills for controls that sit white or light text on the accent, ink,
+   danger, warning or success background. They hold their colour in both
+   themes, because `text-white` cannot adapt. Colours match the light tokens. */
+@theme {
+  --color-accent-solid: #5e6ad2;
+  --color-ink-solid: #28282c;
+  --color-danger-solid: #d1574f;
+  --color-warning-solid: #c98224;
+  --color-success-solid: #4c956c;
+}
+
 /* Base element resets */
 @layer base {
   html {
@@ -217,13 +234,13 @@
 
   /* Link styling defaults */
   a {
-    color: #1e3a8a;
+    color: var(--color-accent);
     text-decoration: none;
     transition: color 200ms;
   }
 
   a:hover {
-    color: #1e40af;
+    color: var(--color-accent-hover);
   }
 
   /* Don't rely on color alone to indicate links in main content. */
@@ -253,12 +270,12 @@
 
   /* Keyboard Navigation and Focus Indicators */
   /* Enhanced visible focus indicators for WCAG 2.1 AA compliance */
-  /* 3px solid outline with 2px offset for high contrast and visibility */
+  /* 2px solid accent outline with 2px offset for visibility on every surface */
   /* Comprehensive coverage of all interactive elements */
 
   /* Apply visible focus indicators for keyboard navigation only */
-  /* 3px solid blue outline with 2px offset for high contrast on all backgrounds */
-  /* Provides 3:1+ contrast on blue, gray, and white backgrounds (WCAG 2.1 AA) */
+  /* The accent ring provides 3:1+ contrast against canvas, surface and raised
+     fills in both themes (WCAG 2.1 AA, non-text contrast). */
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
@@ -274,7 +291,7 @@
   [role='checkbox']:focus-visible,
   [role='radio']:focus-visible,
   [role='option']:focus-visible {
-    outline: 3px solid #4a90e2;
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
@@ -285,12 +302,28 @@
   select:focus,
   textarea:focus,
   [tabindex]:focus {
-    outline: 3px solid #4a90e2;
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
-  /* Linear-style controls of the library (UI refresh): the 3 px outline stays
-     for everything else, the new library chrome gets a 2 px ring. */
+  /* Windows High Contrast: the accent ring is dropped, so follow the system colours. */
+  @media (forced-colors: active) {
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [tabindex]:focus-visible,
+    [role='button']:focus-visible,
+    [role='menuitem']:focus-visible,
+    [role='tab']:focus-visible,
+    [role='option']:focus-visible {
+      outline: 2px solid Highlight;
+    }
+  }
+
+  /* Library chrome (UI refresh) keeps the same accent ring on both the
+     keyboard-only and the plain :focus fallback. */
   .pv-lib :is(button, a, input, select, textarea, [tabindex]):focus-visible,
   .pv-lib button:focus,
   .pv-lib a:focus,
@@ -330,22 +363,14 @@
     border-width: 0;
   }
 
-  /* Ensure red error text has high contrast for WCAG AA compliance (4.5:1) */
+  /* Error and warning text classes stay readable in both themes; the colours
+     come from the danger/warning tokens, which are contrast-checked per theme. */
   .text-red-500 {
-    color: #b91c1c !important; /* red-700 for high contrast on light backgrounds */
+    color: var(--color-danger);
   }
 
-  .dark .text-red-500 {
-    color: #fca5a5 !important; /* red-300 for high contrast on dark backgrounds */
-  }
-
-  /* Ensure yellow/amber warning text has high contrast for WCAG AA compliance */
   .text-yellow-700 {
-    color: #854d0e !important; /* amber-800 for high contrast on light backgrounds */
-  }
-
-  .dark .text-yellow-700 {
-    color: #fcd34d !important; /* amber-300 for high contrast on dark backgrounds */
+    color: var(--color-warning);
   }
 
   .skip-link {
@@ -353,7 +378,7 @@
     top: 0.75rem;
     left: 0.75rem;
     z-index: 10000;
-    background: #1e3a8a;
+    background: var(--color-accent);
     color: #ffffff;
     padding: 0.5rem 0.75rem;
     text-decoration: none;
@@ -367,7 +392,7 @@
   .skip-link:focus,
   .skip-link:focus-visible {
     clip-path: unset;
-    outline: 3px solid #4a90e2;
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
@@ -502,7 +527,7 @@
   }
 
   .focus-ring-compact {
-    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-1;
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1;
   }
 
   .focus-ring-danger {
@@ -877,39 +902,39 @@
      bootstrap script sets on <html>, not the raw media query, so it stays in
      sync with the Tailwind dark: utilities used everywhere else. */
   .dark .form-group label {
-    color: #f3f4f6;
+    color: var(--color-ink);
   }
 
   .dark .form-group input[type='text'],
   .dark .form-group input[type='number'],
   .dark .form-group textarea,
   .dark .form-group select {
-    background-color: #1f2937;
-    border-color: #4b5563;
-    color: #f3f4f6;
+    background-color: var(--color-surface);
+    border-color: var(--color-line-strong);
+    color: var(--color-ink);
   }
 
   .dark .char-counter,
   .dark .char-counter-pristine,
   .dark .char-counter-valid {
-    color: #9ca3af;
+    color: var(--color-muted-ink);
   }
 
   .dark .validation-error-banner {
-    background-color: #7f1d1d;
-    border-color: #ef4444;
+    background-color: color-mix(in oklab, var(--color-danger) 18%, var(--color-surface));
+    border-color: var(--color-danger);
   }
 
   .dark .error-banner-header,
   .dark .error-banner-list,
   .dark .error-banner-message {
-    color: #fee2e2;
+    color: var(--color-ink);
   }
 
   .dark #prompt-tags-duplicates {
-    background-color: #664d03;
-    border-color: #fbbf24;
-    color: #ffecb5;
+    background-color: color-mix(in oklab, var(--color-warning) 16%, var(--color-surface));
+    border-color: var(--color-warning);
+    color: var(--color-ink);
   }
 
   /* Print styles */

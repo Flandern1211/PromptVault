@@ -244,10 +244,10 @@ function showKeyboardShortcutsHelpModal(): void {
 
   if (!keyboardHelpModal) {
     const content = document.createElement('div');
-    content.className = 'space-y-3 text-sm text-gray-700';
+    content.className = 'space-y-3 text-sm text-ink-2';
     // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
     content.innerHTML = html`
-      <p class="text-gray-600">${t('accessibility.keyboardHelp.shortcutsHeading')}</p>
+      <p class="text-ink-2">${t('accessibility.keyboardHelp.shortcutsHeading')}</p>
       <ul class="list-disc list-inside space-y-1">
         <li>
           <strong>/</strong>, <strong>Ctrl/Cmd + K</strong>:
@@ -272,8 +272,8 @@ function showKeyboardShortcutsHelpModal(): void {
           ${t('accessibility.keyboardHelp.shortcutCharacter')}
         </li>
       </ul>
-      <div class="pt-2 border-t border-gray-200">
-        <p class="text-gray-600">${t('accessibility.keyboardHelp.landmarksHeading')}</p>
+      <div class="pt-2 border-t border-line">
+        <p class="text-ink-2">${t('accessibility.keyboardHelp.landmarksHeading')}</p>
         <ul id="keyboard-help-landmarks-list" class="list-disc list-inside space-y-1">
           ${raw(buildLandmarksHelpList())}
         </ul>

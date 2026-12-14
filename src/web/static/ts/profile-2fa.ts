@@ -69,7 +69,7 @@ function render(): void {
 function renderIdle(container: HTMLElement): void {
   // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
   container.innerHTML = html`
-    <p class="text-sm text-gray-700 dark:text-gray-300 mb-4">
+    <p class="text-sm text-ink-2 dark:text-ink mb-4">
       ${tf(
         'auth.profile.twoFactor.description',
         'Add an extra layer of security to your account by requiring a code from an authenticator app when you log in.'
@@ -78,7 +78,7 @@ function renderIdle(container: HTMLElement): void {
     <button
       type="button"
       id="totp-start-enrollment"
-      class="min-h-11 px-4 py-2 bg-blue-800 text-white rounded-md hover:bg-blue-900 font-medium"
+      class="min-h-11 px-4 py-2 bg-accent text-white rounded-md hover:bg-accent font-medium"
     >
       ${tf('auth.profile.twoFactor.startButton', 'Set up two-factor authentication')}
     </button>
@@ -113,10 +113,10 @@ function renderScanning(container: HTMLElement, data: TotpEnrollResponse): void 
   container.innerHTML = html`
     <div class="space-y-4">
       <div>
-        <h3 class="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
+        <h3 class="text-sm font-medium text-ink dark:text-ink mb-2">
           ${tf('auth.profile.twoFactor.scanTitle', 'Scan this QR code')}
         </h3>
-        <p class="text-sm text-gray-700 dark:text-gray-300 mb-3">
+        <p class="text-sm text-ink-2 dark:text-ink mb-3">
           ${tf(
             'auth.profile.twoFactor.scanInstructions',
             'Scan the QR code below with your authenticator app (e.g. Google Authenticator, Authy, 1Password).'
@@ -124,7 +124,7 @@ function renderScanning(container: HTMLElement, data: TotpEnrollResponse): void 
         </p>
         <div
           id="totp-qr-container"
-          class="inline-block bg-white p-3 rounded-md border border-gray-200"
+          class="inline-block bg-surface p-3 rounded-md border border-line"
           role="img"
           aria-label="${tf(
             'auth.profile.twoFactor.scanTitle',
@@ -136,10 +136,10 @@ function renderScanning(container: HTMLElement, data: TotpEnrollResponse): void 
       </div>
 
       <div>
-        <h4 class="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+        <h4 class="text-sm font-medium text-ink dark:text-ink mb-1">
           ${tf('auth.profile.twoFactor.manualEntryTitle', "Can't scan the code?")}
         </h4>
-        <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">
+        <p class="text-sm text-ink-2 dark:text-ink mb-2">
           ${tf(
             'auth.profile.twoFactor.manualEntryInstructions',
             'Enter this setup key manually in your authenticator app:'
@@ -148,7 +148,7 @@ function renderScanning(container: HTMLElement, data: TotpEnrollResponse): void 
         <div class="flex items-center gap-2">
           <code
             id="totp-manual-secret"
-            class="px-3 py-2 bg-gray-100 dark:bg-gray-900 rounded-md text-sm font-mono select-all"
+            class="px-3 py-2 bg-raised dark:bg-canvas rounded-md text-sm font-mono select-all"
             tabindex="0"
             aria-label="${tf(
               'auth.profile.twoFactor.manualSecretLabel',
@@ -159,7 +159,7 @@ function renderScanning(container: HTMLElement, data: TotpEnrollResponse): void 
           <button
             type="button"
             id="totp-copy-secret"
-            class="px-3 py-2 text-sm bg-gray-200 dark:bg-gray-700 dark:text-gray-100 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600"
+            class="px-3 py-2 text-sm bg-active dark:bg-canvas dark:text-ink rounded-md hover:bg-active dark:hover:bg-canvas"
           >
             ${tf('auth.profile.twoFactor.copySecret', 'Copy setup key')}
           </button>
@@ -170,7 +170,7 @@ function renderScanning(container: HTMLElement, data: TotpEnrollResponse): void 
         <div>
           <label
             for="totp-confirm-code"
-            class="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-2"
+            class="block text-sm font-medium text-ink dark:text-ink mb-2"
           >
             ${tf('auth.profile.twoFactor.codeLabel', 'Enter the 6-digit code')}
           </label>
@@ -185,12 +185,12 @@ function renderScanning(container: HTMLElement, data: TotpEnrollResponse): void 
             required
             aria-required="true"
             aria-describedby="totp-confirm-error"
-            class="w-full max-w-xs px-3 py-2 text-sm text-gray-900 border border-gray-600 rounded-md dark:text-gray-100 dark:border-gray-500 dark:bg-gray-800"
+            class="w-full max-w-xs px-3 py-2 text-sm text-ink border border-line-strong rounded-md dark:text-ink dark:border-faint dark:bg-canvas"
             placeholder="${tf('auth.profile.twoFactor.codePlaceholder', '123456')}"
           />
           <p
             id="totp-confirm-error"
-            class="text-red-700 text-xs mt-1 hidden"
+            class="text-danger text-xs mt-1 hidden"
             role="alert"
             aria-live="assertive"
           ></p>
@@ -198,14 +198,14 @@ function renderScanning(container: HTMLElement, data: TotpEnrollResponse): void 
         <div class="flex gap-3">
           <button
             type="submit"
-            class="px-4 py-2 bg-blue-800 text-white rounded-md hover:bg-blue-900 font-medium"
+            class="px-4 py-2 bg-accent text-white rounded-md hover:bg-accent font-medium"
           >
             ${tf('auth.profile.twoFactor.confirmButton', 'Verify and enable')}
           </button>
           <button
             type="button"
             id="totp-cancel-enrollment"
-            class="px-4 py-2 bg-gray-300 text-gray-900 rounded-md hover:bg-gray-400 font-medium dark:text-gray-100"
+            class="px-4 py-2 bg-active text-ink rounded-md hover:bg-faint font-medium dark:text-ink"
           >
             ${tf('auth.profile.twoFactor.cancelButton', 'Cancel')}
           </button>
@@ -245,13 +245,13 @@ function renderRecoveryCodes(container: HTMLElement, codes: string[]): void {
   container.innerHTML = html`
     <div class="space-y-4">
       <div
-        class="p-3 bg-amber-50 border border-amber-300 rounded-md dark:bg-amber-950 dark:border-amber-800"
+        class="p-3 bg-warning-soft border border-warning rounded-md dark:bg-canvas dark:border-warning"
         role="alert"
       >
-        <p class="text-sm font-medium text-amber-900 dark:text-amber-200 mb-1">
+        <p class="text-sm font-medium text-warning dark:text-warning mb-1">
           ${tf('auth.profile.twoFactor.recoveryCodesTitle', 'Save your recovery codes')}
         </p>
-        <p class="text-sm text-amber-800 dark:text-amber-300">
+        <p class="text-sm text-warning dark:text-warning">
           ${tf(
             'auth.profile.twoFactor.recoveryCodesWarning',
             'These codes are shown only once. Store them somewhere safe — each code can be used once if you lose access to your authenticator app.'
@@ -261,7 +261,7 @@ function renderRecoveryCodes(container: HTMLElement, codes: string[]): void {
 
       <ul
         id="totp-recovery-codes-list"
-        class="grid grid-cols-2 gap-2 font-mono text-sm p-3 bg-gray-100 dark:bg-gray-900 rounded-md"
+        class="grid grid-cols-2 gap-2 font-mono text-sm p-3 bg-raised dark:bg-canvas rounded-md"
       >
         ${raw(codes.map((code) => `<li>${code}</li>`).join(''))}
       </ul>
@@ -270,21 +270,21 @@ function renderRecoveryCodes(container: HTMLElement, codes: string[]): void {
         <button
           type="button"
           id="totp-copy-recovery-codes"
-          class="px-4 py-2 text-sm bg-gray-200 dark:bg-gray-700 dark:text-gray-100 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600"
+          class="px-4 py-2 text-sm bg-active dark:bg-canvas dark:text-ink rounded-md hover:bg-active dark:hover:bg-canvas"
         >
           ${tf('auth.profile.twoFactor.copyRecoveryCodes', 'Copy codes')}
         </button>
         <button
           type="button"
           id="totp-download-recovery-codes"
-          class="px-4 py-2 text-sm bg-gray-200 dark:bg-gray-700 dark:text-gray-100 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600"
+          class="px-4 py-2 text-sm bg-active dark:bg-canvas dark:text-ink rounded-md hover:bg-active dark:hover:bg-canvas"
         >
           ${tf('auth.profile.twoFactor.downloadRecoveryCodes', 'Download as text file')}
         </button>
         <button
           type="button"
           id="totp-recovery-codes-done"
-          class="px-4 py-2 bg-blue-800 text-white rounded-md hover:bg-blue-900 font-medium"
+          class="px-4 py-2 bg-accent text-white rounded-md hover:bg-accent font-medium"
         >
           ${tf('auth.profile.twoFactor.doneButton', 'Done')}
         </button>
@@ -314,9 +314,9 @@ function renderManage(container: HTMLElement): void {
   // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
   container.innerHTML = html`
     <div class="space-y-4">
-      <p class="text-sm text-gray-700 dark:text-gray-300">
+      <p class="text-sm text-ink-2 dark:text-ink">
         <span
-          class="inline-block px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 rounded-md dark:bg-green-900 dark:text-green-200"
+          class="inline-block px-2 py-0.5 text-xs font-medium bg-success-soft text-success rounded-md dark:bg-canvas dark:text-success"
         >
           ${tf('auth.profile.twoFactor.statusEnabled', 'Enabled')}
         </span>
@@ -325,14 +325,14 @@ function renderManage(container: HTMLElement): void {
         <button
           type="button"
           id="totp-regenerate-start"
-          class="px-4 py-2 text-sm bg-gray-200 dark:bg-gray-700 dark:text-gray-100 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600"
+          class="px-4 py-2 text-sm bg-active dark:bg-canvas dark:text-ink rounded-md hover:bg-active dark:hover:bg-canvas"
         >
           ${tf('auth.profile.twoFactor.regenerateButton', 'Regenerate recovery codes')}
         </button>
         <button
           type="button"
           id="totp-disable-start"
-          class="px-4 py-2 text-sm bg-red-100 text-red-800 rounded-md hover:bg-red-200 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900 font-medium"
+          class="px-4 py-2 text-sm bg-danger-soft text-danger rounded-md hover:bg-danger dark:bg-canvas dark:text-danger dark:hover:bg-canvas font-medium"
         >
           ${tf('auth.profile.twoFactor.disableButton', 'Disable two-factor authentication')}
         </button>
@@ -365,8 +365,8 @@ function renderReauthForm(
   // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
   container.innerHTML = html`
     <div class="space-y-4">
-      <h3 class="text-sm font-medium text-gray-900 dark:text-gray-100">${title}</h3>
-      <p class="text-sm text-gray-700 dark:text-gray-300">
+      <h3 class="text-sm font-medium text-ink dark:text-ink">${title}</h3>
+      <p class="text-sm text-ink-2 dark:text-ink">
         ${tf(
           'auth.profile.twoFactor.reauthInstructions',
           'Confirm your password and a current authentication code (or a recovery code) to continue.'
@@ -376,7 +376,7 @@ function renderReauthForm(
         <div>
           <label
             for="totp-reauth-password"
-            class="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-2"
+            class="block text-sm font-medium text-ink dark:text-ink mb-2"
           >
             ${tf('auth.profile.twoFactor.passwordLabel', 'Current password')}
           </label>
@@ -387,13 +387,13 @@ function renderReauthForm(
             autocomplete="current-password"
             required
             aria-required="true"
-            class="w-full max-w-xs px-3 py-2 text-sm text-gray-900 border border-gray-600 rounded-md dark:text-gray-100 dark:border-gray-500 dark:bg-gray-800"
+            class="w-full max-w-xs px-3 py-2 text-sm text-ink border border-line-strong rounded-md dark:text-ink dark:border-faint dark:bg-canvas"
           />
         </div>
         <div>
           <label
             for="totp-reauth-code"
-            class="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-2"
+            class="block text-sm font-medium text-ink dark:text-ink mb-2"
           >
             ${tf('auth.profile.twoFactor.codeLabel', 'Enter the 6-digit code')}
           </label>
@@ -407,12 +407,12 @@ function renderReauthForm(
             required
             aria-required="true"
             aria-describedby="totp-reauth-error"
-            class="w-full max-w-xs px-3 py-2 text-sm text-gray-900 border border-gray-600 rounded-md dark:text-gray-100 dark:border-gray-500 dark:bg-gray-800"
+            class="w-full max-w-xs px-3 py-2 text-sm text-ink border border-line-strong rounded-md dark:text-ink dark:border-faint dark:bg-canvas"
             placeholder="${tf('auth.profile.twoFactor.codePlaceholder', '123456')}"
           />
           <p
             id="totp-reauth-error"
-            class="text-red-700 text-xs mt-1 hidden"
+            class="text-danger text-xs mt-1 hidden"
             role="alert"
             aria-live="assertive"
           ></p>
@@ -420,14 +420,14 @@ function renderReauthForm(
         <div class="flex gap-3">
           <button
             type="submit"
-            class="px-4 py-2 bg-blue-800 text-white rounded-md hover:bg-blue-900 font-medium"
+            class="px-4 py-2 bg-accent text-white rounded-md hover:bg-accent font-medium"
           >
             ${submitLabel}
           </button>
           <button
             type="button"
             id="totp-reauth-cancel"
-            class="px-4 py-2 bg-gray-300 text-gray-900 rounded-md hover:bg-gray-400 font-medium dark:text-gray-100"
+            class="px-4 py-2 bg-active text-ink rounded-md hover:bg-faint font-medium dark:text-ink"
           >
             ${tf('auth.profile.twoFactor.cancelButton', 'Cancel')}
           </button>
