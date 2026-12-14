@@ -552,6 +552,8 @@ BACKUP_READS = {
 }
 
 BACKUP_MANAGE = {
+    ("get", "/api/backups/{backup_id}"),
+    ("get", "/api/backups/{backup_id}/download"),
     ("post", "/api/backups"),
     ("delete", "/api/backups"),
     ("delete", "/api/backups/{backup_id}"),
