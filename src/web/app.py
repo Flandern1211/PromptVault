@@ -463,11 +463,8 @@ def _library_page(
         redirect.delete_cookie(key="access_token", path="/")
         return redirect
 
-    # User is authenticated, show the main app. The client-side /api/auth/me
-    # check (see index.ts checkAdminAccess) still runs; until it resolves, the
-    # prompt list shows a skeleton placeholder rather than real data.
+    # Render the skeleton. The client loads prompts through the access-checked API.
     assert data_service is not None, "configure_services() must run before requests"
-    prompts = data_service.load_prompts()
     categories = data_service.get_categories()
     tags = data_service.get_tags()
 
@@ -475,7 +472,7 @@ def _library_page(
         request,
         "index.html",
         {
-            "prompts": prompts,
+            "prompts": {},
             "categories": categories,
             "tags": tags,
             **shell_context(view=view),

@@ -16,6 +16,7 @@ See ``specs/012-app-shell-navigation/contracts/page-routes.md``.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
@@ -129,6 +130,32 @@ def _ancestors(node: Node):
     while node.parent is not None:
         node = node.parent
         yield node
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/favorites",
+        "/shared",
+        "/skills",
+        "/prompts/1",
+        "/favorites/prompts/1",
+        "/shared/prompts/1",
+    ],
+)
+def test_signed_in_page_does_not_load_prompts(path, skill_api, user_headers):
+    skill_api.make_user("views-owner-id", "views_owner")
+    skill_api.seed_skill("views-owner-id", title=SECRET_TITLE)
+    service = app_module.data_service
+    assert service is not None
+
+    with patch.object(service, "load_prompts", wraps=service.load_prompts) as load:
+        response = skill_api.client.get(path, follow_redirects=False)
+
+    assert response.status_code == 200
+    assert response.context["prompts"] == {}
+    load.assert_not_called()
 
 
 class TestItemTypeControl:
