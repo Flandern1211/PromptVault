@@ -39,7 +39,10 @@
     "settings": "Einstellungen",
     "organize": "Organisieren",
     "adminSections": "Verwaltung",
-    "documentationExternal": "Dokumentation (öffnet die Dokumentationsseite)"
+    "documentationExternal": "Dokumentation (öffnet die Dokumentationsseite)",
+    "workspace": "Arbeitsbereich",
+    "searchOptions": "Suchoptionen",
+    "toggleTheme": "Farbschema wechseln"
   },
   "actions": {
     "add": "Hinzufügen",
@@ -101,8 +104,8 @@
     "addTag": "Tag hinzufügen"
   },
   "messages": {
-    "copied": "Kopiert!",
-    "copyFailed": "Kopieren fehlgeschlagen",
+    "copied": "In die Zwischenablage kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen. Wähle den Inhalt aus und kopiere ihn manuell.",
     "loadPromptsFailed": "Ihre Prompts konnten nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "loading": "Wird geladen...",
     "saving": "Wird gespeichert...",
@@ -127,7 +130,8 @@
     "bulkTagProvideAtLeastOne": "Geben Sie mindestens einen Tag zum Hinzufügen oder Entfernen an.",
     "bulkTagUpdateSuccess": "Tags für die ausgewählten Prompts aktualisiert.",
     "bulkTagUpdateFailed": "Tags konnten nicht aktualisiert werden.",
-    "refreshing": "Wird aktualisiert…"
+    "refreshing": "Wird aktualisiert…",
+    "saved": "Gespeichert"
   },
   "validation": {
     "errorSummaryHeader": "Bitte korrigieren Sie die folgenden Fehler:",
@@ -281,7 +285,12 @@
     "unsavedChangesTitle": "Ungespeicherte Änderungen verwerfen?",
     "unsavedChangesMessage": "Wenn Sie den Editor verlassen, gehen Ihre Änderungen verloren.",
     "keepEditing": "Weiter bearbeiten",
-    "discardChanges": "Änderungen verwerfen"
+    "discardChanges": "Änderungen verwerfen",
+    "editorIdle": "Alle Änderungen gespeichert",
+    "editorDirty": "Ungespeicherte Änderungen",
+    "saving": "Wird gespeichert…",
+    "saveFailed": "Speichern fehlgeschlagen. Deine Änderungen bleiben erhalten.",
+    "editorShortcut": "⌘ / Ctrl + S zum Speichern"
   },
   "version": {
     "selected": "Ausgewählt",
@@ -1144,7 +1153,9 @@
       "today": "Heute",
       "favorite": "Favorit",
       "moreTags_one": "+{{count}} weiteres Tag",
-      "moreTags_other": "+{{count}} weitere Tags"
+      "moreTags_other": "+{{count}} weitere Tags",
+      "addFavorite": "{{title}} zu den Favoriten hinzufügen",
+      "removeFavorite": "{{title}} aus den Favoriten entfernen"
     },
     "pane": {
       "label": "Lesebereich",
@@ -1159,7 +1170,8 @@
       "updated": "Aktualisiert am {{date}}",
       "owner": "Eigentümer: {{name}}",
       "promptLength_one": "Prompt · {{count}} Zeichen",
-      "promptLength_other": "Prompt · {{count}} Zeichen"
+      "promptLength_other": "Prompt · {{count}} Zeichen",
+      "backShort": "Zurück"
     },
     "skill": {
       "open": "Skill öffnen",
@@ -1170,6 +1182,13 @@
       "category": "Kategorie",
       "tags": "Tags",
       "active": "{{name}} · {{count}}"
+    },
+    "group": {
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "week": "Letzte 7 Tage",
+      "month": "Letzte 30 Tage",
+      "older": "Ältere"
     }
   }
 }

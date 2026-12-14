@@ -20,6 +20,7 @@ import type { LibraryView } from './library-view';
 import { loadCategories, loadTags } from './prompt-filters';
 import {
   copyPromptWithVersion,
+  copyPromptText,
   deletePrompt,
   editPrompt,
   setPromptEditorRefreshCallbacks,
@@ -95,6 +96,7 @@ export function wireLibraryCallbacks(): void {
     },
     onShowHistory: (id, title) => showVersionHistoryModal(id, title),
     onCopyWithVersion: (id, values) => void copyPromptWithVersion(id, values),
+    onCopy: (id, text) => copyPromptText(text, id),
     onShare: openShareModal,
     onOpenSkill: (id) => openSkill(id),
   });

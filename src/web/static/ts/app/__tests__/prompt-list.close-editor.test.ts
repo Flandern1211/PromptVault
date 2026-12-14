@@ -23,14 +23,12 @@ describe('closePromptEditor', () => {
     document.body.innerHTML = '';
   });
 
-  it('hides an open editor and restores the list and toolbar', () => {
+  it('hides an open editor and leaves the list in place beside it', () => {
     mount(false);
     closePromptEditor();
     expect(document.getElementById('prompt-editor')?.classList.contains('hidden')).toBe(true);
-    expect(document.getElementById('prompts-list')?.classList.contains('hidden')).toBe(false);
-    expect(document.getElementById('pull-refresh-toolbar')?.classList.contains('hidden')).toBe(
-      false
-    );
+    // The side panel overlays the list, so the list keeps its own state.
+    expect(document.getElementById('prompts-list')?.classList.contains('hidden')).toBe(true);
   });
 
   it('leaves the page untouched when the editor is already closed', () => {

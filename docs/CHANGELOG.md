@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The library has a new look: a 48 px bar with a search box and theme toggle, a workspace sidebar, a compact list grouped by when each prompt was last updated, and a one-click copy on every row. Each row shows a one-line preview of the prompt, and New and Edit open a panel attached to the right edge instead of a centred card, so the list stays in view.
+
 ### Fixed
 
 - Search treats punctuation inside a word as a word boundary, so `code-review` finds "code review" instead of "codereview" (#242).

@@ -12,7 +12,7 @@ import { showNotification } from '@/utils/notifications';
 import { notifyTrashMove } from './trash-undo';
 import { confirmAsync } from '@/utils/dialogs';
 import { substitutePlaceholders } from '@/utils/placeholders';
-import { escapeHtml, guardOnlineOnly, hideElement, reportAppIssue, showElement } from './shared';
+import { escapeHtml, guardOnlineOnly, reportAppIssue, showElement } from './shared';
 import { clearPromptFormErrors, showPromptErrorSummary, showPromptFieldError } from './prompt-form';
 import {
   commitTagInput,
@@ -21,6 +21,7 @@ import {
   setSelectedTags,
 } from './tag-autocomplete';
 import { clearVersionCache } from './versions';
+import { openEditorPanel } from './editor-panel';
 import { closePromptEditor, promptCache } from './prompt-list';
 import {
   confirmPromptEditorDiscard,
@@ -91,10 +92,32 @@ function openPromptEditor(): void {
   const editor = document.getElementById('prompt-editor');
   if (editor?.classList.contains('hidden')) history.pushState({ modal: 'editor' }, '');
   showElement(editor);
-  hideElement(document.getElementById('library-layout'));
-  hideElement(document.getElementById('prompts-list'));
-  hideElement(document.getElementById('pull-refresh-toolbar'));
+  setEditorSaveState('idle');
+  if (editor) openEditorPanel(editor);
   requireCallbacks().setPaginationControlsVisible(false);
+}
+
+export function setEditorSaveState(state: 'idle' | 'dirty' | 'saving' | 'error'): void {
+  const label = document.getElementById('editor-save-state');
+  if (!label) return;
+  const key =
+    state === 'dirty'
+      ? 'prompt.editorDirty'
+      : state === 'saving'
+        ? 'prompt.saving'
+        : state === 'error'
+          ? 'prompt.saveFailed'
+          : 'prompt.editorIdle';
+  label.textContent = t(key);
+  label.dataset.state = state;
+}
+
+function setSaveButtonSaving(saving: boolean): void {
+  const button = document.getElementById('save-prompt-btn') as HTMLButtonElement | null;
+  if (!button) return;
+  button.disabled = saving;
+  const label = button.querySelector<HTMLElement>('[data-i18n="actions.save"]');
+  if (label) label.textContent = saving ? t('prompt.saving') : t('actions.save');
 }
 
 export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
@@ -166,6 +189,8 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
   }
 
   session.saving = true;
+  setEditorSaveState('saving');
+  setSaveButtonSaving(true);
   try {
     let url = '/api/prompts';
     let method = 'POST';
@@ -183,11 +208,13 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
     const responseData = (await response.json()) as { error?: string; prompt_id?: number };
 
     if (response.ok) {
+      showNotification(t('messages.saved'), 'success');
       if (response.headers.get('X-Version-Downgrade') === 'true') {
         showNotification(t('version.downgradeWarning'), 'warning');
       }
       if (getPromptEditorSession() === session) {
         session.baseline = submittedFields;
+        setEditorSaveState(hasUnsavedPromptChanges() ? 'dirty' : 'idle');
         if (!isEditMode && responseData.prompt_id !== undefined) {
           form.dataset.mode = 'edit';
           form.dataset.id = String(responseData.prompt_id);
@@ -205,6 +232,7 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       void loadAvailableTags(); // Refresh tag counts for autocomplete
       void callbacks.loadTags(); // Refresh sidebar tag list
     } else {
+      setEditorSaveState('error');
       showNotification(
         `${t('messages.error')}: ${responseData.error || t('messages.unknownError')}`,
         'error'
@@ -212,6 +240,7 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       if (response.status === 404 && promptId) requireCallbacks().onItemGone?.(promptId);
     }
   } catch (error) {
+    setEditorSaveState('error');
     reportAppIssue('savePrompt', error, {
       mode: isEditMode ? 'edit' : 'create',
       promptId: promptId || null,
@@ -219,6 +248,7 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
     showNotification(t('messages.error'), 'error');
   } finally {
     session.saving = false;
+    setSaveButtonSaving(false);
   }
 }
 

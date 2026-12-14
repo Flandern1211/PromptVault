@@ -73,6 +73,7 @@ const handlers: ItemActionHandlers = {
   onToggleFavorite: vi.fn(),
   onShowHistory: vi.fn(),
   onCopyWithVersion: vi.fn(),
+  onCopy: vi.fn(),
   onShare: vi.fn(),
   onOpenSkill: vi.fn(),
 };
@@ -102,21 +103,36 @@ beforeEach(() => {
 });
 
 describe('row content', () => {
-  it('shows title, category and tags but never the body', () => {
+  it('shows title, category, tags and a one-line preview of the body', () => {
     const row = createListRow(prompt(), 'library', false);
     expect(row.querySelector('.row-title')?.textContent).toBe('A prompt');
     expect(row.textContent).toContain('General');
     expect(row.textContent).toContain('alpha');
-    expect(row.textContent).not.toContain('The body is never shown');
-    expect(row.querySelector('.read-more-btn, .copy-btn, .favorite-btn')).toBeNull();
+    expect(row.querySelector('.row-preview')?.textContent).toBe('The body is never shown');
   });
 
-  it('shows the star only for a favourite', () => {
-    expect(createListRow(prompt(), 'library', false).querySelector('.row-favorite')).toBeNull();
-    const star = createListRow(prompt({ favorite: true }), 'library', false).querySelector(
-      '.row-favorite'
+  it('shows the star in the heading only for a favourite', () => {
+    const starOf = (item: PromptResponse): Element | null =>
+      createListRow(item, 'library', false).querySelector('.row-link .row-favorite');
+    expect(starOf(prompt())).toBeNull();
+    expect(starOf(prompt({ favorite: true }))?.getAttribute('aria-label')).toBe(
+      'tr:library.row.favorite'
     );
-    expect(star?.getAttribute('aria-label')).toBe('tr:library.row.favorite');
+  });
+
+  it('gives every row inline favourite and copy actions', () => {
+    const row = createListRow(prompt(), 'library', false);
+    expect(row.querySelector('.row-actions .favorite-btn')).not.toBeNull();
+    expect(row.querySelector('.row-actions .copy-btn')).not.toBeNull();
+  });
+
+  it('copies the prompt body from the row without selecting it', () => {
+    const row = createListRow(prompt(), 'library', false);
+    const list = mount(row);
+    row.querySelector<HTMLButtonElement>('.copy-btn')!.click();
+    expect(handlers.onCopy).toHaveBeenCalledWith('1', 'The body is never shown');
+    expect(selectByPointer).not.toHaveBeenCalled();
+    expect(list.querySelector('.prompt-item')?.getAttribute('aria-current')).toBeNull();
   });
 
   it('omits the category chip when there is none', () => {

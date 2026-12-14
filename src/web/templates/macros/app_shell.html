@@ -32,14 +32,14 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 #}
 
 {# ---- shared class strings (Tailwind scans this file) ---- #}
-{% set bar_item = 'flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight]' %}
-{% set menu_panel = 'hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100' %}
-{% set menu_item = 'group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700' %}
-{% set menu_label = 'px-3 pb-1 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400' %}
-{% set menu_sep = 'my-1.5 h-px bg-gray-200 dark:bg-gray-700' %}
-{% set drawer_item = 'group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]' %}
-{% set drawer_label = 'px-2 pb-0.5 pt-2.5 text-xs font-medium text-gray-600 dark:text-gray-400' %}
-{% set icon_button = 'inline-flex h-11 w-11 items-center justify-center rounded-md bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600' %}
+{% set bar_item = 'flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3' %}
+{% set menu_panel = 'hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-48 rounded-card border border-line bg-surface p-1.5 text-ink shadow-popover' %}
+{% set menu_item = 'group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold' %}
+{% set menu_label = 'px-2 pb-1 pt-2 text-[11px] font-medium text-muted-ink' %}
+{% set menu_sep = 'my-1.5 h-px bg-line' %}
+{% set drawer_item = 'group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]' %}
+{% set drawer_label = 'px-2 pb-0.5 pt-2.5 text-[11px] font-medium text-muted-ink' %}
+{% set icon_button = 'inline-flex h-11 w-11 items-center justify-center rounded-control text-muted-ink hover:bg-hover hover:text-ink md:h-8 md:w-8' %}
 
 {# One inline SVG icon from the sprite rendered once by shell(). Decorative: hidden from assistive technology. #}
 {% macro _icon(name, size='h-5 w-5') -%}
@@ -73,6 +73,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
     <symbol id="shell-icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="shell-icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
     <symbol id="shell-icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="shell-icon-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2Z"/></symbol>
     <symbol id="shell-icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
     <symbol id="shell-icon-docs" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5"/></symbol>
     <symbol id="shell-icon-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
@@ -85,7 +86,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 <li class="flex">
   <a
     href="{{ href }}"
-    class="{{ bar_item }} h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+    class="{{ bar_item }} h-full hover:bg-hover hover:text-ink"
     {% if current %}aria-current="page"{% endif %}
   >
     {{ _icon(icon, 'hidden h-5 w-5 lg:block') }}<span data-i18n="{{ i18n_key }}">{{ text }}</span>
@@ -133,7 +134,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
     data-lang="{{ code }}"
     aria-pressed="false"
     aria-label="{{ name }}"
-    class="language-option inline-flex h-11 items-center justify-center rounded-md border border-gray-400 bg-white text-sm font-medium text-gray-900 aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-blue-50 aria-pressed:font-bold dark:border-gray-500 dark:bg-gray-800 dark:text-gray-100 dark:aria-pressed:border-gray-100 dark:aria-pressed:bg-blue-900/40"
+    class="language-option inline-flex h-11 items-center justify-center rounded-md border border-line bg-surface text-sm font-medium text-ink aria-pressed:border-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-bold"
   >{{ short }}</button>
   {% endfor %}
 </div>
@@ -151,17 +152,18 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 {% macro shell(view=None, section=None, item=None, auth_enabled=True, is_admin_page=False) %}
 {% set in_settings = section in ['settings', 'admin'] %}
 {% set is_admin_section = section == 'admin' %}
+{% set view_titles = {'library': 'Library', 'favorites': 'Favorites', 'shared': 'Shared with me', 'skills': 'Skills'} %}
 {# Management entries stay hidden until the role check, except on those pages, which the server only serves to editors and admins. #}
 {% set gate_manage = auth_enabled and item not in ['categories', 'tags'] %}
 {# Same markup serves every page: the search toggle and button-style New items only exist where the library view lives. #}
 <a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent">Skip to main content</a>
 {{ _sprite() }}
 
-<header class="relative z-30 border-b border-gray-200 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" role="banner">
-  <div class="mx-auto flex h-15 items-stretch gap-3 px-4 md:h-16 md:px-4 lg:gap-6 lg:px-6">
+<header class="relative z-30 border-b border-line bg-canvas text-ink dark:border-line dark:bg-canvas dark:text-ink" role="banner">
+  <div class="mx-auto flex h-12 items-stretch gap-3 px-4 lg:px-5">
     <a
       href="/"
-      class="flex items-center gap-3 self-center rounded-lg text-xl font-bold whitespace-nowrap text-gray-900 hover:text-gray-900 dark:text-gray-100 dark:hover:text-gray-100"
+      class="flex items-center gap-2 self-center rounded-control text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink hover:text-ink dark:text-ink dark:hover:text-ink"
       aria-label="PromptVault home"
       data-i18n="[aria-label]accessibility.labels.home"
     >
@@ -169,13 +171,22 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         src="/static/images/promptvault_logo_frontend.webp"
         alt=""
         aria-hidden="true"
-        class="h-10 w-10 shrink-0 rounded-lg border-2 border-gray-400 dark:border-gray-600"
+        class="h-7 w-7 shrink-0 rounded-[5px] border border-line-strong"
       />
       <span class="hidden xl:inline" data-shell-brand-name>PromptVault</span>
     </a>
 
-    {# Primary navigation: desktop only (below 768 px the drawer is the only navigation exposed). #}
-    <nav class="hidden md:block" aria-label="Primary" data-i18n="[aria-label]accessibility.labels.primaryNavigation">
+    {% if view %}
+    <div class="hidden items-center gap-2 self-center text-xs text-muted-ink sm:flex" aria-hidden="true">
+      <span data-i18n="nav.workspace">Workspace</span>
+      <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      <strong class="font-medium text-ink" data-i18n="nav.views.{{ view }}">{{ view_titles.get(view, view) }}</strong>
+    </div>
+    {% endif %}
+
+    {# Primary navigation: desktop only. Library pages have the richer sidebar
+       from xl, so the bar keeps only the breadcrumb there. #}
+    <nav class="hidden md:block{% if view %} xl:hidden{% endif %}" aria-label="Primary" data-i18n="[aria-label]accessibility.labels.primaryNavigation">
       <ul class="flex h-full gap-0.5">
         {{ _primary_link('/', 'library', 'nav.views.library', 'Library', view == 'library') }}
         {{ _primary_link('/favorites', 'star', 'nav.views.favorites', 'Favorites', view == 'favorites') }}
@@ -188,21 +199,58 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 
     <div class="ml-auto flex items-stretch gap-2">
       {% if view %}
+      <div class="hidden items-center self-center lg:block">
+        <div id="library-search-block" class="relative">
+          <svg class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-ink" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input
+            type="text"
+            id="search-input"
+            name="search_input"
+            placeholder="Search prompts..."
+            aria-label="Search prompts"
+            data-i18n="[aria-label]nav.searchPlaceholder"
+            data-i18n-placeholder="nav.searchPlaceholder"
+            class="h-8 w-72 rounded-control border border-line bg-sidebar pl-8 pr-16 text-xs text-ink placeholder:text-muted-ink hover:border-line-strong hover:bg-raised focus:border-accent focus:bg-surface focus:outline-none xl:w-80"
+          />
+          <button
+            type="button"
+            id="search-input-clear"
+            class="hidden absolute right-1.5 top-1/2 h-6 w-6 -translate-y-1/2 place-items-center rounded-control text-muted-ink hover:bg-active hover:text-ink focus-ring"
+            aria-label="Clear search"
+            data-i18n="[aria-label]actions.clearSearch"
+          >
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 18 18 6M6 6l12 12"/></svg>
+          </button>
+          <kbd class="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-surface px-1 font-sans text-[10px] leading-4 text-muted-ink xl:block" aria-hidden="true">⌘K</kbd>
+        </div>
+      </div>
       <button
         type="button"
         id="mobile-search-toggle"
-        class="{{ icon_button }} self-center md:hidden"
+        class="{{ icon_button }} self-center lg:hidden"
         aria-label="Search prompts"
         aria-haspopup="true"
         aria-expanded="false"
         aria-controls="mobile-search-overlay"
         data-i18n="[aria-label]nav.searchPlaceholder"
       >
-        {{ _icon('search', 'h-6 w-6') }}
+        {{ _icon('search', 'h-4 w-4') }}
       </button>
       {% endif %}
 
-      {# New: the single blue primary action, on every width. #}
+      {% if view %}
+      <button
+        type="button"
+        id="theme-toggle"
+        class="{{ icon_button }} self-center"
+        aria-label="Toggle color theme"
+        data-i18n="[aria-label]nav.toggleTheme"
+      >
+        {{ _icon('moon', 'h-4 w-4') }}
+      </button>
+      {% endif %}
+
+      {# New: the single primary action, on every width. #}
       <div class="relative flex self-center">
         <button
           type="button"
@@ -210,9 +258,9 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
           aria-haspopup="menu"
           aria-expanded="false"
           aria-controls="new-menu"
-          class="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-md bg-blue-700 px-3.5 text-sm font-semibold text-white hover:bg-blue-800 md:h-10 md:px-3 dark:bg-blue-600 dark:hover:bg-blue-500 forced-colors:[border:1px_solid_ButtonText]"
+          class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control bg-accent px-2.5 text-xs font-semibold text-white shadow-raised hover:bg-accent-hover forced-colors:[border:1px_solid_ButtonText]"
         >
-          {{ _icon('plus') }}<span data-i18n="nav.new">New</span>{{ _icon('down', 'hidden h-5 w-5 md:block') }}
+          {{ _icon('plus', 'h-3.5 w-3.5') }}<span data-i18n="nav.new">New</span>{{ _icon('down', 'hidden h-3.5 w-3.5 md:block') }}
         </button>
         <div
           id="new-menu"
@@ -243,7 +291,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         <button
           type="button"
           id="settings-menu-btn"
-          class="{{ bar_item }} h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+          class="{{ bar_item }} h-full hover:bg-hover hover:text-ink"
           aria-expanded="false"
           aria-controls="settings-menu"
           {% if in_settings %}data-section="current"{% endif %}
@@ -288,7 +336,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
               aria-label="Documentation (opens the documentation site)"
               data-i18n="[aria-label]nav.documentationExternal"
             >
-              {{ _icon('docs') }}<span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-gray-600 dark:text-gray-400">{{ _icon('ext') }}</span>
+              {{ _icon('docs') }}<span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-muted-ink">{{ _icon('ext') }}</span>
             </a>
           </li>
         </ul>
@@ -299,12 +347,12 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         <button
           type="button"
           id="account-menu-btn"
-          class="{{ bar_item }} h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+          class="{{ bar_item }} h-full hover:bg-hover hover:text-ink"
           aria-expanded="false"
           aria-controls="account-menu"
         >
           {% if auth_enabled %}
-          <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gray-400 bg-gray-100 text-gray-900 dark:border-gray-500 dark:bg-gray-700 dark:text-gray-100" aria-hidden="true">{{ _icon('user', 'h-4 w-4') }}</span>
+          <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line bg-raised text-ink-2" aria-hidden="true">{{ _icon('user', 'h-4 w-4') }}</span>
           <span class="sr-only xl:not-sr-only" data-i18n="nav.account">Account</span>
           {% else %}
           {{ _icon('globe') }}<span class="sr-only xl:not-sr-only" data-i18n="nav.language">Language</span>
@@ -370,20 +418,20 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
   {# Admin sections band: admin pages only, at every width (two equal tabs on narrow screens). #}
   {% if is_admin_section %}
   <nav
-    class="grid grid-cols-2 border-t border-gray-200 bg-gray-100 md:flex md:h-11 md:items-stretch md:gap-3 md:px-6 dark:border-gray-700 dark:bg-gray-700"
+    class="grid grid-cols-2 border-t border-line bg-sidebar md:flex md:h-11 md:items-stretch md:gap-3 md:px-5"
     aria-label="Admin sections"
     data-i18n="[aria-label]accessibility.labels.adminSections"
   >
-    <span class="hidden items-center pr-1 text-sm font-semibold text-gray-600 md:flex dark:text-gray-300" data-i18n="nav.adminSections">Admin</span>
+    <span class="hidden items-center pr-1 text-sm font-semibold text-muted-ink md:flex" data-i18n="nav.adminSections">Admin</span>
     <a
       href="/admin/users"
-      class="{{ bar_item }} h-12 justify-center hover:bg-gray-200 md:h-full md:justify-start dark:hover:bg-gray-600"
+      class="{{ bar_item }} h-12 justify-center hover:bg-active md:h-full md:justify-start"
       data-requires-online
       {% if item == 'admin-users' %}aria-current="page"{% endif %}
     ><span data-i18n="admin.nav.users">Users</span></a>
     <a
       href="/admin/sessions"
-      class="{{ bar_item }} h-12 justify-center hover:bg-gray-200 md:h-full md:justify-start dark:hover:bg-gray-600"
+      class="{{ bar_item }} h-12 justify-center hover:bg-active md:h-full md:justify-start"
       data-requires-online
       {% if item == 'admin-sessions' %}aria-current="page"{% endif %}
     ><span data-i18n="admin.nav.sessions">Sessions</span></a>
@@ -400,14 +448,14 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
   aria-modal="true"
   aria-labelledby="mobile-sidebar-title"
   inert
-  class="fixed inset-y-0 right-0 z-50 flex w-81 max-w-[85vw] translate-x-full flex-col border-l border-gray-200 bg-white text-gray-900 shadow-xl transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+  class="fixed inset-y-0 right-0 z-50 flex w-81 max-w-[85vw] translate-x-full flex-col border-l border-line-strong bg-surface text-ink shadow-panel transition-transform duration-200 ease-out motion-reduce:transition-none md:hidden"
 >
-  <div class="flex h-15 shrink-0 items-center justify-between border-b border-gray-200 pl-4 pr-2 dark:border-gray-700">
+  <div class="flex h-15 shrink-0 items-center justify-between border-b border-line pl-4 pr-2">
     <h2 id="mobile-sidebar-title" class="text-lg font-semibold" data-i18n="nav.menu">Menu</h2>
     <button
       type="button"
       id="sidebar-close"
-      class="inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+      class="inline-flex h-11 w-11 items-center justify-center rounded-control hover:bg-hover"
       aria-label="Close sidebar"
       data-i18n="[aria-label]accessibility.labels.closeSidebar"
     >
@@ -491,7 +539,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
             aria-label="Documentation (opens the documentation site)"
             data-i18n="[aria-label]nav.documentationExternal"
           >
-            {{ _icon('docs') }}<span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-gray-600 dark:text-gray-400">{{ _icon('ext') }}</span>
+            {{ _icon('docs') }}<span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-muted-ink">{{ _icon('ext') }}</span>
           </a>
         </li>
       </ul>

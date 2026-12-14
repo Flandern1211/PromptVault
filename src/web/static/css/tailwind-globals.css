@@ -4,8 +4,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-/* Import Outfit font from Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
+/* Linear-style UI refresh: Inter for UI, IBM Plex Mono for prompt text. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
 /* Tailwind CSS v4 */
 @import 'tailwindcss';
@@ -18,6 +18,74 @@
 /* Source paths for Tailwind to scan */
 @source "../../templates";
 @source "../ts";
+
+/* Linear-style design tokens (UI refresh). Light values live here; the
+   `.dark` class swaps them further down. Utilities pick them up as
+   `bg-canvas`, `text-ink-2`, `border-line`, `ring-accent`, ... */
+@theme {
+  --color-canvas: #fcfcfc;
+  --color-surface: #ffffff;
+  --color-sidebar: #f9f9fa;
+  --color-raised: #f5f5f6;
+  --color-hover: #f4f4f5;
+  --color-active: #efeff1;
+  --color-ink: #28282c;
+  --color-ink-2: #5c5e68;
+  --color-muted-ink: #6e707b;
+  --color-faint: #b4b6be;
+  --color-line: #e9e9ec;
+  --color-line-strong: #dcdce0;
+  --color-accent: #5e6ad2;
+  --color-accent-hover: #515cc4;
+  --color-accent-soft: rgb(94 106 210 / 0.12);
+  --color-danger: #d1574f;
+  --color-danger-hover: #bd4a43;
+  --color-warning: #c98224;
+  --color-success: #4c956c;
+
+  --font-sans:
+    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-panel: 12px;
+  --radius-popover: 16px;
+
+  --shadow-popover: 0 8px 24px rgb(20 20 25 / 0.12), 0 1px 3px rgb(20 20 25 / 0.08);
+  --shadow-panel: -8px 0 32px rgb(20 20 25 / 0.08), -1px 0 0 rgb(20 20 25 / 0.03);
+  --shadow-raised: 0 1px 2px rgb(20 20 25 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.12);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Dark token values. Same names as the @theme block above, so every token
+   utility and the `.focus-ring` helpers switch with the class. */
+.dark {
+  --color-canvas: #0c0c0d;
+  --color-surface: #151516;
+  --color-sidebar: #101011;
+  --color-raised: #1b1b1e;
+  --color-hover: #1a1a1d;
+  --color-active: #222225;
+  --color-ink: #f4f4f5;
+  --color-ink-2: #b7b8c0;
+  --color-muted-ink: #8f919c;
+  --color-faint: #555760;
+  --color-line: #242427;
+  --color-line-strong: #333338;
+  --color-accent: #7b86e8;
+  --color-accent-hover: #8c96ee;
+  --color-accent-soft: rgb(123 134 232 / 0.15);
+  --color-danger: #e77b73;
+  --color-danger-hover: #ef948d;
+  --color-warning: #d7a04e;
+  --color-success: #71b58a;
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-panel: -8px 0 32px rgb(0 0 0 / 0.36), -1px 0 0 rgb(255 255 255 / 0.03);
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
 
 /* Theme configuration */
 @theme {
@@ -84,7 +152,7 @@
   --color-cyan-900: #164e63;
 
   /* Typography */
-  --font-family-sans: 'Outfit', sans-serif;
+  --font-family-sans: var(--font-sans);
 
   --font-size-xs: 12px;
   --font-size-sm: 14px;
@@ -112,7 +180,7 @@
 /* Base element resets */
 @layer base {
   html {
-    font-family: 'Outfit', sans-serif;
+    font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -135,14 +203,16 @@
   body {
     margin: 0;
     padding: 0;
-    background-color: #ffffff;
-    color: #111827;
-    font-family: 'Outfit', sans-serif;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
   }
 
   .dark body {
-    background-color: var(--color-gray-900);
-    color: var(--color-gray-100);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
   }
 
   /* Link styling defaults */
@@ -171,13 +241,13 @@
   input,
   textarea,
   select {
-    font-family: 'Outfit', sans-serif;
-    font-size: 16px;
+    font-family: var(--font-sans);
+    font-size: 13px;
     line-height: 1.5;
   }
 
   button {
-    font-family: 'Outfit', sans-serif;
+    font-family: var(--font-sans);
     cursor: pointer;
   }
 
@@ -216,6 +286,19 @@
   textarea:focus,
   [tabindex]:focus {
     outline: 3px solid #4a90e2;
+    outline-offset: 2px;
+  }
+
+  /* Linear-style controls of the library (UI refresh): the 3 px outline stays
+     for everything else, the new library chrome gets a 2 px ring. */
+  .pv-lib :is(button, a, input, select, textarea, [tabindex]):focus-visible,
+  .pv-lib button:focus,
+  .pv-lib a:focus,
+  .pv-lib input:focus,
+  .pv-lib select:focus,
+  .pv-lib textarea:focus,
+  .pv-lib [tabindex]:focus {
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
@@ -290,7 +373,132 @@
 
   /* Focus ring utility classes for keyboard accessibility */
   .focus-ring {
-    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2;
+    @apply focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-accent focus-visible:outline-offset-2;
+  }
+
+  /* Off-screen anchor that parks focus on the full-width library rows while
+     the prompt side panel is open (the background is inert then). */
+  .panel-focus-anchor {
+    position: fixed;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    outline: none;
+  }
+
+  .pv-nav-item {
+    display: flex;
+    min-height: 30px;
+    align-items: center;
+    gap: 9px;
+    border-radius: 6px;
+    padding: 0 8px;
+    color: var(--color-ink-2);
+    font-size: 13px;
+    font-weight: 450;
+  }
+
+  .pv-nav-item svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    color: var(--color-muted-ink);
+  }
+
+  .pv-nav-item:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
+
+  .pv-nav-item.active {
+    background: var(--color-active);
+    color: var(--color-ink);
+    font-weight: 550;
+  }
+
+  .pv-filter-item {
+    display: flex;
+    min-height: 30px;
+    align-items: center;
+    gap: 9px;
+    border-radius: 6px;
+    padding: 0 8px;
+    color: var(--color-ink-2);
+    font-size: 13px;
+    font-weight: 450;
+  }
+
+  .pv-filter-item:hover {
+    background: var(--color-hover);
+    color: var(--color-ink);
+  }
+
+  .pv-filter-item.active {
+    background: var(--color-active);
+    color: var(--color-ink);
+    font-weight: 550;
+  }
+
+  .prompt-item .row-action {
+    display: grid;
+    width: 26px;
+    height: 26px;
+    place-items: center;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--color-muted-ink);
+    opacity: 0;
+    transition:
+      opacity 120ms ease,
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .prompt-item:hover .row-action,
+  .prompt-item:focus-within .row-action,
+  .prompt-item .row-action.is-active,
+  .prompt-item .row-action.copy-flash {
+    opacity: 1;
+  }
+
+  .prompt-item .row-action:hover {
+    background: var(--color-active);
+    color: var(--color-ink);
+  }
+
+  .prompt-item .row-action.is-active {
+    color: var(--color-warning);
+  }
+
+  .prompt-item .row-action.copy-flash {
+    color: var(--color-success);
+  }
+
+  .prompt-item:has(.prompt-checkbox:checked) .row-check {
+    opacity: 1;
+  }
+
+  #search-input-clear:not(.hidden) {
+    display: grid;
+  }
+
+  .prompt-group-label {
+    padding: 0 12px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-muted-ink);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .prompt-group-label svg {
+    width: 11px;
+    height: 11px;
   }
 
   .focus-ring-compact {
@@ -368,25 +576,25 @@
 
   /* Toast notifications */
   .notification {
-    @apply fixed top-4 right-4 z-50 rounded-lg border px-4 py-2 text-sm font-medium shadow-lg;
-    @apply bg-white text-gray-900 border-gray-200;
+    @apply fixed top-4 right-4 z-[100] rounded-card border px-3 py-2 text-xs font-medium shadow-popover;
+    @apply bg-surface text-ink border-line;
     @apply flex items-center gap-2 max-w-[min(28rem,calc(100vw-2rem))];
   }
 
   .notification-info {
-    @apply bg-blue-50 text-blue-900 border-blue-200;
+    @apply bg-accent-soft text-ink border-accent/30;
   }
 
   .notification-success {
-    @apply bg-emerald-50 text-emerald-900 border-emerald-200;
+    @apply bg-success/10 text-ink border-success/30;
   }
 
   .notification-warning {
-    @apply bg-amber-50 text-amber-900 border-amber-200;
+    @apply bg-warning/10 text-ink border-warning/30;
   }
 
   .notification-error {
-    @apply bg-red-50 text-red-900 border-red-200;
+    @apply bg-danger/10 text-ink border-danger/30;
   }
 
   .notification-icon {
@@ -1137,8 +1345,53 @@
   }
 }
 
-/*
- * Full-screen prompt below 1024 px (spec 014, FR-029). The open prompt replaces
+/* Linear-style library side panels (UI refresh). The reading pane and the
+   editor are edge-attached overlays so the list keeps its position. */
+@media (min-width: 64rem) {
+  body:not([data-pane-open]) #reading-pane {
+    display: none;
+  }
+
+  body[data-pane-open] #reading-pane {
+    position: fixed;
+    inset: 3rem 0 0 auto;
+    z-index: 35;
+    width: 600px;
+    border-left: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-panel);
+  }
+}
+
+#prompt-editor:not(.hidden) {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 40;
+  display: flex;
+  width: min(600px, 100%);
+  flex-direction: column;
+  border-left: 1px solid var(--color-line-strong);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+  animation: pv-panel-in 180ms var(--ease-out-expo);
+}
+
+body:has(#prompt-editor:not(.hidden)) {
+  overflow: hidden;
+}
+
+@keyframes pv-panel-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Full-screen prompt below 1024 px (spec 014, FR-029). The open prompt replaces
  * the shell header, the filters, the list and the footer; the editor, when open,
  * gets the normal page back. Utilities cannot express this body-level state.
  */

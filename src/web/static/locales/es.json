@@ -39,7 +39,10 @@
     "settings": "Ajustes",
     "organize": "Organizar",
     "adminSections": "Administración",
-    "documentationExternal": "Documentación (abre el sitio de documentación)"
+    "documentationExternal": "Documentación (abre el sitio de documentación)",
+    "workspace": "Espacio de trabajo",
+    "searchOptions": "Opciones de búsqueda",
+    "toggleTheme": "Cambiar el tema de color"
   },
   "actions": {
     "add": "Añadir",
@@ -101,8 +104,8 @@
     "addTag": "Añadir etiqueta"
   },
   "messages": {
-    "copied": "¡Copiado!",
-    "copyFailed": "Error al copiar",
+    "copied": "Copiado al portapapeles",
+    "copyFailed": "Error al copiar. Selecciona el contenido y cópialo manualmente.",
     "loadPromptsFailed": "No pudimos cargar tus prompts. Comprueba tu conexión e inténtalo de nuevo.",
     "loading": "Cargando...",
     "saving": "Guardando...",
@@ -127,7 +130,8 @@
     "bulkTagProvideAtLeastOne": "Proporcione al menos una etiqueta para agregar o eliminar.",
     "bulkTagUpdateSuccess": "Etiquetas actualizadas para los prompts seleccionados.",
     "bulkTagUpdateFailed": "No se pudieron actualizar las etiquetas.",
-    "refreshing": "Actualizando…"
+    "refreshing": "Actualizando…",
+    "saved": "Guardado"
   },
   "validation": {
     "errorSummaryHeader": "Corrija los siguientes errores:",
@@ -283,7 +287,12 @@
     "unsavedChangesTitle": "¿Descartar los cambios sin guardar?",
     "unsavedChangesMessage": "Si sales del editor, se perderán los cambios en este prompt.",
     "keepEditing": "Seguir editando",
-    "discardChanges": "Descartar cambios"
+    "discardChanges": "Descartar cambios",
+    "editorIdle": "Todos los cambios guardados",
+    "editorDirty": "Cambios sin guardar",
+    "saving": "Guardando…",
+    "saveFailed": "Error al guardar. Tus cambios se conservan.",
+    "editorShortcut": "⌘ / Ctrl + S para guardar"
   },
   "version": {
     "selected": "Seleccionada",
@@ -1148,7 +1157,9 @@
       "favorite": "Favorito",
       "moreTags_one": "+{{count}} etiqueta más",
       "moreTags_many": "+{{count}} etiquetas más",
-      "moreTags_other": "+{{count}} etiquetas más"
+      "moreTags_other": "+{{count}} etiquetas más",
+      "addFavorite": "Añadir {{title}} a favoritos",
+      "removeFavorite": "Quitar {{title}} de favoritos"
     },
     "pane": {
       "label": "Panel de lectura",
@@ -1164,7 +1175,8 @@
       "owner": "Propietario: {{name}}",
       "promptLength_one": "Prompt · {{count}} carácter",
       "promptLength_many": "Prompt · {{count}} caracteres",
-      "promptLength_other": "Prompt · {{count}} caracteres"
+      "promptLength_other": "Prompt · {{count}} caracteres",
+      "backShort": "Volver"
     },
     "skill": {
       "open": "Abrir skill",
@@ -1175,6 +1187,13 @@
       "category": "Categoría",
       "tags": "Etiquetas",
       "active": "{{name}} · {{count}}"
+    },
+    "group": {
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "week": "Últimos 7 días",
+      "month": "Últimos 30 días",
+      "older": "Anteriores"
     }
   }
 }

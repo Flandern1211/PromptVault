@@ -35,6 +35,7 @@ import {
   setPaginationPageSize,
 } from './prompt-list';
 import { isConfirmingPromptDiscard } from './prompt-editor-guard';
+import { trapEditorPanelFocus } from './editor-panel';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
 import { bindImportSkillTriggers, initNewMenu } from './new-menu';
@@ -62,7 +63,7 @@ import {
   showPromptFieldError,
   getPromptLiveValidationState,
 } from './prompt-form';
-import { handlePromptSubmit, showNewPromptForm } from './prompt-crud';
+import { handlePromptSubmit, setEditorSaveState, showNewPromptForm } from './prompt-crud';
 import { handleSuggestTags, loadAvailableTags, setupTagAutocomplete } from './tag-autocomplete';
 import {
   hideDiffModal,
@@ -448,13 +449,26 @@ function setupEventListeners(): void {
     });
   }
 
+  document.getElementById('theme-toggle')?.addEventListener('click', () => {
+    const dark = document.documentElement.classList.contains('dark');
+    window.setPromptVaultTheme?.(dark ? 'light' : 'dark');
+  });
+
   // Form handling
   const promptForm = document.getElementById('prompt-form');
   promptForm?.addEventListener('submit', (event) => {
     void handlePromptSubmit(event as SubmitEvent);
   });
+  promptForm?.addEventListener('input', () => setEditorSaveState('dirty'));
   const cancelBtn = document.getElementById('cancel-btn-edit-modal');
   cancelBtn?.addEventListener('click', () => requestPromptEditorClose());
+  document
+    .getElementById('cancel-btn-edit-footer')
+    ?.addEventListener('click', () => requestPromptEditorClose());
+  document.getElementById('prompt-editor')?.addEventListener('keydown', (event) => {
+    const panel = event.currentTarget as HTMLElement;
+    trapEditorPanelFocus(event, panel);
+  });
   const suggestTagsBtn = document.getElementById('suggest-tags-btn');
   suggestTagsBtn?.addEventListener('click', () => {
     void handleSuggestTags();
