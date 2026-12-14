@@ -24,6 +24,7 @@ export interface PromptViewHandlers {
   onBack: () => void;
   onCopy: () => void;
   onToggleFavorite: () => void;
+  onCopyPrompt: () => Promise<boolean>;
   onEdit: () => void;
   onCopyWithVersion: () => void;
   onHistory: () => void;
@@ -371,7 +372,8 @@ function createActions(
     actions.appendChild(favorite);
   }
 
-  // Below `lg`, Copy is pinned to the bottom of the screen (FR-048).
+  // Below `lg`, Copy is pinned to the bottom of the screen (FR-048). It copies
+  // through the same action as the row, so both share one code path.
   const copyBar = element(
     'div',
     'pane-copy max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:border-line max-lg:bg-surface max-lg:p-3'
@@ -382,7 +384,9 @@ function createActions(
   const copyLabel = element('span', '', t('actions.copy'));
   copyLabel.dataset.copyLabel = '';
   copy.append(icon(COPY_PATH, 'h-5 w-5'), copyLabel);
-  copy.addEventListener('click', handlers.onCopy);
+  copy.addEventListener('click', () => {
+    void handlers.onCopyPrompt();
+  });
   copyBar.appendChild(copy);
   actions.appendChild(copyBar);
 

@@ -7,9 +7,10 @@
 /**
  * The filters toolbar for 1024 to 1279 px (014-library-reading-pane, FR-043).
  *
- * The sidebar's search block and the Filters panel's category and tag lists are
- * moved into the toolbar at that width and back outside it, so each control
- * exists once: no duplicate ids and no second input to keep in step.
+ * The Filters panel's category and tag lists are moved into the toolbar at
+ * that width and back outside it, so each control exists once: no duplicate
+ * ids and no second input to keep in step. Search stays in the header at
+ * every width (the sidebar has no search box).
  */
 
 /** Matches the `lg:max-xl:` variant that shows the toolbar. */
@@ -120,10 +121,6 @@ export function syncFiltersToolbar(filters: { category: string; tag: string }): 
  */
 export function initFiltersToolbar(): void {
   movables = [
-    movable(
-      document.getElementById('library-search-block'),
-      document.getElementById('library-search-slot-toolbar')
-    ),
     ...FILTERS.flatMap((name) =>
       LIST_IDS[name].map((id) => {
         const element = document.getElementById(id);

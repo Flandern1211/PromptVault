@@ -39,19 +39,22 @@ beforeEach(() => {
       <div class="scrollable-fade-wrapper"><ul id="categories-list-mobile"><li>HR</li></ul></div>
       <ul id="tags-list-mobile"><li>draft</li></ul>
     </div>
-    <div id="library-search-slot-toolbar"></div>
     ${disclosure('category')}
     ${disclosure('tags')}`;
   initFiltersToolbar();
 });
 
 describe('moving the controls', () => {
-  it('hosts the single search input and the filter lists at toolbar width', () => {
-    expect(el('library-search-slot-toolbar').contains(el('search-input'))).toBe(true);
+  it('leaves search in the header at toolbar width', () => {
+    expect(el('sidebar').contains(el('search-input'))).toBe(true);
+    expect(document.querySelectorAll('#search-input')).toHaveLength(1);
+    expect(document.querySelector('#library-search-slot-toolbar')).toBeNull();
+  });
+
+  it('hosts the filter lists at toolbar width', () => {
     expect(el('toolbar-category-panel').contains(el('categories-list-mobile'))).toBe(true);
     expect(el('toolbar-category-panel').querySelector('.scrollable-fade-wrapper')).not.toBeNull();
     expect(el('toolbar-tags-panel').contains(el('tags-list-mobile'))).toBe(true);
-    expect(document.querySelectorAll('#search-input')).toHaveLength(1);
   });
 
   it('puts them back outside that width', () => {

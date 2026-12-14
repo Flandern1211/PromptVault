@@ -34,7 +34,7 @@ import type { PromptId } from './types';
 export interface ItemActionHandlers {
   onEdit: (id: PromptId) => void;
   onDelete: (id: PromptId) => void;
-  onToggleFavorite: (prompt: PromptResponse) => void;
+  onToggleFavorite: (item: ItemResponse) => void;
   onShowHistory: (id: number, title: string) => void;
   onCopyWithVersion: (id: PromptId, values: Map<string, string>) => void;
   /** Copy a prompt directly from its list row, resolving after the clipboard settles. */
@@ -98,7 +98,12 @@ const FOCUS_OUTLINE =
 // Rows sit flat on the canvas and lift onto the raised surface with the
 // raised shadow on hover or keyboard focus (Linear row lift).
 const ROW_CLASS =
-  'prompt-item list-row group relative flex touch-pan-y items-center rounded-control border border-transparent transition-[background-color,border-color,box-shadow] duration-100 hover:border-line hover:bg-surface hover:shadow-raised focus-within:bg-surface focus-within:shadow-raised has-[[aria-current=true]]:bg-accent-soft has-[[aria-current=true]]:border-accent/30 has-[[aria-current=true]]:shadow-none';
+  'prompt-item list-row group relative flex touch-pan-y items-center rounded-control border border-transparent transition-[background-color,border-color,box-shadow] duration-100 hover:border-line hover:bg-surface hover:shadow-raised focus-within:bg-surface focus-within:shadow-raised';
+// The open row is marked on the <li> (aria-current plus its own highlight),
+// so a list without :has() still shows which prompt the pane is showing.
+const OPEN_ROW_CLASS = ['!bg-accent-soft', '!border-accent/30', '!shadow-none'];
+// Only browsers with :has() get the accent icon; the rest keep it muted.
+const STATUS_CLASS = `status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink transition-colors ${typeof CSS === 'undefined' || CSS.supports('selector(:has(*))') ? 'group-has-[[aria-current=true]]:text-accent' : ''}`;
 const LINK_CLASS = `row-link flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-2 pr-1 text-left text-ink no-underline hover:text-ink lg:pl-3 ${FOCUS_OUTLINE}`;
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -194,7 +199,8 @@ function actionButton(label: string, path: string, className: string): HTMLButto
 }
 
 /** Inline favourite and copy controls; both stay out of the row link. */
-function createRowActions(item: PromptResponse): HTMLDivElement {
+/** Any list item can be favourited (owners only) and copied. */
+function createRowActions(item: ItemResponse): HTMLDivElement {
   const actions = element('div', 'row-actions flex shrink-0 items-center justify-end gap-0.5 pr-1');
   if (itemPermissions(item).isOwner) {
     const favoriteLabel = item.favorite
@@ -315,6 +321,7 @@ function createRowShell(item: ItemResponse): { row: HTMLLIElement; titleId: stri
   row.dataset.itemType = isSkillItem(item) ? 'skill' : 'prompt';
   row.dataset.navLabel = item.title || '';
   if (selectedPromptIds.has(numericId)) row.classList.add('selected');
+  markRowOpen(row, false);
 
   const hitArea = element(
     'label',
@@ -359,12 +366,9 @@ export function createSkillRow(item: SkillSummary, isOpen: boolean): HTMLLIEleme
   const open = element('button', LINK_CLASS);
   open.type = 'button';
   open.tabIndex = -1;
-  if (isOpen) open.setAttribute('aria-current', 'true');
+  if (isOpen) markRowOpen(row, true);
 
-  const status = element(
-    'span',
-    'status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink transition-colors group-has-[[aria-current=true]]:text-accent'
-  );
+  const status = element('span', STATUS_CLASS);
   status.appendChild(icon(DOC_PATH, 'h-4 w-4'));
   const main = element('span', 'min-w-0 flex-1');
   fillRowBody(main, item, titleId);
@@ -381,6 +385,7 @@ export function createSkillRow(item: SkillSummary, isOpen: boolean): HTMLLIEleme
     open.append(status, main);
   }
   row.appendChild(open);
+  row.appendChild(createRowActions(item));
   return row;
 }
 
@@ -396,12 +401,9 @@ export function createListRow(
   link.href = buildAddress(view, String(item.id));
   link.tabIndex = -1;
   link.draggable = false;
-  if (isOpen) link.setAttribute('aria-current', 'true');
+  if (isOpen) markRowOpen(row, true);
 
-  const status = element(
-    'span',
-    'status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink transition-colors group-has-[[aria-current=true]]:text-accent'
-  );
+  const status = element('span', STATUS_CLASS);
   status.appendChild(icon(DOC_PATH, 'h-4 w-4'));
   const main = element('span', 'min-w-0 flex-1');
   fillRowBody(main, item, titleId);
@@ -418,7 +420,7 @@ export function createListRow(
     link.append(status, main);
   }
   row.appendChild(link);
-  row.appendChild(createRowActions(item as PromptResponse));
+  row.appendChild(createRowActions(item));
   attachRowSwipe(row, item as PromptResponse);
   return row;
 }
@@ -442,7 +444,7 @@ export function syncRowTabindex(container: HTMLElement, preferred?: HTMLElement 
   const links = rowElements(container);
   const current =
     preferred ??
-    links.find((link) => link.getAttribute('aria-current') === 'true') ??
+    links.find((link) => link.closest('.prompt-item')?.getAttribute('aria-current') === 'true') ??
     links.find((link) => link.tabIndex === 0) ??
     links[0];
   for (const link of links) {
@@ -453,20 +455,26 @@ export function syncRowTabindex(container: HTMLElement, preferred?: HTMLElement 
   }
 }
 
+/** Put the open state, with its highlight, on the row itself. */
+function markRowOpen(row: HTMLElement, open: boolean): void {
+  if (open) row.setAttribute('aria-current', 'true');
+  else row.removeAttribute('aria-current');
+  row.classList.toggle(OPEN_ROW_CLASS[0]!, open);
+  row.classList.toggle(OPEN_ROW_CLASS[1]!, open);
+  row.classList.toggle(OPEN_ROW_CLASS[2]!, open);
+}
+
 /** Mark the row of the current selection, if it is in the loaded list (FR-005). */
 export function markOpenRow(container: HTMLElement, selection: SelectionState): void {
   const type = selection.kind === 'skill-summary' ? 'skill' : 'prompt';
   let open: HTMLElement | null = null;
   for (const link of rowElements(container)) {
     const row = link.closest<HTMLElement>('.prompt-item');
+    if (!row) continue;
     const isOpen =
-      selection.ref !== null && row?.dataset.id === selection.ref && row.dataset.itemType === type;
-    if (isOpen) {
-      link.setAttribute('aria-current', 'true');
-      open = link;
-    } else {
-      link.removeAttribute('aria-current');
-    }
+      selection.ref !== null && row.dataset.id === selection.ref && row.dataset.itemType === type;
+    markRowOpen(row, isOpen);
+    if (isOpen) open = link;
   }
   syncRowTabindex(container, open);
 }

@@ -160,6 +160,58 @@ describe('list states', () => {
     expect(document.querySelectorAll('#prompts-list .prompt-group-label')).toHaveLength(1);
   });
 
+  it('labels each date band once when the page is interleaved', async () => {
+    const now = new Date();
+    const daysAgo = (days: number): string =>
+      new Date(now.getTime() - days * 86_400_000).toISOString();
+    apiGet.mockResolvedValueOnce({
+      prompts: {
+        '4': { ...item(4), updated_at: daysAgo(0) },
+        '3': { ...item(3), updated_at: daysAgo(90) },
+        '2': { ...item(2), updated_at: daysAgo(2) },
+        '1': { ...item(1), updated_at: daysAgo(1) },
+      },
+      order: ['4', '3', '2', '1'],
+      has_next: false,
+      total_count: 4,
+    });
+    await loadPrompts();
+    const labels = Array.from(
+      document.querySelectorAll('#prompts-list .prompt-group-label h2'),
+      (heading) => heading.textContent
+    );
+    // Every band appears once, and every row survives the regrouping.
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels).toHaveLength(4);
+    expect(document.querySelectorAll('#prompts-list .prompt-item')).toHaveLength(4);
+  });
+
+  it('labels each date band once when the page interleaves its rows', async () => {
+    const now = new Date();
+    const daysAgo = (days: number): string =>
+      new Date(now.getTime() - days * 86_400_000).toISOString();
+    apiGet.mockResolvedValueOnce({
+      prompts: {
+        '4': { ...item(4), updated_at: daysAgo(0) },
+        '3': { ...item(3), updated_at: daysAgo(90) },
+        '2': { ...item(2), updated_at: daysAgo(2) },
+        '1': { ...item(1), updated_at: daysAgo(1) },
+      },
+      order: ['4', '3', '2', '1'],
+      has_next: false,
+      total_count: 4,
+    });
+    await loadPrompts();
+    const labels = Array.from(
+      document.querySelectorAll('#prompts-list .prompt-group-label h2'),
+      (heading) => heading.textContent
+    );
+    // Every band once, all four rows kept; the first label stays on top.
+    expect(labels[0]).toBe('library.group.today');
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(document.querySelectorAll('#prompts-list .prompt-item')).toHaveLength(4);
+  });
+
   it('keeps search results in relevance order without date groups', async () => {
     Object.assign(searchState, { searchTerm: 'needle' });
     const now = Date.now();

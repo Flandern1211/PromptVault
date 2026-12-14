@@ -80,6 +80,7 @@ function prompt(overrides: Partial<PromptResponse> = {}): PromptResponse {
 }
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
 const pane = (): HTMLElement => document.getElementById('reading-pane')!;
 const find = <T extends HTMLElement = HTMLElement>(selector: string): T =>
   pane().querySelector<T>(selector)!;
@@ -320,7 +321,8 @@ describe('placeholders', () => {
 
     find<HTMLButtonElement>('.copy-btn').click();
     const expected = substitutePlaceholders(item.prompt, new Map([['[AUDIENCE]', '<heads>']]));
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expected);
+    // The pane copies through the same row handler as the list (wired in the app).
+    await vi.waitFor(() => expect(handlers.onCopy).toHaveBeenCalledWith('1'));
     expect(find('.pane-content').textContent).toBe(expected);
 
     type(0, '');

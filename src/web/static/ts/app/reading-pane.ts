@@ -165,6 +165,7 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
   return {
     onBack: goBack,
     onCopy: () => copyPromptText(substitutePlaceholders(prompt.prompt ?? '', values), id),
+    onCopyPrompt: () => actions()?.onCopy(id) ?? Promise.resolve(false),
     onToggleFavorite: () => actions()?.onToggleFavorite(prompt),
     onEdit: () => actions()?.onEdit(id),
     onCopyWithVersion: () => actions()?.onCopyWithVersion(id, new Map(values)),

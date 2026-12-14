@@ -52,11 +52,12 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 </li>
 {% endmacro %}
 
-{# Filters for 1024 to 1279 px, where the sidebar is hidden. #}
+{# Filters for 1024 to 1279 px, where the sidebar is hidden. The header keeps
+   the only search box at every width (it narrows from lg to md); category
+   and tag filters move between the sidebar and this toolbar. #}
 {% macro filters_toolbar(library_view) %}
 {% set toolbar_button = 'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border border-line bg-surface px-2.5 text-xs text-ink-2 hover:bg-raised data-[active=true]:border-accent/40 data-[active=true]:bg-accent-soft data-[active=true]:text-ink focus-ring' %}
 <div id="library-filters-toolbar" class="mt-3 hidden space-y-3 lg:max-xl:block" role="group" aria-label="Filters" data-i18n="[aria-label]library.toolbar.label">
-  <div id="library-search-slot-toolbar"></div>
   <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
     {% for name, key, text in [('category', 'library.toolbar.category', 'Category'), ('tags', 'library.toolbar.tags', 'Tags')] %}
     <div class="relative" data-toolbar-filter="{{ name }}">

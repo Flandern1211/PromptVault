@@ -263,6 +263,13 @@ export function closePromptEditor(): void {
   endPromptEditorSession();
   hideElement(promptEditor);
   closeEditorPanel();
+  // The editor is a side panel and never hides the list, so closing stays
+  // out of the list's initial, skeleton and error states: loading renders
+  // the rows, and an error keeps its own message and retry button.
+  const list = document.getElementById('prompts-list');
+  if (list?.classList.contains('hidden') && list.querySelector('.prompt-item')) {
+    showElement(list);
+  }
   setPaginationControlsVisible(true);
   if (history.state?.modal === 'editor') history.back();
   editorClosedCallback?.();
@@ -518,17 +525,23 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
     });
   }
 
-  const now = new Date();
-  let previousGroup: DateGroup | null = null;
-  for (const [id, prompt] of entries) {
-    if (appliedQuery?.mode === 'browse') {
+  if (appliedQuery?.mode === 'browse') {
+    // One label per band, in the newest-first order of the entries, even if a
+    // server page interleaves timestamps.
+    const now = new Date();
+    const bands = new Map<DateGroup, string[]>();
+    for (const [id, prompt] of entries) {
       const group = dateGroup(prompt.updated_at ?? prompt.created_at, now);
-      if (group !== previousGroup) {
-        appendGroupLabel(container, group);
-        previousGroup = group;
-      }
+      const band = bands.get(group) ?? [];
+      band.push(id);
+      bands.set(group, band);
     }
-    container.appendChild(buildRow(id, prompt));
+    for (const [group, ids] of bands) {
+      appendGroupLabel(container, group);
+      for (const id of ids) container.appendChild(buildRow(id, prompts[id]!));
+    }
+  } else {
+    for (const [id, prompt] of entries) container.appendChild(buildRow(id, prompt));
   }
 
   applyPromptColorStyles();
