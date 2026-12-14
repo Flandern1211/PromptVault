@@ -49,7 +49,8 @@ ADMIN_PAGES = ["/admin/users", "/admin/sessions"]
 LIBRARY_PAGES = ["/"]
 SHELL_PAGES = LIBRARY_PAGES + SETTINGS_PAGES + ADMIN_PAGES
 
-BLUE_FILL = re.compile(r"^bg-blue-[5-9]00$")
+# "New" is the only primary accent fill in the bar (UI refresh).
+ACCENT_FILL = re.compile(r"^bg-accent(-solid)?$")
 
 
 class Node:
@@ -197,11 +198,15 @@ class TestSignedInPagesRenderTheShell:
             n.get("id") for n in banner.walk() if n.tag == "button" and not in_menu(n)
         }
         # Compact-bar triggers (search toggle, drawer toggle) are hidden from
-        # 768 px up; the four below are the desktop controls (FR-005, SC-002).
+        # 768 px up. The theme toggle and the search clear button joined the
+        # bar in the Linear-style refresh, next to the four desktop controls
+        # (FR-005, SC-002).
         assert top_buttons <= {
             "new-menu-btn",
             "settings-menu-btn",
             "account-menu-btn",
+            "theme-toggle",
+            "search-input-clear",
             "mobile-menu-toggle",
             "mobile-search-toggle",
         }
@@ -224,7 +229,7 @@ class TestSignedInPagesRenderTheShell:
         filled = [
             n
             for n in banner.walk()
-            if n.tag in {"a", "button"} and any(BLUE_FILL.match(c) for c in n.classes())
+            if n.tag in {"a", "button"} and any(ACCENT_FILL.match(c) for c in n.classes())
         ]
         assert [n.get("id") for n in filled] == ["new-menu-btn"]
 

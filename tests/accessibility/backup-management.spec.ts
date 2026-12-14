@@ -627,7 +627,7 @@ test.describe('@regression-a11y Backup Management Page Accessibility Tests', () 
     });
 
     test('error messages should have sufficient contrast', async ({ authenticatedPage: page }) => {
-      const errorElements = await page.locator('[role="alert"], .text-red-600').all();
+      const errorElements = await page.locator('[role="alert"], .text-red-600, .text-danger').all();
 
       for (let i = 0; i < Math.min(3, errorElements.length); i++) {
         const contrast = await testTextContrast(page, errorElements[i]!, 'AA');
