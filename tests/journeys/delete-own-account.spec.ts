@@ -22,11 +22,19 @@ test('a user can delete their own account from the profile page', async ({
     const dialog = userPage.getByRole('dialog', { name: /delete/i });
     await expect(dialog).toBeVisible();
 
-    // Wrong password: refused, account intact, dialog stays open.
-    await userPage.locator('#delete-account-password').fill('not-the-password');
-    await userPage.locator('#delete-account-confirm').click();
-    await expect(userPage.locator('#delete-account-error')).toBeVisible();
-    await expect(dialog).toBeVisible();
+    // Four wrong passwords must leave the account available for another attempt.
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await userPage.locator('#delete-account-password').fill('not-the-password');
+      const response = userPage.waitForResponse(
+        (result) =>
+          new URL(result.url()).pathname === '/api/auth/me' &&
+          result.request().method() === 'DELETE'
+      );
+      await userPage.locator('#delete-account-confirm').click();
+      expect((await response).status()).toBe(401);
+      await expect(userPage.locator('#delete-account-error')).toBeVisible();
+      await expect(dialog).toBeVisible();
+    }
 
     // Escape closes the dialog without deleting.
     await userPage.keyboard.press('Escape');

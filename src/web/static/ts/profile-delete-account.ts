@@ -85,10 +85,14 @@ export function initDeleteAccount(totpEnabled: boolean): void {
     }
     confirm.disabled = true;
     try {
-      await apiDelete<void>('/api/auth/me', {
-        password: password.value,
-        ...(totpEnabled ? { code: code.value.trim() } : {}),
-      });
+      await apiDelete<void>(
+        '/api/auth/me',
+        {
+          password: password.value,
+          ...(totpEnabled ? { code: code.value.trim() } : {}),
+        },
+        { skipAuthRefresh: true }
+      );
       clearStoredTokens();
       window.location.assign('/auth/login');
     } catch (error) {

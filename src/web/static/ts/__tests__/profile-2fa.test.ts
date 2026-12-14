@@ -350,10 +350,14 @@ describe('profile-2fa', () => {
 
       await __internal.submitDisable();
 
-      expect(mockedApiPost).toHaveBeenCalledWith('/api/auth/2fa/disable', {
-        password: 'SecureP@ssw0rd123',
-        code: '123456',
-      });
+      expect(mockedApiPost).toHaveBeenCalledWith(
+        '/api/auth/2fa/disable',
+        {
+          password: 'SecureP@ssw0rd123',
+          code: '123456',
+        },
+        { skipAuthRefresh: true }
+      );
       expect(__internal.isEnabled()).toBe(false);
       expect(document.getElementById('totp-start-enrollment')).not.toBeNull();
     });
@@ -406,10 +410,14 @@ describe('profile-2fa', () => {
 
       await __internal.submitRegenerate();
 
-      expect(mockedApiPost).toHaveBeenCalledWith('/api/auth/2fa/recovery-codes/regenerate', {
-        password: 'SecureP@ssw0rd123',
-        code: '123456',
-      });
+      expect(mockedApiPost).toHaveBeenCalledWith(
+        '/api/auth/2fa/recovery-codes/regenerate',
+        {
+          password: 'SecureP@ssw0rd123',
+          code: '123456',
+        },
+        { skipAuthRefresh: true }
+      );
       const list = document.getElementById('totp-recovery-codes-list');
       expect(list).not.toBeNull();
       expect(list?.textContent).toContain('zz11-zz22');

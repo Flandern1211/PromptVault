@@ -497,7 +497,7 @@ async function submitDisable(): Promise<void> {
   if (submitButton) submitButton.disabled = true;
 
   try {
-    await apiPost<void>(`${API_BASE}/disable`, credentials);
+    await apiPost<void>(`${API_BASE}/disable`, credentials, { skipAuthRefresh: true });
 
     is2faEnabled = false;
     currentStep = 'idle';
@@ -544,7 +544,8 @@ async function submitRegenerate(): Promise<void> {
   try {
     const data = await apiPost<TotpConfirmResponse>(
       `${API_BASE}/recovery-codes/regenerate`,
-      credentials
+      credentials,
+      { skipAuthRefresh: true }
     );
 
     currentStep = 'recovery-codes';

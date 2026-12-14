@@ -616,11 +616,15 @@ function setupChangePasswordForm(): void {
     }
 
     try {
-      await apiPost(`${API_BASE}/change-password`, {
-        old_password: currentPassword,
-        new_password: newPassword,
-        confirm_new_password: confirmNewPassword,
-      });
+      await apiPost(
+        `${API_BASE}/change-password`,
+        {
+          old_password: currentPassword,
+          new_password: newPassword,
+          confirm_new_password: confirmNewPassword,
+        },
+        { skipAuthRefresh: true }
+      );
 
       showNotification(
         t('auth.profile.passwordChanged') || 'Password changed successfully',

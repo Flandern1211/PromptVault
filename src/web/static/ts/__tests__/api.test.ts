@@ -330,6 +330,28 @@ describe('api utils', () => {
   });
 
   describe('automatic token refresh', () => {
+    it('surfaces a re-authentication 401 without refreshing or retrying', async () => {
+      localStorage.setItem('refresh_token', 'old_refresh_token');
+      const fetchMock = vi.mocked(fetch);
+      fetchMock.mockImplementation(async (url) =>
+        url === '/api/auth/refresh'
+          ? Response.json({ access_token: 'new_access_token', refresh_token: 'new_refresh_token' })
+          : Response.json({ detail: 'Incorrect credentials' }, { status: 401 })
+      );
+
+      await expect(
+        apiPost(
+          '/api/auth/2fa/disable',
+          { password: 'wrong', code: '123456' },
+          {
+            skipAuthRefresh: true,
+          }
+        )
+      ).rejects.toMatchObject({ status: 401 });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem('refresh_token')).toBe('old_refresh_token');
+    });
+
     it('shares one refresh when overlapping prompt list and search reads receive 401', async () => {
       localStorage.setItem('refresh_token', 'old_refresh_token');
 

@@ -103,7 +103,7 @@ class LockoutService:
                 "Invalid password",
                 context={
                     "user_id": user.id,
-                    "failed_attempts": (user.failed_login_attempts or 0) + 1,
+                    "failed_attempts": user.failed_login_attempts,
                 },
             )
 
@@ -133,11 +133,10 @@ class LockoutService:
         Raises:
             AccountLockedError: If this failure triggers an account lockout
         """
-        # Increment failed login attempts
+        failed_attempts = (user.failed_login_attempts or 0) + 1
         self.user_repo.increment_failed_login(user.id)
 
         # Check if we should lock the account
-        failed_attempts = (user.failed_login_attempts or 0) + 1
         if failed_attempts >= self.config.max_login_attempts:
             locked_until = datetime.now(UTC) + timedelta(
                 seconds=self.config.account_lockout_duration_seconds

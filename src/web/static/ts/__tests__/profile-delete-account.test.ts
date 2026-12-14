@@ -69,7 +69,11 @@ describe('initDeleteAccount', () => {
     mockedDelete.mockResolvedValue(undefined);
     initDeleteAccount(false);
     await submit('pw');
-    expect(mockedDelete).toHaveBeenCalledWith('/api/auth/me', { password: 'pw' });
+    expect(mockedDelete).toHaveBeenCalledWith(
+      '/api/auth/me',
+      { password: 'pw' },
+      { skipAuthRefresh: true }
+    );
     expect(clearStoredTokens).toHaveBeenCalled();
     expect(window.location.assign).toHaveBeenCalledWith('/auth/login');
   });
@@ -80,7 +84,11 @@ describe('initDeleteAccount', () => {
     await submit('pw', '');
     expect(mockedDelete).not.toHaveBeenCalled();
     await submit('pw', '123456');
-    expect(mockedDelete).toHaveBeenCalledWith('/api/auth/me', { password: 'pw', code: '123456' });
+    expect(mockedDelete).toHaveBeenCalledWith(
+      '/api/auth/me',
+      { password: 'pw', code: '123456' },
+      { skipAuthRefresh: true }
+    );
   });
 
   it.each([
