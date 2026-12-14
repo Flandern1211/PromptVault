@@ -288,7 +288,7 @@ This section defines the **observable contracts** of the main HTTP API. It does 
   - Sharing, visibility, trash, Skill metadata, restore, schedule, encryption and provider operations use `application/json`.
   - File upload: `multipart/form-data`.
 - All responses MUST be valid JSON when they include a body, except file downloads (export, Skill files and archives).
-- Authentication: where an operation says "any authenticated user", the caller must be signed in when authentication is enabled (`401` otherwise). A signed-in caller with too low a role or insufficient permission on a visible item receives `403`. Reads of prompts and skills accept an unauthenticated caller only for what is publicly visible; a stale or invalid credential on a prompt read yields `401` so the client can refresh and retry.
+- Authentication: where an operation says "any authenticated user", the caller must be signed in when authentication is enabled (`401` otherwise). A signed-in caller with too low a role or insufficient permission on a visible item receives `403`. Reads of prompts and skills accept an unauthenticated caller only for what is publicly visible; a stale or invalid credential on a prompt or skill read yields `401` so the client can refresh and retry.
 - Visibility: reads and single-item writes report `404` for an item that is missing or invisible to the caller. A visible item requires the permission level of the requested operation. Trash operations apply the visibility rules for Trash.
 - Status codes:
   - `400 Bad Request` for format or transport-level issues (invalid file, malformed identifier, rejected archive, refused sharing request).
