@@ -992,3 +992,55 @@ class TestBackupStats:
     def test_get_stats_authenticated(self, api_client, api_auth_headers):
         resp = api_client.get("/api/backups/stats", headers=api_auth_headers)
         assert resp.status_code == 200
+
+
+class TestRestoreRefusals:
+    """A damaged backup is refused with the domain error body and a request ID."""
+
+    def _make_backup(self, temp_dir, backup_id, checksum):
+        backup_db_path = os.path.join(temp_dir, "backups", f"{backup_id}.db")
+        conn = sqlite3.connect(backup_db_path)
+        conn.execute("""
+            CREATE TABLE prompts (
+                id INTEGER PRIMARY KEY, title TEXT, prompt TEXT,
+                note TEXT, favorite INTEGER, category_id INTEGER, semantic_version TEXT
+            )
+        """)
+        conn.commit()
+        conn.close()
+
+        from src.db.session import SessionLocal
+
+        session = SessionLocal()
+        try:
+            session.add(
+                Backup(
+                    id=backup_id,
+                    backup_type="sqlite_copy",
+                    filename=f"{backup_id}.db",
+                    storage_path=backup_db_path,
+                    succeeded=True,
+                    checksum=checksum,
+                )
+            )
+            session.commit()
+        finally:
+            session.close()
+
+    @pytest.mark.parametrize("body", [{}, {"prompt_ids": [1]}])
+    def test_checksum_mismatch_returns_409_with_request_id(
+        self, api_client, api_admin_auth_headers, api_client_context, body
+    ):
+        self._make_backup(api_client_context["temp_dir"], "backup-altered", "0" * 64)
+
+        resp = api_client.post(
+            "/api/backups/backup-altered/restore",
+            json=body,
+            headers=api_admin_auth_headers,
+        )
+
+        assert resp.status_code == 409
+        payload = resp.json()
+        assert "checksum mismatch" in payload["error"]
+        assert payload["request_id"]
+        assert resp.headers["x-request-id"]
