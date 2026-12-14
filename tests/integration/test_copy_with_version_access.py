@@ -176,11 +176,11 @@ def test_expired_token_asks_the_client_to_refresh(api, owner, transport):
 
 def test_auth_disabled_keeps_open_access(api, owner, monkeypatch):
     from src.web.dependencies import bypass
-    from src.web.routers import prompts_crud_router, prompts_search_router
+    from src.web.routers import prompts_crud_router, prompts_shared
 
     prompt_id = _seed()
     # Each module holds its own reference to the settings object.
-    for module in (bypass, prompts_crud_router, prompts_search_router):
+    for module in (bypass, prompts_crud_router, prompts_shared):
         disabled = module.auth_settings.model_copy(update={"auth_enabled": False})
         monkeypatch.setattr(module, "auth_settings", disabled)
 
