@@ -658,7 +658,20 @@
       },
       "unknownDevice": "Dispositivo desconocido",
       "unknownBrowser": "Navegador desconocido",
-      "unknownOS": "Sistema operativo desconocido"
+      "unknownOS": "Sistema operativo desconocido",
+      "deleteAccount": {
+        "title": "Eliminar cuenta",
+        "description": "Elimina tu cuenta de forma permanente y cierra sesión en todas partes. Los prompts que creaste se conservan, pero ya no tienen propietario.",
+        "button": "Eliminar mi cuenta",
+        "dialogTitle": "¿Eliminar tu cuenta?",
+        "dialogWarning": "Esta acción no se puede deshacer. Introduce tu contraseña para confirmar.",
+        "codeLabel": "Código de autenticación o de recuperación",
+        "confirm": "Eliminar permanentemente",
+        "failed": "Contraseña o código incorrectos.",
+        "lastAdmin": "Eres el último administrador activo. Nombra a otro administrador antes de eliminar tu cuenta.",
+        "locked": "Cuenta bloqueada temporalmente. Inténtalo más tarde.",
+        "error": "No se pudo eliminar la cuenta. Inténtalo de nuevo."
+      }
     }
   },
   "admin": {

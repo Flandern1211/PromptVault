@@ -320,3 +320,11 @@ class UserRepository(BaseRepository[User]):
             Number of users with specified role
         """
         return self.session.query(User).filter(User.role == role).count()
+
+    def count_active_by_role(self, role: str) -> int:
+        """Count active users with the given role."""
+        return (
+            self.session.query(User)
+            .filter(User.role == role, User.is_active == True)  # noqa: E712
+            .count()
+        )

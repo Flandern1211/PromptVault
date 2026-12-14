@@ -11,21 +11,33 @@ behavior are unchanged.
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy.orm import Session
 
+from src.config.auth_config import AuthConfig
 from src.db.models.user import User
+from src.db.repositories.session_repository import SessionRepository
+from src.db.repositories.user_repository import DEFAULT_USER_EMAIL, UserRepository
+from src.db.session import get_db
 from src.services.auth.auth_service import AuthService
+from src.services.auth.lockout_service import LockoutService
+from src.services.auth.password_service import PasswordService
 from src.services.exceptions import (
+    AccountLockedError,
     EmailAlreadyExistsError,
+    InvalidCredentialsError,
+    TotpReauthFailedError,
     UserNotFoundError,
 )
-from src.web.dependencies.auth import get_current_active_user
-from src.web.models.auth_requests import UpdateProfileRequest
+from src.services.logging_service import logging_service
+from src.web.dependencies.auth import get_auth_config, get_current_active_user
+from src.web.middleware.rate_limit import expensive_limit, limiter
+from src.web.models.auth_requests import DeleteAccountRequest, UpdateProfileRequest
 from src.web.models.auth_responses import (
     UserResponse,
     UserStatsResponse,
 )
-from src.web.routers.auth_shared import get_auth_service
+from src.web.routers.auth_shared import get_auth_service, get_totp_service
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -226,3 +238,110 @@ def get_user_stats(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred while retrieving statistics. Please try again.",
         ) from e
+
+
+@router.delete(
+    "/me",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete own account",
+    description="""
+    Permanently delete the authenticated user's own account (REQ-AUTH-009).
+
+    - Re-authenticates with the current password, plus a current TOTP or
+      recovery code when 2FA is enabled
+    - Revokes all of the user's sessions
+    - Removes grants naming the user as grantee
+    - Prompts the user owned remain, ownerless, and stay manageable by admins
+    - Refused (409) when the caller is the last active admin
+    """,
+    responses={
+        204: {"description": "Account deleted"},
+        400: {"description": "The system account cannot be deleted"},
+        401: {"description": "Incorrect password or authentication code"},
+        409: {"description": "Caller is the last active admin"},
+    },
+)
+@limiter.limit(expensive_limit)
+def delete_own_account(
+    request: Request,
+    response: Response,
+    request_data: DeleteAccountRequest,
+    current_user: User = Depends(get_current_active_user),
+    config: AuthConfig = Depends(get_auth_config),
+    session: Session = Depends(get_db),
+) -> None:
+    """Delete the current user's account after re-authentication."""
+    user_id = current_user.id
+    username = current_user.username
+
+    def _audit_failure() -> None:
+        logging_service.log_audit_event(
+            action="account.self_delete_failed",
+            resource_type="user",
+            resource_id=user_id,
+            status="failure",
+        )
+
+    if current_user.email == DEFAULT_USER_EMAIL:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot delete the system account",
+        )
+
+    try:
+        if current_user.totp_enabled:
+            # Built only for 2FA users: it needs TOTP_ENCRYPTION_KEY, which
+            # deployments without 2FA may not configure.
+            get_totp_service(session, config).reauthenticate(
+                current_user, request_data.password, request_data.code
+            )
+        else:
+            LockoutService(
+                session, config, PasswordService(config), UserRepository(session)
+            ).verify_login_password(current_user, request_data.password)
+    except (TotpReauthFailedError, InvalidCredentialsError) as e:
+        session.rollback()
+        _audit_failure()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=e.user_message
+        ) from e
+    except AccountLockedError as e:
+        session.rollback()
+        _audit_failure()
+        raise HTTPException(
+            status_code=status.HTTP_423_LOCKED, detail=e.user_message
+        ) from e
+
+    try:
+        user_repo = UserRepository(session)
+        if (
+            current_user.role == "admin"
+            and user_repo.count_active_by_role("admin") <= 1
+        ):
+            _audit_failure()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="You are the last active admin. Promote another admin "
+                "before deleting your account.",
+            )
+
+        SessionRepository(session).revoke_all_user_sessions(user_id)
+        user_repo.delete(user_id)
+        session.commit()
+    except HTTPException:
+        session.rollback()
+        raise
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Unexpected error during account deletion: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred while deleting the account. Please try again.",
+        ) from e
+
+    logging_service.log_audit_event(
+        action="account.self_deleted",
+        resource_type="user",
+        resource_id=user_id,
+    )
+    logger.info(f"Account self-deleted: {username} (ID: {user_id})")
