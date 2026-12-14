@@ -10,6 +10,7 @@ whole module is skipped with a clear message rather than failing.
 
 import sqlite3
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import text
@@ -198,6 +199,34 @@ class TestSortPrecedenceAndPagination:
         assert all(
             context is None for _, context in repo.search(query="term", ranked=False)
         )
+
+    def test_non_ranked_order_breaks_updated_at_ties_by_id(
+        self, fts_dialect_matrix: Session
+    ):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        created = [
+            _make_prompt(
+                session,
+                user,
+                category,
+                title=f"Tie {index}",
+                prompt="tie body",
+            )
+            for index in range(3)
+        ]
+        same_update = datetime(2026, 1, 1, tzinfo=UTC)
+        for prompt in created:
+            prompt.updated_at = same_update
+        session.commit()
+
+        repo = PromptRepository(session)
+        page = repo.search(query="tie", ranked=False, limit=2, offset=0)
+        next_page = repo.search(query="tie", ranked=False, limit=2, offset=2)
+
+        assert [prompt.id for prompt, _ in page] == [created[2].id, created[1].id]
+        assert [prompt.id for prompt, _ in next_page] == [created[0].id]
 
     def test_ranked_pagination_no_duplicates_or_skips(
         self, fts_dialect_matrix: Session

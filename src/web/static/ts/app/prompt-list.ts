@@ -512,7 +512,10 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   if (appliedQuery?.mode === 'browse') {
     const timestamp = (item: ItemResponse): number =>
       parseTimestamp(item.updated_at ?? item.created_at)?.getTime() ?? 0;
-    entries.sort(([, left], [, right]) => timestamp(right) - timestamp(left));
+    entries.sort(([, left], [, right]) => {
+      const byTime = timestamp(right) - timestamp(left);
+      return byTime || Number(right.id) - Number(left.id);
+    });
   }
 
   const now = new Date();

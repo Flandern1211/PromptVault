@@ -138,6 +138,28 @@ describe('list states', () => {
     expect(labels).toEqual(['library.group.today', 'library.group.week', 'library.group.older']);
   });
 
+  it('breaks equal updated_at ties by id so grouping is stable', async () => {
+    const updated_at = new Date().toISOString();
+    apiGet.mockResolvedValueOnce({
+      prompts: {
+        '1': { ...item(1), updated_at },
+        '3': { ...item(3), updated_at },
+        '2': { ...item(2), updated_at },
+      },
+      order: ['1', '2', '3'],
+      has_next: false,
+      total_count: 3,
+    });
+    await loadPrompts();
+    expect(
+      Array.from(
+        document.querySelectorAll('#prompts-list .row-title'),
+        (title) => title.textContent
+      )
+    ).toEqual(['Prompt 3', 'Prompt 2', 'Prompt 1']);
+    expect(document.querySelectorAll('#prompts-list .prompt-group-label')).toHaveLength(1);
+  });
+
   it('keeps search results in relevance order without date groups', async () => {
     Object.assign(searchState, { searchTerm: 'needle' });
     const now = Date.now();

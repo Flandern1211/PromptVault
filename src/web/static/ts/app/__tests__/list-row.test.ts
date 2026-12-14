@@ -73,7 +73,7 @@ const handlers: ItemActionHandlers = {
   onToggleFavorite: vi.fn(),
   onShowHistory: vi.fn(),
   onCopyWithVersion: vi.fn(),
-  onCopy: vi.fn(),
+  onCopy: vi.fn(async () => true),
   onShare: vi.fn(),
   onOpenSkill: vi.fn(),
 };
@@ -145,6 +145,8 @@ describe('row content', () => {
     expect(actions?.querySelector('.favorite-btn')).not.toBeNull();
     expect(actions?.querySelector('.copy-btn')).not.toBeNull();
     expect(actions?.classList.contains('w-[54px]')).toBe(false);
+    expect(actions?.querySelector('.copy-btn')?.getAttribute('data-id')).toBe('1');
+    expect(row.querySelector('.prompt-id')).toBeNull();
   });
 
   it.each(['read', 'edit'] as const)(
@@ -156,24 +158,56 @@ describe('row content', () => {
     }
   );
 
-  it('copies the prompt body from the row without selecting it', () => {
+  it('copies through the shared row handler without selecting the row', async () => {
     const row = createListRow(prompt(), 'library', false);
     const list = mount(row);
     row.querySelector<HTMLButtonElement>('.copy-btn')!.click();
-    expect(handlers.onCopy).toHaveBeenCalledWith('1', 'The body is never shown');
+    await vi.waitFor(() => expect(handlers.onCopy).toHaveBeenCalledWith('1'));
     expect(selectByPointer).not.toHaveBeenCalled();
     expect(list.querySelector('.prompt-item')?.getAttribute('aria-current')).toBeNull();
   });
 
-  it('restarts the copy flash timer on repeated clicks', () => {
+  it('waits for the clipboard before flashing success', async () => {
+    let settle!: (copied: boolean) => void;
+    vi.mocked(handlers.onCopy).mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        settle = resolve;
+      })
+    );
+    const row = createListRow(prompt(), 'library', false);
+    mount(row);
+    const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
+
+    copy.click();
+    expect(copy.disabled).toBe(true);
+    expect(copy.classList.contains('copy-flash')).toBe(false);
+    settle(true);
+    await vi.waitFor(() => expect(copy.classList.contains('copy-flash')).toBe(true));
+    expect(copy.disabled).toBe(false);
+  });
+
+  it('does not flash success when the clipboard fails', async () => {
+    vi.mocked(handlers.onCopy).mockResolvedValueOnce(false);
+    const row = createListRow(prompt(), 'library', false);
+    mount(row);
+    const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
+
+    copy.click();
+    await vi.waitFor(() => expect(copy.disabled).toBe(false));
+    expect(copy.classList.contains('copy-flash')).toBe(false);
+  });
+
+  it('restarts the copy flash timer on repeated clicks', async () => {
     vi.useFakeTimers();
     const row = createListRow(prompt(), 'library', false);
     mount(row);
     const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
 
     copy.click();
+    await Promise.resolve();
     vi.advanceTimersByTime(700);
     copy.click();
+    await Promise.resolve();
     vi.advanceTimersByTime(700);
     expect(copy.classList.contains('copy-flash')).toBe(true);
 

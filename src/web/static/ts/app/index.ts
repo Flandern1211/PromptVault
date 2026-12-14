@@ -35,7 +35,7 @@ import {
   setPaginationPageSize,
 } from './prompt-list';
 import { isConfirmingPromptDiscard } from './prompt-editor-guard';
-import { trapEditorPanelFocus } from './editor-panel';
+import { isEditorPanelOpen, trapEditorPanelFocus } from './editor-panel';
 import { initThemeToggle } from './theme-toggle';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
@@ -164,6 +164,8 @@ function focusSearch(): void {
 // Keyboard Shortcuts (Phase 6)
 function handleKeyboardShortcuts(event: KeyboardEvent): void {
   if (event.defaultPrevented || isConfirmingPromptDiscard()) return;
+  // The editor is modal: only Escape may reach the global shortcut layer.
+  if (isEditorPanelOpen() && event.key !== 'Escape') return;
   // `/` and Ctrl/Cmd + K: focus search (not while typing in a field).
   const isSlash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey;
   const isCmdK =

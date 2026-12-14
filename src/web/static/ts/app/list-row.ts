@@ -37,8 +37,8 @@ export interface ItemActionHandlers {
   onToggleFavorite: (prompt: PromptResponse) => void;
   onShowHistory: (id: number, title: string) => void;
   onCopyWithVersion: (id: PromptId, values: Map<string, string>) => void;
-  /** Copy a prompt directly from its list row. */
-  onCopy: (id: PromptId, text: string) => void;
+  /** Copy a prompt directly from its list row, resolving after the clipboard settles. */
+  onCopy: (id: PromptId) => Promise<boolean>;
   /** Open the share modal for this prompt (owner/admin only, 007-prompt-sharing). */
   onShare: (prompt: PromptResponse) => void;
   /** Open a skill's detail view (011-skill-packages). Skills never use onEdit. */
@@ -178,8 +178,9 @@ export function createPill(
   return pill;
 }
 
-const STAR_PATH = 'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z';
-const COPY_PATH =
+export const STAR_PATH =
+  'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z';
+export const COPY_PATH =
   'M9 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3';
 const DOC_PATH = 'M6 3.5h8L19 8v12.5H6zM14 3.5V8h5M9 12h7M9 15h7';
 
@@ -200,6 +201,7 @@ function createRowActions(item: PromptResponse): HTMLDivElement {
       ? t('library.row.removeFavorite', { title: item.title })
       : t('library.row.addFavorite', { title: item.title });
     const favorite = actionButton(favoriteLabel, STAR_PATH, 'favorite-btn row-favorite');
+    favorite.dataset.id = String(item.id);
     favorite.classList.toggle('is-active', Boolean(item.favorite));
     favorite.setAttribute('aria-pressed', String(Boolean(item.favorite)));
     favorite.querySelector('svg')?.classList.toggle('fill-warning', Boolean(item.favorite));
@@ -212,22 +214,26 @@ function createRowActions(item: PromptResponse): HTMLDivElement {
   }
 
   const copy = actionButton(t('actions.copyPrompt'), COPY_PATH, 'copy-btn');
+  copy.dataset.id = String(item.id);
   const RESTORE_AFTER_MS = 1400;
   let copyTimer = 0;
-  copy.addEventListener('click', (event) => {
+  copy.addEventListener('click', async (event) => {
     event.preventDefault();
     event.stopPropagation();
-    itemActionHandlers?.onCopy(
-      String(item.id),
-      item.prompt ?? ('preview' in item ? item.preview : '')
-    );
-    window.clearTimeout(copyTimer);
-    copy.classList.add('copy-flash');
-    copy.replaceChildren(icon('m5 12 4.5 4.5L19 7', 'h-3.5 w-3.5'));
-    copyTimer = window.setTimeout(() => {
-      copy.classList.remove('copy-flash');
-      copy.replaceChildren(icon(COPY_PATH, 'h-3.5 w-3.5'));
-    }, RESTORE_AFTER_MS);
+    copy.disabled = true;
+    try {
+      const copied = await itemActionHandlers?.onCopy(String(item.id));
+      if (!copied) return;
+      window.clearTimeout(copyTimer);
+      copy.classList.add('copy-flash');
+      copy.replaceChildren(icon('m5 12 4.5 4.5L19 7', 'h-3.5 w-3.5'));
+      copyTimer = window.setTimeout(() => {
+        copy.classList.remove('copy-flash');
+        copy.replaceChildren(icon(COPY_PATH, 'h-3.5 w-3.5'));
+      }, RESTORE_AFTER_MS);
+    } finally {
+      copy.disabled = false;
+    }
   });
   actions.appendChild(copy);
   return actions;
@@ -239,9 +245,6 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
   const title = element('span', 'row-title truncate text-[13px] font-medium text-ink', item.title);
   title.id = titleId;
   heading.appendChild(title);
-  heading.appendChild(
-    element('span', 'prompt-id shrink-0 text-[11px] text-muted-ink', `PRM-${item.id}`)
-  );
   if (item.favorite) {
     const star = icon(STAR_PATH, 'row-favorite h-3.5 w-3.5 shrink-0 fill-warning text-warning');
     star.setAttribute('role', 'img');

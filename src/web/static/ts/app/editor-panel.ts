@@ -56,6 +56,12 @@ function focusableElements(panel: HTMLElement): HTMLElement[] {
   ).filter((element) => isRendered(element));
 }
 
+/** True while the edge-attached editor is the active dialog. */
+export function isEditorPanelOpen(): boolean {
+  const editor = document.getElementById('prompt-editor');
+  return Boolean(editor && !editor.classList.contains('hidden'));
+}
+
 export function openEditorPanel(panel: HTMLElement): void {
   previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   previousInert = new Map(

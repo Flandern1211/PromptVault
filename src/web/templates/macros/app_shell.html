@@ -180,7 +180,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
     </a>
 
     {% if view %}
-    <div class="hidden items-center gap-2 self-center text-xs text-muted-ink sm:flex" aria-hidden="true">
+    <div class="hidden items-center gap-2 self-center text-xs text-muted-ink sm:flex md:hidden xl:flex" aria-hidden="true">
       <span data-i18n="nav.workspace">Workspace</span>
       <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       <strong class="font-medium text-ink" data-i18n="{{ view_keys.get(view, 'nav.views.' ~ view) }}">{{ view_titles.get(view, view) }}</strong>
@@ -202,7 +202,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 
     <div class="ml-auto flex items-stretch gap-2">
       {% if view %}
-      <div class="hidden items-center self-center lg:block">
+      <div class="hidden items-center self-center md:block">
         <div id="library-search-block" class="relative">
           <svg class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-ink" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
           <input
@@ -213,7 +213,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
             aria-label="Search prompts"
             data-i18n="[aria-label]nav.searchPlaceholder"
             data-i18n-placeholder="nav.searchPlaceholder"
-            class="h-8 w-72 rounded-control border border-line bg-sidebar pl-8 pr-16 text-xs text-ink placeholder:text-muted-ink hover:border-line-strong hover:bg-raised focus:border-accent focus:bg-surface focus:outline-none xl:w-80"
+            class="h-8 w-56 rounded-control border border-line bg-sidebar pl-8 pr-12 text-xs text-ink placeholder:text-muted-ink hover:border-line-strong hover:bg-raised focus:border-accent focus:bg-surface focus:outline-none md:w-56 lg:w-72 xl:w-80"
           />
           <button
             type="button"
@@ -230,7 +230,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
       <button
         type="button"
         id="mobile-search-toggle"
-        class="{{ icon_button }} self-center lg:hidden"
+        class="{{ icon_button }} self-center md:hidden"
         aria-label="Search prompts"
         aria-haspopup="true"
         aria-expanded="false"

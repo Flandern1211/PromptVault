@@ -518,7 +518,9 @@
     color: var(--color-success);
   }
 
-  .prompt-item:has(.prompt-checkbox:checked) .row-check {
+  .prompt-item.selected .row-check,
+  .prompt-item:has(.prompt-checkbox:checked) .row-check,
+  .row-check:has(.prompt-checkbox:checked) {
     opacity: 1;
   }
 

@@ -17,7 +17,7 @@ import type { PromptResponse, SkillSummary } from '@/types';
 import { getCurrentLanguage, t } from '@/utils/i18n';
 import { detectPlaceholders, type PlaceholderToken } from '@/utils/placeholders';
 import { createTypeBadge } from '@/skills/skill-card';
-import { createPill, itemPermissions, parseTimestamp } from './list-row';
+import { COPY_PATH, STAR_PATH, createPill, itemPermissions, parseTimestamp } from './list-row';
 import { createPaneMenu, type PaneMenuItem } from './pane-menu';
 
 export interface PromptViewHandlers {
@@ -37,7 +37,6 @@ const PRIMARY_BUTTON = `inline-flex h-8 items-center justify-center gap-1.5 roun
 const GRAY_BUTTON = `inline-flex h-8 items-center justify-center rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink-2 hover:bg-raised ${FOCUS_RING}`;
 const OPEN_MARK = 'rounded-sm bg-warning/15 px-0.5 font-medium text-warning';
 const FILLED_MARK = 'rounded-sm bg-accent-soft px-0.5 font-medium text-ink';
-const STAR_PATH = 'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z';
 const ICONS = {
   nothing: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   notFound: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 4M12 17h.01',
@@ -382,7 +381,7 @@ function createActions(
   copy.dataset.paneFocus = 'copy';
   const copyLabel = element('span', '', t('actions.copy'));
   copyLabel.dataset.copyLabel = '';
-  copy.append(icon(ICONS.copy, 'h-5 w-5'), copyLabel);
+  copy.append(icon(COPY_PATH, 'h-5 w-5'), copyLabel);
   copy.addEventListener('click', handlers.onCopy);
   copyBar.appendChild(copy);
   actions.appendChild(copyBar);

@@ -127,13 +127,13 @@
         {{ index_mobile_drawer.search_overlay() }}
 
         <!-- Main Content: list of rows beside the reading pane (spec 014) -->
-        <main id="main-content" role="main" class="flex-1 w-full min-w-0" data-library-view="{{ library_view }}" data-selected-ref="{{ selected_ref | default('') }}">
+        <main id="main-content" role="main" class="flex min-h-0 min-w-0 flex-1 flex-col" data-library-view="{{ library_view }}" data-selected-ref="{{ selected_ref | default('') }}">
           <div id="library-filters-panel" class="px-4 pt-4 lg:hidden">
             {{ index_mobile_drawer.filters_panel(categories, tags) }}
           </div>
 
-          <div id="library-layout" class="lg:h-[calc(100dvh-3rem)]">
-            <div id="library-list-column" class="flex min-w-0 flex-col bg-canvas lg:min-h-0">
+          <div id="library-layout" class="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-3rem)] lg:flex-none lg:flex-row lg:overflow-hidden">
+            <div id="library-list-column" class="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas lg:w-full">
               <!-- List header -->
               <div id="library-list-header" class="border-b border-line px-4 pb-3 pt-4 sm:px-6 lg:px-7">
                 <div id="library-list-title" class="flex flex-wrap items-baseline justify-between gap-x-3">

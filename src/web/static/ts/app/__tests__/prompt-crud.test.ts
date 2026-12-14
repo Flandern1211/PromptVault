@@ -38,6 +38,7 @@ import {
   copyPromptWithVersion,
   deletePrompt,
   editPrompt,
+  handlePromptSubmit,
   setPromptEditorRefreshCallbacks,
   syncEditorSaveState,
   toggleFavorite,
@@ -72,8 +73,6 @@ function makePrompt(overrides: Partial<PromptResponse> = {}): PromptResponse {
     ...overrides,
   };
 }
-
-const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 afterEach(() => {
   endPromptEditorSession();
@@ -133,8 +132,7 @@ describe('copyPromptText', () => {
   });
 
   it('copies the text and confirms on the button without losing its icon', async () => {
-    copyPromptText('the body', '1');
-    await flush();
+    expect(await copyPromptText('the body', '1')).toBe(true);
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('the body');
     expect(document.querySelector('[data-copy-label]')?.textContent).toBe('messages.copied');
@@ -148,8 +146,7 @@ describe('copyPromptText', () => {
     });
     document.execCommand = vi.fn(() => false);
 
-    copyPromptText('the body', '1');
-    await flush();
+    expect(await copyPromptText('the body', '1')).toBe(false);
 
     expect(showNotificationMock).toHaveBeenCalledWith('messages.copyFailed', 'error', 2500);
   });
@@ -248,6 +245,7 @@ describe('editPrompt', () => {
       <input id="commit-message" />
       <input id="semantic-version" />
       <form id="prompt-form"></form>
+      <span id="editor-save-state"></span>
     `;
   });
 
@@ -275,6 +273,60 @@ describe('editPrompt', () => {
     const form = document.getElementById('prompt-form') as HTMLFormElement;
     expect(form.dataset.mode).toBe('edit');
     expect(form.dataset.id).toBe('7');
+    expect(document.getElementById('editor-save-state')?.dataset.state).toBe('idle');
+  });
+});
+
+describe('handlePromptSubmit', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+    setPromptEditorRefreshCallbacks(makeCallbacks());
+    apiGetMock.mockResolvedValue({ items: [] });
+    document.body.innerHTML = `
+      <div id="prompt-editor" class="hidden"></div>
+      <form id="prompt-form">
+        <input name="title" value="Title" />
+        <textarea name="prompt">Body</textarea>
+        <input id="prompt-tags" name="tags" value="" />
+        <input id="prompt-tags-input" value="" />
+        <button id="save-prompt-btn" type="submit" data-i18n="actions.save"><svg></svg></button>
+      </form>
+      <span id="editor-save-state"></span>`;
+    startPromptEditorSession();
+  });
+
+  it('shows Saving on the button itself and emits one downgrade warning', async () => {
+    let resolveFetch!: (response: Response) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveFetch = resolve;
+          })
+      )
+    );
+    const form = document.getElementById('prompt-form') as HTMLFormElement;
+    const event = new SubmitEvent('submit', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'currentTarget', { value: form });
+    const pending = handlePromptSubmit(event);
+    const button = document.getElementById('save-prompt-btn') as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.querySelector('span')?.textContent).toBe('prompt.saving');
+
+    resolveFetch(
+      new Response(JSON.stringify({ prompt_id: 1 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json', 'X-Version-Downgrade': 'true' },
+      })
+    );
+    await pending;
+
+    expect(button.disabled).toBe(false);
+    expect(button.querySelector('span')?.textContent).toBe('actions.save');
+    expect(showNotificationMock).toHaveBeenCalledTimes(1);
+    expect(showNotificationMock).toHaveBeenCalledWith('version.downgradeWarning', 'warning');
   });
 });
 

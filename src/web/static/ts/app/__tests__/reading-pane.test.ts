@@ -40,6 +40,7 @@ import {
 import { setItemActionHandlers, type ItemActionHandlers } from '../list-row';
 import { promptCache } from '../prompt-list';
 import {
+  copyRowPrompt,
   getPaneState,
   handleItemGone,
   initReadingPane,
@@ -55,7 +56,7 @@ const handlers: ItemActionHandlers = {
   onToggleFavorite: vi.fn(),
   onShowHistory: vi.fn(),
   onCopyWithVersion: vi.fn(),
-  onCopy: vi.fn(),
+  onCopy: vi.fn(async () => true),
   onShare: vi.fn(),
   onOpenSkill: vi.fn(),
 };
@@ -324,6 +325,26 @@ describe('placeholders', () => {
 
     type(0, '');
     expect(marks()[0]?.textContent).toBe('[AUDIENCE]');
+  });
+
+  it('copies a row through the pane placeholder values', async () => {
+    const item = prompt();
+    await open(item);
+    type(0, 'row readers');
+
+    expect(await copyRowPrompt('1')).toBe(true);
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      substitutePlaceholders(item.prompt, new Map([['[AUDIENCE]', 'row readers']]))
+    );
+  });
+
+  it('fetches the full body before copying a row that is not open', async () => {
+    const item = prompt({ id: 9, prompt: 'For [AUDIENCE]' });
+    apiGet.mockResolvedValueOnce(item);
+
+    expect(await copyRowPrompt('9')).toBe(true);
+    expect(apiGet).toHaveBeenCalledWith('/api/prompts/9');
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('For [AUDIENCE]');
   });
 
   it('passes the filled values to Copy with version', async () => {

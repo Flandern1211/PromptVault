@@ -77,6 +77,7 @@ export function showNewPromptForm(): void {
     }
     resetPromptEditorFields([]);
     startPromptEditorSession();
+    syncEditorSaveState();
   });
 }
 
@@ -123,8 +124,16 @@ function setSaveButtonSaving(saving: boolean): void {
   const button = document.getElementById('save-prompt-btn') as HTMLButtonElement | null;
   if (!button) return;
   button.disabled = saving;
-  const label = button.querySelector<HTMLElement>('[data-i18n="actions.save"]');
-  if (label) label.textContent = saving ? t('prompt.saving') : t('actions.save');
+  let label = button.querySelector<HTMLElement>('[data-i18n="actions.save"]');
+  if (!label) {
+    const icon = button.querySelector('svg');
+    button.replaceChildren();
+    if (icon) button.appendChild(icon);
+    label = document.createElement('span');
+    label.dataset.i18n = 'actions.save';
+    button.appendChild(label);
+  }
+  label.textContent = saving ? t('prompt.saving') : t('actions.save');
 }
 
 export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
@@ -215,10 +224,11 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
     const responseData = (await response.json()) as { error?: string; prompt_id?: number };
 
     if (response.ok) {
-      showNotification(t('messages.saved'), 'success');
-      if (response.headers.get('X-Version-Downgrade') === 'true') {
-        showNotification(t('version.downgradeWarning'), 'warning');
-      }
+      const downgraded = response.headers.get('X-Version-Downgrade') === 'true';
+      showNotification(
+        t(downgraded ? 'version.downgradeWarning' : 'messages.saved'),
+        downgraded ? 'warning' : 'success'
+      );
       if (getPromptEditorSession() === session) {
         session.baseline = submittedFields;
         setEditorSaveState(hasUnsavedPromptChanges() ? 'dirty' : 'idle');
@@ -277,7 +287,7 @@ async function writeTextToClipboardRaw(text: string): Promise<void> {
   try {
     textArea.focus();
     textArea.select();
-    document.execCommand('copy');
+    if (!document.execCommand('copy')) throw new Error('Clipboard copy was rejected');
   } finally {
     document.body.removeChild(textArea);
   }
@@ -308,67 +318,26 @@ export async function copyPromptWithVersion(
   }
 }
 
-/** Copy text for a prompt, with the usual success and failure feedback. */
-export function copyPromptText(text: string, id: PromptId): void {
-  copyTextToClipboard(text, id);
-}
-
-function copyTextToClipboard(textToCopy: string, id: PromptId): void {
+/** Copy text for a prompt, resolving only after clipboard feedback is shown. */
+export async function copyPromptText(textToCopy: string, id: PromptId): Promise<boolean> {
   if (typeof textToCopy !== 'string') {
     showCopyFeedback(id, 'messages.copyFailed');
-    return;
+    return false;
   }
-
-  // Try modern Clipboard API first
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    navigator.clipboard
-      .writeText(textToCopy)
-      .then(() => {
-        showCopyFeedback(id, 'messages.copied');
-      })
-      .catch((error) => {
-        reportAppIssue('clipboardWrite', error, { strategy: 'navigator.clipboard' }, 'warning');
-        fallbackCopyTextToClipboard(textToCopy, id);
-      });
-    return;
-  }
-
-  // Fallback for older browsers or non-HTTPS
-  fallbackCopyTextToClipboard(textToCopy, id);
-}
-
-function fallbackCopyTextToClipboard(text: string, id: PromptId): void {
-  // Create a temporary textarea element
-  const textArea = document.createElement('textarea');
-  textArea.value = text;
-  textArea.setAttribute('readonly', '');
-  textArea.className = 'clipboard-helper';
-  document.body.appendChild(textArea);
 
   try {
-    textArea.focus();
-    textArea.select();
-    textArea.setSelectionRange(0, textArea.value.length);
-
-    // Modern Clipboard API is tried first, this fallback is for older browsers/non-HTTPS
-    // Note: document.execCommand is deprecated but necessary for browser compatibility
-    const successful = document.execCommand('copy');
-    if (successful) {
-      showCopyFeedback(id, 'messages.copied');
-    } else {
-      showCopyFeedback(id, 'messages.copyFailed');
-    }
+    await writeTextToClipboardRaw(textToCopy);
+    showCopyFeedback(id, 'messages.copied');
+    return true;
   } catch (error) {
-    reportAppIssue('clipboardFallback', error, {}, 'warning');
+    reportAppIssue('clipboardWrite', error, { strategy: 'clipboard' }, 'warning');
     showCopyFeedback(id, 'messages.copyFailed');
-  } finally {
-    document.body.removeChild(textArea);
+    return false;
   }
 }
 
 function showCopyFeedback(id: PromptId, message: string): void {
-  const btn = document.querySelector<HTMLButtonElement>(`.copy-btn[data-id="${id}"]`);
-  const label = btn?.querySelector<HTMLElement>('[data-copy-label]') ?? btn;
+  const label = document.querySelector<HTMLElement>(`.copy-btn[data-id="${id}"] [data-copy-label]`);
   if (label) {
     const originalText = t('actions.copy');
     // Use translated message if it's a key, otherwise use as-is
@@ -423,6 +392,7 @@ export async function editPrompt(id: PromptId): Promise<void> {
       // Counters must reflect the loaded content before any typing.
       document.dispatchEvent(new CustomEvent('promptvault:editor-populated'));
       startPromptEditorSession();
+      syncEditorSaveState();
     });
   } catch (error) {
     reportAppIssue('loadPromptForEdit', error, { promptId: id });

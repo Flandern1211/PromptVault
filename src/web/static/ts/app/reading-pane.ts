@@ -13,9 +13,11 @@
  */
 
 import type { ItemResponse, PromptResponse } from '@/types';
+import type { PromptId } from './types';
 import type { PaneState, SelectionChange, SelectionState } from '@/types/library-selection';
 import { APIRequestError, apiGet } from '@/utils/api';
 import { t } from '@/utils/i18n';
+import { showNotification } from '@/utils/notifications';
 import { substitutePlaceholders } from '@/utils/placeholders';
 import { isSkillItem } from '@/skills/skill-api';
 import {
@@ -162,7 +164,7 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
   const actions = () => getItemActionHandlers();
   return {
     onBack: goBack,
-    onCopy: () => copyPromptText(substitutePlaceholders(prompt.prompt, values), id),
+    onCopy: () => copyPromptText(substitutePlaceholders(prompt.prompt ?? '', values), id),
     onToggleFavorite: () => actions()?.onToggleFavorite(prompt),
     onEdit: () => actions()?.onEdit(id),
     onCopyWithVersion: () => actions()?.onCopyWithVersion(id, new Map(values)),
@@ -170,6 +172,28 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
     onShare: () => actions()?.onShare(prompt),
     onDelete: () => actions()?.onDelete(id),
   };
+}
+
+/** Copy from a row through the same full-body and placeholder path as the pane. */
+export async function copyRowPrompt(id: PromptId): Promise<boolean> {
+  try {
+    const current = currentItem;
+    const samePrompt = Boolean(
+      current &&
+      !isSkillItem(current) &&
+      String(current.id) === String(id) &&
+      typeof current.prompt === 'string'
+    );
+    const prompt = samePrompt
+      ? (current as PromptResponse)
+      : await apiGet<PromptResponse>(`/api/prompts/${id}`);
+    const copyValues = samePrompt ? values : new Map<string, string>();
+    return await copyPromptText(substitutePlaceholders(prompt.prompt ?? '', copyValues), id);
+  } catch (error) {
+    reportAppIssue('copyRowPrompt', error, { promptId: id });
+    showNotification(t('messages.copyFailed'), 'error');
+    return false;
+  }
 }
 
 /** The pane needs the body; a list summary alone is replaced by the fetched prompt. */

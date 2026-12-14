@@ -6,7 +6,12 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { closeEditorPanel, openEditorPanel, trapEditorPanelFocus } from '../editor-panel';
+import {
+  closeEditorPanel,
+  isEditorPanelOpen,
+  openEditorPanel,
+  trapEditorPanelFocus,
+} from '../editor-panel';
 
 function mount(): void {
   document.body.innerHTML = `
@@ -20,7 +25,7 @@ function mount(): void {
     <footer role="contentinfo"><a id="footer-link" href="/docs">Docs</a></footer>
     <div id="mobile-sidebar" inert></div>
     <main id="main-content" tabindex="-1"></main>
-    <div id="prompt-editor" role="dialog" aria-modal="true" aria-labelledby="prompt-editor-heading" tabindex="-1">
+    <div id="prompt-editor" class="hidden" role="dialog" aria-modal="true" aria-labelledby="prompt-editor-heading" tabindex="-1">
       <h2 id="prompt-editor-heading">Prompt</h2>
       <button id="cancel-btn-edit-modal">Back</button>
       <input id="prompt-title" />
@@ -79,6 +84,14 @@ describe('editor panel', () => {
   const runFrames = (): void => {
     for (const callback of frames.splice(0)) callback(performance.now());
   };
+
+  it('reports whether the editor dialog is open', () => {
+    expect(isEditorPanelOpen()).toBe(false);
+    panel().classList.remove('hidden');
+    expect(isEditorPanelOpen()).toBe(true);
+    panel().classList.add('hidden');
+    expect(isEditorPanelOpen()).toBe(false);
+  });
 
   describe('inert background', () => {
     it('makes every background region inert, the reading pane included', () => {
