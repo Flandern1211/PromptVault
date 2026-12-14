@@ -59,6 +59,7 @@ function refreshAfterSkillChange(): void {
  */
 export function openSkill(id: number, initial?: SkillDetail): void {
   openSkillDetail(id, {
+    closeOnBack: true,
     ...(initial ? { initial } : {}),
     onChanged: refreshAfterSkillChange,
     onClose: () => {
@@ -76,7 +77,7 @@ let shareModal: ReturnType<typeof createShareModal> | null = null;
 
 function openShareModal(prompt: PromptResponse): void {
   shareModal?.element.remove();
-  shareModal = createShareModal(prompt, { onClose: () => void refreshPane() });
+  shareModal = createShareModal(prompt, { closeOnBack: true, onClose: () => void refreshPane() });
   document.body.appendChild(shareModal.element);
   shareModal.open();
 }

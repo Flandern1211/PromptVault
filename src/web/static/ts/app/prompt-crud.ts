@@ -400,6 +400,7 @@ export async function deletePrompt(id: PromptId): Promise<void> {
   const confirmed = await confirmAsync({
     title: t('trash.move'),
     message: t('trash.moveConfirmation'),
+    closeOnBack: true,
     confirmLabel: t('trash.move'),
     cancelLabel: t('actions.cancel'),
   });

@@ -22,6 +22,7 @@ import type {
   SelectionState,
   SelectionTrigger,
 } from '@/types/library-selection';
+import { handleDialogPopState } from '@/utils/dialog-history';
 import { announce } from '@/utils/a11y';
 import type { LibraryView } from './library-view';
 
@@ -34,6 +35,7 @@ type SelectionListener = (change: SelectionChange) => void;
 let selection: SelectionState = { view: 'library', ref: null, kind: null };
 const listeners = new Set<SelectionListener>();
 let backRequested = false;
+let editorCloseRequested = false;
 
 /** Only these references are ever requested from the API. */
 export function isValidRef(ref: string): boolean {
@@ -69,6 +71,7 @@ export function subscribeSelection(listener: SelectionListener): () => void {
 export function initSelection(view: LibraryView): void {
   selection = { view, ref: null, kind: null };
   backRequested = false;
+  editorCloseRequested = false;
 }
 
 /** The title shown on the row of an item, if that row is in the list. */
@@ -211,11 +214,19 @@ function isShown(id: string): boolean {
   return element !== null && !element.classList.contains('hidden');
 }
 
-/**
- * Browser Back closes the topmost app view: the version history dialog, else
- * the editor. Only when neither is open does the address change the selection.
- */
+/** Return from a closed editor to the same selection, including a URL-less skill. */
+export function popEditorEntry(): void {
+  editorCloseRequested = true;
+  window.history.back();
+}
+
+/** Browser Back dismisses the topmost overlay before changing selection. */
 export function handlePopState(overlays: PopStateOverlays): void {
+  if (editorCloseRequested) {
+    editorCloseRequested = false;
+    return;
+  }
+  if (handleDialogPopState()) return;
   if (isShown('version-history-modal')) {
     overlays.closeVersionHistory();
   } else if (isShown('prompt-editor')) {

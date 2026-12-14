@@ -36,6 +36,7 @@ interface ArchiveDialogOptions {
   successMessage: string;
   /** Show the optional category and tags fields (import only). */
   withMetadata: boolean;
+  closeOnBack?: boolean;
   upload: (file: File, category: string, tags: string) => Promise<SkillImportResult>;
   onDone: ImportedCallback;
 }
@@ -226,11 +227,10 @@ function openArchiveDialog(options: ArchiveDialogOptions): void {
     content: form,
     size: 'md',
     className: SKILL_MODAL_CLASS,
+    closeOnBack: options.closeOnBack ?? false,
+    onClose: () => modal.element.remove(),
   });
-  const dispose = (): void => {
-    modal.close();
-    modal.element.remove();
-  };
+  const dispose = (): void => modal.close();
 
   const showStatus = (text: string, entry: string | null = null): void => {
     status.replaceChildren();
@@ -301,13 +301,18 @@ export function openSkillImportDialog(onImported: ImportedCallback): void {
 }
 
 /** Open the "Replace files" dialog for an existing skill. */
-export function openSkillReplaceDialog(skillId: number, onReplaced: ImportedCallback): void {
+export function openSkillReplaceDialog(
+  skillId: number,
+  onReplaced: ImportedCallback,
+  closeOnBack?: boolean
+): void {
   openArchiveDialog({
     title: t('skills.replace.title'),
     description: t('skills.replace.description'),
     submitLabel: t('skills.replace.submit'),
     successMessage: t('skills.replace.success'),
     withMetadata: false,
+    closeOnBack: closeOnBack ?? false,
     upload: (file) => replaceSkillArchive(skillId, file),
     onDone: onReplaced,
   });

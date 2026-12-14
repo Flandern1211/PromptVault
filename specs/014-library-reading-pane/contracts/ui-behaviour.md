@@ -11,12 +11,12 @@ The visual reference is [the agreed mockup](../mockup/library-reading-pane.html)
 | Click, tap or Enter on a prompt row | `pushState` (skipped when the address is already this prompt's) | prompt address in the current view |
 | Up or Down onto a prompt row | `replaceState` | that prompt's address |
 | Up or Down onto a skill row | `replaceState` | view address (skills have none) |
-| Click, tap or Enter on a skill row | none | unchanged; today's skill view opens |
+| Click, tap or Enter on a skill row | same-URL `pushState` for the skill view | unchanged |
 | Move to Trash confirmed on the open prompt | `replaceState` | view address |
 | Back bar (below `lg`) | `history.back()` when the previous entry is this page's list, else `replaceState` to the view address | view address |
-| Edit, History opened from the pane | existing same-URL `pushState` | unchanged |
+| Editor, Version history, Share or Move to Trash opened from the pane | same-URL `pushState` | unchanged |
 
-`popstate` order: close the version history modal if open, else the editor if open, else apply the address to the selection.
+Browser Back dismisses the active overlay first. Dismissing an overlay returns to the underlying selection, including a skill summary that has no address. Without an overlay, Back and Forward apply the address to the selection.
 
 ## Keyboard
 

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Browser Back dismisses Share, Move to Trash and skill detail before changing the library selection. Cancelling New prompt preserves a skill summary, and the prompt load error updates when the language changes (#217).
+
 - Prompt version history now loads after the access token expires by refreshing the session and retrying the request (#209).
 
 - Search treats punctuation inside a word as a word boundary, so `code-review` finds "code review" instead of "codereview" (#242).

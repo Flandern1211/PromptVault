@@ -32,7 +32,7 @@ import {
 } from './prompt-editor-guard';
 import { createListRow, findRowLink, markOpenRow } from './list-row';
 import { currentLibraryView, viewBaseFilter } from './library-view';
-import { getSelection, isValidRef, subscribeSelection } from './library-selection';
+import { getSelection, isValidRef, popEditorEntry, subscribeSelection } from './library-selection';
 import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
 import { syncFiltersToolbar } from './filters-toolbar';
 
@@ -261,7 +261,7 @@ export function closePromptEditor(): void {
   showElement(document.getElementById('prompts-list'));
   showElement(document.getElementById('pull-refresh-toolbar'));
   setPaginationControlsVisible(true);
-  if (history.state?.modal === 'editor') history.back();
+  if (history.state?.modal === 'editor') popEditorEntry();
   editorClosedCallback?.();
 }
 

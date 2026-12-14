@@ -16,6 +16,7 @@
 import { createModal } from '@components';
 import { t } from '@/utils/i18n';
 import { notifyTrashMove } from '@/app/trash-undo';
+import { openDialogHistory } from '@/utils/dialog-history';
 import { confirmAsync } from '@/utils/dialogs';
 import { createFocusTrap } from '@/utils/keyboard-nav';
 import { showNotification } from '@/utils/notifications';
@@ -38,6 +39,7 @@ import { openSkillReplaceDialog } from './skill-import';
 import { SKILL_MODAL_CLASS } from './skill-modal';
 
 export interface SkillDetailOptions {
+  closeOnBack?: boolean;
   /** Called after the skill was edited, replaced or deleted, so lists can refresh. */
   onChanged?: () => void;
   /** Called after the view closed. */
@@ -98,7 +100,7 @@ export function openSkillDetail(
   const trap = createFocusTrap(overlay, { manageFocus: false });
   let closed = false;
 
-  const close = (): void => {
+  const finishClose = (): void => {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKeydown);
@@ -107,6 +109,17 @@ export function openSkillDetail(
     previousFocus?.focus?.();
     options.onClose?.();
   };
+
+  const popDialogEntry = options.closeOnBack ? openDialogHistory(finishClose) : undefined;
+  const dismiss = (onClosed?: () => void): void => {
+    const finish = (): void => {
+      finishClose();
+      onClosed?.();
+    };
+    if (popDialogEntry && !closed) popDialogEntry(finish);
+    else finish();
+  };
+  const close = (): void => dismiss();
 
   function onKeydown(event: KeyboardEvent): void {
     // Dialogs stacked above the detail view (edit form, confirmations) handle Escape themselves.
@@ -210,14 +223,13 @@ export function openSkillDetail(
 
     const modal = createModal({
       title: t('skills.edit.title'),
+      closeOnBack: options.closeOnBack ?? false,
+      onClose: () => modal.element.remove(),
       content: form,
       size: 'md',
       className: SKILL_MODAL_CLASS,
     });
-    const dispose = (): void => {
-      modal.close();
-      modal.element.remove();
-    };
+    const dispose = (): void => modal.close();
     cancel.addEventListener('click', dispose);
 
     form.addEventListener('submit', (event) => {
@@ -260,14 +272,14 @@ export function openSkillDetail(
       title: t('trash.move'),
       message: t('trash.moveConfirmation'),
       confirmLabel: t('trash.move'),
+      closeOnBack: options.closeOnBack ?? false,
       cancelLabel: t('skills.edit.cancel'),
     });
     if (!confirmed) return;
     try {
       const operationId = await deleteSkill(skill.id);
       notifyTrashMove(operationId, changed);
-      close();
-      changed();
+      dismiss(changed);
     } catch {
       showNotification(t('skills.delete.error'), 'error');
     }
@@ -361,10 +373,14 @@ export function openSkillDetail(
     );
     edit.addEventListener('click', () => openEditForm(skill));
     replace.addEventListener('click', () =>
-      openSkillReplaceDialog(skill.id, (updated) => {
-        render(updated);
-        changed();
-      })
+      openSkillReplaceDialog(
+        skill.id,
+        (updated) => {
+          render(updated);
+          changed();
+        },
+        options.closeOnBack
+      )
     );
     remove.addEventListener('click', () => void confirmAndDelete(skill));
     actions.append(download, edit, replace, remove);
