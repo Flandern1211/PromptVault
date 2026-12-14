@@ -177,9 +177,7 @@ class BackupAuditService:
                 "last_backup_status": (
                     "success"
                     if last_backup and last_backup.succeeded
-                    else "failure"
-                    if last_backup
-                    else None
+                    else "failure" if last_backup else None
                 ),
                 "history": history,
             }
