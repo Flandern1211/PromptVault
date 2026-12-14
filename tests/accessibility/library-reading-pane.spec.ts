@@ -15,7 +15,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect } from '@playwright/test';
-import { createPrompt, deletePrompts, openPaneMenu, openPrompt } from '../e2e/helpers/library';
+import { createPrompt, deletePrompts, openPaneMenu, paneTitle } from '../e2e/helpers/library';
 import { authenticatedAdminTest, navigateToProtectedRoute } from './fixtures/auth.js';
 
 const test = authenticatedAdminTest;
@@ -68,7 +68,10 @@ for (const scheme of ['light', 'dark']) {
         await expectNoViolations(page, 'ticked rows');
         await page.locator('#clear-selection-btn').click();
 
-        await openPrompt(page, TITLE);
+        // Firefox 159 segfaults when axe runs on a prompt opened by clicking its
+        // row (#220), so the prompt is opened from its address instead.
+        await visit(page, `/prompts/${promptId}`);
+        await expect(paneTitle(page)).toHaveText(TITLE);
         await page.locator('#pane-placeholder-0').fill('testers');
         await expectNoViolations(page, 'prompt with a filled placeholder');
 
