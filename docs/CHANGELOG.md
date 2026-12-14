@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A wrong password or code during account re-authentication counts as one failed attempt. Account lockout starts at the configured threshold (#260).
+
 - The API client no longer fails on successful `204 No Content` responses.
 
 - Bulk deletion can remove categories used only by items in Trash. Admins can permanently delete users with tag or category Undo history, and both forms of the system account are protected from deletion (#241, #244).

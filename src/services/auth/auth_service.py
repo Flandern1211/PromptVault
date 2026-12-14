@@ -958,12 +958,14 @@ class AuthService:
                 context={"user_id": user_id},
             )
 
-        # Verify old password
-        if not self.password_service.verify_password(old_password, user.password_hash):
+        self.lockout_service.enforce_account_lockout(user)
+        try:
+            self.lockout_service.verify_login_password(user, old_password)
+        except InvalidCredentialsError as e:
             raise InvalidCredentialsError(
                 "Current password is incorrect",
-                context={"user_id": user_id},
-            )
+                context=e.context,
+            ) from e
 
         # Validate new password policy
         is_valid, errors = self.password_service.validate_password_policy(new_password)

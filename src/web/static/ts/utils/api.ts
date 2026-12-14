@@ -30,6 +30,8 @@ const MAX_RETRY_AFTER_SECONDS = 30;
  */
 export interface FetchOptions extends RequestInit {
   timeout?: number;
+  /** Surface a 401 directly for requests that verify credentials. */
+  skipAuthRefresh?: boolean;
   /** Internal flag to prevent infinite retry loops */
   _isRetry?: boolean;
 }
@@ -241,7 +243,7 @@ async function fetchWithHeaders<T>(
   url: string,
   options: FetchOptions = {}
 ): Promise<{ data: T; headers: Headers }> {
-  const { timeout = 30000, _isRetry = false, ...fetchOptions } = options;
+  const { timeout = 30000, skipAuthRefresh = false, _isRetry = false, ...fetchOptions } = options;
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
@@ -272,7 +274,12 @@ async function fetchWithHeaders<T>(
       }
 
       // Handle 401 with automatic token refresh
-      if (response.status === 401 && !_isRetry && !url.includes('/api/auth/refresh')) {
+      if (
+        response.status === 401 &&
+        !skipAuthRefresh &&
+        !_isRetry &&
+        !url.includes('/api/auth/refresh')
+      ) {
         // Try to refresh the token
         const refreshSuccess = await refreshTokens();
 
