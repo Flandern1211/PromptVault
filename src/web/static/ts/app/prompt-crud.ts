@@ -430,22 +430,45 @@ export async function deletePrompt(id: PromptId): Promise<void> {
   }
 }
 
+/** Toggles of one item run in order, so a fast double click cannot reorder them. */
+const favoriteQueues = new Map<string, Promise<unknown>>();
+
 /**
- * Toggle the favourite flag from the reading pane. `apply` updates the pane and
- * the row at once, and again to revert if the server refuses.
+ * Toggle the favourite flag from the pane or a row, one request at a time.
+ * `apply` shows the new value at once; the stored value is compared with what
+ * the queue sent last, and the UI follows the server when they differ.
  */
 export async function toggleFavorite(
   id: PromptId,
   current: boolean,
   apply: (favorite: boolean) => void
-): Promise<void> {
-  apply(!current);
+): Promise<boolean | null> {
+  const requested = !current;
+  apply(requested);
+  const previous = favoriteQueues.get(id) ?? Promise.resolve();
+  const run = previous.then(async (): Promise<boolean | null> => {
+    try {
+      const response = await apiFetch<{ favorite?: unknown } | undefined>(
+        `/api/prompts/${id}/favorite`,
+        { method: 'PUT' }
+      );
+      const stored = typeof response?.favorite === 'boolean' ? response.favorite : requested;
+      if (stored !== requested) apply(stored);
+      return stored;
+    } catch (error) {
+      reportAppIssue('toggleFavorite', error, { promptId: id });
+      showNotification(t('messages.error'), 'error');
+      reportIfGone(error, id);
+      // A later toggle in the queue still decides the final value.
+      if (favoriteQueues.get(id) !== run) return null;
+      apply(current);
+      return current;
+    }
+  });
+  favoriteQueues.set(id, run);
   try {
-    await apiFetch<void>(`/api/prompts/${id}/favorite`, { method: 'PUT' });
-  } catch (error) {
-    apply(current);
-    reportAppIssue('toggleFavorite', error, { promptId: id });
-    showNotification(t('messages.error'), 'error');
-    reportIfGone(error, id);
+    return await run;
+  } finally {
+    if (favoriteQueues.get(id) === run) favoriteQueues.delete(id);
   }
 }

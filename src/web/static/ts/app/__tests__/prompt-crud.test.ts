@@ -358,11 +358,39 @@ describe('toggleFavorite', () => {
     expect(callbacks.onItemGone).not.toHaveBeenCalled();
   });
 
+  it('runs quick toggles of one item in order and ends on the stored value', async () => {
+    const resolvers: Array<(value: { favorite: boolean }) => void> = [];
+    apiFetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => resolvers.push(resolve as (value: { favorite: boolean }) => void))
+    );
+    const apply = vi.fn();
+
+    const first = toggleFavorite('1', false, apply);
+    const second = toggleFavorite('1', true, apply);
+    await Promise.resolve();
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+
+    resolvers[0]?.({ favorite: true });
+    await first;
+    await Promise.resolve();
+    expect(apiFetchMock).toHaveBeenCalledTimes(2);
+    resolvers[1]?.({ favorite: false });
+    expect(await second).toBe(false);
+    // The server's value wins over the optimistic one.
+    expect(apply).toHaveBeenLastCalledWith(false);
+  });
+
   it('reports a prompt that is gone', async () => {
     apiFetchMock.mockRejectedValueOnce(new APIRequestError(404, { detail: 'not found' }));
 
     await toggleFavorite('1', false, vi.fn());
 
     expect(callbacks.onItemGone).toHaveBeenCalledWith('1');
+  });
+
+  it('returns the stored value, even when it differs from the request', async () => {
+    apiFetchMock.mockResolvedValueOnce({ favorite: true });
+    expect(await toggleFavorite('2', false, vi.fn())).toBe(true);
   });
 });

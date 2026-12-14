@@ -23,7 +23,8 @@ import { createPaneMenu, type PaneMenuItem } from './pane-menu';
 export interface PromptViewHandlers {
   onBack: () => void;
   onCopy: () => void;
-  onToggleFavorite: () => void;
+  onToggleFavorite: () => Promise<void>;
+  onFavoriteToggle: (next: boolean) => Promise<boolean | null>;
   onCopyPrompt: () => Promise<boolean>;
   onEdit: () => void;
   onCopyWithVersion: () => void;
@@ -368,7 +369,12 @@ function createActions(
     favorite.dataset.paneFocus = 'favorite';
     favorite.appendChild(icon(STAR_PATH, 'h-5 w-5'));
     setFavoriteState(favorite, Boolean(prompt.favorite));
-    favorite.addEventListener('click', handlers.onToggleFavorite);
+    favorite.addEventListener('click', () => {
+      const next = !favorite.classList.contains('is-active');
+      void handlers.onFavoriteToggle(next).then((stored) => {
+        if (stored !== null) setFavoriteState(favorite, stored);
+      });
+    });
     actions.appendChild(favorite);
   }
 
@@ -403,7 +409,9 @@ export function createPromptView(
   const article = element(
     'article',
     // The panel is 600 px wide; keep a comfortable reading column inside it.
-    'pane-article mx-auto flex w-full max-w-[600px] flex-col pb-10 px-6'
+    // Below `lg` a fixed Copy bar sits at the bottom (FR-048): keep the last
+    // line clear of it, including the home indicator on phones.
+    'pane-article mx-auto flex w-full max-w-[600px] flex-col px-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10'
   );
   article.dataset.id = String(prompt.id);
 
@@ -443,7 +451,11 @@ export function createPromptView(
   return article;
 }
 
-export function createSkillView(skill: SkillSummary, onOpen: () => void): HTMLElement {
+export function createSkillView(
+  skill: SkillSummary,
+  onOpen: () => void,
+  onFavorite: (next: boolean) => Promise<boolean | null>
+): HTMLElement {
   const article = element('article', 'pane-skill mx-auto w-full max-w-[600px] p-6');
   const header = element('div', 'flex flex-wrap items-start gap-4');
   const names = element('div', 'min-w-0 flex-1');
@@ -451,10 +463,30 @@ export function createSkillView(skill: SkillSummary, onOpen: () => void): HTMLEl
     createTypeBadge('skill'),
     heading('mt-2 text-lg font-semibold text-ink [overflow-wrap:anywhere]', skill.title)
   );
+  const controls = element('div', 'flex flex-wrap items-center gap-2');
+  if (itemPermissions(skill).isOwner) {
+    const favorite = button(
+      `favorite-btn flex h-8 w-8 items-center justify-center rounded-control text-warning hover:bg-hover ${FOCUS_RING}`
+    );
+    favorite.dataset.id = String(skill.id);
+    favorite.dataset.paneFocus = 'favorite';
+    favorite.classList.toggle('is-active', Boolean(skill.favorite));
+    favorite.setAttribute('aria-pressed', String(Boolean(skill.favorite)));
+    favorite.appendChild(icon(STAR_PATH, 'h-5 w-5'));
+    favorite.querySelector('svg')?.classList.toggle('fill-warning', Boolean(skill.favorite));
+    favorite.addEventListener('click', () => {
+      const next = favorite.getAttribute('aria-pressed') !== 'true';
+      void onFavorite(next).then((stored) => {
+        if (stored !== null) setFavoriteState(favorite, stored);
+      });
+    });
+    controls.appendChild(favorite);
+  }
   const open = button(`skill-open-btn ${PRIMARY_BUTTON}`, t('library.skill.open'));
   open.dataset.paneFocus = 'open';
   open.addEventListener('click', onOpen);
-  header.append(names, open);
+  controls.appendChild(open);
+  header.append(names, controls);
 
   const updated = formatDateTime(skill.updated_at ?? skill.created_at);
   const facts = [

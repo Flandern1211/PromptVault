@@ -176,11 +176,14 @@ describe('editor panel', () => {
       expect(document.activeElement).toBe(document.getElementById('main-content'));
     });
 
-    it('falls back to the main content when no row can take focus', () => {
+    it('focuses the main content, made focusable, when no row can take focus', () => {
+      const main = document.getElementById('main-content')!;
+      main.removeAttribute('tabindex');
       document.getElementById('library-layout')!.remove();
       openEditorPanel(panel());
       closeEditorPanel();
-      expect(document.activeElement).toBe(document.body);
+      expect(main.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(main);
     });
   });
 

@@ -78,6 +78,7 @@ beforeEach(() => {
     onEdit: vi.fn(),
     onDelete: vi.fn(),
     onToggleFavorite: vi.fn(),
+    onFavoriteToggle: vi.fn(async () => null),
     onShowHistory: vi.fn(),
     onCopyWithVersion: vi.fn(),
     onCopy: vi.fn(),

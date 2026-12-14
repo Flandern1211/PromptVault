@@ -34,7 +34,14 @@ import type { PromptId } from './types';
 export interface ItemActionHandlers {
   onEdit: (id: PromptId) => void;
   onDelete: (id: PromptId) => void;
-  onToggleFavorite: (item: ItemResponse) => void;
+  /** A skill toggles its own metadata; prompts use PUT /favorite. */
+  onToggleFavorite: (item: ItemResponse) => Promise<unknown>;
+  /** Toggle for kind. Resolve with the stored value, or null to leave the UI alone. */
+  onFavoriteToggle: (
+    kind: 'prompt' | 'skill',
+    id: PromptId,
+    next: boolean
+  ) => Promise<boolean | null>;
   onShowHistory: (id: number, title: string) => void;
   onCopyWithVersion: (id: PromptId, values: Map<string, string>) => void;
   /** Copy a prompt directly from its list row, resolving after the clipboard settles. */
@@ -101,7 +108,7 @@ const ROW_CLASS =
   'prompt-item list-row group relative flex touch-pan-y items-center rounded-control border border-transparent transition-[background-color,border-color,box-shadow] duration-100 hover:border-line hover:bg-surface hover:shadow-raised focus-within:bg-surface focus-within:shadow-raised';
 // The open row is marked on the <li> (aria-current plus its own highlight),
 // so a list without :has() still shows which prompt the pane is showing.
-const OPEN_ROW_CLASS = ['!bg-accent-soft', '!border-accent/30', '!shadow-none'];
+const OPEN_ROW_CLASS = ['bg-accent-soft!', 'border-accent/30!', 'shadow-none!'];
 // Only browsers with :has() get the accent icon; the rest keep it muted.
 const STATUS_CLASS = `status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink transition-colors ${typeof CSS === 'undefined' || CSS.supports('selector(:has(*))') ? 'group-has-[[aria-current=true]]:text-accent' : ''}`;
 const LINK_CLASS = `row-link flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-2 pr-1 text-left text-ink no-underline hover:text-ink lg:pl-3 ${FOCUS_OUTLINE}`;
@@ -214,7 +221,7 @@ function createRowActions(item: ItemResponse): HTMLDivElement {
     favorite.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      itemActionHandlers?.onToggleFavorite(item);
+      void itemActionHandlers?.onToggleFavorite(item);
     });
     actions.appendChild(favorite);
   }

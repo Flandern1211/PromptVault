@@ -12,8 +12,12 @@
 import { createShareModal } from '@/components/share-modal';
 import { initFiltersToolbar } from './filters-toolbar';
 import { openSkillDetail } from '@/skills/skill-detail';
-import type { SkillDetail } from '@/skills/skill-api';
-import type { PromptResponse } from '@/types';
+import { isSkillItem, updateSkill, type SkillDetail } from '@/skills/skill-api';
+import type { ItemResponse, PromptResponse } from '@/types';
+import { t } from '@/utils/i18n';
+import { showNotification } from '@/utils/notifications';
+import { setupScrollIndicators } from '@/utils/dom';
+import { reportAppIssue } from './shared';
 import { clearSelection, getSelection, initSelection } from './library-selection';
 import { findRowLink, handleListClick, setItemActionHandlers } from './list-row';
 import type { LibraryView } from './library-view';
@@ -27,6 +31,7 @@ import {
 } from './prompt-crud';
 import {
   loadPrompts,
+  promptCache,
   setEditorClosedCallback,
   setListRenderedCallback,
   setPaginationControlsVisible,
@@ -36,6 +41,7 @@ import {
   handleItemGone,
   copyRowPrompt,
   initReadingPane,
+  setPaneSkillFavorite,
   refreshPane,
   setPaneFavorite,
   setPaneListEmpty,
@@ -82,19 +88,53 @@ function openShareModal(prompt: PromptResponse): void {
   shareModal.open();
 }
 
+/**
+ * Favourite from a row or the prompt pane. Skills store the flag in their own
+ * metadata; prompts use their favourite endpoint. Both go through one queue
+ * per item, so a quick second click cannot overtake the first.
+ */
+function toggleItemFavorite(
+  kind: 'prompt' | 'skill',
+  item: ItemResponse,
+  next: boolean
+): Promise<boolean | null> {
+  const id = String(item.id);
+  const apply = (favorite: boolean): void => {
+    setPaneFavorite(id, favorite);
+    setPaneSkillFavorite(id, favorite);
+    updateListItem(id, { favorite });
+  };
+  if (kind === 'skill') {
+    apply(next);
+    return updateSkill(item.id, { favorite: next }).then(
+      (updated) => {
+        const stored = typeof updated.favorite === 'boolean' ? updated.favorite : next;
+        if (stored !== next) apply(stored);
+        return stored;
+      },
+      (error: unknown) => {
+        reportAppIssue('toggleSkillFavorite', error, { skillId: id });
+        showNotification(t('messages.error'), 'error');
+        apply(!next);
+        return null;
+      }
+    );
+  }
+  return toggleFavorite(id, !next, apply);
+}
+
 /** Wire the cross-module callbacks. Call once, before anything runs. */
 export function wireLibraryCallbacks(): void {
   setItemActionHandlers({
     onEdit: (id) => void editPrompt(id),
     onDelete: (id) => void deletePrompt(id),
-    onToggleFavorite: (prompt) => {
-      const id = String(prompt.id);
-      void toggleFavorite(id, Boolean(prompt.favorite), (favorite) => {
-        setPaneFavorite(id, favorite);
-        updateListItem(id, { favorite });
-      });
-    },
+    onToggleFavorite: (item) =>
+      toggleItemFavorite(isSkillItem(item) ? 'skill' : 'prompt', item, !item.favorite),
     onShowHistory: (id, title) => showVersionHistoryModal(id, title),
+    onFavoriteToggle: (kind, id, next) => {
+      const item = promptCache[id];
+      return item ? toggleItemFavorite(kind, item, next) : Promise.resolve(null);
+    },
     onCopyWithVersion: (id, values) => void copyPromptWithVersion(id, values),
     onCopy: (id) => copyRowPrompt(id),
     onShare: openShareModal,
@@ -124,11 +164,15 @@ export function wireLibraryCallbacks(): void {
   });
 }
 
+const TOOLBAR_LIST_IDS = ['categories-list-mobile', 'tags-list-mobile'];
+
 /** Set up the selection, the pane and the list for the view on screen. */
 export function initLibraryPane(view: LibraryView): void {
   initSelection(view);
   initReadingPane();
   setListRenderedCallback(setPaneListEmpty);
+  // The toolbar moves the wrapped lists, so they must be wrapped first.
+  for (const list of TOOLBAR_LIST_IDS) setupScrollIndicators(document.getElementById(list));
   initFiltersToolbar();
   document.getElementById('prompts-list')?.addEventListener('click', handleListClick);
 }

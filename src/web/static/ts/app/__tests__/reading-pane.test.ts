@@ -54,6 +54,7 @@ const handlers: ItemActionHandlers = {
   onEdit: vi.fn(),
   onDelete: vi.fn(),
   onToggleFavorite: vi.fn(),
+  onFavoriteToggle: vi.fn(async () => null),
   onShowHistory: vi.fn(),
   onCopyWithVersion: vi.fn(),
   onCopy: vi.fn(async () => true),
@@ -215,6 +216,48 @@ describe('pane states', () => {
     expect(handlers.onOpenSkill).toHaveBeenCalledWith(7);
     expect(apiGet).not.toHaveBeenCalled();
   });
+
+  it('shows the skill summary in the side pane, and favourites its own metadata', async () => {
+    const skill = {
+      id: 7,
+      item_type: 'skill',
+      title: 'PDF report builder',
+      description: 'Builds a report.',
+      category: 'Ops',
+      tags: ['pdf'],
+      file_count: 4,
+      favorite: false,
+      updated_at: null,
+      created_at: null,
+    } as unknown as SkillSummary;
+    promptCache['7'] = skill;
+    selectSkillByKeyboard('7');
+    // The wide-screen pane is shown for a selected skill, not only a prompt.
+    expect(document.body.hasAttribute('data-pane-open')).toBe(true);
+
+    find<HTMLButtonElement>('.favorite-btn').click();
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenCalledWith('skill', '7', true)
+    );
+  });
+
+  it('gives a favourite button only to the owner', () => {
+    promptCache['7'] = {
+      id: 7,
+      item_type: 'skill',
+      title: 'Shared skill',
+      description: null,
+      category: '',
+      tags: [],
+      file_count: 1,
+      favorite: false,
+      permission: 'read',
+      updated_at: null,
+      created_at: null,
+    } as unknown as SkillSummary;
+    selectSkillByKeyboard('7');
+    expect(pane().querySelector('.favorite-btn')).toBeNull();
+  });
 });
 
 describe('metadata', () => {
@@ -277,7 +320,10 @@ describe('permissions', () => {
     for (const name of ['favorite', 'edit', 'history', 'share', 'delete']) {
       find<HTMLButtonElement>(`.${name}-btn`).click();
     }
-    expect(handlers.onToggleFavorite).toHaveBeenCalledWith(item);
+    // The pane's star goes through the kind-aware toggle.
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenCalledWith('prompt', '1', true)
+    );
     expect(handlers.onEdit).toHaveBeenCalledWith('1');
     expect(handlers.onShowHistory).toHaveBeenCalledWith(1, 'Blog post outline');
     expect(handlers.onShare).toHaveBeenCalledWith(item);

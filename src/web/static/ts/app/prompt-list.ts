@@ -403,16 +403,21 @@ function buildRow(id: string, item: ItemResponse): HTMLLIElement {
 
 type DateGroup = 'today' | 'yesterday' | 'week' | 'month' | 'older';
 
+/** Midnight local time of `date`, moved by whole calendar days. */
+function startOfDay(date: Date, addDays = 0): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + addDays).getTime();
+}
+
+/** The group of a timestamp by calendar day, so DST days still count as one day. */
 function dateGroup(value: string | null | undefined, now: Date): DateGroup {
   const date = parseTimestamp(value);
   if (!date) return 'older';
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const today = startOfDay(now);
   const time = date.getTime();
-  const day = 86_400_000;
-  if (time >= start) return 'today';
-  if (time >= start - day) return 'yesterday';
-  if (time >= start - 7 * day) return 'week';
-  if (time >= start - 30 * day) return 'month';
+  if (time >= today) return 'today';
+  if (time >= startOfDay(now, -1)) return 'yesterday';
+  if (time >= startOfDay(now, -7)) return 'week';
+  if (time >= startOfDay(now, -30)) return 'month';
   return 'older';
 }
 
@@ -567,6 +572,11 @@ export function updateListItem(id: string, changes: { favorite: boolean }): void
   const container = document.getElementById('prompts-list');
   if (!item || !container) return;
   item.favorite = changes.favorite;
+  // Unfavouriting in the Favorites view drops the row from the list.
+  if (!changes.favorite && currentLibraryView() === 'favorites') {
+    removeListItem(id);
+    return;
+  }
   const row = findRowLink(container, id)?.closest('li');
   if (!row) return;
   const hadFocus = row.contains(document.activeElement);

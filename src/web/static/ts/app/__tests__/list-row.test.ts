@@ -71,6 +71,7 @@ const handlers: ItemActionHandlers = {
   onEdit: vi.fn(),
   onDelete: vi.fn(),
   onToggleFavorite: vi.fn(),
+  onFavoriteToggle: vi.fn(async () => null),
   onShowHistory: vi.fn(),
   onCopyWithVersion: vi.fn(),
   onCopy: vi.fn(async () => true),
@@ -249,10 +250,10 @@ describe('row content', () => {
     const open = createListRow(prompt(), 'library', true);
     expect(open.getAttribute('aria-current')).toBe('true');
     expect(open.querySelector('.row-link')?.hasAttribute('aria-current')).toBe(false);
-    expect(open.classList.contains('!bg-accent-soft')).toBe(true);
+    expect(open.classList.contains('bg-accent-soft!')).toBe(true);
     const closed = createListRow(prompt(), 'library', false);
     expect(closed.hasAttribute('aria-current')).toBe(false);
-    expect(closed.classList.contains('!bg-accent-soft')).toBe(false);
+    expect(closed.classList.contains('bg-accent-soft!')).toBe(false);
   });
 
   it('offers the same inline actions on a skill row', () => {
@@ -337,7 +338,7 @@ describe('selection marking and tab order', () => {
     expect([...links].map((l) => l.tabIndex)).toEqual([-1, 0]);
     expect(links[1]?.closest('li')?.getAttribute('aria-current')).toBe('true');
     expect(links[0]?.closest('li')?.hasAttribute('aria-current')).toBe(false);
-    expect(links[1]?.closest('li')?.classList.contains('!bg-accent-soft')).toBe(true);
+    expect(links[1]?.closest('li')?.classList.contains('bg-accent-soft!')).toBe(true);
   });
 
   it('highlights nothing when the selected prompt is not loaded', () => {

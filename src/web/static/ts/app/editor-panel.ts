@@ -77,7 +77,10 @@ export function openEditorPanel(panel: HTMLElement): void {
 
 function canRestoreFocus(target: HTMLElement | null): target is HTMLElement {
   return Boolean(
-    target?.isConnected &&
+    // The page itself is not a control to return focus to.
+    target &&
+    target !== document.body &&
+    target.isConnected &&
     isRendered(target) &&
     !target.matches(':disabled') &&
     target.getAttribute('aria-disabled') !== 'true' &&
@@ -101,7 +104,19 @@ function restoreFocus(target: HTMLElement | null): void {
     firstRow.focus({ preventScroll: true });
     if (document.activeElement === firstRow) return;
   }
-  document.querySelector<HTMLElement>('#main-content')?.focus({ preventScroll: true });
+  // The main region is the skip-link target: give it a programmatic tab stop.
+  const main = document.querySelector<HTMLElement>('#main-content');
+  if (main) {
+    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+    main.focus({ preventScroll: true });
+    if (document.activeElement === main || !canRestoreFocus(main)) return;
+  }
+  const header = document.querySelector<HTMLElement>('header[role="banner"]');
+  const firstControl = header?.querySelector<HTMLElement>(
+    'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  );
+  firstControl?.focus({ preventScroll: true });
+  if (document.activeElement !== firstControl) document.body.focus();
 }
 
 export function closeEditorPanel(): void {

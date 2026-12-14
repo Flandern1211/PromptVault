@@ -166,7 +166,11 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
     onBack: goBack,
     onCopy: () => copyPromptText(substitutePlaceholders(prompt.prompt ?? '', values), id),
     onCopyPrompt: () => actions()?.onCopy(id) ?? Promise.resolve(false),
-    onToggleFavorite: () => actions()?.onToggleFavorite(prompt),
+    onToggleFavorite: async () => {
+      await actions()?.onToggleFavorite(prompt);
+    },
+    onFavoriteToggle: (next) =>
+      actions()?.onFavoriteToggle('prompt', id, next) ?? Promise.resolve(null),
     onEdit: () => actions()?.onEdit(id),
     onCopyWithVersion: () => actions()?.onCopyWithVersion(id, new Map(values)),
     onHistory: () => actions()?.onShowHistory(prompt.id, prompt.title),
@@ -213,9 +217,18 @@ function showSkill(item: ItemResponse): void {
     return;
   }
   currentItem = item;
+  // The summary is a selection too: the pane overlays the list on wide screens.
+  document.body.setAttribute(OPEN_ATTRIBUTE, '');
+  currentSkillId = String(item.id);
   show(
     'skill-summary',
-    createSkillView(item, () => getItemActionHandlers()?.onOpenSkill(item.id))
+    createSkillView(
+      item,
+      () => getItemActionHandlers()?.onOpenSkill(item.id),
+      (next) =>
+        getItemActionHandlers()?.onFavoriteToggle('skill', String(item.id), next) ??
+        Promise.resolve(null)
+    )
   );
 }
 
@@ -307,6 +320,17 @@ export async function refreshPane(): Promise<void> {
     // The refresh cancelled a load, so nothing is on screen to keep.
     if (paneState === 'loading') showUnreachable(ref);
   }
+}
+
+/** The skill summary on screen, so a favourite toggle can refresh it. */
+let currentSkillId: string | null = null;
+
+/** Reflect a skill favourite stored from the pane or a row. */
+export function setPaneSkillFavorite(id: string, favorite: boolean): void {
+  if (currentSkillId !== id) return;
+  const item = promptCache[id];
+  if (item) item.favorite = favorite;
+  redraw();
 }
 
 /** Reflect a favourite toggle made from the pane. */
@@ -435,6 +459,7 @@ export function initReadingPane(): void {
   cancelPending();
   values.clear();
   currentItem = null;
+  currentSkillId = null;
   listIsEmpty = false;
   document.body.removeAttribute(OPEN_ATTRIBUTE);
   // The pane restores the list position itself.

@@ -73,6 +73,35 @@ beforeEach(() => {
     <ul id="prompts-list"></ul>`;
 });
 
+describe('date bands on daylight-saving days', () => {
+  // A spring-forward day is 23 hours long; a fixed 86 400 000 ms window would
+  // push its first hour a band too far back.
+  const DST_DAY = new Date(2026, 2, 29, 0, 30); // 29 March 2026, Europe
+
+  it('counts calendar days, not elapsed milliseconds', async () => {
+    const now = DST_DAY;
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 15);
+    apiGet.mockResolvedValueOnce({
+      prompts: {
+        '2': { ...item(2), updated_at: now.toISOString() },
+        '1': { ...item(1), updated_at: yesterday.toISOString() },
+      },
+      order: ['2', '1'],
+      has_next: false,
+      total_count: 2,
+    });
+    await loadPrompts();
+    vi.useRealTimers();
+    const labels = Array.from(
+      document.querySelectorAll('#prompts-list .prompt-group-label h2'),
+      (heading) => heading.textContent
+    );
+    expect(labels).toEqual(['library.group.today', 'library.group.yesterday']);
+  });
+});
+
 describe('list states', () => {
   it('shows the view empty state when the view has no items', async () => {
     await load([]);

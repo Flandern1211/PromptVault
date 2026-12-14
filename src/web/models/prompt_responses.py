@@ -79,10 +79,13 @@ class PromptSummary(PromptResponse):
 
     Carries a short ``preview`` instead of the ``prompt`` body, so a list page
     never ships the full content of every prompt; clients fetch
-    ``GET /api/prompts/{id}`` for the body. ``prompt`` is still accepted for
-    callers that build summaries from a full response.
+    ``GET /api/prompts/{id}`` for the body.
     """
 
+    prompt: str | None = Field(
+        None,
+        description="Omitted in list pages; read GET /api/prompts/{id} for the body",
+    )
     preview: str = Field(
         default="",
         description="Short one-line preview of the body (never the full content)",

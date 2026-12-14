@@ -17,7 +17,8 @@
 export const TOOLBAR_QUERY = '(min-width: 1024px) and (max-width: 1279.98px)';
 
 interface Movable {
-  node: HTMLElement;
+  /** Id of the list (or of its first child) that moves, with or without a wrapper. */
+  listId: string;
   /** Marks where the node lives outside the toolbar. */
   home: Comment;
   away: HTMLElement;
@@ -36,13 +37,19 @@ function movable(node: HTMLElement | null, away: HTMLElement | null): Movable | 
   if (!node || !away || !node.parentNode) return null;
   const home = document.createComment('filters-toolbar');
   node.parentNode.insertBefore(home, node);
-  return { node, home, away };
+  // Remember which list this is, so a wrapper added later moves with it.
+  const listId = node.id || node.querySelector<HTMLElement>('[id]')?.id || '';
+  return { listId, home, away };
 }
 
 function relocate(compact: boolean): void {
-  for (const { node, home, away } of movables) {
-    if (compact) away.appendChild(node);
-    else home.parentNode?.insertBefore(node, home);
+  for (const { listId, home, away } of movables) {
+    // Re-read the list each time: it may have gained a scroll-fade wrapper.
+    const node = document.getElementById(listId);
+    const current = node?.closest<HTMLElement>('.scrollable-fade-wrapper') ?? node;
+    if (!current) continue;
+    if (compact) away.appendChild(current);
+    else home.parentNode?.insertBefore(current, home);
   }
   if (!compact) closeAll();
 }
@@ -120,15 +127,18 @@ export function syncFiltersToolbar(filters: { category: string; tag: string }): 
  * wrapper moves with its list.
  */
 export function initFiltersToolbar(): void {
-  movables = [
-    ...FILTERS.flatMap((name) =>
-      LIST_IDS[name].map((id) => {
-        const element = document.getElementById(id);
-        const node = element?.closest<HTMLElement>('.scrollable-fade-wrapper') ?? element;
-        return movable(node ?? null, elements(name)?.panel ?? null);
-      })
-    ),
-  ].filter((entry): entry is Movable => entry !== null);
+  movables = [];
+  for (const name of FILTERS) {
+    const panel = elements(name)?.panel ?? null;
+    for (const id of LIST_IDS[name]) {
+      const entry = movable(
+        document.getElementById(id)?.closest<HTMLElement>('.scrollable-fade-wrapper') ??
+          document.getElementById(id),
+        panel
+      );
+      if (entry) movables.push(entry);
+    }
+  }
 
   FILTERS.forEach(wireDisclosure);
   if (!outsideListenerAttached) {
