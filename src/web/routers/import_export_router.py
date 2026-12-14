@@ -250,9 +250,10 @@ async def import_prompts(
 
     temp_file_path = None
     try:
-        validated_params = ImportRequest(
-            mode=ImportMode(mode.lower()),
-            validate_data=validate_data,
+        # An unknown mode raises ValidationError (422) here, before the role
+        # check and before the upload is read.
+        validated_params = ImportRequest.model_validate(
+            {"mode": mode, "validate_data": validate_data}
         )
 
         # user is None only when authentication is disabled

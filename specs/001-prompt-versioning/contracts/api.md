@@ -55,9 +55,9 @@ All existing endpoints retain backward compatibility. Changes are additive only.
 
 **Behavior**:
 
-- If `semantic_version` is omitted: preserves the existing `semantic_version` on the prompt unchanged.
-- Clearing: `SPEC_APP` (6.2.6) defines an empty value as clearing the stored version, delivered by #235. The current code still treats an empty value as omitted (it preserves).
-- If `semantic_version` is provided (even if lower than current): updates the prompt's version label and snapshots it into the new `PromptVersion` record.
+- If `semantic_version` is omitted (the field is absent from the form): preserves the existing `semantic_version` on the prompt unchanged.
+- If `semantic_version` is present and empty (or whitespace only): clears the stored version (NULL). The new `PromptVersion` records the cleared state; earlier entries are unchanged (FR-005). No downgrade header is sent.
+- If `semantic_version` is provided and non-empty (even if lower than current): updates the prompt's version label and snapshots it into the new `PromptVersion` record.
 - Version downgrade (e.g., going from `1.2.0` → `1.0.0`) is allowed; a warning header `X-Version-Downgrade: true` is included in the response.
 
 **Response**: `{"success": true}`, plus the `X-Version-Downgrade: true` header on a downgrade.

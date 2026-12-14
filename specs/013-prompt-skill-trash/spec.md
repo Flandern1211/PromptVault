@@ -122,5 +122,5 @@ A user can run Replace import and recover displaced prompts from Trash. Merge im
 Verified against the code on 2026-12-09. The requirements above match the shipped behaviour. These details are not in the wording above or in the contract.
 
 - **Where Trash opens**: the Settings menu and the mobile drawer link to `/?open=trash` (012 shell), which opens the Trash view in the library page.
-- **Bulk delete still takes a backup first**: `DELETE /api/prompts/bulk` creates a `bulk_delete` backup before moving the selection to Trash, and logs and ignores a failure of that backup. Since Delete to Trash is reversible, no backup is required (INV-003 as rewritten under #223); the leftover step is tracked as code follow-up #236. The response also carries `backup_id`.
+- **Bulk delete takes no backup**: `DELETE /api/prompts/bulk` moves the selection to Trash without a backup, because the delete is reversible (INV-003 as rewritten under #223, fixed by #236). Releases up to 1.20.0 took a best-effort `bulk_delete` backup first and returned its `backup_id`; the field is gone.
 - **Bulk delete roles**: the route stays admin-only (`get_admin_or_bypass`), as before; owners trash single items with `DELETE /api/prompts/{id}`.

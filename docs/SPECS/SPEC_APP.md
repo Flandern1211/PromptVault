@@ -407,7 +407,7 @@ The initial Version (author: the caller's username, or `anonymous` in anonymous 
 
 - This is a full replacement of the editable fields, not a partial update: `title` and `prompt` are required, and `category` and `tags` are set to the submitted values (omitted or empty clears them).
 - The note is not an update field and is preserved.
-- `semantic_version`: omitted preserves the current value; present and empty clears it; present and valid sets it (see 6.2.6). The new Version records the resulting value; earlier Versions are unchanged. This rule is the target behavior, delivered by a follow-up change: until it ships, an empty value is treated as omitted.
+- `semantic_version`: omitted preserves the current value; present and empty clears it; present and valid sets it (see 6.2.6). The new Version records the resulting value; earlier Versions are unchanged. A whitespace-only value counts as empty.
 - Every valid update creates a new Version with the given commit message and the caller as author.
 
 **Success Response (200):**
@@ -474,7 +474,7 @@ Constraints:
 **Behavior:**
 
 - **All-or-nothing.** If every ID names an active item the caller may delete, all of them move to Trash in one transaction. If any ID is unknown, already in Trash or not deletable by the caller, nothing changes and the response is `422` listing the offending IDs. Per-ID partial outcomes do not exist (INV-006).
-- MUST NOT require a backup (REQ-012, INV-003). An older implementation took a best-effort backup and returned its `backup_id`; that field is not part of the contract, and clients MUST NOT depend on it.
+- MUST NOT take or require a backup (REQ-012, INV-003): the move to Trash is reversible. The response has no `backup_id` (earlier releases returned one).
 - MUST return the Operation ID, which undoes the whole selection.
 
 **Success Response (200):**
@@ -555,7 +555,7 @@ Version operations apply to prompts only (`409 ITEM_IS_SKILL` for a skill). Read
 - **Content Type**: `multipart/form-data`
 - Fields:
   - `file`: the uploaded file (`.csv`, `.json`, `.md`, `.markdown`; at most 10 MB; allowed media types `text/csv`, `application/json`, `text/markdown`, `text/plain`). The format is taken from the extension. JSON may be an export envelope, a list or a single object.
-  - `mode`: `append` (default), `merge` or `replace` (case-insensitive).
+  - `mode`: `append` (default), `merge` or `replace` (case-insensitive). An omitted or empty value means `append`. Any other value is rejected with `422` before the file is read.
   - `validate_data`: boolean, default true; drops records that lack a title or a prompt body.
 
 **Behavior:**
@@ -572,7 +572,7 @@ Version operations apply to prompts only (`409 ITEM_IS_SKILL` for a skill). Read
 
 `imported_count` is the number of records read; `added_count` the number stored (merge skips duplicates).
 
-**Errors:** `400` `{"error": ...}` for an invalid file or an empty Replace file; `403` `{"error": "Only an admin can use Replace import."}`; `429`; `500` `{"error": "Import failed: ..."}` when a Replace backup or write fails (nothing changed).
+**Errors:** `400` `{"error": ...}` for an invalid file or an empty Replace file; `422` `{"error": "Validation failed", "details": [...]}` for an unknown `mode`, whose message lists the accepted values (checked first, so it is never a `403` or `500`); `403` `{"error": "Only an admin can use Replace import."}`; `429`; `500` `{"error": "Import failed: ..."}` when a Replace backup or write fails (nothing changed).
 
 ##### Export
 

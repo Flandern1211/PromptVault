@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Search treats punctuation inside a word as a word boundary, so `code-review` finds "code review" instead of "codereview" (#242).
 
+- An unknown import `mode` (for example `mode=bogus`) now returns `422` with the accepted values, instead of a `500` after the upload was read (#250).
+
+- Bulk delete no longer takes a backup first. Moving prompts to Trash is reversible, so the step is gone, and the response no longer carries `backup_id` (#236).
+
+- Clearing the **Semantic version** field of a prompt now removes its version label. Leaving the field out of an update still keeps it, and earlier version history is unchanged (#235).
+
 ### Security
 
 - Single-prompt write requests return the same `404` for a private prompt the caller cannot see and for an unknown prompt ID (#249).
