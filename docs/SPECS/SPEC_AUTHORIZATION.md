@@ -101,9 +101,9 @@ Share grants move from absent to `read` or `edit`, between those two levels, and
   requires a second factor it has not enrolled **MUST** be refused (see SPEC_AUTHENTICATION).
 
 - **REQ-003 — Invalid credentials**  
-  On Prompt list, search, detail and copy-with-version, an invalid or expired credential **MUST**
-  yield `401` so the client can sign in again. On Prompt version reads and Skill reads it **MUST**
-  be treated as no credential (Hidden). Every other protected operation **MUST** answer `401`.
+  On Prompt list, search, detail, copy-with-version, version reads and Skill reads, an invalid or
+  expired credential **MUST** yield `401` so the client can refresh and retry. Every other protected
+  operation **MUST** answer `401`.
 
 - **REQ-004 — Unauthenticated requests**  
   An Unauthenticated request **MUST** receive: an empty Prompt list and empty search results;
@@ -456,7 +456,7 @@ Every name below starts with `test_` in the file (omitted here).
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | REQ-001          | AM `viewer_manages_their_own_prompt_through_its_whole_life`, `role_comes_from_the_account_not_from_the_token`; TX `viewer_can_create_an_owned_prompt`                                                              |
 | REQ-002          | AM `deactivated_account_is_refused`; LO `active_lock_raises_401_with_locked_challenge`, `locked_user_with_valid_token_gets_401`; TO `non_enrolled_user_in_required_role_gets_403`                                    |
-| REQ-003          | PR `prompt_reads_resume_after_access_token_expires`; CV `expired_token_asks_the_client_to_refresh`; AM `stale_credential_on_other_reads_is_unauthenticated`, `deactivated_account_is_refused`                        |
+| REQ-003          | PR `prompt_reads_resume_after_access_token_expires`; CV `expired_token_asks_the_client_to_refresh`; AM `stale_credential_challenges_version_and_skill_reads`, `deactivated_account_is_refused`                        |
 | REQ-004, SEC-001 | AM `unauthenticated_requests_get_nothing_outside_the_public_list`, `legacy_public_is_hidden_from_unauthenticated_detail_reads`, `unauthenticated_listing_omits_legacy_public_prompts`; CV `anonymous_cannot_see_a_private_prompt`, `anonymous_cannot_copy_a_legacy_public_prompt` |
 | REQ-005          | PA `admin_gets_owner_level`, `owner_gets_owner_level`, `read_grantee_gets_read_level`, `edit_grantee_gets_edit_level`, `legacy_public_only_gets_read_never_edit`, `no_access_returns_none`; AM `admin_manages_another_users_prompt` |
 | REQ-006          | SH `stranger_does_not_see_private_prompt`, `admin_sees_private_prompt`, `shared_with_me_filter_excludes_legacy_public`, `search_endpoint_visibility_scoping`; AM `favorites_filter_is_own_items_unless_admin`; SR `favorite_filter_restricted_to_owned_when_visibility_scoped`; API `favorites_without_auth_still_401_with_pagination_params` |
