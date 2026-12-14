@@ -4,9 +4,10 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import type { ItemResponse, PromptListResponse } from '@/types';
+import type { ItemResponse, PromptListResponse, PromptSummary } from '@/types';
 import { setTranslatedText, t } from '@/utils/i18n';
 import { apiGet } from '@/utils/api';
+import { syncPaneSummary } from './reading-pane';
 import { showNotification } from '@/utils/notifications';
 import {
   createInitialPaginationState,
@@ -32,13 +33,7 @@ import {
 } from './prompt-editor-guard';
 import { closeEditorPanel } from './editor-panel';
 import { createListRow, findRowLink, icon, markOpenRow } from './list-row';
-import {
-  compareByRecency,
-  dateGroup,
-  dateGroupLabel,
-  itemTimestamp,
-  type DateGroup,
-} from './dates';
+import { dateGroup, dateGroupLabel, itemTimestamp, type DateGroup } from './dates';
 import { currentLibraryView, viewBaseFilter } from './library-view';
 import { getSelection, isValidRef, subscribeSelection } from './library-selection';
 import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
@@ -537,6 +532,102 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   const seen = new Set(orderedIds);
   orderedIds.push(...Object.keys(prompts).filter((id) => !seen.has(id)));
   const entries = orderedIds.map((id) => [id, prompts[id]!] as const);
+
+  if (appliedQuery?.mode === 'browse') {
+    // The server decides the order (updated_at newest first, then id), and a
+    // page boundary is only correct for that order, so it is kept as is.
+    // A band opens wherever the calendar day of the next row differs from the
+    // one before: rows of the same day are already together.
+    const now = new Date();
+    let current: DateGroup | null = null;
+    let band: HTMLElement | null = null;
+    for (const [id, prompt] of entries) {
+      const group = dateGroup(itemTimestamp(prompt)?.toISOString(), now);
+      if (!band || group !== current) {
+        current = group;
+        // Each band is one block: its heading, then its rows until the next.
+        band = document.createElement('div');
+        band.className = 'prompt-group contents';
+        appendGroupLabel(band, group);
+        container.appendChild(band);
+      }
+      band.appendChild(buildRow(id, prompt));
+    }
+  } else {
+    for (const [id, prompt] of entries) container.appendChild(buildRow(id, prompt));
+  }
+
+  flattenDateBands(container);
+  applyPromptColorStyles();
+  markOpenRow(container, getSelection());
+  initializePromptsListKeyboardNavigation(container);
+  restoreFocus();
+  listRenderedCallback?.(false);
+}
+
+/**
+export function renderPrompts(prompts: Record<string, ItemResponse>): void {
+  const container = document.getElementById('prompts-list') as HTMLElement | null;
+  const searchResultsInfo = document.getElementById('search-results-info');
+  const promptsEmptyState = document.getElementById('prompts-empty-state');
+  const searchEmptyState = document.getElementById('search-empty-state');
+
+  if (!container) {
+    return;
+  }
+  const restoreFocus = rememberRowFocus(container);
+  container.replaceChildren();
+
+  // Handle case when there are no prompts at all
+  if (Object.keys(prompts).length === 0) {
+    // Determine if this is a search/filter result or truly no prompts
+    const applied = paginationState.activeFilters;
+    const query = applied.searchTerm;
+    const filtered = hasUserFilters(applied) || applied.caseSensitive || applied.partial;
+
+    if (filtered) {
+      const title = document.getElementById('search-empty-title');
+      if (title) {
+        setTranslatedText(
+          title,
+          query
+            ? 'emptyStates.noSearchResults.titleWithQuery'
+            : 'emptyStates.noSearchResults.title',
+          { query }
+        );
+      }
+      const cause = document.getElementById('search-empty-filters');
+      if (cause) cause.textContent = describeActiveFilters(applied).join(', ');
+      showElement(searchEmptyState);
+      hideElement(promptsEmptyState);
+      hideElement(container);
+    } else {
+      // Show prompts empty state
+      showElement(promptsEmptyState);
+      hideElement(searchEmptyState);
+      hideElement(container);
+    }
+
+    if (searchResultsInfo) {
+      hideElement(searchResultsInfo);
+    }
+    listRenderedCallback?.(!filtered);
+    return;
+  }
+
+  // Hide empty states and show prompts container
+  hideElement(promptsEmptyState);
+  hideElement(searchEmptyState);
+  toggleElement(container, true);
+
+  // Search results arrive in relevance order: grouping them by date would
+  // both hide that order and repeat group headings. Only the browse view,
+  // which is presented newest-first, gets the Today / Yesterday / Older bands.
+  const known = new Set(Object.keys(prompts));
+  const orderedIds = [...promptOrder.filter((id) => known.has(id))];
+  const seen = new Set(orderedIds);
+  orderedIds.push(...Object.keys(prompts).filter((id) => !seen.has(id)));
+  const entries = orderedIds.map((id) => [id, prompts[id]!] as const);
   if (appliedQuery?.mode === 'browse') {
     entries.sort(([, left], [, right]) => compareByRecency(left, right));
   }
@@ -619,20 +710,41 @@ function nextRowAfter(row: HTMLElement | null): HTMLElement | null {
 export function updateListItem(id: string, changes: { favorite: boolean }): void {
   const item = promptCache[id];
   const container = document.getElementById('prompts-list');
-  if (!item || !container) return;
-  item.favorite = changes.favorite;
-  // Unfavouriting in the Favorites view drops the row from the list.
+  if (!container) return;
+  // Unfavouriting in the Favorites view takes the row out of the view, which
+  // also drops it from the cache until it is a favourite again.
   if (!changes.favorite && currentLibraryView() === 'favorites') {
+    if (item) item.favorite = changes.favorite;
     removeListItem(id);
     return;
   }
+  if (!item) return;
+  item.favorite = changes.favorite;
+  syncPaneSummary(id, item);
   const row = findRowLink(container, id)?.closest('li');
   if (!row) return;
-  const hadFocus = row.contains(document.activeElement);
+  // Only this row changes: the others keep their elements, scroll and tab
+  // stop, unlike a redraw of the whole list.
+  const focusedLink = row.contains(document.activeElement)
+    ? (document.activeElement as HTMLElement | null)
+    : null;
   row.replaceWith(buildRow(id, item));
   applyPromptColorStyles();
   markOpenRow(container, getSelection());
-  if (hadFocus) findRowLink(container, id)?.focus();
+  (focusedLink?.isConnected ? focusedLink : findRowLink(container, id))?.focus();
+}
+
+/**
+ * Put an item back after a change that took it out of the list (unfavourited
+ * in the Favorites view, then favourited again while the request was in
+ * flight). The row returns where its date band says, or after its neighbours.
+ */
+export function restoreListItem(item: PromptSummary): void {
+  const id = String(item.id);
+  if (promptCache[id]) return;
+  promptCache = { ...promptCache, [id]: item };
+  if (!promptOrder.includes(id)) promptOrder.push(id);
+  renderPrompts(promptCache);
 }
 
 // Row texts ("Today", "+2 more tags") follow the language.

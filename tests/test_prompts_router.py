@@ -146,7 +146,10 @@ def test_list_and_search_return_preview_without_prompt_body(
         assert response.status_code == 200
         payload = response.json()
         summary = payload["prompts"][prompt_id]
-        assert "prompt" not in summary
+        # The body is never sent in a list; the key stays as an explicit null
+        # so clients written against the old shape keep parsing (see
+        # docs/agents/api.md).
+        assert summary["prompt"] is None
         assert summary["preview"].startswith(token)
         assert len(summary["preview"]) <= 161
         assert summary["semantic_version"] == "1.2.3"

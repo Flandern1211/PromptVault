@@ -289,8 +289,8 @@ def _prompt_to_dict(
     A prompt item carries its ``prompt`` body. A skill item is a
     ``SkillSummary`` (contracts/skills-api.md): it deliberately omits ``prompt``
     so a large ``SKILL.md`` is never sent with a list page. List pages pass
-    ``preview_only=True`` so a prompt loses ``prompt`` too and only carries
-    ``preview`` (``PromptSummary``).
+    ``preview_only=True``: a prompt then sends ``prompt: null`` with a short
+    ``preview`` (``PromptSummary``), keeping the field for older clients.
 
     When ``viewer`` and ``session`` are both provided, the payload gains the
     per-viewer sharing fields from contracts/sharing-api.md §4 (``shared``,
@@ -341,6 +341,9 @@ def _prompt_to_dict(
         )
     else:
         if preview_only:
+            # The body stays in the shape as an explicit null (see
+            # PromptSummary), so clients written for the old list keep parsing.
+            result["prompt"] = None
             result["preview"] = prompt_preview(prompt.prompt)
         else:
             result["prompt"] = prompt.prompt

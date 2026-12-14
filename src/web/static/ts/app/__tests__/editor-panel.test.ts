@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   closeEditorPanel,
+  hasDialogOverEditor,
+  holdEditorBackground,
   isEditorPanelOpen,
   openEditorPanel,
   trapEditorPanelFocus,
@@ -29,6 +31,7 @@ function mount(): void {
       <h2 id="prompt-editor-heading">Prompt</h2>
       <button id="cancel-btn-edit-modal">Back</button>
       <input id="prompt-title" />
+      <input id="prompt-tags" type="hidden" name="tags" />
       <textarea id="prompt-content"></textarea>
       <button id="save-prompt-btn">Save</button>
     </div>
@@ -134,6 +137,40 @@ describe('editor panel', () => {
         if (element.id === 'mobile-sidebar') continue; // it started inert
         expect(element.hasAttribute('inert'), element.id || element.tagName).toBe(false);
       }
+    });
+
+    it('keeps the background inert while a dialog opened over the editor is up', () => {
+      openEditorPanel(panel());
+      const leaveDialog = holdEditorBackground();
+      expect(hasDialogOverEditor()).toBe(true);
+      closeEditorPanel();
+      // The editor is gone but the share dialog still owns the page.
+      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(true);
+      leaveDialog();
+      expect(hasDialogOverEditor()).toBe(false);
+      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(false);
+      // The drawer was inert before any of this and stays that way.
+      expect(document.getElementById('mobile-sidebar')?.hasAttribute('inert')).toBe(true);
+    });
+
+    it('leaves focus to the dialog when the editor closes under it', () => {
+      focus('row-link');
+      openEditorPanel(panel());
+      const leaveDialog = holdEditorBackground();
+      closeEditorPanel();
+      expect(document.activeElement).not.toBe(document.getElementById('row-link'));
+      leaveDialog();
+    });
+
+    it('restores the background once, however many dialogs stacked on it', () => {
+      openEditorPanel(panel());
+      const first = holdEditorBackground();
+      const second = holdEditorBackground();
+      first();
+      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(true);
+      second();
+      closeEditorPanel();
+      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(false);
     });
   });
 
@@ -291,6 +328,18 @@ describe('editor panel', () => {
       trapEditorPanelFocus(forward, panel());
       expect(forward.defaultPrevented).toBe(true);
       expect(document.activeElement).toBe(title);
+    });
+
+    it('does not make a hidden input the first stop', async () => {
+      // The tag list submits through a hidden field; Tab never lands on it.
+      // Checked against the shared focus helper rather than the trap: the
+      // trap is only wired up for the real editor in the page.
+      const { getFocusableElements } = await import('@/utils/focus-management');
+      panel().querySelector('#prompt-tags')?.setAttribute('tabindex', '0');
+      const focusable = getFocusableElements(panel()).map((element) => element.id);
+      expect(focusable).not.toContain('prompt-tags');
+      expect(focusable[0]).toBe('cancel-btn-edit-modal');
+      expect(focusable.at(-1)).toBe('save-prompt-btn');
     });
 
     it('never traps on a natively disabled or aria-disabled control', () => {

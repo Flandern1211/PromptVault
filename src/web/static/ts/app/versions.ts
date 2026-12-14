@@ -7,6 +7,7 @@
 import { apiGet, apiPostForm } from '@/utils/api';
 import { getCurrentLanguage, setTranslatedText, t } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
+import { holdDialogBackground } from '@/components/modal';
 import { attachSwipeReveal } from '@/gestures';
 import {
   escapeHtml,
@@ -63,6 +64,9 @@ function focusFirstModalElement(modal: HTMLElement): void {
   }
 }
 
+/** The release that keeps the page inert while a dialog inside the editor is up. */
+let versionModalHold: (() => void) | null = null;
+
 export function showVersionHistoryModal(promptId: number, promptTitle = ''): void {
   currentVersionPromptTitle = promptTitle;
   const title = document.getElementById('version-history-prompt-title');
@@ -72,7 +76,13 @@ export function showVersionHistoryModal(promptId: number, promptTitle = ''): voi
   // Store trigger element for focus return
   versionHistoryModalTrigger = document.activeElement as HTMLElement | null;
   history.pushState({ modal: 'version-history' }, '');
-  showElement(document.getElementById('version-history-modal'));
+  const overlay = document.getElementById('version-history-modal');
+  showElement(overlay);
+  // The editor made the background inert; this dialog must stay reachable.
+  if (overlay) {
+    versionModalHold?.();
+    versionModalHold = holdDialogBackground(overlay);
+  }
   // Move focus to first focusable element in modal
   const modal = document.getElementById('version-history-modal');
   if (modal) {
@@ -88,6 +98,8 @@ export function showVersionHistoryModal(promptId: number, promptTitle = ''): voi
 
 export function hideVersionHistoryModal(): void {
   hideElement(document.getElementById('version-history-modal'));
+  versionModalHold?.();
+  versionModalHold = null;
   currentVersionPromptId = null;
   selectedVersions.clear();
   // Return focus to trigger element. A revert redraws the pane, which replaces it.

@@ -175,7 +175,7 @@ describe('list states', () => {
     expect(labels).toEqual(['library.group.today', 'library.group.week', 'library.group.older']);
   });
 
-  it('breaks equal updated_at ties by id so grouping is stable', async () => {
+  it('shows rows in the order the server sent, ties included', async () => {
     const updated_at = new Date().toISOString();
     apiGet.mockResolvedValueOnce({
       prompts: {
@@ -183,7 +183,9 @@ describe('list states', () => {
         '3': { ...item(3), updated_at },
         '2': { ...item(2), updated_at },
       },
-      order: ['1', '2', '3'],
+      // The server broke the tie (id, newest first) and a page boundary only
+      // continues that order; the client must not re-sort it.
+      order: ['3', '2', '1'],
       has_next: false,
       total_count: 3,
     });
@@ -197,7 +199,7 @@ describe('list states', () => {
     expect(document.querySelectorAll('#prompts-list .prompt-group-label')).toHaveLength(1);
   });
 
-  it('labels each date band once when the page is interleaved', async () => {
+  it('labels each date band where the day changes in server order', async () => {
     const now = new Date();
     const daysAgo = (days: number): string =>
       new Date(now.getTime() - days * 86_400_000).toISOString();
@@ -208,7 +210,9 @@ describe('list states', () => {
         '2': { ...item(2), updated_at: daysAgo(2) },
         '1': { ...item(1), updated_at: daysAgo(1) },
       },
-      order: ['4', '3', '2', '1'],
+      // Updated at is newest first, so the client keeps this sequence; the
+      // dates are far apart enough to belong to four bands.
+      order: ['4', '1', '2', '3'],
       has_next: false,
       total_count: 4,
     });
@@ -217,13 +221,13 @@ describe('list states', () => {
       document.querySelectorAll('#prompts-list .prompt-group-label h2'),
       (heading) => heading.textContent
     );
-    // Every band appears once, and every row survives the regrouping.
+    // Every band appears once, and every row survives the banding.
     expect(new Set(labels).size).toBe(labels.length);
     expect(labels).toHaveLength(4);
     expect(document.querySelectorAll('#prompts-list .prompt-item')).toHaveLength(4);
   });
 
-  it('labels each date band once when the page interleaves its rows', async () => {
+  it('opens a second band when the day changes back inside one page', async () => {
     const now = new Date();
     const daysAgo = (days: number): string =>
       new Date(now.getTime() - days * 86_400_000).toISOString();
@@ -234,6 +238,8 @@ describe('list states', () => {
         '2': { ...item(2), updated_at: daysAgo(2) },
         '1': { ...item(1), updated_at: daysAgo(1) },
       },
+      // Rows that are not sorted by date (a stale page, a server change): the
+      // rows keep their places and a band opens wherever the day changes.
       order: ['4', '3', '2', '1'],
       has_next: false,
       total_count: 4,
@@ -243,9 +249,13 @@ describe('list states', () => {
       document.querySelectorAll('#prompts-list .prompt-group-label h2'),
       (heading) => heading.textContent
     );
-    // Every band once, all four rows kept; the first label stays on top.
     expect(labels[0]).toBe('library.group.today');
-    expect(new Set(labels).size).toBe(labels.length);
+    expect(
+      Array.from(
+        document.querySelectorAll('#prompts-list .row-title'),
+        (title) => title.textContent
+      )
+    ).toEqual(['Prompt 4', 'Prompt 3', 'Prompt 2', 'Prompt 1']);
     expect(document.querySelectorAll('#prompts-list .prompt-item')).toHaveLength(4);
   });
 

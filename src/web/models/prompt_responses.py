@@ -77,14 +77,21 @@ class PromptResponse(BaseModel):
 class PromptSummary(PromptResponse):
     """One prompt in a list or search page (GET /api/prompts{,/search}).
 
-    Carries a short ``preview`` instead of the ``prompt`` body, so a list page
-    never ships the full content of every prompt; clients fetch
-    ``GET /api/prompts/{id}`` for the body.
+    A documented, deliberate breaking change from earlier list pages: the
+    ``prompt`` body is no longer sent, only a short ``preview``, so a list
+    page never ships the full content of every prompt. ``prompt`` stays in
+    the schema as a nullable field that is always ``null`` here, so clients
+    written against the old shape keep validating; they read the body from
+    ``GET /api/prompts/{id}``, which still returns ``PromptResponse`` with the
+    full body. See docs/agents/api.md for the migration note.
     """
 
     prompt: str | None = Field(
         None,
-        description="Omitted in list pages; read GET /api/prompts/{id} for the body",
+        description=(
+            "Always null in a list page (breaking change, see docs/agents/api.md); "
+            "read GET /api/prompts/{id} for the body"
+        ),
     )
     preview: str = Field(
         default="",

@@ -226,6 +226,17 @@ async function copyRowSkill(id: PromptId): Promise<boolean> {
   return copyPromptText(file.text, id);
 }
 
+/** Copy what a fetched or saved item knows into the row the list keeps. */
+function syncRowSummary(id: string, item: ItemResponse): void {
+  const cached = promptCache[id];
+  if (!cached || cached === item) return;
+  const next = { ...cached } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(item)) {
+    if (value !== undefined) next[key] = value;
+  }
+  promptCache[id] = next as unknown as ItemResponse;
+}
+
 /** The item on screen in the pane, if any (the list cache may not hold it). */
 export function currentPaneItem(): ItemResponse | null {
   return currentItem;
@@ -338,7 +349,12 @@ export async function refreshPane(): Promise<void> {
     if (currentItem && JSON.stringify(item) === JSON.stringify(currentItem)) return;
     if (kind === 'skill-summary') showSkill(item);
     else if (!isFullPrompt(item)) showNotFound();
-    else showPrompt(item);
+    else {
+      showPrompt(item);
+      // The body just fetched is what the row now holds too, preview included,
+      // so a copy from the row reads the saved text and not the old one.
+      syncRowSummary(ref, item);
+    }
   } catch (error) {
     if (token !== paneToken) return;
     if (error instanceof APIRequestError && error.status === 404) {
@@ -358,21 +374,52 @@ let currentSkillId: string | null = null;
 /** Reflect a skill favourite stored from the pane or a row. */
 export function setPaneSkillFavorite(id: string, favorite: boolean): void {
   if (currentSkillId !== id) return;
-  const item = promptCache[id];
-  if (item) item.favorite = favorite;
+  const cached = promptCache[id];
+  if (cached) cached.favorite = favorite;
+  if (currentItem && String(currentItem.id) === id && currentItem.favorite !== favorite) {
+    currentItem = { ...currentItem, favorite };
+  }
+  redraw();
+}
+
+/**
+ * Follow a summary the list refetched after a save: the pane keeps the body
+ * it already has, and takes everything the summary knows is newer.
+ */
+export function syncPaneSummary(id: string, summary: ItemResponse): void {
+  if (!currentItem || String(currentItem.id) !== id) return;
+  const merged = { ...currentItem } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(summary)) {
+    if (value !== undefined) merged[key] = value;
+  }
+  currentItem = merged as unknown as ItemResponse;
   redraw();
 }
 
 /** Reflect a favourite toggle made from the pane. */
 export function setPaneFavorite(id: string, favorite: boolean): void {
   if (!currentItem || String(currentItem.id) !== id) return;
-  currentItem.favorite = favorite;
-  // A list summary of the same item follows along, so its star agrees.
+  // The pane follows the list rather than a copy of its own: one store, so a
+  // summary the list refetched (or dropped) is never overridden from here.
   const cached = promptCache[id];
-  if (cached) cached.favorite = favorite;
+  const source = cached ?? currentItem;
+  source.favorite = favorite;
+  currentItem = { ...currentItem, favorite };
+  // A row taken out of the list (unfavourited in Favorites, then favourited
+  // again) is not in the view any more; the pane follows the stored flag.
+  if (!cached) removeIfOutsideView(id, favorite);
   // The pane holds at most one favourite control: the prompt's or the skill's.
   const control = pane()?.querySelector<HTMLElement>('.favorite-btn');
   if (control) setFavoriteState(control, favorite);
+}
+
+/** Leave a pane-only item that the current view would no longer list. */
+function removeIfOutsideView(id: string, favorite: boolean): void {
+  const { view, ref } = getSelection();
+  // Only the Favorites view is decided by the flag; Skills and Shared with me
+  // do not change membership with it.
+  if (view !== 'favorites' || ref === null || String(ref) !== id) return;
+  if (!favorite) removeListItem(id);
 }
 
 /** Called after each list render, with whether the view itself has no items. */

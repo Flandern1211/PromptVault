@@ -7,6 +7,76 @@
 import type { ModalProps } from './types';
 import { createButton } from './button';
 import { createFocusTrap } from '@/utils/keyboard-nav';
+import { holdEditorBackground } from '@/app/editor-panel';
+
+/**
+ * A dialog over the editor either keeps the editor's own hold (dialogs stack)
+ * or makes the page inert itself; `close` releases whichever it took.
+ */
+function markDialogBackground(makeInert: () => void, releasePage: () => void): () => void {
+  const leaveEditor = holdEditorBackground();
+  let released = false;
+  if (leaveEditor) {
+    // The editor's hold is now the dialog's too; nothing else changes.
+    return () => {
+      if (released) return;
+      released = true;
+      leaveEditor();
+    };
+  }
+  makeInert();
+  return () => {
+    if (released) return;
+    released = true;
+    releasePage();
+  };
+}
+
+/**
+ * Keeps the page inert for a dialog built inline (not through `createModal`)
+ * that was opened from the editor, whose background would otherwise leave it
+ * unreachable. Returns the release to call when the dialog closes.
+ */
+export function holdDialogBackground(overlay: HTMLElement): () => void {
+  return markDialogBackground(() => markPageInert(overlay, []), unmarkPageInert);
+}
+
+/** Regions that stay interactive while a dialog is open. */
+const LIVE_REGIONS_SELECTOR = '[role="dialog"], #prompt-editor, #toast-container, .toast';
+let openDialogs = 0;
+let pageWasInert: boolean | null = null;
+const pageRegions = new Set<HTMLElement>();
+
+/**
+ * A dialog opened from the editor sits in a region the editor made inert, so
+ * it gets the page back for itself: everything except the dialog, other
+ * dialogs, the editor and its own requested regions stops taking interaction.
+ */
+function markPageInert(overlay: HTMLElement, extra: HTMLElement[]): void {
+  if (openDialogs++ === 0) pageWasInert = document.body.hasAttribute('inert');
+  document.body.setAttribute('inert', '');
+  for (const element of pageRegions) element.removeAttribute('inert');
+  pageRegions.clear();
+  for (const child of Array.from(document.body.children)) {
+    const element = child as HTMLElement;
+    const live =
+      element === overlay ||
+      element.matches(LIVE_REGIONS_SELECTOR) ||
+      extra.some((region) => element === region || region.contains(element));
+    if (live) element.removeAttribute('inert');
+    else if (!element.hasAttribute('inert')) element.setAttribute('inert', '');
+    if (live || !element.hasAttribute('inert')) pageRegions.add(element);
+  }
+}
+
+function unmarkPageInert(): void {
+  for (const element of pageRegions) element.removeAttribute('inert');
+  pageRegions.clear();
+  if (openDialogs > 0) openDialogs -= 1;
+  if (openDialogs > 0) return;
+  if (!pageWasInert) document.body.removeAttribute('inert');
+  pageWasInert = null;
+}
 
 /**
  * Creates a modal dialog with overlay
@@ -127,6 +197,8 @@ export function createModal(props: ModalProps): {
   // calling modal.close() after the wrapper already called close(true)) must
   // not invoke onClose, which would incorrectly resolve the promise as cancelled.
   let closedByAction = false;
+  // Set while a dialog over the editor keeps the page inert for itself.
+  let editorHold: (() => void) | null = null;
 
   const open = () => {
     // Store reference to currently focused element before opening modal
@@ -136,6 +208,12 @@ export function createModal(props: ModalProps): {
     // Show modal
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    if (props.overEditor) {
+      editorHold = markDialogBackground(
+        () => markPageInert(modal, props.inertBackground ?? []),
+        unmarkPageInert
+      );
+    }
 
     // Set up escape key handler if enabled
     if (props.closeOnEscape !== false) {
@@ -179,6 +257,8 @@ export function createModal(props: ModalProps): {
     // Hide modal
     modal.classList.add('hidden');
     document.body.style.overflow = '';
+    editorHold?.();
+    editorHold = null;
 
     // Restore focus to previously focused element
     if (previouslyFocused && previouslyFocused.isConnected) {

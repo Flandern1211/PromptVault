@@ -138,8 +138,12 @@ export interface PromptResponse {
 export interface PromptSummary extends Omit<PromptResponse, 'prompt' | 'note'> {
   /** Short one-line preview of the body, already collapsed and cut. */
   preview: string;
-  /** Absent in list payloads; older responses (and fixtures) still carry it. */
-  prompt?: string;
+  /**
+   * Always null in a list payload (a documented breaking change): the key
+   * stays for clients written against the old shape. Older responses and
+   * fixtures may still carry a body.
+   */
+  prompt?: string | null;
   note?: string;
 }
 

@@ -41,7 +41,7 @@ import {
   handlePromptSubmit,
   setPromptEditorRefreshCallbacks,
   syncEditorSaveState,
-  toggleFavorite,
+  setFavorite,
   type PromptEditorRefreshCallbacks,
 } from '../prompt-crud';
 import { promptCache } from '../prompt-list';
@@ -370,67 +370,122 @@ describe('handlePromptSubmit', () => {
   });
 });
 
-describe('toggleFavorite', () => {
+describe('setFavorite', () => {
   const callbacks = { ...makeCallbacks(), onItemGone: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
     setPromptEditorRefreshCallbacks(callbacks);
+    for (const id of Object.keys(promptCache)) delete promptCache[id];
   });
 
-  it('applies the new value at once and persists it', async () => {
-    apiFetchMock.mockResolvedValueOnce(undefined);
+  it('sends the opposite of the shown flag and paints it at once', async () => {
+    promptCache['1'] = makePrompt({ favorite: false });
+    apiFetchMock.mockResolvedValueOnce({ favorite: true });
     const apply = vi.fn();
 
-    await toggleFavorite('1', false, apply);
+    expect(await setFavorite('1', 'prompt', apply)).toBe(true);
 
     expect(apply.mock.calls).toEqual([[true]]);
-    expect(apiFetchMock).toHaveBeenCalledWith('/api/prompts/1/favorite', { method: 'PUT' });
+    expect(apiFetchMock).toHaveBeenCalledWith('/api/prompts/1/favorite', {
+      method: 'PUT',
+      body: JSON.stringify({ favorite: true }),
+    });
   });
 
-  it('reverts when the API call fails', async () => {
+  it('stores an explicit value, not a flip, so a retry keeps it', async () => {
+    promptCache['1'] = makePrompt({ favorite: true });
+    apiFetchMock.mockResolvedValue({ favorite: false });
+
+    await setFavorite('1', 'prompt', vi.fn());
+    // The same stale copy is presented again, as a retry would.
+    await setFavorite('1', 'prompt', vi.fn());
+    await setFavorite('1', 'prompt', vi.fn());
+
+    // Asked for the same value every time: nothing flips back.
+    expect(apiFetchMock.mock.calls.map((call) => (call[1] as { body: string }).body)).toEqual([
+      JSON.stringify({ favorite: false }),
+      JSON.stringify({ favorite: false }),
+      JSON.stringify({ favorite: false }),
+    ]);
+  });
+
+  it('reverts to the shown value when the API call fails', async () => {
+    promptCache['1'] = makePrompt({ favorite: true });
     apiFetchMock.mockRejectedValueOnce(new Error('failed'));
     const apply = vi.fn();
 
-    await toggleFavorite('1', true, apply);
+    expect(await setFavorite('1', 'prompt', apply)).toBe(true);
 
+    // The click asked for false; the flag it started from comes back.
     expect(apply.mock.calls).toEqual([[false], [true]]);
     expect(callbacks.onItemGone).not.toHaveBeenCalled();
   });
 
-  it('runs quick toggles of one item in order and ends on the stored value', async () => {
+  it('runs quick clicks of one item in order and ends on the stored value', async () => {
+    promptCache['1'] = makePrompt({ favorite: false });
     const resolvers: Array<(value: { favorite: boolean }) => void> = [];
     apiFetchMock.mockImplementation(
       () =>
         new Promise((resolve) => resolvers.push(resolve as (value: { favorite: boolean }) => void))
     );
-    const apply = vi.fn();
+    // The patched list would do this; a fake keeps the test on the queue.
+    const apply = vi.fn((favorite: boolean) => {
+      (promptCache['1'] as { favorite: boolean }).favorite = favorite;
+    });
 
-    const first = toggleFavorite('1', false, apply);
-    const second = toggleFavorite('1', true, apply);
+    const first = setFavorite('1', 'prompt', apply);
+    const second = setFavorite('1', 'prompt', apply);
     await Promise.resolve();
+    await Promise.resolve();
+    // The second click waits for the first request to store its answer.
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
 
     resolvers[0]?.({ favorite: true });
     await first;
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(apiFetchMock).toHaveBeenCalledTimes(2);
+    expect(apply).toHaveBeenLastCalledWith(false);
     resolvers[1]?.({ favorite: false });
     expect(await second).toBe(false);
-    // The server's value wins over the optimistic one.
-    expect(apply).toHaveBeenLastCalledWith(false);
+  });
+
+  it('a click queued behind a failed one keeps its own value', async () => {
+    promptCache['1'] = makePrompt({ favorite: false });
+    apiFetchMock.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce({
+      favorite: true,
+    });
+    const apply = vi.fn((favorite: boolean) => {
+      (promptCache['1'] as { favorite: boolean }).favorite = favorite;
+    });
+
+    const first = setFavorite('1', 'prompt', apply);
+    const second = setFavorite('1', 'prompt', apply);
+
+    // The failed click puts the star back; the click waiting behind it then
+    // flips it again and stores its own value.
+    expect(await first).toBe(false);
+    await Promise.resolve();
+    expect(apply.mock.calls).toEqual([[true], [false], [true]]);
+    expect(await second).toBe(true);
+    expect(apiFetchMock).toHaveBeenLastCalledWith('/api/prompts/1/favorite', {
+      method: 'PUT',
+      body: JSON.stringify({ favorite: true }),
+    });
   });
 
   it('reports a prompt that is gone', async () => {
+    promptCache['1'] = makePrompt({ favorite: false });
     apiFetchMock.mockRejectedValueOnce(new APIRequestError(404, { detail: 'not found' }));
 
-    await toggleFavorite('1', false, vi.fn());
+    await setFavorite('1', 'prompt', vi.fn());
 
     expect(callbacks.onItemGone).toHaveBeenCalledWith('1');
   });
 
   it('returns the stored value, even when it differs from the request', async () => {
+    promptCache['2'] = makePrompt({ id: 2, favorite: false });
     apiFetchMock.mockResolvedValueOnce({ favorite: true });
-    expect(await toggleFavorite('2', false, vi.fn())).toBe(true);
+    expect(await setFavorite('2', 'prompt', vi.fn())).toBe(true);
   });
 });

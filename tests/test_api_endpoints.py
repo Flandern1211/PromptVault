@@ -295,6 +295,56 @@ class TestPromptCrudEndpoints:
         assert data["success"] is True
         assert isinstance(data["favorite"], bool)
 
+    def test_favorite_explicit_value_is_idempotent(
+        self, api_client, api_auth_headers, seeded_prompt_id
+    ):
+        """An explicit value is stored as given, so a retry cannot flip it back."""
+        path = f"/api/prompts/{seeded_prompt_id}/favorite"
+        for _ in range(2):
+            response = api_client.put(
+                path, json={"favorite": True}, headers=api_auth_headers
+            )
+            assert response.status_code == 200
+            assert response.json()["favorite"] is True
+
+        response = api_client.put(
+            path, json={"favorite": False}, headers=api_auth_headers
+        )
+        assert response.status_code == 200
+        assert response.json()["favorite"] is False
+
+    def test_favorite_without_body_still_flips(
+        self, api_client, api_auth_headers, seeded_prompt_id
+    ):
+        """The legacy body-less request keeps flipping the stored flag."""
+        path = f"/api/prompts/{seeded_prompt_id}/favorite"
+        first = api_client.put(path, headers=api_auth_headers).json()["favorite"]
+        second = api_client.put(path, headers=api_auth_headers).json()["favorite"]
+        assert second is not first
+
+    def test_favorite_reads_a_documented_boolean_spelling(
+        self, api_client, api_auth_headers, seeded_prompt_id
+    ):
+        """``false`` spelled as a JSON string still means false, quietly."""
+        response = api_client.put(
+            f"/api/prompts/{seeded_prompt_id}/favorite",
+            json={"favorite": "false"},
+            headers=api_auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["favorite"] is False
+
+    def test_favorite_rejects_a_missing_value(
+        self, api_client, api_auth_headers, seeded_prompt_id
+    ):
+        """A body without ``favorite`` is not read as a flip request by mistake."""
+        response = api_client.put(
+            f"/api/prompts/{seeded_prompt_id}/favorite",
+            json={"value": True},
+            headers=api_auth_headers,
+        )
+        assert response.status_code == 422
+
     def test_toggle_favorite_not_found(self, api_client, api_auth_headers):
         response = api_client.put("/api/prompts/999/favorite", headers=api_auth_headers)
         assert response.status_code == 404

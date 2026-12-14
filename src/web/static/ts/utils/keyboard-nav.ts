@@ -39,7 +39,7 @@ export function getFocusableElements(
   const focusableSelectors = [
     'a[href]',
     'button:not([disabled])',
-    'input:not([disabled])',
+    'input:not([disabled]):not([type="hidden"])',
     'select:not([disabled])',
     'textarea:not([disabled])',
     '[tabindex]:not([tabindex="-1"])',
@@ -61,6 +61,9 @@ export function getFocusableElements(
     if (options?.excludeDisabled && (el as HTMLInputElement).disabled) {
       return false;
     }
+
+    // A hidden input takes no focus, whatever its tabindex.
+    if (el.matches('input[type="hidden"]')) return false;
 
     // Ensure element is contained
     return container.contains(el);

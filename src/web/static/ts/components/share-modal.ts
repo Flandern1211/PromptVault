@@ -399,6 +399,9 @@ export function createShareModal(
     title: t('sharing.title'),
     content: body,
     size: 'md',
+    // Opened from the editor, this dialog lives inside its inert background.
+    overEditor: true,
+    inertBackground: [body],
     onClose: () => {
       resetForm();
       options.onClose?.();

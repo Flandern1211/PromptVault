@@ -2,13 +2,13 @@
 
 ## Prompt Management
 
-- `GET /api/prompts` — List all items. `?item_type=all|prompt|skill` (default `all`); every item carries `item_type`. Prompt items are `PromptSummary` values with a short `preview` instead of the `prompt` body; a skill item is a `SkillSummary` and has no `prompt` body either. The envelope's `order` array preserves server result order
+- `GET /api/prompts` — List all items. Prompt items are `PromptSummary`: `prompt` is **always `null`** in a list (a deliberate, documented breaking change) and a short `preview` stands in for the body, fetched from `GET /api/prompts/{id}`. `?item_type=all|prompt|skill` (default `all`); every item carries `item_type`. Prompt items are `PromptSummary` values with a short `preview` instead of the `prompt` body; a skill item is a `SkillSummary` and has no `prompt` body either. The envelope's `order` array preserves server result order
 - `POST /api/prompts` — Create new prompt
 - `GET /api/prompts/{id}` — Get specific prompt (requires `read` access: owner, admin, any grantee, or a `legacy_public` prompt; 404 if invisible)
 - `PUT /api/prompts/{id}` — Update prompt, creates new version (requires `edit` access — owner, admin, or an edit-grantee; `favorite` and `legacy_public: true` are rejected for non-owners)
 - `DELETE /api/prompts/{id}` — Delete prompt (owner/admin only)
 - `GET /api/prompts/search` — Search with filters (default scope: owned ∪ shared-with-me ∪ legacy-public; `?filter=shared-with-me` narrows to explicit grants only; admins see all; `?item_type=` as above; a skill matches on its `SKILL.md` text only; whole words by default, `?partial=true` for substrings, `?case_sensitive=true` to match case in either mode). Prompt items carry `preview` rather than the body, plus `match_context` for a body/note hit; `order` preserves relevance order
-- `PUT /api/prompts/{id}/favorite` — Toggle favorite status (owner/admin only; `409 ITEM_IS_SKILL` for skills, which use `PATCH /api/skills/{id}`)
+- `PUT /api/prompts/{id}/favorite` — Set favorite status (owner/admin only; `409 ITEM_IS_SKILL` for skills, which use `PATCH /api/skills/{id}`). Send `{"favorite": true|false}` to store that exact value, so a retried request cannot flip it back; a request without a body keeps the legacy behaviour of toggling the stored flag
 
 ## Skills
 

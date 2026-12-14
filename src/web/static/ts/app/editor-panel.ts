@@ -29,7 +29,35 @@ const WIDE_LAYOUT_QUERY = '(min-width: 1024px)';
 let previousFocus: HTMLElement | null = null;
 // The mobile drawer is already inert while closed; the editor must put it
 // back exactly as it found it rather than always clearing the attribute.
-let previousInert = new Map<HTMLElement, boolean>();
+//
+// Dialogs stack: a share or version-history modal opened from the editor
+// joins the same background. One entry per region, reference-counted, so the
+// editor closing while that modal is still up leaves the background inert
+// and the last dialog to close restores what each region had at first.
+interface InertEntry {
+  wasInert: boolean;
+  depth: number;
+}
+const inertStack = new Map<HTMLElement, InertEntry>();
+
+/** A dialog opened over the editor keeps the background inert until it closes. */
+export function holdEditorBackground(): () => void {
+  const held = backgroundElements().filter((element) => inertStack.has(element));
+  for (const element of held) {
+    const entry = inertStack.get(element);
+    if (entry) entry.depth += 1;
+  }
+  return () => {
+    for (const element of held) {
+      const entry = inertStack.get(element);
+      if (!entry) continue;
+      entry.depth -= 1;
+      if (entry.depth > 0) continue;
+      setInert(element, entry.wasInert);
+      inertStack.delete(element);
+    }
+  };
+}
 
 /** True from the `lg` breakpoint, where the list and the pane sit side by side. */
 function isWideLayout(): boolean {
@@ -60,14 +88,22 @@ export function isEditorPanelOpen(): boolean {
   return Boolean(editor && !editor.classList.contains('hidden'));
 }
 
+/** True while a dialog (share, history) is open over the editor. */
+export function hasDialogOverEditor(): boolean {
+  return [...inertStack.values()].some((entry) => entry.depth > 1);
+}
+
 export function openEditorPanel(panel: HTMLElement): void {
   previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  previousInert = new Map(
-    backgroundElements().map((element) => [element, isInert(element)] as const)
-  );
-  previousInert.forEach((_wasInert, element) => {
+  for (const element of backgroundElements()) {
+    const entry = inertStack.get(element);
+    if (entry) {
+      entry.depth += 1;
+      continue;
+    }
+    inertStack.set(element, { wasInert: isInert(element), depth: 1 });
     setInert(element, true);
-  });
+  }
   window.requestAnimationFrame(() => {
     panel.querySelector<HTMLInputElement>('#prompt-title')?.focus();
   });
@@ -118,15 +154,24 @@ function restoreFocus(target: HTMLElement | null): void {
   if (document.activeElement !== firstControl) document.body.focus();
 }
 
+/**
+ * Close the editor. A dialog opened over it keeps the page inert until it
+ * closes too, but focus may not go back into a background that is still
+ * inert: it lands on that dialog instead.
+ */
 export function closeEditorPanel(): void {
-  // Restore the background first, so a target inside it can take focus before
-  // the fallback below picks one.
-  previousInert.forEach((wasInert, element) => {
-    setInert(element, wasInert);
-  });
-  previousInert.clear();
+  // Release the editor's hold. Regions a modal opened over it still holds stay
+  // inert; the last dialog to close restores them.
+  for (const [element, entry] of [...inertStack]) {
+    entry.depth -= 1;
+    if (entry.depth > 0) continue;
+    setInert(element, entry.wasInert);
+    inertStack.delete(element);
+  }
   const target = previousFocus;
   previousFocus = null;
+  // Let whichever dialog owns the page put focus on its first control.
+  if (hasDialogOverEditor()) return;
   restoreFocus(target);
 }
 

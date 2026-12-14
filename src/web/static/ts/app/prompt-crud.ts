@@ -5,7 +5,7 @@
  */
 
 import type { PromptResponse } from '@/types';
-import { deleteSkill, isSkillItem } from '@/skills/skill-api';
+import { deleteSkill, isSkillItem, updateSkill } from '@/skills/skill-api';
 import { setTranslatedText, t, tUnsafe } from '@/utils/i18n';
 import { APIRequestError, apiDeleteWithHeaders, apiFetch, apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
@@ -23,7 +23,8 @@ import {
 import { clearVersionCache } from './versions';
 import { openEditorPanel } from './editor-panel';
 import { findRowLink } from './list-row';
-import { closePromptEditor, promptCache } from './prompt-list';
+import { closePromptEditor, promptCache, restoreListItem } from './prompt-list';
+import { currentPaneItem } from './reading-pane';
 import {
   confirmPromptEditorDiscard,
   getPromptEditorSession,
@@ -247,6 +248,9 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       const callbacks = requireCallbacks();
       // Preserve filter state when refreshing the list
       void callbacks.loadPrompts();
+      // The pane still holds the body as it was before this save; copy from
+      // the row would otherwise read the old text.
+      callbacks.onItemChanged?.();
       void loadAvailableTags(); // Refresh tag counts for autocomplete
       void callbacks.loadTags(); // Refresh sidebar tag list
     } else {
@@ -458,45 +462,91 @@ export async function deletePrompt(id: PromptId): Promise<void> {
   }
 }
 
+// The favourite path takes rows out of the Favorites view and puts them back.
+export { restoreListItem };
+
 /** Toggles of one item run in order, so a fast double click cannot reorder them. */
 const favoriteQueues = new Map<string, Promise<unknown>>();
+/**
+ * Per item, whether a click is waiting behind the request in flight. That
+ * waiting click computes its value only once the request has stored its
+ * result, so it never asks for a value the server already holds.
+ */
+const favoriteQueued = new Set<string>();
+/** The last value the server stored for an item, when its answer said so. */
+const favoriteStored = new Map<string, boolean>();
+
+function favoriteKey(id: PromptId, kind: 'prompt' | 'skill'): string {
+  return `${kind}:${id}`;
+}
 
 /**
- * Toggle the favourite flag from the pane or a row, one request at a time.
- * `apply` shows the new value at once; the stored value is compared with what
- * the queue sent last, and the UI follows the server when they differ.
+ * What the row or the pane shows for an item, if either of them holds it. A
+ * pane showing another item says nothing about this one.
  */
-export async function toggleFavorite(
+function shownFavorite(id: PromptId, kind: 'prompt' | 'skill'): boolean | undefined {
+  const onScreen = currentPaneItem();
+  const shown =
+    promptCache[id] ?? (onScreen && String(onScreen.id) === String(id) ? onScreen : undefined);
+  if (!shown) return undefined;
+  if ((kind === 'skill') !== isSkillItem(shown)) return undefined;
+  return typeof shown.favorite === 'boolean' ? shown.favorite : undefined;
+}
+
+/**
+ * Store the favourite flag from the pane or a row, one request per item at a
+ * time, and resolve to the value the server ended with. Each click asks for
+ * the opposite of what the item shows when its turn comes and sends that
+ * value explicitly, so a retry can never flip the stored flag and the UI and
+ * the stored value cannot drift apart.
+ */
+export async function setFavorite(
   id: PromptId,
-  current: boolean,
+  kind: 'prompt' | 'skill',
   apply: (favorite: boolean) => void
 ): Promise<boolean | null> {
-  const requested = !current;
-  apply(requested);
-  const previous = favoriteQueues.get(id) ?? Promise.resolve();
-  const run = previous.then(async (): Promise<boolean | null> => {
+  const previous = favoriteQueues.get(id);
+  if (previous) favoriteQueued.add(id);
+  // Each click runs after the previous one settled, stored or not: the flag
+  // it starts from is read at that moment, so it never repeats a value the
+  // server already holds.
+  const run = (previous ?? Promise.resolve()).then(async (): Promise<boolean | null> => {
+    const key = favoriteKey(id, kind);
+    const before = shownFavorite(id, kind) ?? favoriteStored.get(key) ?? false;
+    const target = !before;
+    favoriteQueued.delete(id);
+    apply(target);
     try {
-      const response = await apiFetch<{ favorite?: unknown } | undefined>(
-        `/api/prompts/${id}/favorite`,
-        { method: 'PUT' }
-      );
-      const stored = typeof response?.favorite === 'boolean' ? response.favorite : requested;
-      if (stored !== requested) apply(stored);
+      const response =
+        kind === 'skill'
+          ? // Skills store the flag in their own metadata (owner-only PATCH).
+            await updateSkill(Number(id), { favorite: target })
+          : await apiFetch<{ favorite?: unknown } | undefined>(`/api/prompts/${id}/favorite`, {
+              method: 'PUT',
+              body: JSON.stringify({ favorite: target }),
+            });
+      const stored = typeof response?.favorite === 'boolean' ? response.favorite : target;
+      favoriteStored.set(key, stored);
+      if (stored !== target) apply(stored);
       return stored;
     } catch (error) {
-      reportAppIssue('toggleFavorite', error, { promptId: id });
+      reportAppIssue('setFavorite', error, { promptId: id });
       showNotification(t('messages.error'), 'error');
       reportIfGone(error, id);
-      // A later toggle in the queue still decides the final value.
-      if (favoriteQueues.get(id) !== run) return null;
-      apply(current);
-      return current;
+      // A click already waiting behind this one still decides the final value.
+      if (favoriteQueued.has(id)) return null;
+      // Put back what was on screen before this click.
+      apply(before);
+      return before;
     }
   });
   favoriteQueues.set(id, run);
   try {
     return await run;
   } finally {
-    if (favoriteQueues.get(id) === run) favoriteQueues.delete(id);
+    if (favoriteQueues.get(id) === run) {
+      favoriteQueues.delete(id);
+      favoriteQueued.delete(id);
+    }
   }
 }

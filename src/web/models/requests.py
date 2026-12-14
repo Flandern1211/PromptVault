@@ -116,6 +116,21 @@ class PromptCreateRequest(BaseModel):
         return v
 
 
+class FavoriteRequest(BaseModel):
+    """Explicit favourite value for ``PUT /api/prompts/{id}/favorite``.
+
+    Sending the value instead of an implied flip keeps a retried request
+    idempotent: a client that computes the value from a stale copy can never
+    toggle the stored flag back and forth. A request without a body keeps the
+    historical flip behaviour.
+    """
+
+    favorite: bool = Field(
+        ...,
+        description="Favourite value to store (true or false), not a flip request",
+    )
+
+
 class PromptUpdateRequest(BaseModel):
     """Request model for updating an existing prompt.
 

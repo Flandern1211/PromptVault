@@ -209,7 +209,7 @@ export function manageModalFocus(
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
   'a[href], area[href]',
-  'input:not([disabled]), input[type="hidden"]',
+  'input:not([disabled])',
   'select:not([disabled])',
   'textarea:not([disabled])',
   'summary',

@@ -159,6 +159,13 @@ export interface ModalProps extends BaseComponentProps {
   closeOnEscape?: boolean;
   showClose?: boolean;
   onClose?: () => void;
+  /**
+   * The dialog opens over the prompt editor. While it is up the background
+   * stays inert; its own regions are listed in `inertBackground`.
+   */
+  overEditor?: boolean;
+  /** Regions to keep interactive too, beyond the dialog and the editor. */
+  inertBackground?: HTMLElement[];
 }
 
 // ============================================================================

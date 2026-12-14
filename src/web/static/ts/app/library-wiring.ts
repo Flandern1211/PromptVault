@@ -12,12 +12,9 @@
 import { createShareModal } from '@/components/share-modal';
 import { initFiltersToolbar } from './filters-toolbar';
 import { openSkillDetail } from '@/skills/skill-detail';
-import { isSkillItem, updateSkill, type SkillDetail } from '@/skills/skill-api';
-import type { ItemResponse, PromptResponse } from '@/types';
-import { t } from '@/utils/i18n';
-import { showNotification } from '@/utils/notifications';
+import { isSkillItem, type SkillDetail } from '@/skills/skill-api';
+import type { ItemResponse, PromptResponse, PromptSummary } from '@/types';
 import { setupScrollIndicators } from '@/utils/dom';
-import { reportAppIssue } from './shared';
 import { clearSelection, getSelection, initSelection } from './library-selection';
 import { findRowLink, handleListClick, setItemActionHandlers } from './list-row';
 import type { LibraryView } from './library-view';
@@ -27,7 +24,8 @@ import {
   deletePrompt,
   editPrompt,
   setPromptEditorRefreshCallbacks,
-  toggleFavorite,
+  restoreListItem,
+  setFavorite,
 } from './prompt-crud';
 import {
   loadPrompts,
@@ -100,35 +98,26 @@ function toggleItemFavorite(
   next: boolean
 ): Promise<boolean | null> {
   const id = String(item.id);
-  const apply = (favorite: boolean): void => {
-    if (kind === 'skill') {
-      setPaneSkillFavorite(id, favorite);
-      const cached = promptCache[id];
-      if (cached && isSkillItem(cached)) cached.favorite = favorite;
-    } else {
-      setPaneFavorite(id, favorite);
-    }
+  // The star follows the click before the request leaves.
+  const paint = (favorite: boolean): void => {
+    item.favorite = favorite;
+    if (kind === 'skill') setPaneSkillFavorite(id, favorite);
+    else setPaneFavorite(id, favorite);
     updateListItem(id, { favorite });
   };
-  if (kind === 'skill') {
-    apply(next);
-    return updateSkill(item.id, { favorite: next }).then(
-      (updated) => {
-        const stored = typeof updated.favorite === 'boolean' ? updated.favorite : next;
-        if (stored !== next) apply(stored);
-        return stored;
-      },
-      (error: unknown) => {
-        reportAppIssue('toggleSkillFavorite', error, { skillId: id });
-        showNotification(t('messages.error'), 'error');
-        apply(!next);
-        return null;
-      }
-    );
-  }
-  // `toggleFavorite` reads the current value itself and stores its opposite;
-  // `next` is that opposite for both a row and the pane.
-  return toggleFavorite(id, !next, apply);
+  paint(next);
+  return setFavorite(id, kind, paint).then((stored) => {
+    if (stored === null) return null;
+    // A queued double click can leave the server's value a step away from
+    // what the rows show; one redraw settles both.
+    if (item.favorite !== stored) paint(stored);
+    // Taken out of the Favorites view while the first click was in flight,
+    // then favourited again: put the row back.
+    if (stored && !promptCache[id] && !isSkillItem(item)) {
+      restoreListItem(item as PromptSummary);
+    }
+    return stored;
+  });
 }
 
 /** Wire the cross-module callbacks. Call once, before anything runs. */
