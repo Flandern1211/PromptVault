@@ -42,7 +42,11 @@
     "documentationExternal": "Dokumentation (öffnet die Dokumentationsseite)",
     "workspace": "Arbeitsbereich",
     "searchOptions": "Suchoptionen",
-    "toggleTheme": "Farbschema wechseln"
+    "toggleTheme": "Farbschema wechseln",
+    "theme": {
+      "dark": "Dunkles Design",
+      "light": "Helles Design"
+    }
   },
   "actions": {
     "add": "Hinzufügen",

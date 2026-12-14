@@ -261,17 +261,36 @@ def _log_prompt_action(
     )
 
 
+# A list page shows one line of the body, never the whole prompt.
+PREVIEW_LENGTH = 160
+
+
+def prompt_preview(body: str | None) -> str:
+    """First line of a prompt body, collapsed and cut to the preview length.
+
+    List pages carry this instead of the body (``PromptSummary``); the full
+    text is fetched from ``GET /api/prompts/{id}`` when it is needed.
+    """
+    collapsed = " ".join((body or "").split())
+    if len(collapsed) <= PREVIEW_LENGTH:
+        return collapsed
+    return collapsed[:PREVIEW_LENGTH].rstrip() + "…"
+
+
 def _prompt_to_dict(
     prompt: Prompt,
     viewer: User | None = None,
     session: Session | None = None,
     include_owner: bool = False,
+    preview_only: bool = False,
 ) -> dict:
     """Convert a Prompt row (prompt or skill) to a dictionary for API responses.
 
     A prompt item carries its ``prompt`` body. A skill item is a
     ``SkillSummary`` (contracts/skills-api.md): it deliberately omits ``prompt``
-    so a large ``SKILL.md`` is never sent with a list page.
+    so a large ``SKILL.md`` is never sent with a list page. List pages pass
+    ``preview_only=True`` so a prompt loses ``prompt`` too and only carries
+    ``preview`` (``PromptSummary``).
 
     When ``viewer`` and ``session`` are both provided, the payload gains the
     per-viewer sharing fields from contracts/sharing-api.md §4 (``shared``,
@@ -286,6 +305,8 @@ def _prompt_to_dict(
         include_owner: Add ``owner_name`` (display name, else username). Only
             the single-prompt response asks for it, in authenticated mode, so
             list payloads are unchanged (014-library-reading-pane).
+        preview_only: Replace the ``prompt`` body with a short ``preview``
+            (list and search pages).
 
     Returns:
         dict: Item data formatted for API response
@@ -319,7 +340,10 @@ def _prompt_to_dict(
             }
         )
     else:
-        result["prompt"] = prompt.prompt
+        if preview_only:
+            result["preview"] = prompt_preview(prompt.prompt)
+        else:
+            result["prompt"] = prompt.prompt
         result["note"] = prompt.note or ""
         result["semantic_version"] = prompt.semantic_version
 
@@ -387,6 +411,9 @@ def _build_pagination_envelope(
     total_pages = (total_count + limit - 1) // limit if total_count > 0 else 0
     return {
         "prompts": prompts_dict,
+        # JSON objects with integer-like keys are re-ordered by JavaScript;
+        # this array preserves relevance order for search pages.
+        "order": list(prompts_dict),
         "page": page,
         "limit": limit,
         "total_pages": total_pages,

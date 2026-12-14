@@ -1,0 +1,195 @@
+/**
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { closeEditorPanel, openEditorPanel, trapEditorPanelFocus } from '../editor-panel';
+
+function mount(): void {
+  document.body.innerHTML = `
+    <header role="banner"><button id="header-btn">logo</button></header>
+    <aside role="complementary"><a id="sidebar-link" href="/favorites">Favorites</a></aside>
+    <div id="library-filters-panel"><button id="filter-btn">Filters</button></div>
+    <div id="library-layout">
+      <ul id="prompts-list"><li><a id="row-link" class="row-link" href="/prompts/1">Row</a></li></ul>
+    </div>
+    <section id="reading-pane"><button id="pane-btn">Copy</button></section>
+    <footer role="contentinfo"><a id="footer-link" href="/docs">Docs</a></footer>
+    <div id="prompt-editor" role="dialog" aria-modal="true" aria-labelledby="prompt-editor-heading" tabindex="-1">
+      <h2 id="prompt-editor-heading">Prompt</h2>
+      <button id="cancel-btn-edit-modal">Back</button>
+      <input id="prompt-title" />
+      <textarea id="prompt-content"></textarea>
+      <button id="save-prompt-btn">Save</button>
+    </div>
+  `;
+}
+
+function click(elementId: string, shiftKey = false): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', {
+    key: 'Tab',
+    shiftKey,
+    bubbles: true,
+    cancelable: true,
+  });
+  document.getElementById(elementId)?.dispatchEvent(event);
+  return event;
+}
+
+function focus(id: string): void {
+  document.getElementById(id)?.focus();
+}
+
+const backgrounds = (): HTMLElement[] =>
+  [
+    'header[role="banner"]',
+    'aside[role="complementary"]',
+    '#library-filters-panel',
+    '#library-layout',
+    '#reading-pane',
+    'footer[role="contentinfo"]',
+  ]
+    .map((selector) => document.querySelector<HTMLElement>(selector)!)
+    .filter(Boolean);
+
+const panel = (): HTMLElement => document.getElementById('prompt-editor')!;
+
+describe('editor panel', () => {
+  let frames: FrameRequestCallback[];
+
+  beforeEach(() => {
+    mount();
+    frames = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const runFrames = (): void => {
+    for (const callback of frames.splice(0)) callback(performance.now());
+  };
+
+  describe('inert background', () => {
+    it('makes every background region inert, the reading pane included', () => {
+      openEditorPanel(panel());
+      for (const element of backgrounds()) {
+        expect(element.inert, element.id || element.tagName).toBe(true);
+      }
+      expect(panel().hasAttribute('inert')).toBe(false);
+    });
+
+    it('restores the background when the panel closes', () => {
+      openEditorPanel(panel());
+      closeEditorPanel();
+      for (const element of backgrounds()) {
+        expect(element.inert, element.id || element.tagName).not.toBe(true);
+      }
+    });
+  });
+
+  describe('focus', () => {
+    it('moves focus to the title once the panel is visible', () => {
+      openEditorPanel(panel());
+      expect(document.activeElement).not.toBe(document.getElementById('prompt-title'));
+      runFrames();
+      expect(document.activeElement).toBe(document.getElementById('prompt-title'));
+    });
+
+    it('returns focus to the control that opened the panel', () => {
+      focus('row-link');
+      openEditorPanel(panel());
+      runFrames();
+      closeEditorPanel();
+      expect(document.activeElement).toBe(document.getElementById('row-link'));
+    });
+
+    it('falls back to the first row when the opener is gone', () => {
+      const opener = document.getElementById('row-link')!;
+      const nextRow = document.createElement('a');
+      nextRow.className = 'row-link';
+      nextRow.href = '/prompts/2';
+      nextRow.textContent = 'Next row';
+      opener.after(nextRow);
+
+      opener.focus();
+      openEditorPanel(panel());
+      runFrames();
+      opener.remove();
+      closeEditorPanel();
+      expect(document.activeElement).toBe(nextRow);
+    });
+
+    it('falls back to the main content when no row can take focus', () => {
+      document.getElementById('library-layout')!.remove();
+      openEditorPanel(panel());
+      closeEditorPanel();
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
+  describe('focus trap', () => {
+    it('wraps Tab from the last control to the first', () => {
+      openEditorPanel(panel());
+      focus('save-prompt-btn');
+      const event = click('save-prompt-btn');
+      trapEditorPanelFocus(event, panel());
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(document.getElementById('cancel-btn-edit-modal'));
+    });
+
+    it('wraps Shift+Tab from the first control to the last', () => {
+      openEditorPanel(panel());
+      focus('cancel-btn-edit-modal');
+      const event = click('cancel-btn-edit-modal', true);
+      trapEditorPanelFocus(event, panel());
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(document.getElementById('save-prompt-btn'));
+    });
+
+    it('pulls focus back inside when it sits on the background', () => {
+      openEditorPanel(panel());
+      focus('header-btn');
+      const event = click('header-btn');
+      trapEditorPanelFocus(event, panel());
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(document.getElementById('cancel-btn-edit-modal'));
+    });
+
+    it('leaves Tab alone between controls of the panel', () => {
+      openEditorPanel(panel());
+      focus('prompt-title');
+      const event = click('prompt-title');
+      trapEditorPanelFocus(event, panel());
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('ignores keys other than Tab', () => {
+      openEditorPanel(panel());
+      focus('save-prompt-btn');
+      const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+      trapEditorPanelFocus(event, panel());
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('parks focus on the panel when it has no visible control', () => {
+      openEditorPanel(panel());
+      panel()
+        .querySelectorAll('button, input, textarea, a[href]')
+        .forEach((element) => {
+          element.setAttribute('hidden', '');
+        });
+      const event = click('save-prompt-btn');
+      trapEditorPanelFocus(event, panel());
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(panel());
+    });
+  });
+});

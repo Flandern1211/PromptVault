@@ -37,7 +37,7 @@ const text = (id: string): string => document.getElementById(id)!.textContent ??
 const item = (id: number) => ({
   id,
   title: `Prompt ${id}`,
-  prompt: 'body',
+  preview: 'body',
   category: '',
   tags: [],
   note: '',
@@ -122,9 +122,10 @@ describe('list states', () => {
       new Date(now.getTime() - days * 86_400_000).toISOString();
     apiGet.mockResolvedValueOnce({
       prompts: {
+        // Deliberately not newest-first: browse mode sorts before grouping.
+        '3': { ...item(3), updated_at: daysAgo(90) },
         '1': { ...item(1), updated_at: daysAgo(0) },
         '2': { ...item(2), updated_at: daysAgo(3) },
-        '3': { ...item(3), updated_at: daysAgo(90) },
       },
       has_next: false,
       total_count: 3,
@@ -135,6 +136,31 @@ describe('list states', () => {
       (heading) => heading.textContent
     );
     expect(labels).toEqual(['library.group.today', 'library.group.week', 'library.group.older']);
+  });
+
+  it('keeps search results in relevance order without date groups', async () => {
+    Object.assign(searchState, { searchTerm: 'needle' });
+    const now = Date.now();
+    apiGet.mockResolvedValueOnce({
+      prompts: {
+        // Relevance order is oldest first; it must not be date-sorted.
+        '3': { ...item(3), updated_at: new Date(now - 90 * 86_400_000).toISOString() },
+        '1': { ...item(1), updated_at: new Date(now).toISOString() },
+        '2': { ...item(2), updated_at: new Date(now - 3 * 86_400_000).toISOString() },
+      },
+      order: ['3', '1', '2'],
+      has_next: false,
+      total_count: 3,
+    });
+    await loadPrompts();
+    expect(apiGet).toHaveBeenCalledWith(expect.stringContaining('/api/prompts/search?'));
+    expect(document.querySelectorAll('#prompts-list .prompt-group-label')).toHaveLength(0);
+    expect(
+      Array.from(
+        document.querySelectorAll('#prompts-list .row-title'),
+        (title) => title.textContent
+      )
+    ).toEqual(['Prompt 3', 'Prompt 1', 'Prompt 2']);
   });
 
   it('redraws the rows when the language changes', async () => {

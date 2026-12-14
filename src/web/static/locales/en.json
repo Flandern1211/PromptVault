@@ -42,7 +42,11 @@
     "documentationExternal": "Documentation (opens the documentation site)",
     "workspace": "Workspace",
     "searchOptions": "Search options",
-    "toggleTheme": "Toggle color theme"
+    "toggleTheme": "Toggle color theme",
+    "theme": {
+      "dark": "Dark theme",
+      "light": "Light theme"
+    }
   },
   "actions": {
     "add": "Add",

@@ -132,6 +132,18 @@ export interface PromptResponse {
 }
 
 /**
+ * One prompt in a list or search page (GET /api/prompts{,/search}): a short
+ * `preview` instead of the body. Fetch `/api/prompts/{id}` for the content.
+ */
+export interface PromptSummary extends Omit<PromptResponse, 'prompt' | 'note'> {
+  /** Short one-line preview of the body, already collapsed and cut. */
+  preview: string;
+  /** Absent in list payloads; older responses (and fixtures) still carry it. */
+  prompt?: string;
+  note?: string;
+}
+
+/**
  * A skill in list and search results (011-skill-packages). Deliberately has
  * no `prompt` body: the detail view fetches it from /api/skills/{id}.
  */
@@ -160,8 +172,14 @@ export interface SkillSummary {
   match_context?: string;
 }
 
-/** One entry of a mixed prompt/skill list. */
-export type ItemResponse = PromptResponse | SkillSummary;
+/** One entry of a mixed prompt/skill list; prompts come without their body. */
+export type ItemResponse = PromptResponse | PromptSummary | SkillSummary;
+
+/**
+ * A prompt row: a list item or a fetched full prompt. Both carry the body or
+ * its preview, so rows, the reading pane and the editor read one shape.
+ */
+export type PromptItem = PromptResponse | PromptSummary;
 
 /** Value of the list `item_type` filter. */
 export type ItemTypeFilter = 'all' | 'prompt' | 'skill';
@@ -210,6 +228,8 @@ export interface ShareListResponse {
  */
 export interface PromptListResponse {
   prompts: Record<string, ItemResponse>;
+  /** IDs in server order; integer object keys alone cannot preserve relevance. */
+  order?: string[];
   page: number;
   limit: number;
   total_pages: number;

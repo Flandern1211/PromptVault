@@ -274,6 +274,21 @@ class TestCurrentLocation:
         )
 
 
+class TestThemeToggleAndBreadcrumb:
+    def test_shared_breadcrumb_uses_the_shared_with_me_key(self) -> None:
+        root = render_shell(view="shared", auth_enabled=True)
+        breadcrumb = only(root.find_all("strong", data_i18n="nav.views.sharedWithMe"))
+        assert breadcrumb.text() == "Shared with me"
+
+    def test_theme_toggle_exposes_both_icons_and_its_state(self) -> None:
+        root = render_shell(view="library", auth_enabled=True)
+        button = only(root.find_all("button", id="theme-toggle"))
+        assert button.get("aria-pressed") == "false"
+        assert button.get("title") == "Dark theme"
+        only(button.find_all("span", data_theme_icon="light"))
+        only(button.find_all("span", data_theme_icon="dark"))
+
+
 class TestNewMenu:
     def test_library_views_use_the_existing_buttons(self, library_shell) -> None:
         _, root = library_shell

@@ -11,6 +11,9 @@ const BACKGROUND_SELECTOR = [
   'aside[role="complementary"]',
   '#library-filters-panel',
   '#library-layout',
+  // The reading pane sits inside the layout on every width, and keeps its
+  // own tab stops and menu; name it too in case the layout changes.
+  '#reading-pane',
   'footer[role="contentinfo"]',
   '#mobile-sidebar',
   '#sidebar-backdrop',
@@ -22,12 +25,21 @@ function backgroundElements(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>(BACKGROUND_SELECTOR));
 }
 
+/** False for elements that a layout engine would not paint (hidden, inert). */
+function isRendered(element: HTMLElement): boolean {
+  if (element.closest('[hidden], [inert]')) return false;
+  if (element.getClientRects().length > 0) return true;
+  // jsdom has no layout, so fall back to the styles that hide an element.
+  const style = window.getComputedStyle(element);
+  return style.display !== 'none' && style.visibility !== 'hidden';
+}
+
 function focusableElements(panel: HTMLElement): HTMLElement[] {
   return Array.from(
     panel.querySelectorAll<HTMLElement>(
       'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
     )
-  ).filter((element) => element.getClientRects().length > 0);
+  ).filter((element) => isRendered(element));
 }
 
 export function openEditorPanel(panel: HTMLElement): void {

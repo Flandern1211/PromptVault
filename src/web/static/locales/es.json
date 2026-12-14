@@ -42,7 +42,11 @@
     "documentationExternal": "Documentación (abre el sitio de documentación)",
     "workspace": "Espacio de trabajo",
     "searchOptions": "Opciones de búsqueda",
-    "toggleTheme": "Cambiar el tema de color"
+    "toggleTheme": "Cambiar el tema de color",
+    "theme": {
+      "dark": "Tema oscuro",
+      "light": "Tema claro"
+    }
   },
   "actions": {
     "add": "Añadir",

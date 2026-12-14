@@ -23,7 +23,7 @@ export interface PaneMenuItem {
 const MENU_ID = 'pane-actions-menu';
 const ITEM_SELECTOR = '[role="menuitem"]';
 const ITEM_CLASS =
-  'min-h-11 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-ink hover:bg-raised focus:outline-none focus-visible:bg-raised focus-visible:outline-3 focus-visible:outline-solid focus-visible:-outline-offset-3 focus-visible:outline-[#4a90e2] dark:text-ink dark:hover:bg-canvas dark:focus-visible:bg-canvas lg:min-h-10';
+  'min-h-11 w-full rounded-md px-3 py-2 text-left text-sm font-medium text-ink hover:bg-raised focus:outline-none focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-accent dark:text-ink dark:hover:bg-canvas dark:focus-visible:bg-canvas lg:min-h-10';
 
 let outsideListenerAttached = false;
 

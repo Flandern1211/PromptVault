@@ -112,6 +112,7 @@ You're offline. Viewing cached prompts — changes will sync when you're back on
 <symbol id="shell-icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
 <symbol id="shell-icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="shell-icon-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2Z"/></symbol>
+<symbol id="shell-icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
 <symbol id="shell-icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
 <symbol id="shell-icon-docs" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5"/></symbol>
 <symbol id="shell-icon-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
@@ -219,8 +220,12 @@ id="theme-toggle"
 class="inline-flex h-11 w-11 items-center justify-center rounded-control text-muted-ink hover:bg-hover hover:text-ink md:h-8 md:w-8 self-center"
 aria-label="Toggle color theme"
 data-i18n="[aria-label]nav.toggleTheme"
+aria-pressed="false"
+title="Dark theme"
+data-i18n-title="nav.theme.dark"
 >
-<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-moon"></use></svg>
+<span data-theme-icon="light" class="contents"><svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-moon"></use></svg></span>
+<span data-theme-icon="dark" class="hidden contents"><svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-sun"></use></svg></span>
 </button>
 <div class="relative flex self-center">
 <button
@@ -1218,10 +1223,10 @@ class="min-w-[120px] flex-1 bg-transparent py-0.5 text-xs text-ink outline-none 
 <div id="prompt-tags-counter" class="text-[11px] text-muted-ink" aria-live="polite"></div>
 </div>
 </div>
-<div class="mt-6 flex items-center gap-2 text-xs font-medium text-ink">
+<label for="prompt-content" class="mt-6 flex items-center gap-2 text-xs font-medium text-ink">
 <svg class="h-3.5 w-3.5 text-muted-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg>
 <span data-i18n="form.content">Content</span>
-</div>
+</label>
 <textarea
 id="prompt-content"
 name="prompt"

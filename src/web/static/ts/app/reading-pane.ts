@@ -172,6 +172,11 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
   };
 }
 
+/** The pane needs the body; a list summary alone is replaced by the fetched prompt. */
+function isFullPrompt(item: ItemResponse): item is PromptResponse {
+  return !isSkillItem(item) && typeof item.prompt === 'string';
+}
+
 function showPrompt(prompt: PromptResponse): void {
   currentItem = prompt;
   show('ready', createPromptView(prompt, values, viewTitle(), promptHandlers(prompt)));
@@ -210,7 +215,7 @@ async function load(selection: SelectionState): Promise<void> {
   try {
     const item = await fetchItem(ref);
     if (token !== paneToken) return;
-    if (isSkillItem(item)) {
+    if (!isFullPrompt(item)) {
       showNotFound();
       return;
     }
@@ -232,7 +237,7 @@ async function load(selection: SelectionState): Promise<void> {
 /** Offline, a prompt listed from the cache can still be read and copied. */
 function showUnreachable(ref: string): void {
   const cached = promptCache[ref];
-  if (cached && !isSkillItem(cached)) showPrompt(cached);
+  if (cached && isFullPrompt(cached)) showPrompt(cached);
   else if (!navigator.onLine) showNotFound(true);
   else showLoadError();
 }
@@ -264,7 +269,7 @@ export async function refreshPane(): Promise<void> {
     // An unchanged item keeps its DOM, so focus and scroll are left alone.
     if (currentItem && JSON.stringify(item) === JSON.stringify(currentItem)) return;
     if (kind === 'skill-summary') showSkill(item);
-    else if (isSkillItem(item)) showNotFound();
+    else if (!isFullPrompt(item)) showNotFound();
     else showPrompt(item);
   } catch (error) {
     if (token !== paneToken) return;
@@ -392,7 +397,7 @@ function onPaneKeydown(event: KeyboardEvent): void {
 
 /** Redraw the current state, for example after a language change. */
 function redraw(): void {
-  if (paneState === 'ready' && currentItem && !isSkillItem(currentItem)) showPrompt(currentItem);
+  if (paneState === 'ready' && currentItem && isFullPrompt(currentItem)) showPrompt(currentItem);
   else if (paneState === 'skill-summary' && currentItem) showSkill(currentItem);
   else if (paneState === 'nothing-selected') showNothingSelected();
   else if (paneState === 'not-found') showNotFound();

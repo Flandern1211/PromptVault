@@ -36,6 +36,7 @@ import {
 } from './prompt-list';
 import { isConfirmingPromptDiscard } from './prompt-editor-guard';
 import { trapEditorPanelFocus } from './editor-panel';
+import { initThemeToggle } from './theme-toggle';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
 import { bindImportSkillTriggers, initNewMenu } from './new-menu';
@@ -449,10 +450,7 @@ function setupEventListeners(): void {
     });
   }
 
-  document.getElementById('theme-toggle')?.addEventListener('click', () => {
-    const dark = document.documentElement.classList.contains('dark');
-    window.setPromptVaultTheme?.(dark ? 'light' : 'dark');
-  });
+  initThemeToggle();
 
   // Form handling
   const promptForm = document.getElementById('prompt-form');

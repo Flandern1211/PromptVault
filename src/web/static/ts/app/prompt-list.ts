@@ -31,13 +31,16 @@ import {
   hasUnsavedPromptChanges,
 } from './prompt-editor-guard';
 import { closeEditorPanel } from './editor-panel';
-import { createListRow, findRowLink, markOpenRow, parseTimestamp } from './list-row';
+import { createListRow, findRowLink, icon, markOpenRow, parseTimestamp } from './list-row';
 import { currentLibraryView, viewBaseFilter } from './library-view';
 import { getSelection, isValidRef, subscribeSelection } from './library-selection';
 import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
 import { syncFiltersToolbar } from './filters-toolbar';
 
 export let promptCache: Record<string, ItemResponse> = {};
+// Server order, kept separately because JavaScript enumerates integer-like
+// object keys numerically even when the JSON source put them in another order.
+let promptOrder: string[] = [];
 export let lastSelectedPromptId: number | null = null; // Track the last selected prompt for keyboard shortcuts
 
 export function setLastSelectedPromptId(id: number | null): void {
@@ -142,6 +145,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
 
     paginationState.hasNext = data.has_next;
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
+    promptOrder = data.order?.length ? [...data.order] : Object.keys(promptCache);
     setListBusy(false);
     renderPrompts(promptCache);
     announceResultCount(data.total_count ?? Object.keys(promptCache).length);
@@ -224,6 +228,8 @@ export async function loadMorePrompts(): Promise<void> {
     state.currentPage = nextPage;
     state.hasNext = data.has_next;
     promptCache = mergePrompts(promptCache, data.prompts || {}, 'append');
+    const incomingOrder = data.order ?? Object.keys(data.prompts || {});
+    promptOrder = [...new Set([...promptOrder, ...incomingOrder])];
     renderPrompts(promptCache);
   } catch (error) {
     if (token !== requestToken) return;
@@ -411,22 +417,15 @@ const GROUP_KEYS: Record<DateGroup, string> = {
   older: 'library.group.older',
 };
 
+const CHEVRON_DOWN_PATH = 'm6 9 6 6 6-6';
+
 function appendGroupLabel(container: HTMLElement, group: DateGroup): void {
   const label = document.createElement('li');
   label.className = 'prompt-group-label';
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.8');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', 'm6 9 6 6 6-6');
-  svg.appendChild(path);
   const heading = document.createElement('h2');
   heading.className = 'text-[11px] font-medium text-muted-ink';
   heading.textContent = tUnsafe(GROUP_KEYS[group]);
-  label.append(svg, heading);
+  label.append(icon(CHEVRON_DOWN_PATH, 'h-3 w-3'), heading);
   container.appendChild(label);
 }
 
@@ -502,13 +501,29 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   hideElement(searchEmptyState);
   toggleElement(container, true);
 
+  // Search results arrive in relevance order: grouping them by date would
+  // both hide that order and repeat group headings. Only the browse view,
+  // which is presented newest-first, gets the Today / Yesterday / Older bands.
+  const known = new Set(Object.keys(prompts));
+  const orderedIds = [...promptOrder.filter((id) => known.has(id))];
+  const seen = new Set(orderedIds);
+  orderedIds.push(...Object.keys(prompts).filter((id) => !seen.has(id)));
+  const entries = orderedIds.map((id) => [id, prompts[id]!] as const);
+  if (appliedQuery?.mode !== 'search') {
+    const timestamp = (item: ItemResponse): number =>
+      parseTimestamp(item.updated_at ?? item.created_at)?.getTime() ?? 0;
+    entries.sort(([, left], [, right]) => timestamp(right) - timestamp(left));
+  }
+
   const now = new Date();
   let previousGroup: DateGroup | null = null;
-  for (const [id, prompt] of Object.entries(prompts)) {
-    const group = dateGroup(prompt.updated_at ?? prompt.created_at, now);
-    if (group !== previousGroup) {
-      appendGroupLabel(container, group);
-      previousGroup = group;
+  for (const [id, prompt] of entries) {
+    if (appliedQuery?.mode !== 'search') {
+      const group = dateGroup(prompt.updated_at ?? prompt.created_at, now);
+      if (group !== previousGroup) {
+        appendGroupLabel(container, group);
+        previousGroup = group;
+      }
     }
     container.appendChild(buildRow(id, prompt));
   }
@@ -524,6 +539,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
 export function removeListItem(id: string): void {
   if (!promptCache[id]) return;
   delete promptCache[id];
+  promptOrder = promptOrder.filter((itemId) => itemId !== id);
   selectedPromptIds.delete(Number(id));
   renderPrompts(promptCache);
   updateBulkActionsUI();

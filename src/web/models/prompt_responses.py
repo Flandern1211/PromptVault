@@ -74,6 +74,21 @@ class PromptResponse(BaseModel):
     }
 
 
+class PromptSummary(PromptResponse):
+    """One prompt in a list or search page (GET /api/prompts{,/search}).
+
+    Carries a short ``preview`` instead of the ``prompt`` body, so a list page
+    never ships the full content of every prompt; clients fetch
+    ``GET /api/prompts/{id}`` for the body. ``prompt`` is still accepted for
+    callers that build summaries from a full response.
+    """
+
+    preview: str = Field(
+        default="",
+        description="Short one-line preview of the body (never the full content)",
+    )
+
+
 class PromptListResponse(BaseModel):
     """Response model for listing prompts.
 
@@ -87,13 +102,18 @@ class PromptListResponse(BaseModel):
         has_previous: Whether a previous page is available
     """
 
-    prompts: dict[str, PromptResponse | SkillSummary] = Field(
+    prompts: dict[str, PromptSummary | SkillSummary] = Field(
         ...,
         description=(
-            "Items keyed by ID. A prompt item (item_type='prompt') carries "
-            "`prompt`; a skill item (item_type='skill') is a SkillSummary and "
-            "omits `prompt`."
+            "Items keyed by ID. A prompt item (item_type='prompt') is a "
+            "PromptSummary and carries only a short `preview`; a skill item "
+            "(item_type='skill') is a SkillSummary and omits `prompt` too. "
+            "Fetch GET /api/prompts/{id} for a prompt body."
         ),
+    )
+    order: list[str] = Field(
+        default_factory=list,
+        description="Item IDs in server order (preserves search relevance)",
     )
     page: int = Field(..., description="Current page number (post-normalization)")
     limit: int = Field(..., description="Page size used (post-clamping)")

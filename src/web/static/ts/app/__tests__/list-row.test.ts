@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('i18next', () => ({ default: { t: vi.fn((key: string) => `tr:${key}`), language: 'en' } }));
 
@@ -94,6 +94,10 @@ const wide = (matches: boolean): void => {
   );
 };
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   document.body.innerHTML = '';
@@ -103,12 +107,17 @@ beforeEach(() => {
 });
 
 describe('row content', () => {
-  it('shows title, category, tags and a one-line preview of the body', () => {
+  it('shows title, category, tags and the summary preview', () => {
     const row = createListRow(prompt(), 'library', false);
     expect(row.querySelector('.row-title')?.textContent).toBe('A prompt');
     expect(row.textContent).toContain('General');
     expect(row.textContent).toContain('alpha');
     expect(row.querySelector('.row-preview')?.textContent).toBe('The body is never shown');
+  });
+
+  it('does not render a preview when the summary has none', () => {
+    const row = createListRow(prompt({ prompt: '' }), 'library', false);
+    expect(row.querySelector('.row-preview')).toBeNull();
   });
 
   it('shows the star in the heading only for a favourite', () => {
@@ -120,10 +129,12 @@ describe('row content', () => {
     );
   });
 
-  it('gives every row inline favourite and copy actions', () => {
+  it('gives every row inline favourite and copy actions without a fixed narrow width', () => {
     const row = createListRow(prompt(), 'library', false);
-    expect(row.querySelector('.row-actions .favorite-btn')).not.toBeNull();
-    expect(row.querySelector('.row-actions .copy-btn')).not.toBeNull();
+    const actions = row.querySelector('.row-actions');
+    expect(actions?.querySelector('.favorite-btn')).not.toBeNull();
+    expect(actions?.querySelector('.copy-btn')).not.toBeNull();
+    expect(actions?.classList.contains('w-[54px]')).toBe(false);
   });
 
   it('copies the prompt body from the row without selecting it', () => {
@@ -133,6 +144,22 @@ describe('row content', () => {
     expect(handlers.onCopy).toHaveBeenCalledWith('1', 'The body is never shown');
     expect(selectByPointer).not.toHaveBeenCalled();
     expect(list.querySelector('.prompt-item')?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('restarts the copy flash timer on repeated clicks', () => {
+    vi.useFakeTimers();
+    const row = createListRow(prompt(), 'library', false);
+    mount(row);
+    const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
+
+    copy.click();
+    vi.advanceTimersByTime(700);
+    copy.click();
+    vi.advanceTimersByTime(700);
+    expect(copy.classList.contains('copy-flash')).toBe(true);
+
+    vi.advanceTimersByTime(700);
+    expect(copy.classList.contains('copy-flash')).toBe(false);
   });
 
   it('omits the category chip when there is none', () => {

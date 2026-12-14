@@ -112,7 +112,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function icon(path: string, className: string): SVGSVGElement {
+export function icon(path: string, className: string): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('class', className);
@@ -194,10 +194,7 @@ function actionButton(label: string, path: string, className: string): HTMLButto
 
 /** Inline favourite and copy controls; both stay out of the row link. */
 function createRowActions(item: PromptResponse): HTMLDivElement {
-  const actions = element(
-    'div',
-    'row-actions flex w-[54px] shrink-0 items-center justify-end gap-0.5 pr-1'
-  );
+  const actions = element('div', 'row-actions flex shrink-0 items-center justify-end gap-0.5 pr-1');
   const favoriteLabel = item.favorite
     ? t('library.row.removeFavorite', { title: item.title })
     : t('library.row.addFavorite', { title: item.title });
@@ -213,16 +210,22 @@ function createRowActions(item: PromptResponse): HTMLDivElement {
   actions.appendChild(favorite);
 
   const copy = actionButton(t('actions.copyPrompt'), COPY_PATH, 'copy-btn');
+  const RESTORE_AFTER_MS = 1400;
+  let copyTimer = 0;
   copy.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
-    itemActionHandlers?.onCopy(String(item.id), item.prompt);
+    itemActionHandlers?.onCopy(
+      String(item.id),
+      item.prompt ?? ('preview' in item ? item.preview : '')
+    );
+    window.clearTimeout(copyTimer);
     copy.classList.add('copy-flash');
     copy.replaceChildren(icon('m5 12 4.5 4.5L19 7', 'h-3.5 w-3.5'));
-    window.setTimeout(() => {
+    copyTimer = window.setTimeout(() => {
       copy.classList.remove('copy-flash');
       copy.replaceChildren(icon(COPY_PATH, 'h-3.5 w-3.5'));
-    }, 1400);
+    }, RESTORE_AFTER_MS);
   });
   actions.appendChild(copy);
   return actions;
@@ -275,7 +278,9 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
   }
   if (meta.childElementCount > 0) body.appendChild(meta);
 
-  const preview = isSkillItem(item) ? item.description : item.prompt;
+  const preview = isSkillItem(item)
+    ? item.description
+    : (item.prompt ?? ('preview' in item ? item.preview : ''));
   if (preview) {
     const line = element(
       'span',
@@ -407,8 +412,8 @@ export function createListRow(
     link.append(status, main);
   }
   row.appendChild(link);
-  row.appendChild(createRowActions(item));
-  attachRowSwipe(row, item);
+  row.appendChild(createRowActions(item as PromptResponse));
+  attachRowSwipe(row, item as PromptResponse);
   return row;
 }
 
