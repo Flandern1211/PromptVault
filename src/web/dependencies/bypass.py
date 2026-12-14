@@ -12,6 +12,7 @@ guard ``user`` attribute accesses (``user.id``, ``user.username``) with
 
 Dependencies:
     - get_current_user_or_none(): Active user or None (bypass-friendly)
+    - get_optional_api_user(): Active user, anonymous, or 401 for stale credentials
     - get_current_user_or_default(): Active user or the shared system user
     - require_role_or_bypass(): Role check or bypass (None) when disabled
     - get_user_or_bypass(): Any authenticated user or bypass (None)
@@ -47,9 +48,9 @@ def _active_user_from_token(
 ) -> User | None:
     """Return the active user for a valid token, or None for any failure.
 
-    Swallows every error on purpose: bypass dependencies never raise 401 for
-    bad tokens. Policy checks that must raise (e.g. 2FA enrollment) happen in
-    the caller, outside this function.
+    Returns None for invalid credentials so callers can choose whether to
+    allow anonymous access or return a 401. Account policy checks happen
+    in the caller.
     """
     if not authorization and not access_token_cookie:
         return None
@@ -128,6 +129,26 @@ async def get_current_user_or_none(
     # reach the client rather than silently degrading to anonymous access.
     enforce_account_not_locked(user)
     enforce_totp_enrollment_policy(user, request, session)
+    return user
+
+
+async def get_optional_api_user(
+    request: Request,
+    user: User | None = Depends(get_current_user_or_none),
+) -> User | None:
+    """Allow anonymous API requests and challenge stale credentials."""
+    if (
+        auth_settings.auth_enabled
+        and user is None
+        and (
+            request.headers.get("authorization") or request.cookies.get("access_token")
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired access token",
+            headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
+        )
     return user
 
 

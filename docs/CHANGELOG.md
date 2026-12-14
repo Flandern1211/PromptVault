@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The library keeps its place under the keyboard: un-favouriting the focused row moves focus to the next row (the previous one, or the main region, when it was the last), and a prompt that cannot be fetched for editing is marked and announced instead of failing silently. Copying a skill row copies its `SKILL.md` instead of asking the prompt API for it.
 
+- Prompt version history now loads after the access token expires by refreshing the session and retrying the request (#209).
+
 - Search treats punctuation inside a word as a word boundary, so `code-review` finds "code review" instead of "codereview" (#242).
 
 ### Security

@@ -4,8 +4,11 @@
 
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
-import { test } from '../e2e/fixtures/auth';
-import { openPrompt, pane, promptAction } from '../e2e/helpers/library';
+import { adminCredentials, login, test } from '../e2e/fixtures/auth';
+import { openPaneMenu, openPrompt, pane, promptAction } from '../e2e/helpers/library';
+
+// Refresh rotates this session's tokens, so use a separate login.
+test.use({ storageState: { cookies: [], origins: [] } });
 
 test('creates, versions, restores and discards edits to a prompt', async ({ page }) => {
   const originalTitle = `Lifecycle ${randomUUID()}`;
@@ -22,7 +25,7 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   const save = editor.getByRole('button', { name: 'Save', exact: true });
   const card = (name: string) => page.locator(`.prompt-item[data-nav-label="${name}"]`);
 
-  await page.goto('/');
+  await login(page, adminCredentials);
   await page.locator('#new-menu-btn').click();
   await page.locator('#new-prompt-btn').click();
   const tagsInput = page.locator('#prompt-tags-input');
@@ -59,7 +62,19 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await expect(pane(page).locator('.pane-content')).toHaveText(updatedContent);
   await expect(card(originalTitle)).toHaveCount(0);
 
-  await promptAction(page, updatedTitle, '.history-btn');
+  await openPaneMenu(page);
+  const context = page.context();
+  const accessToken = (await context.cookies()).find((cookie) => cookie.name === 'access_token');
+  expect(accessToken).toBeDefined();
+  await context.addCookies([{ ...accessToken!, value: 'stale' }]);
+  const historyChallenge = page.waitForResponse(
+    (response) => response.url().endsWith('/versions') && response.status() === 401
+  );
+  const refresh = page.waitForResponse(
+    (response) => response.url().endsWith('/api/auth/refresh') && response.ok()
+  );
+  await pane(page).locator('.history-btn').click();
+  await Promise.all([historyChallenge, refresh]);
   const history = page.locator('#version-history-modal');
   const originalVersion = history.locator('.version-item').filter({ hasText: originalNote });
   const updatedVersion = history.locator('.version-item').filter({ hasText: updatedNote });
