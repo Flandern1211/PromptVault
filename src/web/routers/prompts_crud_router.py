@@ -49,6 +49,7 @@ from src.web.routers.prompts_shared import (
     check_prompt_ownership,
     effective_permission,
     get_prompt_reader,
+    prompt_visibility_scope,
     reject_if_skill,
 )
 from src.web.routers.trash_router import UNDO_HEADER, commit_trash_mutation
@@ -286,8 +287,8 @@ async def create_prompt(
     responses={
         200: {"description": "Prompt updated successfully"},
         401: {"description": "Authentication required"},
-        403: {"description": "Permission denied (not owner or admin)"},
-        404: {"description": "Prompt not found"},
+        403: {"description": "Visible prompt requires edit access"},
+        404: {"description": "Prompt not found or invisible"},
         422: {"description": "Validation failed"},
         429: {"description": "Rate limit exceeded"},
     },
@@ -340,7 +341,9 @@ async def update_prompt(
     version_repo = VersionRepository(db)
 
     # Get prompt
-    existing_prompt = prompt_repo.get_by_id(prompt_id)
+    existing_prompt = prompt_repo.get_by_id(
+        prompt_id, visible_to_user_id=prompt_visibility_scope(user)
+    )
     if not existing_prompt:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -477,7 +480,9 @@ async def update_prompt_visibility(
         )
 
     prompt_repo = PromptRepository(db)
-    existing_prompt = prompt_repo.get_by_id(prompt_id)
+    existing_prompt = prompt_repo.get_by_id(
+        prompt_id, visible_to_user_id=prompt_visibility_scope(user)
+    )
     if not existing_prompt:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -596,7 +601,7 @@ async def bulk_delete_prompts(
         200: {"description": "Prompt deleted successfully"},
         401: {"description": "Authentication required"},
         403: {"description": "Permission denied (not owner or admin)"},
-        404: {"description": "Prompt not found"},
+        404: {"description": "Prompt not found or invisible"},
         429: {"description": "Rate limit exceeded"},
     },
 )
@@ -612,7 +617,9 @@ async def delete_prompt(
     """Move a prompt to Trash as its owner or an administrator."""
     service = TrashService(db)
     service.prompts.lock_for_trash_write()
-    items = service.prompts.lock_trash_targets([prompt_id], in_trash=False)
+    items = service.prompts.lock_trash_targets(
+        [prompt_id], in_trash=False, visible_to_user_id=prompt_visibility_scope(user)
+    )
     if not items:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -647,7 +654,7 @@ async def delete_prompt(
         200: {"description": "Favorite toggled successfully"},
         401: {"description": "Authentication required"},
         403: {"description": "Permission denied (not owner)"},
-        404: {"description": "Prompt not found"},
+        404: {"description": "Prompt not found or invisible"},
     },
 )
 async def toggle_favorite(
@@ -671,7 +678,9 @@ async def toggle_favorite(
     prompt_repo = PromptRepository(db)
 
     # Get prompt
-    existing_prompt = prompt_repo.get_by_id(prompt_id)
+    existing_prompt = prompt_repo.get_by_id(
+        prompt_id, visible_to_user_id=prompt_visibility_scope(user)
+    )
     if not existing_prompt:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -746,7 +755,9 @@ async def copy_prompt_with_version(
         dict: Content with metadata and semantic_version fields
     """
     prompt_repo = PromptRepository(db)
-    prompt = prompt_repo.get_with_relationships(prompt_id)
+    prompt = prompt_repo.get_with_relationships(
+        prompt_id, visible_to_user_id=prompt_visibility_scope(user)
+    )
 
     if not prompt or (
         auth_settings.auth_enabled and effective_permission(prompt, user, db) is None

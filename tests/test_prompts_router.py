@@ -123,9 +123,9 @@ def owned_prompt_id(api_client, api_auth_headers):
 
 
 class TestOwnershipEnforcement:
-    """check_prompt_ownership() 403 paths — currently zero coverage."""
+    """Single-prompt writes enforce visibility and ownership."""
 
-    def test_update_by_non_owner_is_forbidden(
+    def test_update_by_stranger_is_hidden(
         self, api_client, other_user_auth_headers, owned_prompt_id
     ):
         response = api_client.put(
@@ -139,24 +139,24 @@ class TestOwnershipEnforcement:
                 "commit_message": "hijack attempt",
             },
         )
-        assert response.status_code == 403
+        assert response.status_code == 404
 
-    def test_delete_by_non_owner_is_forbidden(
+    def test_delete_by_stranger_is_hidden(
         self, api_client, other_user_auth_headers, owned_prompt_id
     ):
         response = api_client.delete(
             f"/api/prompts/{owned_prompt_id}", headers=other_user_auth_headers
         )
-        assert response.status_code == 403
+        assert response.status_code == 404
 
-    def test_toggle_favorite_by_non_owner_is_forbidden(
+    def test_toggle_favorite_by_stranger_is_hidden(
         self, api_client, other_user_auth_headers, owned_prompt_id
     ):
         response = api_client.put(
             f"/api/prompts/{owned_prompt_id}/favorite",
             headers=other_user_auth_headers,
         )
-        assert response.status_code == 403
+        assert response.status_code == 404
 
     def test_update_by_owner_succeeds(
         self, api_client, api_auth_headers, owned_prompt_id

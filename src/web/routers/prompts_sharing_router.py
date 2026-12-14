@@ -32,6 +32,7 @@ from src.web.models.sharing_responses import ShareListResponse, ShareResponse
 from src.web.routers.prompts_shared import (
     check_prompt_access,
     effective_permission,
+    prompt_visibility_scope,
     reject_if_skill,
 )
 
@@ -85,7 +86,9 @@ async def grant_share(
 ):
     """Grant or update a prompt share (owner or admin only)."""
     prompt_repo = PromptRepository(db)
-    prompt = prompt_repo.get_by_id(prompt_id)
+    prompt = prompt_repo.get_by_id(
+        prompt_id, visible_to_user_id=prompt_visibility_scope(user)
+    )
     if not prompt or effective_permission(prompt, user, db) is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -157,7 +160,9 @@ async def list_shares(
 ):
     """List a prompt's share grants (owner or admin only)."""
     prompt_repo = PromptRepository(db)
-    prompt = prompt_repo.get_by_id(prompt_id)
+    prompt = prompt_repo.get_by_id(
+        prompt_id, visible_to_user_id=prompt_visibility_scope(user)
+    )
     if not prompt or effective_permission(prompt, user, db) is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -197,7 +202,9 @@ async def revoke_share(
 ):
     """Revoke a prompt share grant (owner or admin only)."""
     prompt_repo = PromptRepository(db)
-    prompt = prompt_repo.get_by_id(prompt_id)
+    prompt = prompt_repo.get_by_id(
+        prompt_id, visible_to_user_id=prompt_visibility_scope(user)
+    )
     if not prompt or effective_permission(prompt, user, db) is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

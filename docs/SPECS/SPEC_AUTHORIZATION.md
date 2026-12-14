@@ -150,11 +150,9 @@ Share grants move from absent to `read` or `edit`, between those two levels, and
   require **owner**.
 
 - **REQ-012 — Refusal on writes**  
-  For a signed-in user whose level is too low:
-  - edit, favorite, delete, visibility change, bulk Tag update and Category assignment **MUST** be
-    Denied (`403`), even when the Prompt is Invisible to them;
-  - Revert and share management **MUST** be Hidden when the Prompt is Invisible, and Denied when it
-    is visible.
+  Single-item Prompt operations **MUST** be Hidden (`404`) when the Prompt is Invisible, and
+  Denied (`403`) when it is visible and the caller's permission level is too low.
+  Bulk Tag update and Category assignment **MUST** be Denied for insufficient access.
 
 - **REQ-013 — Bulk delete**  
   Only Admins **MUST** be able to move a selection of Items to Trash in one request. It is all or
@@ -283,8 +281,8 @@ Share grants move from absent to `read` or `edit`, between those two levels, and
   No Unauthenticated request may obtain the content, metadata or existence of an Item (REQ-004).
 
 - **SEC-002 — Existence hiding**  
-  Reads **MUST** use Hidden, never Denied, for Invisible Items. Page shells addressed to a Prompt
-  **MUST NOT** reveal whether it exists. The write refusals of REQ-012 are the specified exception.
+  Reads and single-item Prompt writes **MUST** use Hidden for Invisible Items. Page shells addressed
+  to a Prompt **MUST NOT** reveal whether it exists.
 
 - **SEC-003 — Revocation**  
   Ending a session (sign-out, revocation, or eviction by the session limit) **MUST** end access for
@@ -323,11 +321,11 @@ Share grants move from absent to `read` or `edit`, between those two levels, and
 | Read detail, copy-with-version, versions  | 404  | yes           | yes  | yes  | yes           |
 | Appear in list and search                 | no   | yes           | yes  | yes  | yes           |
 | Appear in "shared with me"                | no   | no            | yes  | yes  | with a grant  |
-| Edit content, Category, Tags              | 403  | 403           | 403  | yes  | yes           |
+| Edit content, Category, Tags              | 404  | 403           | 403  | yes  | yes           |
 | Revert                                    | 404  | 403           | 403  | yes  | yes           |
-| Move to Trash                             | 403  | 403           | 403  | 403  | yes           |
-| Toggle favorite                           | 403  | 403           | 403  | 403  | yes           |
-| End Legacy-public                         | 403  | 403           | 403  | 403  | yes           |
+| Move to Trash                             | 404  | 403           | 403  | 403  | yes           |
+| Toggle favorite                           | 404  | 403           | 403  | 403  | yes           |
+| End Legacy-public                         | 404  | 403           | 403  | 403  | yes           |
 | Bulk Tag update                           | 403  | 403           | 403  | 403  | yes           |
 | Grant, list, revoke shares                | 404  | 403           | 403  | 403  | yes           |
 
@@ -338,7 +336,7 @@ Share grants move from absent to `read` or `edit`, between those two levels, and
 | Read, preview, download                   | 404                  | yes   | yes                    |
 | Edit metadata or favorite, replace files  | 404                  | yes   | 404                    |
 | Move to Trash (Skill operation)           | 404                  | yes   | yes                    |
-| Move to Trash (Prompt delete operation)   | 403                  | yes   | yes                    |
+| Move to Trash (Prompt delete operation)   | 404                  | yes   | yes                    |
 | Bulk Tag update                           | 403                  | yes   | yes                    |
 | Share                                     | 404                  | 409   | 409                    |
 
@@ -412,11 +410,10 @@ Share grants move from absent to `read` or `edit`, between those two levels, and
 
 NOTE: Examples are illustrative.
 
-- A signed-in stranger who edits a private Prompt by identifier receives `403`, while reading it
-  receives `404`. The write refusal therefore reveals that the identifier is in use (REQ-012).
+- A signed-in stranger receives `404` when reading or editing a private Prompt by identifier (REQ-012).
 - An `edit` Grantee can change a Prompt's Tags by saving it, but cannot retag it by bulk update.
-- A Skill the caller cannot see answers `404` on Skill operations, but `403` on the Prompt delete
-  and bulk Tag update operations.
+- A Skill the caller cannot see answers `404` on Skill operations and on the Prompt delete operation.
+  Bulk Tag update returns `403` for insufficient access.
 - An Admin who deleted another user's Item, and is then demoted, can no longer undo that deletion.
 - Making a Legacy-public Prompt private removes it at once from everyone without a grant.
 - Import/export and Backup management page shells are served without sign-in. They carry no data;
@@ -468,7 +465,7 @@ Every name below starts with `test_` in the file (omitted here).
 | REQ-009          | TX `viewer_can_create_an_owned_prompt`, `anonymous_cannot_create_a_prompt`; AM `created_prompt_is_private_to_its_owner_and_admins`                                                                                 |
 | REQ-010, INV-002 | SH `edit_grantee_is_author_of_edit_and_revert`; AM `read_level_cannot_change_a_prompt`                                                                                                                             |
 | REQ-011, INV-003 | AM `edit_grant_does_not_cover_delete_favorite_sharing_or_bulk_tags`, `read_level_cannot_change_a_prompt`                                                                                                            |
-| REQ-012, ERR-002 to ERR-004 | PR `update_by_non_owner_is_forbidden`, `delete_by_non_owner_is_forbidden`, `toggle_favorite_by_non_owner_is_forbidden`; AM `stranger_cannot_revert_and_learns_nothing`; SH `grant_by_non_owner_forbidden`, `list_shares_stranger_gets_404` |
+| REQ-012, ERR-002 to ERR-004 | AM `prompt_route_visibility`, `stranger_cannot_revert_and_learns_nothing`; SH `grant_by_non_owner_forbidden`, `list_shares_stranger_gets_404` |
 | REQ-013          | AM `bulk_delete_is_for_admins_only`; TU `bulk_undo_is_atomic_for_mixed_selection`                                                                                                                                  |
 | REQ-014, INV-001 | SH `list_shares_grantee_forbidden`, `list_shares_edit_grantee_also_forbidden`, `revoke_by_non_owner_forbidden`, `revoke_share_returns_200_and_ends_access`, `regrant_updates_permission_returns_200`                  |
 | REQ-015          | SH `grant_failure_cases_share_generic_400`, `all_grant_failures_share_identical_body_shape`; US `unauthenticated_returns_401`, `excludes_inactive_users`, `response_contains_no_email_field`                         |

@@ -190,8 +190,11 @@ class TrashService:
 
     def _lock_entry(self, item_id: int, actor: User | None) -> Prompt:
         self.prompts.lock_for_trash_write()
-        items = self.prompts.lock_trash_targets([item_id], in_trash=True)
-        if not items or not self.can_manage(items[0], actor):
+        owner_id = actor.id if actor and actor.role != "admin" else None
+        items = self.prompts.lock_trash_targets(
+            [item_id], in_trash=True, owner_id=owner_id
+        )
+        if not items:
             raise TrashNotFound
         return items[0]
 
