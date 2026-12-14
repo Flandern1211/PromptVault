@@ -91,6 +91,7 @@
     "bulkDeletePrompts": "Eliminar los prompts seleccionados",
     "copyPrompt": "Copiar el prompt",
     "copySkill": "Copiar la skill",
+    "copySkill": "Copiar la skill",
     "editPrompt": "Editar el prompt",
     "deletePrompt": "Eliminar el prompt"
   },
@@ -295,6 +296,7 @@
     "discardChanges": "Descartar cambios",
     "editorIdle": "Todos los cambios guardados",
     "editorDirty": "Cambios sin guardar",
+    "editLoadFailed": "No se pudo abrir este prompt para editarlo. Inténtalo de nuevo.",
     "editLoadFailed": "No se pudo abrir este prompt para editarlo. Inténtalo de nuevo.",
     "saving": "Guardando…",
     "saveFailed": "Error al guardar. Tus cambios se conservan.",
@@ -1161,6 +1163,7 @@
     "row": {
       "today": "Hoy",
       "favorite": "Favorito",
+      "undated": "Sin fecha",
       "moreTags_one": "+{{count}} etiqueta más",
       "moreTags_many": "+{{count}} etiquetas más",
       "moreTags_other": "+{{count}} etiquetas más",
@@ -1201,7 +1204,8 @@
       "yesterday": "Ayer",
       "week": "Últimos 7 días",
       "month": "Últimos 30 días",
-      "older": "Anteriores"
+      "older": "Anteriores",
+      "undated": "Sin fecha"
     }
   }
 }

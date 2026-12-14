@@ -5,7 +5,7 @@
  */
 
 import type { ItemResponse, PromptListResponse } from '@/types';
-import { setTranslatedText, t, tUnsafe } from '@/utils/i18n';
+import { setTranslatedText, t } from '@/utils/i18n';
 import { apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import {
@@ -31,7 +31,14 @@ import {
   hasUnsavedPromptChanges,
 } from './prompt-editor-guard';
 import { closeEditorPanel } from './editor-panel';
-import { createListRow, findRowLink, icon, markOpenRow, parseTimestamp } from './list-row';
+import { createListRow, findRowLink, icon, markOpenRow } from './list-row';
+import {
+  compareByRecency,
+  dateGroup,
+  dateGroupLabel,
+  itemTimestamp,
+  type DateGroup,
+} from './dates';
 import { currentLibraryView, viewBaseFilter } from './library-view';
 import { getSelection, isValidRef, subscribeSelection } from './library-selection';
 import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
@@ -424,44 +431,30 @@ function buildRow(id: string, item: ItemResponse): HTMLLIElement {
   return createListRow({ ...item, id: Number(id) }, currentLibraryView(), false);
 }
 
-type DateGroup = 'today' | 'yesterday' | 'week' | 'month' | 'older';
-
-/** Midnight local time of `date`, moved by whole calendar days. */
-function startOfDay(date: Date, addDays = 0): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + addDays).getTime();
-}
-
-/** The group of a timestamp by calendar day, so DST days still count as one day. */
-function dateGroup(value: string | null | undefined, now: Date): DateGroup {
-  const date = parseTimestamp(value);
-  if (!date) return 'older';
-  const today = startOfDay(now);
-  const time = date.getTime();
-  if (time >= today) return 'today';
-  if (time >= startOfDay(now, -1)) return 'yesterday';
-  if (time >= startOfDay(now, -7)) return 'week';
-  if (time >= startOfDay(now, -30)) return 'month';
-  return 'older';
-}
-
-const GROUP_KEYS: Record<DateGroup, string> = {
-  today: 'library.group.today',
-  yesterday: 'library.group.yesterday',
-  week: 'library.group.week',
-  month: 'library.group.month',
-  older: 'library.group.older',
-};
-
 const CHEVRON_DOWN_PATH = 'm6 9 6 6 6-6';
 
-function appendGroupLabel(container: HTMLElement, group: DateGroup): void {
+function appendGroupLabel(band: HTMLElement, group: DateGroup): void {
+  // The heading is the band's first cell; flattenDateBands lifts it out of the
+  // list with the band, so the list itself is rows only once it is on screen.
   const label = document.createElement('li');
   label.className = 'prompt-group-label';
   const heading = document.createElement('h2');
   heading.className = 'text-[11px] font-medium text-muted-ink';
-  heading.textContent = tUnsafe(GROUP_KEYS[group]);
+  heading.textContent = dateGroupLabel(group);
   label.append(icon(CHEVRON_DOWN_PATH, 'h-3 w-3'), heading);
-  container.appendChild(label);
+  band.appendChild(label);
+}
+
+/**
+ * The date bands group their rows for the eye; the list stays a plain list of
+ * rows, because a heading is not an item. Each band wrapper gives its heading
+ * and rows back to the list, in order, once the rows are in the DOM.
+ */
+function flattenDateBands(container: HTMLElement): void {
+  const band = container.querySelector<HTMLElement>(':scope > .prompt-group');
+  if (!band) return;
+  band.replaceWith(...Array.from(band.children));
+  flattenDateBands(container);
 }
 
 /**
@@ -545,12 +538,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   orderedIds.push(...Object.keys(prompts).filter((id) => !seen.has(id)));
   const entries = orderedIds.map((id) => [id, prompts[id]!] as const);
   if (appliedQuery?.mode === 'browse') {
-    const timestamp = (item: ItemResponse): number =>
-      parseTimestamp(item.updated_at ?? item.created_at)?.getTime() ?? 0;
-    entries.sort(([, left], [, right]) => {
-      const byTime = timestamp(right) - timestamp(left);
-      return byTime || Number(right.id) - Number(left.id);
-    });
+    entries.sort(([, left], [, right]) => compareByRecency(left, right));
   }
 
   if (appliedQuery?.mode === 'browse') {
@@ -559,19 +547,30 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
     const now = new Date();
     const bands = new Map<DateGroup, string[]>();
     for (const [id, prompt] of entries) {
-      const group = dateGroup(prompt.updated_at ?? prompt.created_at, now);
+      const group = dateGroup(itemTimestamp(prompt)?.toISOString(), now);
       const band = bands.get(group) ?? [];
       band.push(id);
       bands.set(group, band);
     }
-    for (const [group, ids] of bands) {
-      appendGroupLabel(container, group);
-      for (const id of ids) container.appendChild(buildRow(id, prompts[id]!));
+    // Newest band first; an unreadable date goes last, under its own label,
+    // wherever the server happened to sort it.
+    const bandOrder: DateGroup[] = ['today', 'yesterday', 'week', 'month', 'older', 'undated'];
+    const sortedBands = [...bands].sort(
+      (left, right) => bandOrder.indexOf(left[0]) - bandOrder.indexOf(right[0])
+    );
+    for (const [group, ids] of sortedBands) {
+      // Each band is one block: its heading, then its rows.
+      const band = document.createElement('div');
+      band.className = 'prompt-group contents';
+      appendGroupLabel(band, group);
+      for (const id of ids) band.appendChild(buildRow(id, prompts[id]!));
+      container.appendChild(band);
     }
   } else {
     for (const [id, prompt] of entries) container.appendChild(buildRow(id, prompt));
   }
 
+  flattenDateBands(container);
   applyPromptColorStyles();
   markOpenRow(container, getSelection());
   initializePromptsListKeyboardNavigation(container);

@@ -15,7 +15,9 @@
 
 import type { ItemResponse, PromptItem, PromptResponse, SkillSummary } from '@/types';
 import type { SelectionState } from '@/types/library-selection';
-import { getCurrentLanguage, t } from '@/utils/i18n';
+import { t } from '@/utils/i18n';
+import { itemPermissions } from '@/items/permissions';
+import { formatRowDateOrDash, itemTimestamp } from './dates';
 import { attachSwipeReveal } from '@/gestures';
 import { createTypeBadge } from '@/skills/skill-card';
 import { isSkillItem } from '@/skills/skill-api';
@@ -68,37 +70,6 @@ export function getItemActionHandlers(): ItemActionHandlers | null {
 /** True from the `lg` breakpoint, where the list and the pane sit side by side. */
 export function isWideLayout(): boolean {
   return window.matchMedia?.('(min-width: 1024px)').matches === true;
-}
-
-/**
- * What the viewer may do with an item. `permission` is absent in anonymous
- * mode, where everything is allowed (007-prompt-sharing).
- */
-export function itemPermissions(item: ItemResponse): { canEdit: boolean; isOwner: boolean } {
-  const { permission } = item;
-  const unrestricted = permission === undefined || permission === null;
-  return {
-    canEdit: unrestricted || permission === 'owner' || permission === 'edit',
-    isOwner: unrestricted || permission === 'owner',
-  };
-}
-
-/** API timestamps without an offset (SQLite) are UTC. */
-export function parseTimestamp(value: string | null | undefined): Date | null {
-  if (!value) return null;
-  const zoned = /(?:Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}Z`;
-  const date = new Date(zoned);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-/** "Today", else day and month, else day, month and year. */
-export function formatRowDate(date: Date, now: Date = new Date()): string {
-  if (date.toDateString() === now.toDateString()) return t('library.row.today');
-  return new Intl.DateTimeFormat(getCurrentLanguage() || 'en', {
-    day: 'numeric',
-    month: 'short',
-    ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
-  }).format(date);
 }
 
 const SNIPPET_MATCH_START = '[[MATCH]]';
@@ -208,17 +179,16 @@ function actionButton(label: string, path: string, className: string): HTMLButto
   return button;
 }
 
-/** Inline favourite and copy controls; both stay out of the row link. */
-/** Any list item can be favourited (owners only) and copied. */
+/** Any list item can be copied; only a prompt the viewer may edit can be favourited. */
 function createRowActions(item: ItemResponse): HTMLDivElement {
   const actions = element('div', 'row-actions flex shrink-0 items-center justify-end gap-0.5 pr-1');
-  if (itemPermissions(item).isOwner) {
+  // Same rule as the pane's star: a read-only Shared with me row has none.
+  if (itemPermissions(item).canEdit) {
     const favoriteLabel = item.favorite
       ? t('library.row.removeFavorite', { title: item.title })
       : t('library.row.addFavorite', { title: item.title });
     const favorite = actionButton(favoriteLabel, STAR_PATH, 'favorite-btn row-favorite');
     favorite.dataset.id = String(item.id);
-    favorite.classList.toggle('is-active', Boolean(item.favorite));
     favorite.setAttribute('aria-pressed', String(Boolean(item.favorite)));
     favorite.querySelector('svg')?.classList.toggle('fill-warning', Boolean(item.favorite));
     favorite.addEventListener('click', (event) => {
@@ -390,12 +360,12 @@ export function createSkillRow(item: SkillSummary, isOpen: boolean): HTMLLIEleme
   status.appendChild(icon(DOC_PATH, 'h-4 w-4'));
   const main = element('span', 'min-w-0 flex-1');
   fillRowBody(main, item, titleId);
-  const date = parseTimestamp(item.updated_at ?? item.created_at);
+  const date = itemTimestamp(item);
   if (date) {
     const time = element(
       'time',
       'row-time hidden w-20 shrink-0 text-right text-[11px] text-muted-ink sm:block',
-      formatRowDate(date)
+      formatRowDateOrDash(item.updated_at ?? item.created_at)
     );
     time.dateTime = date.toISOString();
     open.append(status, main, time);
@@ -425,12 +395,12 @@ export function createListRow(
   status.appendChild(icon(DOC_PATH, 'h-4 w-4'));
   const main = element('span', 'min-w-0 flex-1');
   fillRowBody(main, item, titleId);
-  const date = parseTimestamp(item.updated_at ?? item.created_at);
+  const date = itemTimestamp(item);
   if (date) {
     const time = element(
       'time',
       'row-time hidden w-20 shrink-0 text-right text-[11px] text-muted-ink sm:block',
-      formatRowDate(date)
+      formatRowDateOrDash(item.updated_at ?? item.created_at)
     );
     time.dateTime = date.toISOString();
     link.append(status, main, time);

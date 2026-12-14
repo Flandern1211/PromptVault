@@ -305,6 +305,53 @@ describe('list states', () => {
     expect(listRowIds().sort()).toEqual(['2', '3']);
   });
 
+  it('keeps the list a plain list: a heading band followed by its rows', async () => {
+    const now = new Date();
+    apiGet.mockResolvedValueOnce({
+      prompts: {
+        '1': { ...item(1), updated_at: new Date(now.getTime()).toISOString() },
+        '2': { ...item(2), updated_at: new Date(now.getTime() - 90 * 86_400_000).toISOString() },
+        '3': { ...item(3), updated_at: 'nonsense' },
+      },
+      has_next: false,
+      total_count: 3,
+    });
+    await loadPrompts();
+    const list = document.getElementById('prompts-list')!;
+    // Every direct child of the list is a list item; a band holds only its heading.
+    for (const child of Array.from(list.children)) {
+      expect(child.tagName).toBe('LI');
+      if (child.classList.contains('prompt-group-label')) {
+        expect(child.querySelectorAll('.prompt-item')).toHaveLength(0);
+        expect(child.querySelector('h2')?.textContent?.startsWith('library.group.')).toBe(true);
+        // A heading is not a group of rows: it must not carry a group role.
+        expect(child.getAttribute('role')).toBeNull();
+      }
+    }
+    // An unreadable date has its own band, after Older, never filed as Older.
+    expect(
+      Array.from(
+        list.querySelectorAll<HTMLElement>('.prompt-group-label'),
+        (band) => band.textContent
+      )
+    ).toEqual(['library.group.today', 'library.group.older', 'library.group.undated']);
+    // Each heading precedes the rows of its band.
+    expect(
+      Array.from(list.children).map((child) =>
+        child.classList.contains('prompt-group-label')
+          ? (child.textContent ?? '')
+          : (child as HTMLElement).dataset.id
+      )
+    ).toEqual([
+      'library.group.today',
+      '1',
+      'library.group.older',
+      '2',
+      'library.group.undated',
+      '3',
+    ]);
+  });
+
   it('redraws the rows when the language changes', async () => {
     await load([1]);
     const row = document.querySelector('#prompts-list .prompt-item');

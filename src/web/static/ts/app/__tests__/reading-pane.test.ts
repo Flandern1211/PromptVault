@@ -543,6 +543,8 @@ describe('after actions', () => {
   });
 
   it('un-favourites a stored favourite from the pane star', async () => {
+    // A refusal would put the star straight back; here the request succeeds.
+    vi.mocked(handlers.onFavoriteToggle).mockResolvedValueOnce(false);
     await open(prompt({ favorite: true }));
     const star = find<HTMLButtonElement>('.favorite-btn');
     expect(star.getAttribute('aria-pressed')).toBe('true');

@@ -206,25 +206,46 @@ export function manageModalFocus(
   }
 }
 
-const FOCUS_TRAP_SELECTORS = [
+const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
   'a[href], area[href]',
-  'input:not([disabled])',
+  'input:not([disabled]), input[type="hidden"]',
   'select:not([disabled])',
   'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
+  'summary',
+  'iframe',
+  '[contenteditable="true"]',
+  '[tabindex]',
 ].join(',');
 
-function getFocusableElements(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>(FOCUS_TRAP_SELECTORS)).filter((el) => {
-    if (el.tabIndex < 0 || el.matches(':disabled, input[type="hidden"]') || el.closest('[inert]'))
-      return false;
-    for (let node: HTMLElement | null = el; node && node !== container; node = node.parentElement) {
-      const style = window.getComputedStyle(node);
-      if (node.hidden || style.display === 'none' || style.visibility === 'hidden') return false;
-    }
-    return true;
-  });
+/** False for elements a layout engine would not paint (hidden, inert, display: none). */
+export function isElementVisible(element: HTMLElement): boolean {
+  if (element.closest('[hidden], [inert]')) return false;
+  if (element.getClientRects().length > 0) return true;
+  // jsdom has no layout, so fall back to the styles that hide an element.
+  const style = window.getComputedStyle(element);
+  return style.display !== 'none' && style.visibility !== 'hidden';
+}
+
+/**
+ * False for a control the browser skips when Tab is pressed: disabled,
+ * aria-disabled, a hidden input, or a tabindex below 0.
+ */
+export function canReceiveFocus(element: HTMLElement): boolean {
+  if (element.matches(':disabled, input[type="hidden"]')) return false;
+  if (element.getAttribute('aria-disabled') === 'true') return false;
+  const tabindex = element.getAttribute('tabindex');
+  return tabindex === null || Number(tabindex) >= 0;
+}
+
+/**
+ * The elements of a container a Tab press can land on, in DOM order: the one
+ * shared definition the editor panel, the rows and the lists use.
+ */
+export function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (element) => canReceiveFocus(element) && isElementVisible(element)
+  );
 }
 
 /**

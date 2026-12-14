@@ -17,7 +17,9 @@ import type { PromptResponse, SkillSummary } from '@/types';
 import { getCurrentLanguage, t } from '@/utils/i18n';
 import { detectPlaceholders, type PlaceholderToken } from '@/utils/placeholders';
 import { createTypeBadge } from '@/skills/skill-card';
-import { COPY_PATH, STAR_PATH, createPill, itemPermissions, parseTimestamp } from './list-row';
+import { itemPermissions } from '@/items/permissions';
+import { parseTimestamp } from './dates';
+import { COPY_PATH, STAR_PATH, createPill } from './list-row';
 import { createPaneMenu, type PaneMenuItem } from './pane-menu';
 
 export interface PromptViewHandlers {
@@ -377,7 +379,12 @@ function createActions(
       isFavorite = next;
       setFavoriteState(favorite, next);
       void handlers.onFavoriteToggle(next).then((stored) => {
-        if (stored === null) return;
+        if (stored === null) {
+          // Refused (offline, or no longer the owner): put the star back.
+          isFavorite = !next;
+          setFavoriteState(favorite, isFavorite);
+          return;
+        }
         isFavorite = stored;
         setFavoriteState(favorite, stored);
       });
@@ -485,7 +492,11 @@ export function createSkillView(
       isFavorite = next;
       setFavoriteState(favorite, next);
       void onFavorite(next).then((stored) => {
-        if (stored === null) return;
+        if (stored === null) {
+          isFavorite = !next;
+          setFavoriteState(favorite, isFavorite);
+          return;
+        }
         isFavorite = stored;
         setFavoriteState(favorite, stored);
       });

@@ -91,6 +91,7 @@
     "bulkDeletePrompts": "Delete selected prompts",
     "copyPrompt": "Copy prompt",
     "copySkill": "Copy skill",
+    "copySkill": "Copy skill",
     "editPrompt": "Edit prompt",
     "deletePrompt": "Delete prompt"
   },
@@ -415,6 +416,7 @@
     "discardChanges": "Discard changes",
     "editorIdle": "All changes saved",
     "editorDirty": "Unsaved changes",
+    "editLoadFailed": "This prompt couldn't be opened for editing. Please try again.",
     "editLoadFailed": "This prompt couldn't be opened for editing. Please try again.",
     "saving": "Saving…",
     "saveFailed": "Save failed. Your changes are kept.",
@@ -1158,6 +1160,7 @@
     "row": {
       "today": "Today",
       "favorite": "Favorite",
+      "undated": "No date",
       "moreTags_one": "+{{count}} more tag",
       "moreTags_other": "+{{count}} more tags",
       "addFavorite": "Add {{title}} to favorites",
@@ -1196,7 +1199,8 @@
       "yesterday": "Yesterday",
       "week": "Previous 7 days",
       "month": "Previous 30 days",
-      "older": "Older"
+      "older": "Older",
+      "undated": "No date"
     }
   }
 }

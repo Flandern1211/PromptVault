@@ -17,15 +17,14 @@ vi.mock('../library-selection', async (importOriginal) => ({
 import {
   createListRow,
   createSkillRow,
-  formatRowDate,
   handleListClick,
   markOpenRow,
-  parseTimestamp,
   setItemActionHandlers,
   syncRowTabindex,
   type ItemActionHandlers,
 } from '../list-row';
 import { selectedPromptIds } from '../bulk-actions';
+import { formatRowDate, parseTimestamp } from '../dates';
 import type { PromptResponse, SkillSummary } from '@/types';
 
 const XSS = '<img src=x onerror=alert(1)>';
@@ -151,10 +150,10 @@ describe('row content', () => {
   });
 
   it.each(['read', 'edit'] as const)(
-    'does not offer favourite for a shared %s-only prompt',
+    'offers favourite to an %s grant but not to a read-only one',
     (permission) => {
       const row = createListRow(prompt({ permission }), 'shared', false);
-      expect(row.querySelector('.favorite-btn')).toBeNull();
+      expect(row.querySelector('.favorite-btn') === null).toBe(permission === 'read');
       expect(row.querySelector('.copy-btn')).not.toBeNull();
     }
   );
@@ -227,6 +226,18 @@ describe('row content', () => {
       expect.objectContaining({ id: 1, favorite: true })
     );
     expect(selectByPointer).not.toHaveBeenCalled();
+  });
+
+  it('shows a dash instead of a date band guess for an unreadable timestamp', () => {
+    const row = createListRow(prompt({ updated_at: 'not-a-date' }), 'library', false);
+    expect(row.querySelector('.row-time')?.textContent).toBe('tr:library.row.undated');
+  });
+
+  it('shows the created date when the prompt was never updated', () => {
+    const row = createListRow(prompt({ created_at: '2026-12-02T14:05:00' }), 'library', false);
+    const time = row.querySelector<HTMLTimeElement>('time.row-time');
+    expect(time?.dateTime).toBe('2026-12-02T14:05:00.000Z');
+    expect(time?.textContent).not.toBe('tr:library.row.undated');
   });
 
   it('omits the category chip when there is none', () => {

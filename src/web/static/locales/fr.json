@@ -91,6 +91,7 @@
     "bulkDeletePrompts": "Supprimer les prompts sélectionnés",
     "copyPrompt": "Copier le prompt",
     "copySkill": "Copier la skill",
+    "copySkill": "Copier la skill",
     "editPrompt": "Modifier le prompt",
     "deletePrompt": "Supprimer le prompt"
   },
@@ -295,6 +296,7 @@
     "discardChanges": "Abandonner les modifications",
     "editorIdle": "Toutes les modifications sont enregistrées",
     "editorDirty": "Modifications non enregistrées",
+    "editLoadFailed": "Impossible d'ouvrir ce prompt pour le modifier. Veuillez réessayer.",
     "editLoadFailed": "Impossible d'ouvrir ce prompt pour le modifier. Veuillez réessayer.",
     "saving": "Enregistrement…",
     "saveFailed": "Échec de l'enregistrement. Vos modifications sont conservées.",
@@ -1161,6 +1163,7 @@
     "row": {
       "today": "Aujourd’hui",
       "favorite": "Favori",
+      "undated": "Sans date",
       "moreTags_one": "+{{count}} étiquette",
       "moreTags_many": "+{{count}} étiquettes",
       "moreTags_other": "+{{count}} étiquettes",
@@ -1201,7 +1204,8 @@
       "yesterday": "Hier",
       "week": "7 derniers jours",
       "month": "30 derniers jours",
-      "older": "Plus ancien"
+      "older": "Plus ancien",
+      "undated": "Sans date"
     }
   }
 }

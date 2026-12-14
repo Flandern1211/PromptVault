@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A prompt saved without a readable date shows “No date” in its row and gets its own “No date” band last, instead of being listed under “Older”.
+
 - The library keeps its place under the keyboard: un-favouriting the focused row moves focus to the next row (the previous one, or the main region, when it was the last), and a prompt that cannot be fetched for editing is marked and announced instead of failing silently. Copying a skill row copies its `SKILL.md` instead of asking the prompt API for it.
 
 - Search treats punctuation inside a word as a word boundary, so `code-review` finds "code review" instead of "codereview" (#242).

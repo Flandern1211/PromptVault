@@ -91,6 +91,7 @@
     "bulkDeletePrompts": "Ausgewählte Prompts löschen",
     "copyPrompt": "Prompt kopieren",
     "copySkill": "Skill kopieren",
+    "copySkill": "Skill kopieren",
     "editPrompt": "Prompt bearbeiten",
     "deletePrompt": "Prompt löschen"
   },
@@ -293,6 +294,7 @@
     "discardChanges": "Änderungen verwerfen",
     "editorIdle": "Alle Änderungen gespeichert",
     "editorDirty": "Ungespeicherte Änderungen",
+    "editLoadFailed": "Dieser Prompt konnte nicht zum Bearbeiten geöffnet werden. Bitte erneut versuchen.",
     "editLoadFailed": "Dieser Prompt konnte nicht zum Bearbeiten geöffnet werden. Bitte erneut versuchen.",
     "saving": "Wird gespeichert…",
     "saveFailed": "Speichern fehlgeschlagen. Deine Änderungen bleiben erhalten.",
@@ -1158,6 +1160,7 @@
     "row": {
       "today": "Heute",
       "favorite": "Favorit",
+      "undated": "Kein Datum",
       "moreTags_one": "+{{count}} weiteres Tag",
       "moreTags_other": "+{{count}} weitere Tags",
       "addFavorite": "{{title}} zu den Favoriten hinzufügen",
@@ -1196,7 +1199,8 @@
       "yesterday": "Gestern",
       "week": "Letzte 7 Tage",
       "month": "Letzte 30 Tage",
-      "older": "Ältere"
+      "older": "Ältere",
+      "undated": "Kein Datum"
     }
   }
 }

@@ -4,6 +4,9 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
+/** Classes that mark the selected swatch of the preset row. */
+const PRESET_SELECTED_CLASSES = ['border-accent', 'border-4', 'scale-110'] as const;
+
 export const PRESET_COLORS = [
   '#EF4444', // red
   '#F97316', // orange
@@ -35,7 +38,6 @@ export class ColorPicker {
   private presetsContainer: HTMLElement | null = null;
   private config: ColorPickerConfig;
   private currentColor: string;
-  private selectedPresetButton: HTMLButtonElement | null = null;
 
   constructor(config: ColorPickerConfig) {
     this.config = config;
@@ -278,34 +280,25 @@ export class ColorPicker {
   }
 
   private updateSelectedPreset(color: string): void {
-    // Remove previous selection
-    if (this.selectedPresetButton) {
-      this.selectedPresetButton.classList.remove('border-accent', 'border-4', 'scale-110');
-      this.selectedPresetButton.classList.add(
-        'border-line-strong',
-        'dark:border-line-strong',
-        'border-2'
-      );
-    }
+    // Clear every swatch first: the previous selection may be unknown after a
+    // re-render, and a half-cleared swatch would keep its selected classes.
+    this.presetsContainer
+      ?.querySelectorAll<HTMLButtonElement>('button[data-color]')
+      .forEach((button) => this.resetPresetButton(button));
 
-    // Find and highlight matching preset
-    if (this.presetsContainer) {
-      const matchingButton = this.presetsContainer.querySelector(
-        `button[data-color="${color}"]`
-      ) as HTMLButtonElement;
+    const matchingButton = this.presetsContainer?.querySelector<HTMLButtonElement>(
+      `button[data-color="${color}"]`
+    );
+    if (!matchingButton) return;
+    matchingButton.classList.remove('border-line-strong', 'dark:border-line-strong', 'border-2');
+    matchingButton.classList.add(...PRESET_SELECTED_CLASSES);
+  }
 
-      if (matchingButton) {
-        matchingButton.classList.remove(
-          'border-line-strong',
-          'dark:border-line-strong',
-          'border-2'
-        );
-        matchingButton.classList.add('border-accent', 'border-4', 'scale-110');
-        this.selectedPresetButton = matchingButton;
-      } else {
-        this.selectedPresetButton = null;
-      }
-    }
+  /** Back to the idle ring of a swatch that is not the current colour. */
+  private resetPresetButton(button: HTMLButtonElement): void {
+    button.classList.remove(...PRESET_SELECTED_CLASSES);
+    button.classList.remove('border-line-strong', 'dark:border-line-strong');
+    button.classList.add('border-line-strong', 'dark:border-line-strong', 'border-2');
   }
 
   public getColor(): string {

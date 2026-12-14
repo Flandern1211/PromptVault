@@ -7,10 +7,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   announceToScreenReader,
+  canReceiveFocus,
   createFocusTrap,
   focusFirstElement,
+  getFocusableElements,
   getNextFocusElementAfterItemDelete,
   getNextFocusElementAfterRowDelete,
+  isElementVisible,
   manageModalFocus,
   restoreFocusToTrigger,
   storeFocusTrigger,
@@ -281,6 +284,30 @@ describe('manageModalFocus', () => {
     document.body.innerHTML = '<div id="modal"></div>';
     const modal = document.getElementById('modal') as HTMLElement;
     expect(() => manageModalFocus(modal, false)).not.toThrow();
+  });
+});
+
+describe('getFocusableElements', () => {
+  it('skips disabled, aria-disabled, hidden inputs and tabindex below 0', () => {
+    document.body.innerHTML = `
+      <div id="box">
+        <button id="first">First</button>
+        <button id="off" disabled>Disabled</button>
+        <a id="aria-off" href="/x" aria-disabled="true">Off</a>
+        <input id="hidden-field" type="hidden" />
+        <button id="parked" tabindex="-1">Parked</button>
+        <a id="link" href="/y">Link</a>
+        <span id="hidden" hidden>Hidden</span>
+        <input id="field" />
+      </div>`;
+    const box = document.getElementById('box')!;
+    expect(getFocusableElements(box).map((element) => element.id)).toEqual([
+      'first',
+      'link',
+      'field',
+    ]);
+    expect(canReceiveFocus(document.getElementById('parked')!)).toBe(false);
+    expect(isElementVisible(document.getElementById('hidden')!)).toBe(false);
   });
 });
 

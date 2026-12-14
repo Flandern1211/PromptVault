@@ -226,6 +226,11 @@ async function copyRowSkill(id: PromptId): Promise<boolean> {
   return copyPromptText(file.text, id);
 }
 
+/** The item on screen in the pane, if any (the list cache may not hold it). */
+export function currentPaneItem(): ItemResponse | null {
+  return currentItem;
+}
+
 /** The pane needs the body; a list summary alone is replaced by the fetched prompt. */
 function isFullPrompt(item: ItemResponse): item is PromptResponse {
   return !isSkillItem(item) && typeof item.prompt === 'string';
@@ -362,6 +367,9 @@ export function setPaneSkillFavorite(id: string, favorite: boolean): void {
 export function setPaneFavorite(id: string, favorite: boolean): void {
   if (!currentItem || String(currentItem.id) !== id) return;
   currentItem.favorite = favorite;
+  // A list summary of the same item follows along, so its star agrees.
+  const cached = promptCache[id];
+  if (cached) cached.favorite = favorite;
   // The pane holds at most one favourite control: the prompt's or the skill's.
   const control = pane()?.querySelector<HTMLElement>('.favorite-btn');
   if (control) setFavoriteState(control, favorite);

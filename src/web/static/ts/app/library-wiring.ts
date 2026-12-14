@@ -38,6 +38,7 @@ import {
   updateListItem,
 } from './prompt-list';
 import {
+  currentPaneItem,
   handleItemGone,
   copyRowPrompt,
   initReadingPane,
@@ -139,7 +140,11 @@ export function wireLibraryCallbacks(): void {
       toggleItemFavorite(isSkillItem(item) ? 'skill' : 'prompt', item, !item.favorite),
     onShowHistory: (id, title) => showVersionHistoryModal(id, title),
     onFavoriteToggle: (kind, id, next) => {
-      const item = promptCache[id];
+      // The reading pane holds the full item even when the page it was
+      // deep-linked from never loaded its row; borrow it rather than refuse.
+      const onScreen = currentPaneItem();
+      const item =
+        promptCache[id] ?? (onScreen && String(onScreen.id) === id ? onScreen : undefined);
       return item ? toggleItemFavorite(kind, item, next) : Promise.resolve(null);
     },
     onCopyWithVersion: (id, values) => void copyPromptWithVersion(id, values),
