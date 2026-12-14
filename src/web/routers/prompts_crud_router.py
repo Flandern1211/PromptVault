@@ -30,6 +30,7 @@ from src.services.version_stamp import stamp_version
 from src.web.dependencies.auth import (
     get_admin_or_bypass,
     get_current_user_or_default,
+    get_optional_api_user,
     get_user_or_bypass,
 )
 from src.web.dependencies.trash_session import issue_trash_binding
@@ -48,7 +49,6 @@ from src.web.routers.prompts_shared import (
     check_prompt_access,
     check_prompt_ownership,
     effective_permission,
-    get_prompt_reader,
     prompt_visibility_scope,
     reject_if_skill,
 )
@@ -87,7 +87,7 @@ router = APIRouter(
 )
 async def get_prompt(
     prompt_id: int,
-    user: User | None = Depends(get_prompt_reader),
+    user: User | None = Depends(get_optional_api_user),
     db: Session = Depends(get_db),
 ):
     """Get a specific prompt by ID (read-level access).
@@ -741,7 +741,7 @@ async def toggle_favorite(
 )
 async def copy_prompt_with_version(
     prompt_id: int,
-    user: User | None = Depends(get_prompt_reader),
+    user: User | None = Depends(get_optional_api_user),
     db: Session = Depends(get_db),
 ):
     """Return prompt content stamped with its semantic version.

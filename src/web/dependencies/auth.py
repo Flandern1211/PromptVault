@@ -51,6 +51,7 @@ from src.web.dependencies.bypass import (
     get_current_user_or_default,
     get_current_user_or_none,
     get_editor_or_admin_or_bypass,
+    get_optional_api_user,
     get_user_or_bypass,
     has_valid_auth_cookie,
     require_role_or_bypass,
@@ -95,6 +96,7 @@ __all__ = [
     "get_editor_or_admin_user",
     # Anonymous-mode bypass dependencies
     "get_current_user_or_none",
+    "get_optional_api_user",
     "get_current_user_or_default",
     "require_role_or_bypass",
     "get_user_or_bypass",

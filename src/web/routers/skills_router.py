@@ -33,7 +33,7 @@ from src.services.skills.errors import SkillArchiveError
 from src.services.skills.skill_service import SkillLookupError, SkillService
 from src.web.dependencies.auth import (
     get_current_user_or_default,
-    get_current_user_or_none,
+    get_optional_api_user,
     get_user_or_bypass,
 )
 from src.web.dependencies.skill_upload import enforce_skill_upload_size
@@ -119,7 +119,7 @@ async def import_skill(
 )
 async def get_skill(
     skill_id: int,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_optional_api_user),
 ):
     """Metadata, sanitised instructions and the file list."""
     try:
@@ -137,7 +137,7 @@ async def get_skill(
 async def get_skill_file_content(
     skill_id: int,
     path: str = Query(..., min_length=1, max_length=1024),
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_optional_api_user),
 ):
     """Text of a stored file, cut to the preview limit. Binary files return null."""
     try:
@@ -154,7 +154,7 @@ async def get_skill_file_content(
 async def get_skill_file_raw(
     skill_id: int,
     path: str = Query(..., min_length=1, max_length=1024),
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_optional_api_user),
 ):
     """The exact bytes of a stored file, never rendered inline by the browser."""
     try:
@@ -188,7 +188,7 @@ def _iter_and_close(archive: IO[bytes]) -> Iterator[bytes]:
 )
 async def download_skill(
     skill_id: int,
-    user: User | None = Depends(get_current_user_or_none),
+    user: User | None = Depends(get_optional_api_user),
 ):
     """Standard-layout ``<skill-id>.zip``, built per request and never stored."""
     try:
