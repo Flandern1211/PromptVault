@@ -23,6 +23,7 @@ def test_localize_html_translates_text_attributes_and_language_before_paint() ->
 <input data-i18n="[placeholder]auth.login.passwordPlaceholder" placeholder="Enter your password">
 <div data-i18n-title="nav.theme.dark" title="Dark theme"></div>
 <span data-i18n="nav.views.library">Library</span>
+<select class="language-selector"><option value="en">EN</option><option value="zh-CN">中文</option></select>
 </body></html>"""
 
     rendered = localize_html(source, "zh-CN")
@@ -36,6 +37,8 @@ def test_localize_html_translates_text_attributes_and_language_before_paint() ->
     assert 'placeholder="输入密码"' in rendered
     assert 'title="深色主题"' in rendered
     assert '<span data-i18n="nav.views.library">文库</span>' in rendered
+    assert '<option value="zh-CN" selected>中文</option>' in rendered
+    assert '<option value="en">EN</option>' in rendered
 
 
 def test_localize_html_keeps_client_binding_attributes_for_later_refresh() -> None:

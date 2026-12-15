@@ -17,6 +17,8 @@ type Frame = {
   htmlBg: string;
   newLabel: string;
   loginTitle: string;
+  languageValue: string;
+  languageText: string;
 };
 
 const ENGLISH_SHELL = /\b(Settings|Account|Library|Sign in)\b/;
@@ -47,6 +49,7 @@ test('zh-CN first paint and navigation never flash English or the light canvas',
       }
       const style = getComputedStyle(body);
       const htmlStyle = getComputedStyle(document.documentElement);
+      const languageSelector = document.querySelector<HTMLSelectElement>('.language-selector');
       const frame: Frame = {
         t: Math.round(performance.now()),
         text: body.innerText,
@@ -57,6 +60,8 @@ test('zh-CN first paint and navigation never flash English or the light canvas',
         htmlBg: htmlStyle.backgroundColor,
         newLabel: document.getElementById('new-menu-btn')?.textContent?.trim() ?? '',
         loginTitle: document.querySelector('h1')?.textContent?.trim() ?? '',
+        languageValue: languageSelector?.value ?? '',
+        languageText: languageSelector?.selectedOptions[0]?.textContent?.trim() ?? '',
       };
       const signature = JSON.stringify(frame);
       if (signature !== previous) {
@@ -116,6 +121,9 @@ test('zh-CN first paint and navigation never flash English or the light canvas',
   saveEvidence('login-frames', loginFrames);
   expect(loginFrames[0]?.htmlBg).toBe(DARK_CANVAS);
   expect(loginFrames.filter((frame) => ENGLISH_SHELL.test(frame.text))).toEqual([]);
+  expect(
+    loginFrames.filter((frame) => frame.languageValue !== 'zh-CN' || frame.languageText !== '中文')
+  ).toEqual([]);
   expect(
     loginFrames.filter((frame) => frame.bodyBg === LIGHT_CANVAS || frame.htmlBg === LIGHT_CANVAS)
   ).toEqual([]);

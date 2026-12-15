@@ -13,6 +13,7 @@ def test_login_response_is_localized_before_client_hydration(skill_api):
     assert "Accept-Language" in response.headers["vary"]
     assert '<h1 data-i18n="auth.login.title">登录</h1>' in response.text
     assert "登录你的账户" in response.text
+    assert '<option value="zh-CN" selected>中文</option>' in response.text
     assert ">Login<" not in response.text
 
 

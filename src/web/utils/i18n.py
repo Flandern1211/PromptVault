@@ -116,6 +116,20 @@ class _BindingParser(HTMLParser):
         line, column = self.getpos()
         return self.line_offsets[line - 1] + column
 
+    def _set_selected(self, raw: str, selected: bool) -> str:
+        if selected:
+            if re.search(r"\sselected(?:\s*=|\s|/?>)", raw, re.IGNORECASE):
+                return raw
+            if raw.endswith("/>"):
+                return raw[:-2] + " selected/>"
+            return raw[:-1] + " selected>"
+        return re.sub(
+            r"\sselected(?:\s*=\s*([\"']).*?\1)?",
+            "",
+            raw,
+            flags=re.IGNORECASE,
+        )
+
     def _replace_attribute(self, raw: str, name: str, value: str) -> str:
         escaped = html.escape(value, quote=True)
         pattern = re.compile(
@@ -140,10 +154,20 @@ class _BindingParser(HTMLParser):
             return
         start = self._offset()
         start_tag = self.get_starttag_text() or ""
+        tag_name = start_tag[1:].split(None, 1)[0].rstrip(">").lower()
         values = dict(attrs)
         updated = raw
-        if start_tag.lower().startswith("<html"):
+        if tag_name == "html":
             updated = self._replace_attribute(updated, "lang", self.locale)
+
+        parent = self.stack[-1] if self.stack else None
+        if (
+            tag_name == "option"
+            and parent
+            and parent["tag"] == "select"
+            and parent.get("language_selector")
+        ):
+            updated = self._set_selected(updated, values.get("value") == self.locale)
 
         binding = values.get("data-i18n")
         if binding:
@@ -177,9 +201,13 @@ class _BindingParser(HTMLParser):
         text_key = binding if binding and not binding.startswith("[") else None
         self.stack.append(
             {
-                "tag": start_tag[1:].split(None, 1)[0].rstrip(">").lower(),
+                "tag": tag_name,
                 "key": text_key,
                 "segments": [],
+                "language_selector": (
+                    tag_name == "select"
+                    and "language-selector" in (values.get("class") or "").split()
+                ),
             }
         )
 
