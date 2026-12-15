@@ -46,7 +46,9 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await expect(card(originalTitle)).toBeVisible();
   await expect(page).toHaveURL(/\/prompts\/\d+$/);
   await expect(pane(page).locator('.pane-content')).toHaveText(originalContent);
-  await expect(page.locator('[data-notification-type="success"]').getByText('Saved', { exact: true })).toBeVisible();
+  await expect(
+    page.locator('[data-notification-type="success"]').getByText('Saved', { exact: true })
+  ).toBeVisible();
   const readUrl = page.url();
 
   await promptAction(page, originalTitle, '.edit-btn');
@@ -60,7 +62,9 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await page.locator('#account-menu-btn').click();
   await page.locator('#account-menu [data-lang="fr"]').click();
   await editor.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await expect(page.locator('[data-notification-type="success"]').getByText('Enregistré', { exact: true })).toBeVisible();
+  await expect(
+    page.locator('[data-notification-type="success"]').getByText('Enregistré', { exact: true })
+  ).toBeVisible();
   await page.locator('#account-menu-btn').click();
   await page.locator('#account-menu [data-lang="en"]').click();
   await expect(editor).toBeHidden();

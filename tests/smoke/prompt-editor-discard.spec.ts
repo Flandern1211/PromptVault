@@ -23,9 +23,7 @@ test.beforeEach(async ({ authenticatedPage: page }) => {
   await expect(page.locator('#new-menu-btn')).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('list and sidebar filters are inert during editing', async ({
-  authenticatedPage: page,
-}) => {
+test('list and sidebar filters are inert during editing', async ({ authenticatedPage: page }) => {
   await openEditor(page);
   await page.locator('#prompt-title').fill('Unfinished title');
   for (const id of ['library-sidebar', 'library-list-column', 'library-filters-panel']) {
