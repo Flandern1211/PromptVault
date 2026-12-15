@@ -18,6 +18,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       colorScheme === 'dark' ? /\bdark\b/ : /^(?!.*\bdark\b)/
     );
 
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '36px');
+
     if (emailEnabled) {
       const email = page.getByRole('textbox', { name: 'Email' });
       await email.fill('unknown@example.invalid');
@@ -28,7 +30,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.keyboard.press('Enter');
       const confirmation = page.locator('#success-message');
       await expect(confirmation).toBeFocused();
-      await expect(confirmation.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+      const heading = confirmation.getByRole('heading', { name: 'Check your email' });
+      await expect(heading).toBeVisible();
+      await expect(heading).toHaveCSS('font-size', '18px');
+      await expect(confirmation.locator('p').first()).toHaveCSS('font-size', '14px');
       await expect(confirmation).toHaveAttribute('role', 'status');
     } else {
       await expect(page.getByRole('textbox', { name: 'Email' })).toHaveCount(0);
@@ -50,6 +55,7 @@ test('operator-issued password requires a change before app access', async ({ pa
   await page.locator('#password').fill('E2e-Temporary-Password123!');
   await page.locator('#login-form button[type=submit]').click();
 
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '36px');
   const changeForm = page.locator('#temporary-password-form');
   await expect(changeForm.getByRole('heading')).toHaveText('Change your temporary password');
   await expect(changeForm.getByLabel('Temporary password')).toBeFocused();
@@ -74,6 +80,7 @@ test('reset link can be opened twice before changing the password', async ({ pag
     await page.goto('/auth/login');
     const response = await page.goto(link);
     expect(response?.headers()['referrer-policy']).toBe('no-referrer');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', '36px');
     await expect(page.locator('#reset-password-form button[type=submit]')).toBeEnabled();
     await expect(page).toHaveURL(/\/auth\/reset-password$/);
   }
