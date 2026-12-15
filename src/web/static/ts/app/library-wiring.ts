@@ -38,9 +38,9 @@ import {
   refreshPane,
   setPaneFavorite,
   setPaneListEmpty,
+  setHistoryRestoredCallback,
 } from './reading-pane';
 import { loadAvailableTags } from './tag-autocomplete';
-import { setVersionRefreshCallbacks, showVersionHistoryModal } from './versions';
 
 /** Reload the list and the open prompt after something changed. */
 export async function reloadListAndPane(): Promise<void> {
@@ -94,7 +94,6 @@ export function wireLibraryCallbacks(): void {
         updateListItem(id, { favorite });
       });
     },
-    onShowHistory: (id, title) => showVersionHistoryModal(id, title),
     onCopyWithVersion: (id, values) => void copyPromptWithVersion(id, values),
     onShare: openShareModal,
     onOpenSkill: (id) => openSkill(id),
@@ -121,11 +120,10 @@ export function wireLibraryCallbacks(): void {
     }
   });
 
-  setVersionRefreshCallbacks({
-    onClosed: () => void refreshPane(),
-    loadPrompts: reloadListAndPane,
-    loadAvailableTags,
-    loadTags,
+  setHistoryRestoredCallback(() => {
+    void reloadListAndPane();
+    void loadAvailableTags();
+    void loadTags();
   });
 }
 

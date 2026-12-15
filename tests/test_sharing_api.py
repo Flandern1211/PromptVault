@@ -769,14 +769,14 @@ def test_edit_grantee_is_author_of_edit_and_revert(
     )
     assert edited.status_code == 200
     history = api_client.get(f"{path}/versions", headers=owner_auth_headers)
-    edit, original = history.json()["versions"]
+    edit, original = history.json()["items"]
 
     reverted = api_client.post(
         f"{path}/versions/{original['version_id']}/revert", headers=grantee_auth_headers
     )
     assert reverted.status_code == 200
     history = api_client.get(f"{path}/versions", headers=owner_auth_headers)
-    revert, recorded_edit, recorded_original = history.json()["versions"]
+    revert, recorded_edit, recorded_original = history.json()["items"]
     assert revert["version_id"] == reverted.json()["new_version_id"]
     assert revert["parents"] == [edit["version_id"]]
     assert revert["author"] == recorded_edit["author"] == "share_grantee"

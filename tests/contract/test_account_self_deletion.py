@@ -49,11 +49,12 @@ def auth_client(test_db_engine, temp_data_dir: str, monkeypatch):
     session_module.SessionLocal = sessionmaker(bind=test_db_engine)
     app = FastAPI()
     app.include_router(module.router, prefix="/api")
-    client = TestClient(app)
     try:
-        yield client
+        # Keep requests on one portal so SQLite's thread-local pool keeps
+        # the connection held by the assertion session between requests.
+        with TestClient(app) as client:
+            yield client
     finally:
-        client.close()
         session_module.SessionLocal = original
 
 

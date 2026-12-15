@@ -4,244 +4,132 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import i18next from 'i18next';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiGet, apiPostForm } from '@/utils/api';
+import { createHistoryView } from '../versions';
+import type { VersionSummary } from '@/types/api/responses';
 
-vi.mock('i18next', () => ({
-  default: {
-    t: vi.fn((key: string) => key),
-    language: 'en',
-  },
+vi.mock('@/utils/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/api')>()),
+  apiGet: vi.fn(),
+  apiPostForm: vi.fn(),
 }));
-
-const apiGetMock = vi.fn();
-const apiPostFormMock = vi.fn();
-vi.mock('@/utils/api', () => ({
-  apiGet: (...args: unknown[]) => apiGetMock(...args),
-  apiPostForm: (...args: unknown[]) => apiPostFormMock(...args),
+vi.mock('@/utils/i18n', () => ({
+  getCurrentLanguage: () => 'en',
+  t: (key: string, values?: Record<string, unknown>) =>
+    [key, ...Object.values(values ?? {})].join(' '),
 }));
+vi.mock('@/utils/notifications', () => ({ showNotification: vi.fn() }));
 
-const showNotificationMock = vi.fn();
-vi.mock('@/utils/notifications', () => ({
-  showNotification: (...args: unknown[]) => showNotificationMock(...args),
-}));
+const snapshot = (number: number): VersionSummary => ({
+  version_id: `snapshot-${number}`,
+  version_number: number,
+  timestamp: '2026-12-15T09:00:00Z',
+  author: 'Camille',
+  message: `Edited prompt ${number}`,
+  parents: number > 1 ? [`snapshot-${number - 1}`] : [],
+  semantic_version: null,
+});
+const page = (items: VersionSummary[], number = 1, hasNext = false) => ({
+  items,
+  page: number,
+  page_size: 20,
+  total: items.length,
+  has_next: hasNext,
+});
 
-import {
-  clearVersionCache,
-  hideVersionHistoryModal,
-  selectVersionForComparison,
-  setVersionRefreshCallbacks,
-  showDiffModal,
-  showRevertConfirmation,
-  showVersionHistoryModal,
-  type VersionRefreshCallbacks,
-} from '../versions';
-import type { VersionHistoryResponse, VersionSummary } from '../types';
+let abort: AbortController;
+const onSelect = vi.fn();
+const onRestored = vi.fn();
 
-function makeVersion(overrides: Partial<VersionSummary> = {}): VersionSummary {
-  return {
-    version_id: 'v1',
-    version_number: 1,
-    timestamp: '2026-01-01T00:00:00.000Z',
-    author: 'tester',
-    message: 'Initial version',
-    parents: [],
-    semantic_version: null,
-    ...overrides,
-  };
-}
-
-function baseDom(): void {
-  // jsdom doesn't implement matchMedia; versions.ts uses it to detect
-  // desktop vs. mobile carousel mode. Report "desktop" so the vertical list
-  // path (not the carousel) renders, matching how these tests assert on
-  // .version-item elements directly in version-list.
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: true,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  })) as unknown as typeof window.matchMedia;
-
-  document.body.innerHTML = `
-    <div id="version-history-modal" class="hidden"><p id="version-history-prompt-title"></p></div>
-    <div id="version-list"></div>
-    <input id="version-search" />
-    <div id="version-carousel-nav" class="hidden"></div>
-    <button id="compare-versions-btn" class="hidden"></button>
-    <div id="diff-modal" class="hidden"></div>
-    <select id="diff-v1-selector"></select>
-    <select id="diff-v2-selector"></select>
-    <div id="diff-view"></div>
-    <div id="revert-confirmation-modal" class="hidden"><p id="revert-target"></p></div>
-    <button id="confirm-revert-btn"></button>
-    <input id="revert-commit-message" />
-  `;
-}
-
-function makeCallbacks(): VersionRefreshCallbacks {
-  return {
-    loadPrompts: vi.fn(async () => {}),
-    loadAvailableTags: vi.fn(async () => {}),
-    loadTags: vi.fn(async () => {}),
-  };
-}
-
-// showVersionHistoryModal/showRevertConfirmation/showDiffModal read the
-// ambient global `event` (set by the browser during real event dispatch) to
-// remember which element to return focus to. Simulate that by invoking them
-// from inside an actual click handler instead of calling them directly.
-function invokeFromClick(trigger: HTMLElement, fn: () => void): void {
-  trigger.addEventListener('click', fn, { once: true });
-  trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-}
-
-describe('showVersionHistoryModal / hideVersionHistoryModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    baseDom();
+function open(canEdit = true, versionId = ''): HTMLElement {
+  const view = createHistoryView({
+    promptId: 5,
+    canEdit,
+    versionId,
+    signal: abort.signal,
+    onSelect,
+    onRestored,
   });
+  document.body.append(view);
+  return view;
+}
 
-  it('shows the modal and loads version history for the prompt', async () => {
-    const response: VersionHistoryResponse = { versions: [makeVersion()] };
-    apiGetMock.mockResolvedValueOnce(response);
+function click(view: HTMLElement, label: string): void {
+  const button = Array.from(view.querySelectorAll('button')).find(
+    (button) => button.textContent === label
+  );
+  expect(button).toBeDefined();
+  button?.click();
+}
 
-    invokeFromClick(document.body, () => showVersionHistoryModal(5));
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(document.getElementById('version-history-modal')?.classList.contains('hidden')).toBe(
-      false
-    );
-    expect(apiGetMock).toHaveBeenCalledWith('/api/prompts/5/versions');
-    expect(document.querySelectorAll('.version-item').length).toBe(1);
-  });
-
-  it('hides the modal on hideVersionHistoryModal', () => {
-    invokeFromClick(document.body, () => showVersionHistoryModal(5));
-    hideVersionHistoryModal();
-    expect(document.getElementById('version-history-modal')?.classList.contains('hidden')).toBe(
-      true
-    );
-  });
-
-  it('renders the empty state when there are no versions', async () => {
-    apiGetMock.mockResolvedValueOnce({ versions: [] });
-
-    // Distinct prompt id: versions.ts caches history per-prompt in module
-    // state, so reusing id 5 here would hit the previous test's cache entry.
-    invokeFromClick(document.body, () => showVersionHistoryModal(6));
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(document.getElementById('version-list')?.textContent).toContain('version.noVersions');
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  abort = new AbortController();
+  vi.mocked(apiGet).mockImplementation(async (url) => {
+    if (url.endsWith('?page=1')) return page([snapshot(3), snapshot(2)], 1, true);
+    if (url.endsWith('?page=2')) return page([snapshot(1)], 2);
+    return { changes: { prompt: { old: 'Before', new: 'After' } } };
   });
 });
 
-describe('selectVersionForComparison', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    baseDom();
+afterEach(() => {
+  abort.abort();
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
+});
+
+describe('reading pane version history', () => {
+  it('uses dated, numbered entries, selects one at a time, and loads older snapshots on demand', async () => {
+    const view = open();
+    await vi.waitFor(() => expect(view.querySelector('ins')?.textContent).toContain('After'));
+    expect(view.querySelector('ol')?.textContent).not.toContain('snapshot-');
+    expect(view.querySelector('time')?.dateTime).toBe(snapshot(3).timestamp);
+    expect(view.querySelector('[aria-pressed=true]')?.textContent).toContain('version.selected');
+    expect(view.querySelector('[aria-pressed=true]')?.textContent).toContain('Camille');
+    expect(apiGet).not.toHaveBeenCalledWith(expect.stringContaining('?page=2'), expect.anything());
+    click(view, 'version.loadOlder');
+    await vi.waitFor(() => expect(view.querySelectorAll('li')).toHaveLength(3));
+    view.querySelector<HTMLButtonElement>('[data-version-id="snapshot-1"]')?.click();
+    expect(onSelect).toHaveBeenLastCalledWith('snapshot-1');
+    expect(view.querySelector('[aria-pressed=true]')?.textContent).toContain('version.number 1');
+    await vi.waitFor(() => expect(view.querySelector('del')?.textContent).toContain('Before'));
   });
 
-  it('toggles selection styling and reveals the compare button once two are selected', async () => {
-    apiGetMock.mockResolvedValueOnce({
-      versions: [makeVersion({ version_id: 'a' }), makeVersion({ version_id: 'b' })],
+  it('loads a linked snapshot outside the first page without requesting every intervening page', async () => {
+    vi.mocked(apiGet).mockImplementation(async (url) => {
+      if (url.endsWith('?page=1')) return page([snapshot(22)], 1, true);
+      if (url.endsWith('/snapshot-1')) return snapshot(1);
+      return { changes: {} };
     });
-    // Distinct prompt id per test — versions.ts caches history by prompt id
-    // in module state, shared across all tests in this file.
-    invokeFromClick(document.body, () => showVersionHistoryModal(7));
-    await Promise.resolve();
-    await Promise.resolve();
-
-    selectVersionForComparison('a');
-    expect(document.getElementById('compare-versions-btn')?.classList.contains('hidden')).toBe(
-      true
+    const view = open(false, 'snapshot-1');
+    await vi.waitFor(() =>
+      expect(view.querySelector('[aria-pressed=true]')?.textContent).toContain('version.number 1')
     );
-
-    selectVersionForComparison('b');
-    expect(document.getElementById('compare-versions-btn')?.classList.contains('hidden')).toBe(
-      false
-    );
-  });
-});
-
-describe('showRevertConfirmation / performRevert', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    baseDom();
+    expect(view.textContent).not.toContain('version.restore');
+    expect(apiGet).not.toHaveBeenCalledWith(expect.stringContaining('?page=2'), expect.anything());
   });
 
-  it('identifies the revert target when reopening cached history', async () => {
-    clearVersionCache(5);
-    apiGetMock.mockResolvedValueOnce({
-      versions: [makeVersion({ version_id: 'v2', version_number: 2 }), makeVersion()],
+  it('names the snapshot in the confirmation and selects the new snapshot returned by restore', async () => {
+    vi.mocked(apiPostForm).mockImplementation(async () => {
+      vi.mocked(apiGet).mockResolvedValueOnce(page([snapshot(4), snapshot(3), snapshot(2)]));
+      return { new_version_id: 'snapshot-4' };
     });
-    invokeFromClick(document.body, () => showVersionHistoryModal(5, 'Release notes'));
-    await Promise.resolve();
-    await Promise.resolve();
-    hideVersionHistoryModal();
-
-    invokeFromClick(document.body, () => showVersionHistoryModal(5, 'Updated title'));
-    invokeFromClick(document.body, () => showRevertConfirmation('v1'));
-
-    expect(document.getElementById('version-history-prompt-title')?.textContent).toBe(
-      'Updated title'
+    const view = open(true, 'snapshot-2');
+    await vi.waitFor(() => expect(view.querySelector('ins')).not.toBeNull());
+    click(view, 'version.restore');
+    expect(view.textContent).toContain('version.restoreQuestion 2');
+    expect(view.textContent).toContain('version.revertWarning');
+    click(view, 'version.restoreNumber 2');
+    await vi.waitFor(() =>
+      expect(view.querySelector('[aria-pressed=true]')?.textContent).toContain('version.number 4')
     );
-    expect(i18next.t).toHaveBeenCalledWith(
-      'version.revertTarget',
-      expect.objectContaining({
-        title: 'Updated title',
-        number: 1,
-        date: new Date(makeVersion().timestamp).toLocaleString('en'),
-      })
+    expect(apiPostForm).toHaveBeenCalledWith(
+      '/api/prompts/5/versions/snapshot-2/revert',
+      expect.any(FormData)
     );
-    expect(apiGetMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('wires the confirm button to call the revert API and refresh callbacks', async () => {
-    const callbacks = makeCallbacks();
-    setVersionRefreshCallbacks(callbacks);
-    apiGetMock.mockResolvedValueOnce({ versions: [makeVersion()] });
-    invokeFromClick(document.body, () => showVersionHistoryModal(5));
-    await Promise.resolve();
-    await Promise.resolve();
-
-    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
-    apiPostFormMock.mockResolvedValueOnce(undefined);
-    apiGetMock.mockResolvedValueOnce({ versions: [makeVersion()] });
-
-    invokeFromClick(document.body, () => showRevertConfirmation('v1'));
-    expect(document.getElementById('revert-confirmation-modal')?.classList.contains('hidden')).toBe(
-      false
-    );
-
-    (document.getElementById('confirm-revert-btn') as HTMLButtonElement).click();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(apiPostFormMock).toHaveBeenCalled();
-    expect(callbacks.loadPrompts).toHaveBeenCalled();
-    expect(callbacks.loadTags).toHaveBeenCalled();
-  });
-});
-
-describe('showDiffModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    baseDom();
-  });
-
-  it('shows an error notification when fewer than two versions are selected', async () => {
-    await showDiffModal();
-    expect(showNotificationMock).toHaveBeenCalledWith('messages.selectTwoVersions', 'error');
-  });
-});
-
-describe('clearVersionCache', () => {
-  it('does nothing when promptId is null or undefined', () => {
-    expect(() => clearVersionCache(null)).not.toThrow();
-    expect(() => clearVersionCache(undefined)).not.toThrow();
+    expect(onSelect).toHaveBeenLastCalledWith('snapshot-4');
+    expect(onRestored).toHaveBeenCalledOnce();
   });
 });

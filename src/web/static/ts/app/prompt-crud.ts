@@ -29,7 +29,6 @@ import {
   loadAvailableTags,
   setSelectedTags,
 } from './tag-autocomplete';
-import { clearVersionCache } from './versions';
 import { closePromptEditor, promptCache, setPromptEditorVisible } from './prompt-list';
 import {
   confirmPromptEditorDiscard,
@@ -225,8 +224,6 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
           closePromptEditor(savedRef);
         }
       }
-      // Clear version cache for this prompt since a new version was created
-      clearVersionCache(promptId);
       const callbacks = requireCallbacks();
       // Preserve filter state when refreshing the list
       void callbacks.loadPrompts();

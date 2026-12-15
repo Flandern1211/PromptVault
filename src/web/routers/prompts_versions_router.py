@@ -12,18 +12,16 @@ endpoints for a prompt:
 - ``GET  /prompts/{id}/versions/{version_id}``        get a specific version
 - ``POST /prompts/{id}/versions/{version_id}/revert`` revert to a version
 
-Route paths, methods, response shapes, and status codes are unchanged. The
-router carries the ``/prompts`` prefix and is mounted under ``/api`` by
+The router carries the ``/prompts`` prefix and is mounted under ``/api`` by
 ``routing_setup``, yielding the original ``/api/prompts/...`` paths.
 
-Data access goes through the module-level ``data_service`` global on
-``src.web.app`` (looked up lazily per-request, mirroring the other prompt
-routers), so test fixtures that reconfigure services at runtime are honored.
+Version reads are scoped through the repositories. Snapshot serialization and
+cache invalidation reuse the app's prompt data service.
 """
 
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -34,6 +32,7 @@ from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.version_repository import VersionRepository
 from src.db.session import get_db
 from src.services.logging_service import logging_service
+from src.services.prompt_data_service_db import PromptDataService
 from src.utils.diff_utils import compute_character_diff
 from src.web.dependencies.bypass import (
     get_current_user_or_default,
@@ -68,66 +67,51 @@ def _record_validation_event(*args, **kwargs):
     web_app.record_validation_event(*args, **kwargs)
 
 
-def _check_read_access(prompt_id_int: int, user: User | None, db: Session) -> bool:
-    """Return False (caller should 404) when the prompt is invisible to user.
-
-    Looks the prompt up via the ORM (not data_service's legacy dict shape)
-    since check_prompt_access needs a Prompt instance. A prompt visible only
-    through the legacy data_service dict path (no DB row) has no sharing
-    concept to enforce, so it is treated as visible — matching that path's
-    existing public-access behavior elsewhere in the prompt routers.
-    """
-    if not auth_settings.auth_enabled:
-        return True
-    prompt = PromptRepository(db).get_by_id(prompt_id_int)
-    if prompt is None:
-        return True
-    return effective_permission(prompt, user, db) is not None
+def _check_read_access(prompt_id: int, user: User | None, db: Session) -> bool:
+    prompt = PromptRepository(db).get_by_id(prompt_id)
+    reject_if_skill(prompt, user, db)
+    return prompt is not None and (
+        not auth_settings.auth_enabled
+        or effective_permission(prompt, user, db) is not None
+    )
 
 
 @router.get("/{prompt_id}/versions")
 async def get_version_history(
     prompt_id: str,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
     user: User | None = Depends(get_optional_api_user),
     db: Session = Depends(get_db),
 ):
-    """Get version history for a specific prompt"""
+    """Get a page of snapshot metadata, newest version first."""
     try:
         prompt_id_int = int(prompt_id)
     except ValueError:
         return JSONResponse(status_code=400, content={"error": "Invalid prompt ID"})
 
-    reject_if_skill(PromptRepository(db).get_by_id(prompt_id_int), user, db)
-
-    data_service = _data_service()
-    prompts = data_service.load_prompts()
-    if prompt_id_int not in prompts:
-        return JSONResponse(status_code=404, content={"error": "Prompt not found"})
-
     if not _check_read_access(prompt_id_int, user, db):
         return JSONResponse(status_code=404, content={"error": "Prompt not found"})
 
-    versions = data_service.get_prompt_versions(prompt_id_int)
-
-    sorted_versions = sorted(
-        versions, key=lambda v: v.get("timestamp", ""), reverse=True
+    repository = VersionRepository(db)
+    total = repository.get_version_count(prompt_id_int)
+    offset = (page - 1) * page_size
+    versions = (
+        repository.get_versions_for_prompt(prompt_id_int, page_size, offset=offset)
+        if offset < total
+        else []
     )
-
-    version_list = []
-    for version in sorted_versions:
-        version_list.append(
-            {
-                "version_id": version.get("version_id"),
-                "version_number": version.get("version_number"),
-                "timestamp": version.get("timestamp"),
-                "author": version.get("author"),
-                "message": version.get("message"),
-                "parents": version.get("parents", []),
-                "semantic_version": version.get("semantic_version"),
-            }
-        )
-
-    return JSONResponse(content={"versions": version_list})
+    return JSONResponse(
+        content={
+            "items": [
+                PromptDataService.version_summary(version) for version in versions
+            ],
+            "page": page,
+            "page_size": page_size,
+            "total": total,
+            "has_next": offset + page_size < total,
+        }
+    )
 
 
 @router.get("/{prompt_id}/versions/compare")
@@ -150,31 +134,20 @@ async def compare_versions(
             content={"error": "Both v1 and v2 version IDs are required"},
         )
 
-    reject_if_skill(PromptRepository(db).get_by_id(prompt_id_int), user, db)
-
-    data_service = _data_service()
-    prompts = data_service.load_prompts()
-    if prompt_id_int not in prompts:
-        return JSONResponse(status_code=404, content={"error": "Prompt not found"})
-
     if not _check_read_access(prompt_id_int, user, db):
         return JSONResponse(status_code=404, content={"error": "Prompt not found"})
 
-    versions = data_service.get_prompt_versions(prompt_id_int)
-
-    version1 = None
-    version2 = None
-    for version in versions:
-        if version.get("version_id") == v1:
-            version1 = version
-        if version.get("version_id") == v2:
-            version2 = version
-
-    if not version1 or not version2:
+    snapshots = VersionRepository(db).compare_versions(v1, v2)
+    if snapshots is None or any(
+        snapshot.prompt_id != prompt_id_int for snapshot in snapshots
+    ):
         return JSONResponse(
             status_code=404, content={"error": "One or both versions not found"}
         )
 
+    version1, version2 = (
+        _data_service().version_to_dict(snapshot) for snapshot in snapshots
+    )
     data1 = version1.get("data", {})
     data2 = version2.get("data", {})
 
@@ -241,23 +214,13 @@ async def get_specific_version(
     except ValueError:
         return JSONResponse(status_code=400, content={"error": "Invalid prompt ID"})
 
-    reject_if_skill(PromptRepository(db).get_by_id(prompt_id_int), user, db)
-
-    data_service = _data_service()
-    prompts = data_service.load_prompts()
-    if prompt_id_int not in prompts:
-        return JSONResponse(status_code=404, content={"error": "Prompt not found"})
-
     if not _check_read_access(prompt_id_int, user, db):
         return JSONResponse(status_code=404, content={"error": "Prompt not found"})
 
-    versions = data_service.get_prompt_versions(prompt_id_int)
-
-    for version in versions:
-        if version.get("version_id") == version_id:
-            return JSONResponse(content=version)
-
-    return JSONResponse(status_code=404, content={"error": "Version not found"})
+    snapshot = VersionRepository(db).get_by_version_id(version_id)
+    if snapshot is None or snapshot.prompt_id != prompt_id_int:
+        return JSONResponse(status_code=404, content={"error": "Version not found"})
+    return JSONResponse(content=_data_service().version_to_dict(snapshot))
 
 
 @router.post(

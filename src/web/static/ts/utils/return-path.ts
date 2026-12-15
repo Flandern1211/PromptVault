@@ -19,10 +19,13 @@ const ALLOWED_PATHS = [
   /^\/((favorites|shared)\/)?prompts\/(new|[1-9][0-9]{0,17}(\/edit)?)$/,
 ];
 
+const HISTORY_ADDRESS =
+  /^\/((favorites|shared)\/)?prompts\/[1-9][0-9]{0,17}\?tab=history(&version=[A-Za-z0-9_-]{1,36})?$/;
+
 const LOGIN_PATH = '/auth/login';
 
 export function isSafeReturnPath(raw: string): boolean {
-  return ALLOWED_PATHS.some((pattern) => pattern.test(raw));
+  return ALLOWED_PATHS.some((pattern) => pattern.test(raw)) || HISTORY_ADDRESS.test(raw);
 }
 
 /** `raw` when it is a same-site library path, else the library root. */
@@ -39,8 +42,11 @@ export function returnPathFromSearch(search: string): string {
  * The sign-in address, carrying the current page as `next` when it is a library
  * path worth returning to. `/` needs no parameter: it is the default.
  */
-export function loginUrl(pathname: string = window.location.pathname): string {
-  return pathname !== '/' && isSafeReturnPath(pathname)
-    ? `${LOGIN_PATH}?next=${encodeURIComponent(pathname)}`
+export function loginUrl(pathname?: string): string {
+  const { pathname: localPath, search } = window.location;
+  const localAddress = localPath + search;
+  const target = pathname ?? (isSafeReturnPath(localAddress) ? localAddress : localPath);
+  return target !== '/' && isSafeReturnPath(target)
+    ? `${LOGIN_PATH}?next=${encodeURIComponent(target)}`
     : LOGIN_PATH;
 }

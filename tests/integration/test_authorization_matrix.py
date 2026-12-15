@@ -110,7 +110,7 @@ def _full_lifecycle(api: SkillApi, headers: dict, prompt_id: int) -> None:
     assert client.put(path, headers=headers, data=BODY).status_code == 200
     assert client.put(f"{path}/favorite", headers=headers).status_code == 200
 
-    versions = client.get(f"{path}/versions", headers=headers).json()["versions"]
+    versions = client.get(f"{path}/versions", headers=headers).json()["items"]
     revert = f"{path}/versions/{versions[-1]['version_id']}/revert"
     assert client.post(revert, headers=headers).status_code == 200
 
@@ -187,7 +187,7 @@ def test_prompt_route_visibility(
     client = api.client
     prompt_id = _create(api, viewer, semantic_version="1.0.0")
     path = f"/api/prompts/{prompt_id}"
-    version = client.get(f"{path}/versions", headers=viewer).json()["versions"][0]
+    version = client.get(f"{path}/versions", headers=viewer).json()["items"][0]
     url = route.format(id=prompt_id, version=version["version_id"])
     unknown_id = 999999
     missing_url = route.format(id=unknown_id, version=version["version_id"])
@@ -241,7 +241,7 @@ def test_read_level_cannot_change_a_prompt(api, viewer, other, access):
     client = api.client
     path = f"/api/prompts/{prompt_id}"
     before = _row(prompt_id)
-    versions = client.get(f"{path}/versions", headers=other).json()["versions"]
+    versions = client.get(f"{path}/versions", headers=other).json()["items"]
     revert = f"{path}/versions/{versions[0]['version_id']}/revert"
 
     assert client.put(path, headers=other, data=BODY).status_code == 403
@@ -276,9 +276,7 @@ def test_edit_grant_does_not_cover_delete_favorite_sharing_or_bulk_tags(
 def test_version_reads_of_an_invisible_prompt_are_not_found(api, viewer, other, caller):
     prompt_id = _create(api, viewer)
     base = f"/api/prompts/{prompt_id}/versions"
-    version_id = api.client.get(base, headers=viewer).json()["versions"][0][
-        "version_id"
-    ]
+    version_id = api.client.get(base, headers=viewer).json()["items"][0]["version_id"]
     headers = other if caller == "stranger" else {}
 
     for url in (
@@ -294,9 +292,7 @@ def test_version_reads_of_an_invisible_prompt_are_not_found(api, viewer, other, 
 def test_stranger_cannot_revert_and_learns_nothing(api, viewer, other):
     prompt_id = _create(api, viewer)
     base = f"/api/prompts/{prompt_id}/versions"
-    version_id = api.client.get(base, headers=viewer).json()["versions"][0][
-        "version_id"
-    ]
+    version_id = api.client.get(base, headers=viewer).json()["items"][0]["version_id"]
 
     response = api.client.post(f"{base}/{version_id}/revert", headers=other)
 
@@ -780,7 +776,7 @@ def test_anonymous_mode_updates_and_skill_imports_use_the_system_user(
 
     assert updated.status_code == 200
     base = f"/api/prompts/{prompt_id}/versions"
-    version_id = api.client.get(base).json()["versions"][0]["version_id"]
+    version_id = api.client.get(base).json()["items"][0]["version_id"]
     assert api.client.post(f"{base}/{version_id}/revert").status_code == 200
     with get_db_session() as session:
         owner = session.get(User, session.get(Prompt, skill_id).user_id)

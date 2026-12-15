@@ -13,7 +13,9 @@
     "/prompts/42/edit",
     "/favorites/prompts/7",
     "/shared/prompts/9",
-    "/prompts/999999999999999999"
+    "/prompts/999999999999999999",
+    "/prompts/42?tab=history",
+    "/shared/prompts/42?tab=history&version=5b451dbb-6dc0-4b65-a202-9188aeca2000"
   ],
   "invalid": [
     "",
@@ -42,6 +44,9 @@
     "/prompts/abc",
     "/prompts/1/",
     "/prompts/1?x",
+    "/prompts/1?tab=history&next=//evil.example",
+    "/prompts/1?tab=history&version=../elsewhere",
+    "/prompts/1/edit?tab=history",
     "/prompts/1#x",
     "/prompts/../admin",
     "/prompts/..",

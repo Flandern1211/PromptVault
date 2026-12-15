@@ -19,22 +19,17 @@ In the reading pane’s **⋯** menu, **Copy with version label** copies the pro
 
 ## Viewing Version History {#viewing-version-history}
 
-Open the version history for any prompt via:
+Open a prompt and choose **History** in the reading pane, or press `Alt+Shift+H`. The timeline shows the newest snapshots first, with their version number, date, time, author, and change note. Use **Load older versions** to browse the next 20. Snapshot IDs are available under **Version details**.
 
-- The keyboard shortcut `Alt+Shift+H`
-- The "Version History" button in the prompt editor
-
-The history modal lists every version newest-first, with its change note and metadata, a search box to find a specific version, and quick actions to compare or revert.
+Select a version and copy the browser address to link directly to it. Anyone with read access to the prompt can open its history.
 
 ## Comparing Versions {#comparing-versions}
 
-From the version history modal, select any two versions to see a detailed diff across all prompt fields (title, content, category, tags, notes).
+Selecting a snapshot shows its changes from the previous snapshot, when available. An older snapshot without a predecessor is compared with the current version. The comparison uses `−` and `+` to distinguish old and new values and emphasizes the changed characters in text fields.
 
-Text fields use character-level diff highlighting rather than line-level diffs, so small edits — a typo fix, a punctuation change, a single added word — are easy to spot instead of being buried in a wall of "changed line" noise. Insertions appear with a green highlight, deletions with a red strikethrough, and unchanged text stays neutral.
+## Restoring a Previous Version {#reverting-to-a-previous-version}
 
-## Reverting to a Previous Version {#reverting-to-a-previous-version}
-
-From the comparison or history view, you can revert a prompt to any prior version. Reverting creates a **new** version containing the old content — it doesn't delete history, so the revert itself is also tracked and can be undone by reverting again.
+With edit access, select an older version and choose **Restore this version** below the diff. The confirmation shows the version number and the date it was saved. Confirm to create a new snapshot from that version and select it in the timeline.
 
 ## Why This Matters {#why-this-matters}
 

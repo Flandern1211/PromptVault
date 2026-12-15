@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { adminCredentials, login, test } from '../e2e/fixtures/auth';
-import { openPaneMenu, pane, promptAction } from '../e2e/helpers/library';
+import { pane, promptAction } from '../e2e/helpers/library';
 
 // Refresh rotates this session's tokens, so use a separate login.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -17,7 +17,6 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   const updatedContent = 'Summarize the meeting and include action items.';
   const originalNote = 'Add meeting summary';
   const updatedNote = 'Ask for action items';
-  const restoreNote = 'Restore the original summary';
   const editor = page.locator('#prompt-editor');
   const title = page.locator('#prompt-title');
   const content = page.locator('#prompt-content');
@@ -74,37 +73,51 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await expect(pane(page).locator('.pane-content')).toHaveText(updatedContent);
   await expect(card(originalTitle)).toHaveCount(0);
 
-  await openPaneMenu(page);
   const context = page.context();
   const accessToken = (await context.cookies()).find((cookie) => cookie.name === 'access_token');
   expect(accessToken).toBeDefined();
   await context.addCookies([{ ...accessToken!, value: 'stale' }]);
   const historyChallenge = page.waitForResponse(
-    (response) => response.url().endsWith('/versions') && response.status() === 401
+    (response) =>
+      new URL(response.url()).pathname.endsWith('/versions') && response.status() === 401
   );
   const refresh = page.waitForResponse(
     (response) => response.url().endsWith('/api/auth/refresh') && response.ok()
   );
-  await pane(page).locator('.history-btn').click();
+  const reading = pane(page);
+  await reading.getByRole('button', { name: 'History', exact: true }).click();
   await Promise.all([historyChallenge, refresh]);
-  const history = page.locator('#version-history-modal');
-  const originalVersion = history.locator('.version-item').filter({ hasText: originalNote });
-  const updatedVersion = history.locator('.version-item').filter({ hasText: updatedNote });
-  await expect(history.locator('.version-item')).toHaveCount(2);
-  await expect(updatedVersion).toBeVisible();
-  await originalVersion.getByRole('button', { name: 'Select', exact: true }).click();
-  await updatedVersion.getByRole('button', { name: 'Select', exact: true }).click();
-  await history.locator('#compare-versions-btn').click();
-  const diff = page.locator('#diff-view');
-  await expect(diff).toContainText('in three bullet point');
-  await expect(diff).toContainText('and include action item');
-  await page.locator('#close-diff-btn').click();
+  const history = reading.getByRole('region', { name: 'Version history', exact: true });
+  const originalVersion = history.getByRole('button', { name: new RegExp(originalNote) });
+  const updatedVersion = history.getByRole('button', { name: new RegExp(updatedNote) });
+  await expect(history.locator('[data-version-id]')).toHaveCount(2);
+  await expect(updatedVersion).toHaveAttribute('aria-pressed', 'true');
+  const diff = reading.getByRole('region', { name: 'Snapshot changes', exact: true });
+  await expect(diff.locator('del').filter({ hasText: 'in three bullet point' })).toBeVisible();
+  await expect(diff.locator('ins').filter({ hasText: 'and include action item' })).toBeVisible();
 
-  await originalVersion.getByRole('button', { name: 'Revert', exact: true }).click();
-  await page.locator('#revert-commit-message').fill(restoreNote);
-  await page.locator('#confirm-revert-btn').click();
-  await expect(history.getByText(restoreNote, { exact: true })).toBeVisible();
-  await history.getByRole('button', { name: 'Close', exact: true }).last().click();
+  await originalVersion.click();
+  await expect(originalVersion).toHaveAttribute('aria-pressed', 'true');
+  const historyUrl = page.url();
+  await page.locator('#account-menu-btn').click();
+  await page.locator('#account-menu [data-lang="fr"]').click();
+  await expect(reading.getByRole('button', { name: 'Historique', exact: true })).toBeVisible();
+  await expect(
+    reading.getByRole('heading', { name: 'Modifications dans la version 1' })
+  ).toBeVisible();
+  await expect(page).toHaveURL(historyUrl);
+  await page.locator('#account-menu-btn').click();
+  await page.locator('#account-menu [data-lang="en"]').click();
+  await diff.getByRole('button', { name: 'Restore this version', exact: true }).click();
+  await expect(diff.getByRole('heading', { name: 'Restore version 1?' })).toBeVisible();
+  await expect(diff).toContainText('creates a new version');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await diff.getByRole('button', { name: 'Restore version 1', exact: true }).click();
+  const restored = history.getByRole('button', { name: /Version 3.*Restored version 1/ });
+  await expect(restored).toHaveAttribute('aria-pressed', 'true');
+  await expect(diff.getByRole('heading', { name: 'Changes in version 3' })).toBeVisible();
+  await reading.getByRole('button', { name: 'Prompt', exact: true }).click();
+  await expect(reading.locator('.pane-content')).toHaveText(originalContent);
 
   await promptAction(page, originalTitle, '.edit-btn');
   await expect(content).toHaveValue(originalContent);

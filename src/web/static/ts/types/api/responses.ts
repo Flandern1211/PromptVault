@@ -290,35 +290,33 @@ export interface TagsResponse {
 // VERSION RESPONSES
 // ============================================
 
-/**
- * Version summary for list display
- */
-export interface VersionInfo {
-  version: number;
+export interface VersionSummary {
   version_id: string;
-  commit_message: string;
-  created_at: string;
+  version_number: number;
+  timestamp: string;
   author: string;
-  title: string;
-  prompt_preview: string;
+  message: string;
+  parents: string[];
+  semantic_version: string | null;
 }
 
-/**
- * Full version details
- */
-export interface VersionDetail extends VersionInfo {
-  prompt: string;
-  category: string;
-  tags: string[];
-  note: string;
-}
-
-/**
- * Version history list
- */
 export interface VersionHistoryResponse {
-  versions: VersionInfo[];
-  total_count: number;
+  items: VersionSummary[];
+  page: number;
+  page_size: number;
+  total: number;
+  has_next: boolean;
+}
+
+export interface VersionDetail extends VersionSummary {
+  data: {
+    title: string;
+    prompt: string;
+    category: string;
+    tags: string[];
+    note: string;
+    favorite: boolean;
+  };
 }
 
 /**

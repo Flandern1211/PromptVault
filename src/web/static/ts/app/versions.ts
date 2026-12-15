@@ -4,736 +4,412 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { apiGet, apiPostForm } from '@/utils/api';
-import { getCurrentLanguage, setTranslatedText, t } from '@/utils/i18n';
+import type { TranslationKey } from '@/types/i18n';
+import { APIRequestError, apiGet, apiPostForm } from '@/utils/api';
+import { getCurrentLanguage, t } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
-import { attachSwipeReveal } from '@/gestures';
 import {
-  escapeHtml,
-  guardOnlineOnly,
-  hideElement,
-  reportAppIssue,
-  showElement,
-  toggleElement,
-} from './shared';
-import { initializeVersionListKeyboardNavigation } from './keyboard-nav';
+  initializeVersionListKeyboardNavigation,
+  syncVersionListRovingTabindex,
+} from './keyboard-nav';
+import { isWideLayout, parseTimestamp } from './list-row';
+import { guardOnlineOnly, reportAppIssue } from './shared';
 import type {
-  DiffCacheEntry,
-  DiffOperation,
-  VersionCacheEntry,
+  VersionDetail,
   VersionDiffResponse,
   VersionHistoryResponse,
-  VersionSortItem,
   VersionSummary,
-} from './types';
+} from '@/types/api/responses';
 
-// Focus management for modals
-let versionHistoryModalTrigger: HTMLElement | null = null;
-let diffModalTrigger: HTMLElement | null = null;
-let revertConfirmationModalTrigger: HTMLElement | null = null;
+const CONTROL =
+  'min-h-11 rounded-md border border-gray-300 px-3 text-sm font-medium hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50 dark:border-gray-600 dark:hover:bg-gray-700';
+const MUTED = 'text-sm text-gray-600 dark:text-gray-300';
+const DIFF_TEXT = 'block whitespace-pre-wrap [overflow-wrap:anywhere] px-3 py-1 font-mono text-sm';
+const DIFF_OLD = 'bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-200';
+const DIFF_NEW = 'bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-200';
 
-let currentVersionPromptTitle = '';
-let currentVersionPromptId: number | null = null;
-const selectedVersions: Set<string> = new Set();
-let versionCache: Record<string, VersionCacheEntry> = {}; // Cache for version history
-let diffCache: Record<string, DiffCacheEntry> = {}; // Cache for diff results
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
-let allVersions: VersionSummary[] = [];
-
-export interface VersionRefreshCallbacks {
-  /** The dialog closed: what it was opened on may have changed. */
-  onClosed?: () => void;
-  loadPrompts: () => Promise<void>;
-  loadAvailableTags: () => Promise<void>;
-  loadTags: () => Promise<void>;
+interface HistoryOptions {
+  promptId: number;
+  canEdit: boolean;
+  versionId: string;
+  signal: AbortSignal;
+  onSelect: (id: string, replace?: boolean) => void;
+  onRestored: () => void;
 }
 
-function focusFirstModalElement(modal: HTMLElement): void {
-  const focusableElements = Array.from(
-    modal.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    )
-  ).filter((el) => {
-    const style = window.getComputedStyle(el);
-    return style.display !== 'none' && style.visibility !== 'hidden';
-  });
-  if (focusableElements.length > 0) {
-    const first = focusableElements[0];
-    if (first) first.focus();
-  }
+const FIELD_LABELS: Record<string, TranslationKey> = {
+  title: 'form.title',
+  prompt: 'version.promptTab',
+  note: 'form.note',
+  category: 'form.category',
+  tags: 'form.tags',
+  semantic_version: 'version.versionLabel',
+};
+
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = '',
+  text?: string
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
 }
 
-export function showVersionHistoryModal(promptId: number, promptTitle = ''): void {
-  currentVersionPromptTitle = promptTitle;
-  const title = document.getElementById('version-history-prompt-title');
-  if (title) title.textContent = promptTitle;
-  currentVersionPromptId = promptId;
-  selectedVersions.clear();
-  // Store trigger element for focus return
-  versionHistoryModalTrigger = document.activeElement as HTMLElement | null;
-  history.pushState({ modal: 'version-history' }, '');
-  showElement(document.getElementById('version-history-modal'));
-  // Move focus to first focusable element in modal
-  const modal = document.getElementById('version-history-modal');
-  if (modal) {
-    focusFirstModalElement(modal);
-  }
-  // Update search placeholder with current language
-  const searchInput = document.getElementById('version-search') as HTMLInputElement | null;
-  if (searchInput) {
-    searchInput.placeholder = t('version.searchPlaceholder');
-  }
-  void loadVersionHistory(promptId);
+function control(label: string, action: () => void, className = CONTROL): HTMLButtonElement {
+  const button = element('button', className, label);
+  button.type = 'button';
+  button.addEventListener('click', action);
+  return button;
 }
 
-export function hideVersionHistoryModal(): void {
-  hideElement(document.getElementById('version-history-modal'));
-  currentVersionPromptId = null;
-  selectedVersions.clear();
-  // Return focus to trigger element. A revert redraws the pane, which replaces it.
-  const target = versionHistoryModalTrigger?.isConnected
-    ? versionHistoryModalTrigger
-    : document.querySelector<HTMLElement>('#reading-pane .pane-menu-btn');
-  target?.focus();
-  versionRefreshCallbacks?.onClosed?.();
+function formatDate(timestamp: string): string {
+  return (
+    parseTimestamp(timestamp)?.toLocaleString(getCurrentLanguage(), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }) ?? t('version.unknownDate')
+  );
 }
 
-export function hideDiffModal(): void {
-  hideElement(document.getElementById('diff-modal'));
-  // Return focus to trigger element
-  if (diffModalTrigger) {
-    diffModalTrigger.focus();
-  }
+function versionLabel(version: VersionSummary): string {
+  return t('version.number', { number: version.version_number });
 }
 
-export function hideRevertConfirmationModal(): void {
-  hideElement(document.getElementById('revert-confirmation-modal'));
-  // Return focus to trigger element
-  if (revertConfirmationModalTrigger) {
-    revertConfirmationModalTrigger.focus();
-  }
-}
-
-async function loadVersionHistory(promptId: number): Promise<void> {
-  try {
-    const versionList = document.getElementById('version-list');
-    if (versionList) {
-      // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-      versionList.innerHTML =
-        '<div class="text-center text-gray-500 py-8">' + t('messages.loading') + '</div>';
-    }
-
-    // Check cache first
-    const cacheKey = `versions_${promptId}`;
-    if (versionCache[cacheKey] && Date.now() - versionCache[cacheKey].timestamp < CACHE_DURATION) {
-      const cachedData = versionCache[cacheKey].data;
-      allVersions = cachedData.versions || [];
-      renderVersionHistory(allVersions);
-      updateCompareButton();
-      return;
-    }
-
-    const data = await apiGet<VersionHistoryResponse>(`/api/prompts/${promptId}/versions`);
-
-    if (currentVersionPromptId !== promptId) return;
-
-    // Cache the result
-    versionCache[cacheKey] = {
-      data: data,
-      timestamp: Date.now(),
-    };
-
-    // Store all versions for diff operations
-    allVersions = data.versions || [];
-
-    renderVersionHistory(data.versions || []);
-    updateCompareButton();
-  } catch (error) {
-    reportAppIssue('loadVersionHistory', error, { promptId });
-    const versionList = document.getElementById('version-list');
-    if (versionList) {
-      // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-      versionList.innerHTML =
-        '<div class="text-center text-red-600 py-8">Error loading versions</div>';
-    }
-  }
-}
-
-function renderVersionHistory(versions: VersionSummary[]): void {
-  const versionList = document.getElementById('version-list');
-  if (!versionList) {
-    return;
-  }
-
-  if (versions.length === 0) {
-    // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-    versionList.innerHTML =
-      '<div class="text-center text-gray-500 py-8">' + t('version.noVersions') + '</div>';
-    hideVersionCarouselNav();
-    return;
-  }
-
-  // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-  versionList.innerHTML = '';
-  versions.forEach((version, index) => {
-    const versionItem = createVersionItem(version, index, versions.length);
-    versionList.appendChild(versionItem);
-  });
-
-  initializeVersionListKeyboardNavigation(versionList, toggleVersionSelection);
-  initVersionCarousel(versionList, versions.length);
-}
-
-// Mobile swipeable version-history carousel (FR-018): pages through one
-// version at a time via swipe or the visible prev/next buttons.
-let versionCarouselIndex = 0;
-let detachVersionCarouselSwipe: (() => void) | null = null;
-let detachVersionCarouselButtons: (() => void) | null = null;
-
-function hideVersionCarouselNav(): void {
-  document.getElementById('version-carousel-nav')?.classList.add('hidden');
-  document.getElementById('version-list')?.classList.remove('carousel-mode');
-}
-
-function updateVersionCarouselPosition(total: number): void {
-  const position = document.getElementById('version-carousel-position');
-  const prevBtn = document.getElementById('version-carousel-prev') as HTMLButtonElement | null;
-  const nextBtn = document.getElementById('version-carousel-next') as HTMLButtonElement | null;
-  if (position) {
-    position.textContent = `${versionCarouselIndex + 1} / ${total}`;
-  }
-  if (prevBtn) prevBtn.disabled = versionCarouselIndex === 0;
-  if (nextBtn) nextBtn.disabled = versionCarouselIndex === total - 1;
-}
-
-function showVersionCarouselItem(versionList: HTMLElement, index: number): void {
-  const items = versionList.querySelectorAll<HTMLElement>('.version-item');
-  items.forEach((item, i) => {
-    item.classList.toggle('carousel-active', i === index);
-  });
-}
-
-function initVersionCarousel(versionList: HTMLElement, total: number): void {
-  const nav = document.getElementById('version-carousel-nav');
-  if (!nav || total === 0) return;
-
-  // Only enabled on mobile viewports; desktop keeps the vertical list (md:hidden on nav).
-  if (window.matchMedia('(min-width: 768px)').matches) {
-    hideVersionCarouselNav();
-    return;
-  }
-
-  nav.classList.remove('hidden');
-  nav.classList.add('flex');
-  versionList.classList.add('carousel-mode');
-  versionCarouselIndex = 0;
-  showVersionCarouselItem(versionList, versionCarouselIndex);
-  updateVersionCarouselPosition(total);
-
-  const prevBtn = document.getElementById('version-carousel-prev');
-  const nextBtn = document.getElementById('version-carousel-next');
-
-  const goToPrev = (): void => {
-    if (versionCarouselIndex === 0) return;
-    versionCarouselIndex -= 1;
-    showVersionCarouselItem(versionList, versionCarouselIndex);
-    updateVersionCarouselPosition(total);
-  };
-  const goToNext = (): void => {
-    if (versionCarouselIndex === total - 1) return;
-    versionCarouselIndex += 1;
-    showVersionCarouselItem(versionList, versionCarouselIndex);
-    updateVersionCarouselPosition(total);
-  };
-
-  detachVersionCarouselButtons?.();
-  prevBtn?.addEventListener('click', goToPrev);
-  nextBtn?.addEventListener('click', goToNext);
-  detachVersionCarouselButtons = () => {
-    prevBtn?.removeEventListener('click', goToPrev);
-    nextBtn?.removeEventListener('click', goToNext);
-  };
-
-  detachVersionCarouselSwipe?.();
-  detachVersionCarouselSwipe = attachSwipeReveal(versionList, {
-    onSwipeLeft: goToNext,
-    onSwipeRight: goToPrev,
-  });
-}
-
-function createVersionItem(
-  version: VersionSummary,
-  index: number,
-  totalVersions: number
-): HTMLDivElement {
-  const div = document.createElement('div');
-  div.className =
-    'version-item bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors';
-  div.dataset.versionId = version.version_id;
-  div.dataset.navLabel = version.message;
-  div.setAttribute('role', 'button');
-  div.setAttribute('aria-pressed', 'false');
-  div.tabIndex = -1;
-
-  // Format timestamp with fallback for invalid dates
-  let timestamp = 'Invalid Date';
-  try {
-    // Handle timestamps with microseconds by truncating to milliseconds
-    const cleanTimestamp = version.timestamp.replace(/(\.\d{3})\d*/, '$1');
-    const date = new Date(cleanTimestamp);
-    if (isNaN(date.getTime())) {
-      timestamp = 'Invalid Date';
-    } else {
-      timestamp = date.toLocaleString(getCurrentLanguage());
-    }
-  } catch {
-    timestamp = 'Invalid Date';
-  }
-  const isLatest = index === 0;
-
-  const semVerBadge = version.semantic_version
-    ? `<span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">${version.semantic_version}</span>`
-    : `<span class="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-100" data-i18n="version.unversioned">${t('version.unversioned')}</span>`;
-
-  // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
-  div.innerHTML =
-    `
-        <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-semibold text-gray-900 dark:text-gray-100">#${totalVersions - index} ${version.version_id.substring(0, 8)}...</span>
-              ${semVerBadge}
-              <span class="hidden text-xs font-semibold text-blue-800 dark:text-blue-200" data-version-selected data-i18n="version.selected">${t('version.selected')}</span>
-            </div>
-            <span class="text-xs text-gray-600 dark:text-gray-300">${timestamp}</span>
-        </div>
-        <div class="text-xs text-gray-600 dark:text-gray-300 mb-1">${t('version.author')}: ${escapeHtml(version.author)}</div>
-        <div class="text-sm text-gray-700 dark:text-gray-300 mb-3">${escapeHtml(version.message)}</div>
-        <div class="flex gap-2">
-            ${!isLatest ? `<button class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 transition-all hover:scale-105 active:scale-95" onclick="showRevertConfirmation('${version.version_id}')" data-i18n="version.revert">` + t('version.revert') + `</button>` : ''}
-            <button class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100 hover:bg-blue-200 dark:hover:bg-blue-800 transition-all hover:scale-105 active:scale-95" onclick="selectVersionForComparison('${version.version_id}')" data-i18n="version.select">` +
-    t('version.select') +
-    `</button>
-        </div>
-    `;
-
-  div.addEventListener('click', function (event: MouseEvent) {
-    const target = event.target as Element | null;
-    if (!target || !target.closest('button')) {
-      toggleVersionSelection(version.version_id, div);
-    }
-  });
-
-  return div;
-}
-
-function toggleVersionSelection(versionId: string, element: HTMLElement | null): void {
-  if (!element) {
-    return;
-  }
-  if (selectedVersions.has(versionId)) {
-    selectedVersions.delete(versionId);
-    element.classList.remove(
-      'selected',
-      'ring-2',
-      'ring-blue-500',
-      'bg-blue-50',
-      'dark:bg-blue-950'
+function renderDiff(diff: VersionDiffResponse): HTMLElement {
+  const result = element('div', 'space-y-3');
+  for (const [field, change] of Object.entries(diff.changes)) {
+    if (JSON.stringify(change.old) === JSON.stringify(change.new)) continue;
+    const label = FIELD_LABELS[field];
+    const section = element(
+      'section',
+      'overflow-hidden rounded-md border border-gray-200 dark:border-gray-700'
     );
-  } else {
-    selectedVersions.add(versionId);
-    element.classList.add('selected', 'ring-2', 'ring-blue-500', 'bg-blue-50', 'dark:bg-blue-950');
-  }
-  const selected = selectedVersions.has(versionId);
-  element.setAttribute('aria-pressed', String(selected));
-  element.querySelector('[data-version-selected]')?.classList.toggle('hidden', !selected);
-  updateCompareButton();
-}
-
-export function selectVersionForComparison(versionId: string): void {
-  const target = document.querySelector<HTMLElement>(`[data-version-id="${versionId}"]`);
-  toggleVersionSelection(versionId, target);
-}
-
-function updateCompareButton(): void {
-  const compareBtn = document.getElementById('compare-versions-btn');
-  if (compareBtn) {
-    toggleElement(compareBtn, selectedVersions.size === 2);
-  }
-}
-
-export function showRevertConfirmation(versionId: string): void {
-  // Store trigger element for focus return
-  revertConfirmationModalTrigger = (event as unknown as { target: HTMLElement }).target || null;
-  const index = allVersions.findIndex((version) => version.version_id === versionId);
-  const version = allVersions[index];
-  const target = document.getElementById('revert-target');
-  if (target && version) {
-    setTranslatedText(target, 'version.revertTarget', {
-      title: currentVersionPromptTitle,
-      number: allVersions.length - index,
-      date: new Date(version.timestamp).toLocaleString(getCurrentLanguage()),
-    });
-  }
-  showElement(document.getElementById('revert-confirmation-modal'));
-  // Move focus to first focusable element in modal
-  const modal = document.getElementById('revert-confirmation-modal');
-  if (modal) {
-    focusFirstModalElement(modal);
-  }
-  const confirmRevertBtn = document.getElementById(
-    'confirm-revert-btn'
-  ) as HTMLButtonElement | null;
-  if (confirmRevertBtn) {
-    confirmRevertBtn.onclick = function () {
-      void performRevert(versionId);
-    };
-  }
-}
-
-let versionRefreshCallbacks: VersionRefreshCallbacks | null = null;
-
-export function setVersionRefreshCallbacks(callbacks: VersionRefreshCallbacks): void {
-  versionRefreshCallbacks = callbacks;
-}
-
-async function performRevert(versionId: string): Promise<void> {
-  try {
-    if (currentVersionPromptId === null) {
-      return;
+    section.append(element('h4', 'px-3 py-2 text-sm font-semibold', label ? t(label) : field));
+    for (const [value, tag, prefix, style] of [
+      [change.old, 'del', '−', DIFF_OLD],
+      [change.new, 'ins', '+', DIFF_NEW],
+    ] as const) {
+      if (value === null || value === undefined) continue;
+      const line = element(tag, `${DIFF_TEXT} ${style} no-underline`);
+      const marker = element('span', 'select-none', `${prefix} `);
+      marker.setAttribute('aria-hidden', 'true');
+      line.append(
+        element('span', 'sr-only', t(tag === 'del' ? 'version.diffOld' : 'version.diffNew')),
+        marker
+      );
+      if (change.diff?.length) {
+        const excluded = tag === 'del' ? 'insert' : 'delete';
+        for (const operation of change.diff) {
+          if (operation.op === excluded) continue;
+          line.append(
+            element('span', operation.op === 'equal' ? '' : 'font-bold underline', operation.text)
+          );
+        }
+      } else {
+        line.append(Array.isArray(value) ? value.join(', ') : value);
+      }
+      section.append(line);
     }
+    result.append(section);
+  }
+  if (!result.childElementCount) result.append(element('p', MUTED, t('version.noChanges')));
+  return result;
+}
 
-    if (!guardOnlineOnly()) return;
-    const revertMessageInput = document.getElementById(
-      'revert-commit-message'
-    ) as HTMLInputElement | null;
-    const commitMessage = revertMessageInput?.value || 'Revert to previous version';
+export function createHistoryView(options: HistoryOptions): HTMLElement {
+  const { promptId, canEdit, signal, onSelect, onRestored } = options;
+  const endpoint = `/api/prompts/${promptId}/versions`;
+  const view = element('div', 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]');
+  const timeline = element('section', 'min-w-0');
+  timeline.setAttribute('aria-label', t('version.historyAriaLabel'));
+  const list = element('ol', 'space-y-2 border-s-2 border-gray-300 ps-3 dark:border-gray-600');
+  const status = element('p', MUTED);
+  status.setAttribute('role', 'status');
+  const more = control(t('version.loadOlder'), () => void loadPage(page + 1), `${CONTROL} mt-3`);
+  more.hidden = true;
+  timeline.append(list, status, more);
+  initializeVersionListKeyboardNavigation(list);
+  const panel = element(
+    'section',
+    'min-w-0 space-y-3 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800'
+  );
+  panel.setAttribute('aria-label', t('version.diffLabel'));
+  panel.hidden = true;
+  view.append(timeline, panel);
 
-    const formData = new FormData();
-    formData.append('commit_message', commitMessage);
+  let versions: VersionSummary[] = [];
+  let selected: VersionSummary | undefined;
+  let addressedVersion = options.versionId;
+  let page = 0;
+  let loading = false;
+  let pageRequest = 0;
+  let restoring = false;
 
-    await apiPostForm<void>(
-      `/api/prompts/${currentVersionPromptId}/versions/${versionId}/revert`,
-      formData
+  function renderTimeline(): void {
+    // Show an older linked snapshot even before its timeline page is loaded.
+    const visible = [...versions];
+    if (selected && !visible.some((version) => version.version_id === selected?.version_id)) {
+      visible.push(selected);
+    }
+    list.replaceChildren(
+      ...visible.map((version) => {
+        const row = element(
+          'li',
+          "relative before:absolute before:start-[-18px] before:top-4 before:size-2.5 before:rounded-full before:bg-gray-500 before:content-['']"
+        );
+        const isSelected = version.version_id === selected?.version_id;
+        const entry = control(
+          '',
+          () => select(version, true),
+          `${CONTROL} w-full border-transparent bg-white py-2 text-start [overflow-wrap:anywhere] aria-pressed:border-blue-700 aria-pressed:bg-blue-50 dark:bg-gray-800 dark:aria-pressed:border-blue-400 dark:aria-pressed:bg-blue-950`
+        );
+        entry.classList.add('version-item');
+        entry.dataset.versionId = version.version_id;
+        entry.dataset.navLabel = version.message;
+        entry.setAttribute('aria-pressed', String(isSelected));
+        const labels = [versionLabel(version)];
+        if (version.version_id === versions[0]?.version_id) labels.push(t('version.current'));
+        if (isSelected) labels.push(t('version.selected'));
+        const time = element('time', MUTED, formatDate(version.timestamp));
+        time.dateTime = version.timestamp;
+        entry.append(
+          element('strong', 'block', labels.join(' · ')),
+          time,
+          element('span', `block ${MUTED}`, version.author),
+          element('span', 'block', version.message)
+        );
+        row.append(entry);
+        return row;
+      })
     );
-
-    hideRevertConfirmationModal();
-    showNotification(t('version.revertSuccess'), 'success');
-    // Clear version cache since a new version was created
-    clearVersionCache(currentVersionPromptId);
-    void loadVersionHistory(currentVersionPromptId);
-    void versionRefreshCallbacks?.loadPrompts(); // Refresh main list
-    void versionRefreshCallbacks?.loadAvailableTags(); // Refresh tag counts for autocomplete
-    void versionRefreshCallbacks?.loadTags(); // Refresh sidebar tag list
-  } catch (error) {
-    reportAppIssue('revertVersion', error, {
-      promptId: currentVersionPromptId,
-      versionId,
-    });
-    showNotification(t('version.revertError'), 'error');
-  }
-}
-
-export async function showDiffModal(): Promise<void> {
-  if (selectedVersions.size !== 2) {
-    showNotification(t('messages.selectTwoVersions'), 'error');
-    return;
+    syncVersionListRovingTabindex(list);
   }
 
-  // Store trigger element for focus return
-  diffModalTrigger = (event as unknown as { target: HTMLElement }).target || null;
-  showElement(document.getElementById('diff-modal'));
-  // Move focus to first focusable element in modal
-  const modal = document.getElementById('diff-modal');
-  if (modal) {
-    focusFirstModalElement(modal);
-  }
-  let versionIds = Array.from(selectedVersions);
-
-  // Sort versions by their version_number to ensure older is first (for old/new comparison)
-  const versionsWithNumbers: VersionSortItem[] = versionIds.map((vId) => {
-    const version = allVersions.find((v) => v.version_id === vId);
-    return { id: vId, number: version ? version.version_number : 0 };
-  });
-
-  // Sort by version number (ascending - older first)
-  versionsWithNumbers.sort((a, b) => a.number - b.number);
-  versionIds = versionsWithNumbers.map((v) => v.id);
-
-  // Populate version selectors
-  populateDiffSelectors(versionIds);
-
-  // Load and display diff - older version as v1 (old), newer as v2 (new)
-  const [firstVersion, secondVersion] = versionIds;
-  if (!firstVersion || !secondVersion) {
-    return;
-  }
-  await loadAndDisplayDiff(firstVersion, secondVersion);
-}
-
-function populateDiffSelectors(selectedIds: string[]): void {
-  const v1Selector = document.getElementById('diff-v1-selector') as HTMLSelectElement | null;
-  const v2Selector = document.getElementById('diff-v2-selector') as HTMLSelectElement | null;
-
-  if (!v1Selector || !v2Selector) {
-    return;
+  function focusVersion(version: VersionSummary | undefined): void {
+    Array.from(list.querySelectorAll('button'))
+      .find((button) => button.dataset.versionId === version?.version_id)
+      ?.focus({ preventScroll: true });
   }
 
-  // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-  v1Selector.innerHTML = '';
-  // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-  v2Selector.innerHTML = '';
-
-  allVersions.forEach((version, index) => {
-    const option1 = document.createElement('option');
-    option1.value = version.version_id;
-    option1.textContent = `#${allVersions.length - index} - ${version.message}`;
-    if (version.version_id === selectedIds[0]) option1.selected = true;
-    v1Selector.appendChild(option1);
-
-    const option2 = document.createElement('option');
-    option2.value = version.version_id;
-    option2.textContent = `#${allVersions.length - index} - ${version.message}`;
-    if (version.version_id === selectedIds[1]) option2.selected = true;
-    v2Selector.appendChild(option2);
-  });
-
-  // Add change listener
-  v1Selector.addEventListener('change', () => updateDiff());
-  v2Selector.addEventListener('change', () => updateDiff());
-}
-
-async function updateDiff(): Promise<void> {
-  const v1Selector = document.getElementById('diff-v1-selector') as HTMLSelectElement | null;
-  const v2Selector = document.getElementById('diff-v2-selector') as HTMLSelectElement | null;
-  const v1 = v1Selector?.value || '';
-  const v2 = v2Selector?.value || '';
-
-  if (v1 === v2) {
-    const diffView = document.getElementById('diff-view');
-    if (diffView) {
-      // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-      diffView.innerHTML =
-        '<div class="text-center text-gray-500 py-8">Select different versions to compare</div>';
-    }
-    return;
-  }
-
-  await loadAndDisplayDiff(v1, v2);
-}
-
-async function loadAndDisplayDiff(v1Id: string, v2Id: string): Promise<void> {
-  try {
-    if (currentVersionPromptId === null) {
-      return;
-    }
-    const diffView = document.getElementById('diff-view');
-    if (diffView) {
-      // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-      diffView.innerHTML =
-        '<div class="text-center text-gray-500 py-8">' + t('messages.loading') + '</div>';
-    }
-
-    // Check cache first
-    const cacheKey = `diff_${currentVersionPromptId}_${v1Id}_${v2Id}`;
-    if (diffCache[cacheKey] && Date.now() - diffCache[cacheKey].timestamp < CACHE_DURATION) {
-      displayDiff(diffCache[cacheKey].data);
-      return;
-    }
-
-    const diff = await apiGet<VersionDiffResponse>(
-      `/api/prompts/${currentVersionPromptId}/versions/compare?v1=${v1Id}&v2=${v2Id}`
+  function select(version: VersionSummary, fromClick = false): void {
+    if (restoring) return;
+    selected = version;
+    const heading = element(
+      'h3',
+      'scroll-mt-20 text-lg font-semibold',
+      t('version.changesIn', { number: version.version_number })
     );
-
-    // Cache the result
-    diffCache[cacheKey] = {
-      data: diff,
-      timestamp: Date.now(),
-    };
-
-    displayDiff(diff);
-  } catch (error) {
-    reportAppIssue('loadDiff', error, {
-      promptId: currentVersionPromptId,
-      fromVersion: v1Id,
-      toVersion: v2Id,
-    });
-    const diffView = document.getElementById('diff-view');
-    if (diffView) {
-      // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-      diffView.innerHTML = '<div class="text-center text-red-600 py-8">Error loading diff</div>';
+    heading.tabIndex = -1;
+    const comparison = element('div', 'space-y-2');
+    comparison.setAttribute('aria-live', 'polite');
+    const details = element('details');
+    details.append(
+      element(
+        'summary',
+        'min-h-11 cursor-pointer py-3 text-sm text-blue-700 dark:text-blue-300',
+        t('version.details')
+      ),
+      element('code', '[overflow-wrap:anywhere] text-sm', version.version_id)
+    );
+    if (version.semantic_version) {
+      const semantic = element('p', MUTED);
+      semantic.append(
+        t('version.versionLabel'),
+        ' ',
+        element('code', '', version.semantic_version)
+      );
+      details.append(semantic);
     }
-  }
-}
-
-function renderCharacterDiff(operations: DiffOperation[]): HTMLElement {
-  const container = document.createElement('div');
-  container.className = 'whitespace-pre-wrap break-words';
-
-  if (!operations || operations.length === 0) {
-    container.textContent = '';
-    return container;
-  }
-
-  operations.forEach((op) => {
-    if (!op || !op.text) {
-      return;
+    panel.hidden = false;
+    panel.replaceChildren(heading, comparison, details);
+    if (canEdit && version.version_id !== versions[0]?.version_id) {
+      panel.append(createRestore(version));
     }
-
-    const span = document.createElement('span');
-    span.textContent = op.text;
-
-    switch (op.op) {
-      case 'equal':
-        span.className = 'text-gray-700';
-        break;
-      case 'delete':
-        span.className = 'bg-red-100 line-through text-red-800';
-        break;
-      case 'insert':
-        span.className = 'bg-green-100 font-semibold text-green-800';
-        break;
-      default:
-        span.className = 'text-gray-700';
+    renderTimeline();
+    if (fromClick) {
+      onSelect(version.version_id);
+      if (isWideLayout()) focusVersion(version);
+      else {
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
+      }
     }
-
-    container.appendChild(span);
-  });
-
-  return container;
-}
-
-function displayDiff(diff: VersionDiffResponse): void {
-  const diffView = document.getElementById('diff-view');
-  if (!diffView) {
-    return;
-  }
-  // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-  diffView.innerHTML = '';
-
-  if (!diff.changes || Object.keys(diff.changes).length === 0) {
-    // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-    diffView.innerHTML =
-      '<div class="text-center text-gray-500 py-8">No changes between these versions</div>';
-    return;
+    void loadDiff(version, comparison);
   }
 
-  const section = document.createElement('div');
-  section.className = 'space-y-4';
-
-  const fieldDisplayNames: Record<string, string> = {
-    semantic_version: 'Semantic Version',
-  };
-
-  Object.entries(diff.changes).forEach(([field, change]) => {
-    const fieldDiv = document.createElement('div');
-    fieldDiv.className =
-      'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4';
-
-    const fieldName = document.createElement('div');
-    fieldName.className = 'text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3';
-    fieldName.textContent =
-      fieldDisplayNames[field] || field.charAt(0).toUpperCase() + field.slice(1);
-    fieldDiv.appendChild(fieldName);
-
-    // If character-level diff is available, render it
-    if (change.diff && change.diff.length > 0) {
-      const diffContainer = renderCharacterDiff(change.diff);
-      diffContainer.className =
-        'p-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg ' +
-        diffContainer.className;
-      fieldDiv.appendChild(diffContainer);
-    } else {
-      // Fallback to old/new display for backward compatibility
-      // Old value
-      if (change.old !== null && change.old !== undefined) {
-        const oldDiv = document.createElement('div');
-        oldDiv.className = 'mb-2 p-3 bg-red-50 border border-red-200 rounded-lg';
-        // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
-        oldDiv.innerHTML = `<strong class="text-red-700" data-i18n="version.diffOld">${escapeHtml(t('version.diffOld'))}</strong> <span class="text-gray-700">${escapeHtml(formatValue(change.old))}</span>`;
-        fieldDiv.appendChild(oldDiv);
+  async function loadDiff(version: VersionSummary, comparison: HTMLElement): Promise<void> {
+    comparison.replaceChildren(element('p', MUTED, t('messages.loading')));
+    try {
+      const current = versions[0];
+      const other =
+        version.parents[0] ??
+        (current?.version_id === version.version_id
+          ? versions[1]?.version_id
+          : current?.version_id);
+      if (!other) {
+        const snapshot = await apiGet<VersionDetail>(
+          `${endpoint}/${encodeURIComponent(version.version_id)}`,
+          { signal }
+        );
+        comparison.replaceChildren(
+          element('p', MUTED, t('version.firstSnapshot')),
+          element('pre', DIFF_TEXT, snapshot.data.prompt)
+        );
+        return;
       }
 
-      // New value
-      if (change.new !== null && change.new !== undefined) {
-        const newDiv = document.createElement('div');
-        newDiv.className = 'p-3 bg-emerald-50 border border-emerald-200 rounded-lg';
-        // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
-        newDiv.innerHTML = `<strong class="text-emerald-700" data-i18n="version.diffNew">${escapeHtml(t('version.diffNew'))}</strong> <span class="text-gray-700">${escapeHtml(formatValue(change.new))}</span>`;
-        fieldDiv.appendChild(newDiv);
+      const params = new URLSearchParams({ v1: other, v2: version.version_id });
+      const diff = await apiGet<VersionDiffResponse>(`${endpoint}/compare?${params}`, { signal });
+      const label = versions.find((candidate) => candidate.version_id === other);
+      comparison.replaceChildren(
+        element(
+          'p',
+          MUTED,
+          label
+            ? t('version.comparedWith', { number: label.version_number })
+            : t('version.comparedWithPrevious')
+        ),
+        renderDiff(diff)
+      );
+    } catch (error) {
+      if (signal.aborted || selected?.version_id !== version.version_id) return;
+      reportAppIssue('loadHistoryDiff', error, { promptId }, 'warning');
+      comparison.replaceChildren(
+        element('p', MUTED, t('version.diffError')),
+        control(t('actions.retry'), () => void loadDiff(version, comparison))
+      );
+    }
+  }
+
+  function createRestore(version: VersionSummary): HTMLElement {
+    const region = element('div', 'space-y-3');
+    const confirmation = element(
+      'section',
+      'space-y-2 rounded-md border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-950'
+    );
+    const heading = element(
+      'h4',
+      'font-semibold',
+      t('version.restoreQuestion', { number: version.version_number })
+    );
+    heading.tabIndex = -1;
+    const restore = control(t('version.restore'), () => {
+      restore.setAttribute('aria-expanded', 'true');
+      confirmation.hidden = false;
+      heading.focus();
+    });
+    restore.setAttribute('aria-expanded', 'false');
+    confirmation.hidden = true;
+    const controls = element('div', 'flex flex-wrap gap-2');
+    const confirm = control(
+      t('version.restoreNumber', { number: version.version_number }),
+      () => void performRestore(),
+      'min-h-11 rounded-md bg-blue-700 px-3 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50'
+    );
+    const cancel = control(t('actions.cancel'), () => {
+      confirmation.hidden = true;
+      restore.setAttribute('aria-expanded', 'false');
+      restore.focus();
+    });
+    const errorMessage = element('p', MUTED);
+    errorMessage.setAttribute('role', 'alert');
+
+    async function performRestore(): Promise<void> {
+      if (restoring || !guardOnlineOnly()) return;
+      restoring = true;
+      confirm.disabled = cancel.disabled = true;
+      errorMessage.textContent = '';
+      const form = new FormData();
+      form.set('commit_message', t('version.restoredFrom', { number: version.version_number }));
+      try {
+        const result = await apiPostForm<{ new_version_id: string }>(
+          `${endpoint}/${encodeURIComponent(version.version_id)}/revert`,
+          form
+        );
+        if (!signal.aborted) {
+          onSelect(result.new_version_id);
+          addressedVersion = result.new_version_id;
+          void loadPage(1, true);
+          showNotification(t('version.revertSuccess'), 'success');
+        }
+        onRestored();
+      } catch (error) {
+        reportAppIssue('restoreHistoryVersion', error, { promptId, versionId: version.version_id });
+        errorMessage.textContent = t('version.revertError');
+      } finally {
+        restoring = false;
+        confirm.disabled = cancel.disabled = false;
       }
     }
 
-    section.appendChild(fieldDiv);
-  });
-
-  diffView.appendChild(section);
-}
-
-function formatValue(value: unknown): string {
-  if (Array.isArray(value)) {
-    return value.join(', ');
-  }
-  if (typeof value === 'object' && value !== null) {
-    return JSON.stringify(value);
-  }
-  return String(value);
-}
-
-// Cache management functions
-export function clearVersionCache(promptId: number | string | null | undefined): void {
-  if (promptId === null || promptId === undefined) {
-    return;
-  }
-  const cacheKey = `versions_${promptId}`;
-  delete versionCache[cacheKey];
-}
-
-// Lazy Loading for Version List (Phase 9)
-let versionListObserver: IntersectionObserver | null = null;
-const VERSIONS_PER_PAGE = 10;
-let currentVersionPage = 0;
-
-export function initializeLazyLoading(): void {
-  if ('IntersectionObserver' in window) {
-    versionListObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            loadMoreVersions();
-          }
-        });
-      },
-      { threshold: 0.1 }
+    confirmation.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (!cancel.disabled) cancel.click();
+    });
+    controls.append(confirm, cancel);
+    confirmation.append(
+      heading,
+      element('p', MUTED, t('version.savedOn', { date: formatDate(version.timestamp) })),
+      element('p', MUTED, t('version.revertWarning')),
+      controls,
+      errorMessage
     );
+    region.append(restore, confirmation);
+    return region;
   }
-}
 
-function loadMoreVersions(): void {
-  const versionList = document.getElementById('version-list');
-  if (!versionList) return;
-
-  const items = versionList.querySelectorAll('.version-item');
-  const totalItems = allVersions.length;
-  const itemsToShow = (currentVersionPage + 1) * VERSIONS_PER_PAGE;
-
-  if (items.length < totalItems && items.length < itemsToShow) {
-    currentVersionPage++;
-    const startIdx = currentVersionPage * VERSIONS_PER_PAGE;
-    const endIdx = Math.min(startIdx + VERSIONS_PER_PAGE, totalItems);
-
-    for (let i = startIdx; i < endIdx; i++) {
-      const version = allVersions[i];
-      if (!version) {
-        continue;
+  async function loadPage(next: number, afterRestore = false): Promise<void> {
+    if (loading && !afterRestore) return;
+    const request = ++pageRequest;
+    loading = more.disabled = true;
+    status.replaceChildren(element('span', '', t('messages.loading')));
+    try {
+      const data = await apiGet<VersionHistoryResponse>(`${endpoint}?page=${next}`, { signal });
+      if (signal.aborted || request !== pageRequest) return;
+      if (next === 1) versions = [];
+      const loaded = new Set(versions.map((version) => version.version_id));
+      versions.push(...data.items.filter((version) => !loaded.has(version.version_id)));
+      page = data.page;
+      more.hidden = !data.has_next;
+      status.textContent = versions.length ? '' : t('version.noVersions');
+      if (next !== 1) {
+        renderTimeline();
+        focusVersion(data.items.find((version) => !loaded.has(version.version_id)));
+        return;
       }
-      const versionItem = createVersionItem(version, i, totalItems);
-      versionList.appendChild(versionItem);
-    }
 
-    // Observe the last item for lazy loading
-    const lastItem = versionList.lastElementChild;
-    if (versionListObserver && lastItem) {
-      versionListObserver.observe(lastItem);
+      const id = addressedVersion;
+      let target = id ? versions.find((version) => version.version_id === id) : versions[0];
+      if (id && !target) {
+        try {
+          target = await apiGet<VersionDetail>(`${endpoint}/${encodeURIComponent(id)}`, { signal });
+        } catch (error) {
+          if (!(error instanceof APIRequestError) || error.status !== 404) throw error;
+          status.textContent = t('version.notFound');
+        }
+      }
+      if (signal.aborted || request !== pageRequest) return;
+      if (target) {
+        select(target);
+        if (!id) onSelect(target.version_id, true);
+        if (afterRestore) focusVersion(target);
+      } else {
+        selected = undefined;
+        renderTimeline();
+      }
+    } catch (error) {
+      if (signal.aborted || request !== pageRequest) return;
+      reportAppIssue('loadVersionHistory', error, { promptId }, 'warning');
+      const retry = control(t('actions.retry'), () => void loadPage(next, afterRestore));
+      status.replaceChildren(element('span', 'me-2', t('version.historyError')), retry);
+    } finally {
+      if (request === pageRequest) loading = more.disabled = false;
     }
   }
+
+  void loadPage(1);
+  return view;
 }

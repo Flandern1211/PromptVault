@@ -78,7 +78,6 @@ beforeEach(() => {
     onEdit: vi.fn(),
     onDelete: vi.fn(),
     onToggleFavorite: vi.fn(),
-    onShowHistory: vi.fn(),
     onCopyWithVersion: vi.fn(),
     onShare: vi.fn(),
     onOpenSkill,

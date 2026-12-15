@@ -509,7 +509,8 @@ Version operations apply to prompts only (`409 ITEM_IS_SKILL` for a skill). Read
 ##### List Versions
 
 - **Method & Path**: `GET /api/prompts/{id}/versions`
-- Returns `{"versions": [...]}`, newest first. Each entry: `version_id`, `version_number`, `timestamp`, `author`, `message`, `parents`, `semantic_version`.
+- Query parameters are `page` (defaults to 1) and `page_size` (defaults to 20, maximum 100). Invalid bounds return `422`.
+- Returns `items`, `page`, `page_size`, `total`, and `has_next`. The items are newest first. Each entry: `version_id`, `version_number`, `timestamp`, `author`, `message`, `parents`, `semantic_version`.
 
 ##### Get Version
 

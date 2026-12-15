@@ -27,10 +27,8 @@ import { initializeFilterListKeyboardNavigation } from './keyboard-nav';
 import {
   handlePromptEditorPopState,
   initLoadErrorRetry,
-  lastSelectedPromptId,
   loadMorePrompts,
   loadPrompts,
-  promptCache,
   requestPromptEditorClose,
   setPaginationPageSize,
 } from './prompt-list';
@@ -41,7 +39,7 @@ import { bindImportSkillTriggers, initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
 import { loadCategories, loadTags, searchState } from './prompt-filters';
 import { applyLibraryView, currentLibraryView, initLibraryViewTitle } from './library-view';
-import { handlePopState, readInitialSelection, rowTitle } from './library-selection';
+import { getSelection, handlePopState, readInitialSelection } from './library-selection';
 import {
   initLibraryPane,
   openSkill,
@@ -64,16 +62,7 @@ import {
 } from './prompt-form';
 import { handlePromptSubmit, openAddressedEditor, showNewPromptForm } from './prompt-crud';
 import { handleSuggestTags, loadAvailableTags, setupTagAutocomplete } from './tag-autocomplete';
-import {
-  hideDiffModal,
-  hideRevertConfirmationModal,
-  hideVersionHistoryModal,
-  initializeLazyLoading,
-  selectVersionForComparison,
-  showDiffModal,
-  showRevertConfirmation,
-  showVersionHistoryModal,
-} from './versions';
+import { switchPromptTab } from './reading-pane';
 import { hideBulkDeleteModal, initializeBulkActions } from './bulk-actions';
 import type { PageSize } from '@/utils/pagination';
 
@@ -180,13 +169,11 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
   // They are not reserved by Chrome, Firefox or Safari (unlike Cmd/Ctrl + N / H).
   const isAltShift = event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey;
 
-  // Alt+Shift+H: Open version history for last selected prompt
+  // Alt+Shift+H: Open version history for the selected prompt
   if (isAltShift && event.code === 'KeyH') {
     event.preventDefault();
-    if (lastSelectedPromptId) {
-      const title =
-        promptCache[lastSelectedPromptId]?.title ?? rowTitle(String(lastSelectedPromptId));
-      showVersionHistoryModal(lastSelectedPromptId, title ?? '');
+    if (getSelection().kind === 'prompt') {
+      switchPromptTab(true);
     } else {
       showNotification(t('messages.selectPromptFirst'), 'info');
     }
@@ -196,16 +183,6 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
   if (isAltShift && event.code === 'KeyN') {
     event.preventDefault();
     showNewPromptForm();
-  }
-
-  // Escape: Close modals.
-  if (event.key === 'Escape') {
-    const versionHistoryModal = document.getElementById('version-history-modal');
-    if (versionHistoryModal && !versionHistoryModal.classList.contains('hidden')) {
-      history.back();
-    }
-    hideDiffModal();
-    hideRevertConfirmationModal();
   }
 }
 
@@ -530,46 +507,13 @@ function setupEventListeners(): void {
     }
   });
 
-  // Version history modal close buttons. Going back drops the dialog's history
-  // entry, so it does not sit between two selections.
-  const closeVersionHistory = (): void => {
-    const state = history.state as { modal?: string } | null;
-    if (state?.modal === 'version-history') history.back();
-    else hideVersionHistoryModal();
-  };
-  const closeVersionHistoryBtns = document.querySelectorAll('[data-close-version-history]');
-  closeVersionHistoryBtns.forEach((btn) => {
-    btn.addEventListener('click', closeVersionHistory);
-  });
-
   // Browser Back closes the topmost app view, else it changes the selection.
   window.addEventListener('popstate', () => {
     handlePopState({
-      closeVersionHistory: hideVersionHistoryModal,
       handleEditorPopState: handlePromptEditorPopState,
       openAddressedEditor,
     });
   });
-
-  // Diff modal close
-  const closeDiffBtn = document.getElementById('close-diff-btn');
-  if (closeDiffBtn) {
-    closeDiffBtn.addEventListener('click', hideDiffModal);
-  }
-
-  // Revert confirmation modal close
-  const cancelRevertBtn = document.getElementById('cancel-revert-btn');
-  if (cancelRevertBtn) {
-    cancelRevertBtn.addEventListener('click', hideRevertConfirmationModal);
-  }
-
-  // Compare versions button
-  const compareVersionsBtn = document.getElementById('compare-versions-btn');
-  if (compareVersionsBtn) {
-    compareVersionsBtn.addEventListener('click', () => {
-      void showDiffModal();
-    });
-  }
 
   // Keyboard shortcuts
   document.addEventListener('keydown', handleKeyboardShortcuts);
@@ -678,21 +622,5 @@ initI18n(() => {
   }
 });
 
-// Initialize lazy loading on app start
-initializeLazyLoading();
-
-const appWindow = window as unknown as Window & {
-  selectVersionForComparison: (versionId: string) => void;
-  showRevertConfirmation: (versionId: string) => void;
-  hideVersionHistoryModal: () => void;
-  hideDiffModal: () => void;
-  hideRevertConfirmationModal: () => void;
-  hideBulkDeleteModal: () => void;
-};
-
-appWindow.selectVersionForComparison = selectVersionForComparison;
-appWindow.showRevertConfirmation = showRevertConfirmation;
-appWindow.hideVersionHistoryModal = hideVersionHistoryModal;
-appWindow.hideDiffModal = hideDiffModal;
-appWindow.hideRevertConfirmationModal = hideRevertConfirmationModal;
+const appWindow = window as unknown as Window & { hideBulkDeleteModal: () => void };
 appWindow.hideBulkDeleteModal = hideBulkDeleteModal;

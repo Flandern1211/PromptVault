@@ -177,7 +177,7 @@ describe('reading the address', () => {
   it('applies the address after popstate and ignores same-address entries', () => {
     selectByPointer('1');
     changes = [];
-    // Closing the editor or version history lands on the same address.
+    // Closing the editor lands on the same address.
     syncSelectionFromLocation();
     expect(changes).toEqual([]);
 
@@ -200,33 +200,20 @@ describe('announcements', () => {
 
 describe('popstate order', () => {
   const overlays = {
-    closeVersionHistory: vi.fn(),
     handleEditorPopState: vi.fn(),
     openAddressedEditor: vi.fn(() => false),
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
-    document.body.insertAdjacentHTML(
-      'beforeend',
-      '<div id="version-history-modal" class="hidden"></div><div id="prompt-editor" class="hidden"></div>'
-    );
+    document.body.insertAdjacentHTML('beforeend', '<div id="prompt-editor" class="hidden"></div>');
     selectByPointer('1');
     window.history.replaceState(null, '', '/prompts/2');
   });
 
   const show = (id: string): void => document.getElementById(id)!.classList.remove('hidden');
 
-  it('closes version history first', () => {
-    show('version-history-modal');
-    show('prompt-editor');
-    handlePopState(overlays);
-    expect(overlays.closeVersionHistory).toHaveBeenCalled();
-    expect(overlays.handleEditorPopState).not.toHaveBeenCalled();
-    expect(getSelection().ref).toBe('1');
-  });
-
-  it('then the editor', () => {
+  it('closes the editor first', () => {
     show('prompt-editor');
     handlePopState(overlays);
     expect(overlays.handleEditorPopState).toHaveBeenCalled();

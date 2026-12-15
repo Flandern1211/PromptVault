@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import type { PromptResponse, VersionInfo } from '../api/responses';
+import type { PromptResponse } from '../api/responses';
 
 /**
  * Search and filter state for prompt list
@@ -44,13 +44,11 @@ export interface AppState {
   /** Cache of loaded prompts by ID */
   promptCache: Record<string, PromptResponse>;
   /** Last selected prompt ID for details view */
-  lastSelectedPromptId: string | null;
   /** Set of selected prompt IDs for bulk operations */
   selectedPromptIds: Set<number>;
   /** Current search/filter state */
   searchState: SearchState;
   /** Cached version histories (TTL: 5 minutes) */
-  versionCache: Record<string, CacheEntry<VersionInfo[]>>;
   /** Cached diff results (TTL: 5 minutes) */
   diffCache: Record<string, CacheEntry<unknown>>;
   /** Tag autocomplete state */
@@ -63,7 +61,6 @@ export interface AppState {
   /** UI flags for modals and panels */
   uiState: {
     isLoading: boolean;
-    isVersionHistoryOpen: boolean;
     isDiffModalOpen: boolean;
     isPromptEditorOpen: boolean;
   };

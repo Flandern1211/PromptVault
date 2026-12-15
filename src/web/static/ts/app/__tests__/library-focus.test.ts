@@ -12,7 +12,6 @@ vi.mock('i18next', () => ({
 
 import type { ItemResponse } from '@/types';
 import { closePromptEditor, renderPrompts, setEditorClosedCallback } from '../prompt-list';
-import { hideVersionHistoryModal, setVersionRefreshCallbacks } from '../versions';
 
 const item = (id: number): ItemResponse => ({
   id,
@@ -39,7 +38,6 @@ beforeEach(() => {
     <div id="library-layout"></div>
     <ul id="prompts-list"></ul>
     <section id="reading-pane"><button class="pane-menu-btn">…</button></section>
-    <div id="version-history-modal"></div>
     <div id="prompt-editor"></div>`;
 });
 
@@ -59,20 +57,7 @@ describe('focus across a list reload', () => {
   });
 });
 
-describe('closing History and the editor', () => {
-  it('refreshes the pane after History, and focuses the menu if its opener is gone', () => {
-    const onClosed = vi.fn();
-    setVersionRefreshCallbacks({
-      loadPrompts: vi.fn(),
-      loadAvailableTags: vi.fn(),
-      loadTags: vi.fn(),
-      onClosed,
-    });
-    hideVersionHistoryModal();
-    expect(onClosed).toHaveBeenCalled();
-    expect(document.activeElement).toBe(document.querySelector('.pane-menu-btn'));
-  });
-
+describe('closing the editor', () => {
   it('refreshes the pane after the editor', () => {
     const closed = vi.fn();
     setEditorClosedCallback(closed);

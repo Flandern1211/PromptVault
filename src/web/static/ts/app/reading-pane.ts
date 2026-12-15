@@ -21,13 +21,15 @@ import { isSkillItem } from '@/skills/skill-api';
 import {
   announceSelection,
   clearSelection,
+  getHistoryVersion,
   getSelection,
   goBack,
   isValidRef,
   rowTitle,
+  setHistoryAddress,
   subscribeSelection,
 } from './library-selection';
-import { findRowLink, getItemActionHandlers, isWideLayout } from './list-row';
+import { findRowLink, getItemActionHandlers, isWideLayout, itemPermissions } from './list-row';
 import {
   createLoadingView,
   createMessageView,
@@ -39,6 +41,7 @@ import {
 import { copyPromptText } from './prompt-crud';
 import { promptCache, removeListItem } from './prompt-list';
 import { reportAppIssue } from './shared';
+import { createHistoryView } from './versions';
 
 /** Quiet time before loading a prompt reached with Up or Down (research R5). */
 export const KEYBOARD_SETTLE_MS = 120;
@@ -51,6 +54,9 @@ let paneToken = 0;
 let controller: AbortController | null = null;
 let settleTimer: ReturnType<typeof setTimeout> | null = null;
 let currentItem: ItemResponse | null = null;
+let historyController: AbortController | null = null;
+let onHistoryRestored: (() => void) | undefined;
+
 /** Values typed into the placeholder fields. Cleared on every selection change. */
 const values = new Map<string, string>();
 let focusWhenReady = false;
@@ -59,6 +65,10 @@ let refocusWhenReady = false;
 let listIsEmpty = false;
 let savedScrollY = 0;
 let unsubscribe: (() => void) | null = null;
+
+export function setHistoryRestoredCallback(callback: () => void): void {
+  onHistoryRestored = callback;
+}
 
 export function getPaneState(): PaneState {
   return paneState;
@@ -78,6 +88,8 @@ function backOptions(): { viewTitle: string; onBack: () => void } {
 
 /** Replace the pane content, keeping focus on the equivalent control. */
 function show(state: PaneState, content: HTMLElement | null): void {
+  historyController?.abort();
+  historyController = null;
   paneState = state;
   const container = pane();
   if (!container) return;
@@ -166,15 +178,44 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
     onToggleFavorite: () => actions()?.onToggleFavorite(prompt),
     onEdit: () => actions()?.onEdit(id),
     onCopyWithVersion: () => actions()?.onCopyWithVersion(id, new Map(values)),
-    onHistory: () => actions()?.onShowHistory(prompt.id, prompt.title),
+    onTabChange: switchPromptTab,
     onShare: () => actions()?.onShare(prompt),
     onDelete: () => actions()?.onDelete(id),
   };
 }
 
+export function switchPromptTab(history: boolean): void {
+  if (!currentItem || isSkillItem(currentItem) || (getHistoryVersion() !== null) === history)
+    return;
+  setHistoryAddress(history ? '' : null);
+  updatePromptTab();
+  pane()?.querySelector<HTMLElement>('[aria-current="page"][data-pane-focus]')?.focus();
+}
+
+function updatePromptTab(): void {
+  if (!currentItem || isSkillItem(currentItem)) return;
+  const wasHistory = historyController !== null;
+  showPrompt(currentItem);
+  if (wasHistory && !historyController) void refreshPane();
+}
+
 function showPrompt(prompt: PromptResponse): void {
   currentItem = prompt;
-  show('ready', createPromptView(prompt, values, viewTitle(), promptHandlers(prompt)));
+  const versionId = getHistoryVersion();
+  const controller = versionId === null ? null : new AbortController();
+  const content =
+    controller && versionId !== null
+      ? createHistoryView({
+          promptId: prompt.id,
+          canEdit: itemPermissions(prompt).canEdit,
+          versionId,
+          signal: controller.signal,
+          onSelect: setHistoryAddress,
+          onRestored: () => onHistoryRestored?.(),
+        })
+      : undefined;
+  show('ready', createPromptView(prompt, values, viewTitle(), promptHandlers(prompt), content));
+  historyController = controller;
 }
 
 function showSkill(item: ItemResponse): void {
@@ -326,6 +367,9 @@ function onSelectionChange(change: SelectionChange): void {
   const unchanged = state.ref === previous.ref && state.kind === previous.kind;
 
   if (unchanged && trigger !== 'initial') {
+    if (trigger === 'history' || (historyController && getHistoryVersion() === null)) {
+      updatePromptTab();
+    }
     // Picking the row again retries a prompt that could not be loaded.
     if (paneState === 'offline-not-found' || paneState === 'load-error') {
       focusWhenReady = trigger === 'enter';
@@ -402,6 +446,8 @@ function redraw(): void {
 
 export function initReadingPane(): void {
   unsubscribe?.();
+  historyController?.abort();
+  historyController = null;
   unsubscribe = subscribeSelection(onSelectionChange);
   cancelPending();
   values.clear();

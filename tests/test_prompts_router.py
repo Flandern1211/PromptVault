@@ -201,7 +201,7 @@ def test_save_assigns_version_numbers_and_defaults_for_blank_notes(
 
     history = api_client.get(f"{prompt_url}/versions", headers=api_auth_headers)
     assert history.status_code == 200
-    versions = history.json()["versions"]
+    versions = history.json()["items"]
     assert [
         (version["version_number"], version["message"], version["semantic_version"])
         for version in versions
@@ -235,7 +235,7 @@ class TestSemanticVersionOnUpdate:
 
     def _history(self, api_client, api_auth_headers, url):
         versions = api_client.get(f"{url}/versions", headers=api_auth_headers).json()[
-            "versions"
+            "items"
         ]
         return [(v["version_number"], v["semantic_version"]) for v in versions]
 
@@ -478,8 +478,8 @@ def test_prompt_reads_resume_after_access_token_expires(
     initial_body = initial_response.json()
     if "prompts" in initial_body:
         assert initial_body["prompts"]
-    if "versions" in initial_body:
-        assert initial_body["versions"]
+    if path.endswith("/versions"):
+        assert initial_body["items"]
 
     expired_config = auth_config.auth_settings.model_copy(
         update={"jwt_access_token_expire_seconds": -60}

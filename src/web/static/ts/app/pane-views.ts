@@ -26,7 +26,7 @@ export interface PromptViewHandlers {
   onToggleFavorite: () => void;
   onEdit: () => void;
   onCopyWithVersion: () => void;
-  onHistory: () => void;
+  onTabChange: (history: boolean) => void;
   onShare: () => void;
   onDelete: () => void;
 }
@@ -349,7 +349,6 @@ function menuItems(prompt: PromptResponse, handlers: PromptViewHandlers): PaneMe
       description: t('version.copyWithMetadataDescription'),
       onSelect: handlers.onCopyWithVersion,
     },
-    { className: 'history-btn', label: t('version.history'), onSelect: handlers.onHistory },
     isOwner && { className: 'share-btn', label: t('sharing.share'), onSelect: handlers.onShare },
     isOwner && {
       className: 'delete-btn',
@@ -365,7 +364,8 @@ function menuItems(prompt: PromptResponse, handlers: PromptViewHandlers): PaneMe
 function createActions(
   prompt: PromptResponse,
   viewTitle: string,
-  handlers: PromptViewHandlers
+  handlers: PromptViewHandlers,
+  showingHistory: boolean
 ): HTMLDivElement {
   const actions = element(
     'div',
@@ -398,7 +398,7 @@ function createActions(
   copy.append(icon(ICONS.copy, 'h-5 w-5'), copyLabel);
   copy.addEventListener('click', handlers.onCopy);
   copyBar.appendChild(copy);
-  actions.appendChild(copyBar);
+  if (!showingHistory) actions.appendChild(copyBar);
 
   actions.appendChild(createPaneMenu(menuItems(prompt, handlers)));
   return actions;
@@ -408,7 +408,8 @@ export function createPromptView(
   prompt: PromptResponse,
   values: Map<string, string>,
   viewTitle: string,
-  handlers: PromptViewHandlers
+  handlers: PromptViewHandlers,
+  historyView?: HTMLElement
 ): HTMLElement {
   const article = element(
     'article',
@@ -428,10 +429,28 @@ export function createPromptView(
       'min-w-0 flex-1 text-2xl font-semibold leading-tight text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100 max-lg:px-4 max-lg:pt-4',
       prompt.title
     ),
-    createActions(prompt, viewTitle, handlers)
+    createActions(prompt, viewTitle, handlers, Boolean(historyView))
   );
 
   const body = element('div', 'min-w-0 px-4 lg:px-0');
+  const tabs = element('nav', 'mb-4 flex gap-4 border-b border-gray-200 dark:border-gray-700');
+  tabs.setAttribute('aria-label', t('version.paneViews'));
+  for (const history of [false, true]) {
+    const tab = button(
+      `min-h-11 border-b-2 border-transparent px-2 text-sm font-medium aria-[current=page]:border-blue-700 aria-[current=page]:text-blue-700 dark:aria-[current=page]:text-blue-300 ${FOCUS_RING}`,
+      t(history ? 'version.history' : 'version.promptTab')
+    );
+    tab.dataset.paneFocus = history ? 'history-tab' : 'prompt-tab';
+    if (history === Boolean(historyView)) tab.setAttribute('aria-current', 'page');
+    tab.addEventListener('click', () => handlers.onTabChange(history));
+    tabs.append(tab);
+  }
+  article.append(header, body);
+  body.append(tabs);
+  if (historyView) {
+    body.append(historyView);
+    return article;
+  }
   body.append(createLabels(prompt), createFacts(prompt));
 
   const tokens = detectPlaceholders(prompt.prompt);
@@ -452,7 +471,6 @@ export function createPromptView(
   );
   body.appendChild(box);
 
-  article.append(header, body);
   return article;
 }
 
