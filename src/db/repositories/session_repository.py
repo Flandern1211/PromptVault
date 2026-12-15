@@ -160,12 +160,12 @@ class SessionRepository(BaseRepository[UserSession]):
             user = self.session.get(User, user_id)
             if user is None or issued_at is None:
                 return False
-            changed_at = user.password_changed_at
-            if changed_at is not None:
-                if changed_at.tzinfo is None:
-                    changed_at = changed_at.replace(tzinfo=UTC)
-                if issued_at <= changed_at.timestamp():
-                    return False
+            for revoked_at in (user.password_changed_at, user.totp_reset_at):
+                if revoked_at is not None:
+                    if revoked_at.tzinfo is None:
+                        revoked_at = revoked_at.replace(tzinfo=UTC)
+                    if issued_at <= revoked_at.timestamp():
+                        return False
             return self.count_user_sessions(user_id, active_only=True) > 0
 
         session = self.get_by_family_id(family_id)

@@ -76,6 +76,7 @@ def _seed_pre_fts_schema(db_url: str, cfg: Config) -> None:
     Base.metadata.create_all(bind=engine)
     with engine.begin() as conn:
         conn.execute(sa.text("ALTER TABLE users DROP COLUMN must_change_password"))
+        conn.execute(sa.text("ALTER TABLE users DROP COLUMN totp_reset_at"))
     engine.dispose()
     command.stamp(cfg, PRE_MIGRATION_REVISION)
 

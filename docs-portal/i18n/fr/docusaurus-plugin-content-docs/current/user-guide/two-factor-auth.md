@@ -49,7 +49,15 @@ Dans la section **Politique d'authentification à deux facteurs** de l'administr
 
 ## Si vous perdez votre application et vos codes de récupération {#if-you-lose-your-authenticator-and-recovery-codes}
 
-PromptVault ne peut pas réinitialiser la 2FA pour vous dans ce cas. À ce jour, aucune option d'administration ne retire la 2FA d'un compte. Contactez la personne qui administre votre serveur PromptVault, et conservez vos codes de récupération en lieu sûr pour ne jamais vous retrouver dans cette situation.
+Si vous perdez votre authentificateur et tous vos codes de récupération, contactez un administrateur PromptVault. Sur la page **Utilisateurs**, un administrateur peut choisir **Réinitialiser l’authentification à deux facteurs** pour un autre compte. Vérifiez d’abord l’identité du titulaire, par exemple en personne ou en appelant un numéro déjà enregistré. Suivez la procédure de vérification de votre organisation. Considérez les coordonnées fournies dans la demande comme non vérifiées et gardez les mots de passe et les codes confidentiels.
+
+Vérifiez le nom du compte, puis saisissez votre propre mot de passe actuel et, si vous utilisez la 2FA, un code actuel de votre application ou un code de récupération. PromptVault limite les tentatives et consigne dans le journal d’audit l’administrateur, le compte concerné et l’action. La réinitialisation supprime l’authentificateur, la configuration en cours, les codes de récupération et les demandes de vérification en attente. Elle ferme aussi toutes les sessions et invalide les jetons d’accès existants.
+
+Si la récupération par SMTP est configurée, PromptVault tente d’envoyer un avis à l’adresse vérifiée du compte. Si l’envoi échoue ou est indisponible, prévenez le titulaire par un canal de confiance existant.
+
+Le mot de passe et la politique du rôle restent en vigueur. Si la 2FA est facultative, la personne peut se connecter avec son mot de passe et configurer la 2FA plus tard. Si elle est obligatoire, la personne doit confirmer un nouveau facteur à la prochaine connexion, après tout changement de mot de passe temporaire exigé, avant d’accéder à l’application.
+
+L’opérateur du serveur peut récupérer le compte de l’unique administrateur sur l’hôte de déploiement avec `python -m scripts.recover_account reset-2fa USERNAME` et la configuration déployée. La commande exige un accès au serveur et consigne l’UID du processus opérateur et le compte concerné. Elle fonctionne sans session web ni SMTP.
 
 ## Notes de sécurité {#security-notes}
 

@@ -5,6 +5,7 @@
 """Run browser tests against a fresh, disposable local application."""
 
 import os
+import secrets
 import shlex
 import shutil
 import signal
@@ -71,6 +72,7 @@ def _run(probe: socket.socket) -> int:
                 "PROMPTVAULT_DATA_DIR": str(scratch / "data"),
                 "ENVIRONMENT": "production",
                 "AUTH_ENABLED": "true",
+                "TOTP_ENCRYPTION_KEY": secrets.token_hex(32),
                 # Outlive the 75-minute nightly job so saved browser states remain valid.
                 "JWT_ACCESS_TOKEN_EXPIRE_SECONDS": "7200",
                 "DISABLE_RATE_LIMITING": "true",

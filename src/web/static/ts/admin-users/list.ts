@@ -106,6 +106,8 @@ export function renderUsersTable(
     return;
   }
 
+  const adminId = document.getElementById('reset-2fa-dialog')?.dataset.adminId;
+
   // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
   tableBody.innerHTML = users
     .map((user) => {
@@ -138,6 +140,24 @@ export function renderUsersTable(
                 ${t('actions.delete')}
               </button>
             `;
+      const resetButton =
+        adminId && user.id !== adminId && user.username !== 'system'
+          ? html`
+              <button
+                type="button"
+                id="user-reset-2fa-${user.id}"
+                class="min-h-11 px-3 py-1 bg-gray-100 text-gray-900 rounded hover:bg-gray-200 text-xs font-medium dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+                data-action="reset-2fa"
+                data-user-id="${user.id}"
+                data-user-name="${user.username}"
+                aria-labelledby="user-reset-2fa-${user.id} user-name-${user.id}"
+                aria-haspopup="dialog"
+                data-i18n="admin.users.reset2fa.action"
+              >
+                ${t('admin.users.reset2fa.action')}
+              </button>
+            `
+          : '';
       return html`
         <tr
           role="row"
@@ -212,7 +232,7 @@ export function renderUsersTable(
               >
                 ${t('actions.edit')}
               </button>
-              ${raw(deleteButton)}
+              ${raw(resetButton)} ${raw(deleteButton)}
             </div>
           </td>
         </tr>

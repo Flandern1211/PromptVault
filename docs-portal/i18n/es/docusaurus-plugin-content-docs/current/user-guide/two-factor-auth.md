@@ -49,7 +49,15 @@ En la sección **Política de autenticación de dos factores** de la administrac
 
 ## Si pierdes la app y los códigos de recuperación {#if-you-lose-your-authenticator-and-recovery-codes}
 
-En este caso PromptVault no puede restablecer la 2FA por ti. Hoy no hay ninguna opción de administración que quite la 2FA de una cuenta. Ponte en contacto con la persona que administra tu servidor de PromptVault, y guarda tus códigos de recuperación en un lugar seguro para no llegar nunca a esta situación.
+Si pierdes el autenticador y todos los códigos de recuperación, ponte en contacto con un administrador de PromptVault. En la página **Usuarios**, los administradores pueden seleccionar **Restablecer la autenticación de dos factores** para otra cuenta. Verifica primero la identidad de la persona titular, por ejemplo, en persona o llamando a un número que ya conste en el registro. Sigue el procedimiento de tu organización. Trata los datos de contacto de la solicitud como no verificados y mantén en privado las contraseñas y los códigos.
+
+Confirma el nombre de usuario e introduce tu propia contraseña actual y, si usas 2FA, un código actual del autenticador o un código de recuperación. PromptVault limita los intentos y registra el administrador, la cuenta afectada y la acción. El restablecimiento elimina el autenticador, la configuración pendiente, los códigos de recuperación y las verificaciones de inicio de sesión pendientes. También cierra todas las sesiones e invalida los tokens de acceso existentes.
+
+Si está configurada la recuperación por SMTP, PromptVault intenta enviar un aviso a la dirección verificada de la cuenta. Si no puede enviarlo, avisa a la persona titular por un canal de confianza ya establecido.
+
+La contraseña y la política del rol siguen vigentes. Si la 2FA es opcional, la persona puede iniciar sesión con su contraseña y configurar la 2FA más adelante. Si es obligatoria, debe confirmar un nuevo factor la próxima vez que inicie sesión, después de cualquier cambio de contraseña temporal obligatorio, antes de acceder a la aplicación.
+
+El operador del servidor puede recuperar la cuenta del único administrador ejecutando `python -m scripts.recover_account reset-2fa USERNAME` en el servidor con la configuración del despliegue. El comando requiere acceso al servidor y registra el UID del proceso y la cuenta afectada. Funciona sin sesión web ni SMTP.
 
 ## Notas de seguridad {#security-notes}
 

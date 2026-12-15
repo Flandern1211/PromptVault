@@ -49,7 +49,15 @@ In the **Two-Factor Authentication Policy** section of the admin area (**Setting
 
 ## If You Lose Your Authenticator and Recovery Codes {#if-you-lose-your-authenticator-and-recovery-codes}
 
-PromptVault cannot reset 2FA for you in this case. Today, no administrator option removes 2FA from an account. Contact the person who runs your PromptVault server, and keep your recovery codes somewhere safe so you never reach this point.
+If you lose both your authenticator and all recovery codes, contact a PromptVault administrator. Administrators can use **Reset two-factor authentication** on the **Users** page for another account. Verify the account owner's identity first, for example in person or by calling a number already on file. Follow your organization's identity verification procedure. Treat contact details supplied in the recovery request as unverified, and keep passwords and codes private.
+
+Confirm the username, then enter your own current password and, if you use 2FA, your current authenticator or recovery code. PromptVault limits attempts and records the administrator, target account, and action in the audit log. The reset removes the enrolled authenticator, any pending enrollment, recovery codes, and outstanding sign-in challenges. It also signs the user out of all sessions and invalidates their existing access tokens.
+
+If SMTP recovery is configured, PromptVault attempts to send a notice to the account's verified email address. When the notice cannot be sent, notify the owner through an existing trusted channel.
+
+The password and role policy stay in effect. If 2FA is optional, the user can sign in with their password and set up 2FA later. If 2FA is required, the user must confirm a new factor at the next sign-in before accessing the app, after any required temporary password change.
+
+A server operator can recover a sole administrator from the deployment host with `python -m scripts.recover_account reset-2fa USERNAME` using the deployed configuration. This requires server access and records the operator's process UID and target account. It works without a web session or SMTP.
 
 ## Security Notes {#security-notes}
 

@@ -491,6 +491,55 @@
       </div>
     </div>
 
+    <dialog
+      id="reset-2fa-dialog"
+      data-admin-id="{{ user.id }}"
+      aria-labelledby="reset-2fa-title"
+      aria-describedby="reset-2fa-target reset-2fa-effects reset-2fa-policy"
+      class="m-auto w-[calc(100%-2rem)] max-w-md max-h-[calc(100%-2rem)] overflow-y-auto rounded-lg p-0 shadow-xl bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100 backdrop:bg-black/50"
+    >
+      <form method="dialog" class="space-y-4 p-4 sm:p-6">
+        <h2 id="reset-2fa-title" class="text-xl font-semibold" data-i18n="admin.users.reset2fa.action">
+          Reset two-factor authentication
+        </h2>
+        <p id="reset-2fa-target" class="font-medium [overflow-wrap:anywhere]"></p>
+        <p id="reset-2fa-effects" class="text-sm" data-i18n="admin.users.reset2fa.effects">
+          This signs the user out everywhere and removes their authenticator, recovery codes, and pending sign-in and setup attempts.
+        </p>
+        <p id="reset-2fa-policy" class="text-sm" data-i18n="admin.users.reset2fa.policy">
+          If their role requires two-factor authentication, they must set it up again at their next sign-in, after any required password change.
+        </p>
+        <p class="text-sm" data-i18n="admin.users.reset2fa.identity">
+          Verify the user's identity through a trusted channel before resetting.
+        </p>
+        <div>
+          <label for="reset-2fa-password" class="block text-sm font-medium mb-1" data-i18n="admin.users.reset2fa.password">
+            Your current password
+          </label>
+          <input id="reset-2fa-password" type="password" autocomplete="current-password" maxlength="128" required
+            class="w-full min-h-11 px-3 py-2 border border-gray-500 rounded-md dark:bg-gray-700 dark:border-gray-400" />
+        </div>
+        {% if user.totp_enabled %}
+        <div>
+          <label for="reset-2fa-code" class="block text-sm font-medium mb-1" data-i18n="admin.users.reset2fa.code">
+            Your authentication or recovery code
+          </label>
+          <input id="reset-2fa-code" type="text" autocomplete="one-time-code" minlength="6" maxlength="32" required
+            class="w-full min-h-11 px-3 py-2 border border-gray-500 rounded-md dark:bg-gray-700 dark:border-gray-400" />
+        </div>
+        {% endif %}
+        <p id="reset-2fa-error" role="alert" class="text-sm text-red-700 dark:text-red-400 empty:hidden"></p>
+        <div class="grid gap-2 sm:flex sm:justify-end">
+          <button type="button" id="reset-2fa-cancel" autofocus
+            class="min-h-11 px-4 py-2 rounded-md font-medium bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 disabled:opacity-50"
+            data-i18n="actions.cancel">Cancel</button>
+          <button type="submit"
+            class="min-h-11 px-4 py-2 rounded-md font-medium bg-red-700 text-white hover:bg-red-800 disabled:opacity-50"
+            data-i18n="admin.users.reset2fa.action">Reset two-factor authentication</button>
+        </div>
+      </form>
+    </dialog>
+
     <!-- Create User Modal -->
     <div
       id="create-user-modal"

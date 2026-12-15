@@ -373,7 +373,7 @@ class AuthService:
         self.lockout_service.verify_login_password(user, password)
 
         # A reset may have committed while Argon2 verified the old password.
-        self.user_repo.lock_for_password_recovery(user.id)
+        self.user_repo.lock_for_account_recovery(user.id)
         self.db.refresh(user)
         if user.password_hash != verified_hash:
             raise InvalidCredentialsError("Password changed during login")
@@ -966,7 +966,7 @@ class AuthService:
                 context={"user_id": user_id},
             )
 
-        self.user_repo.lock_for_password_recovery(user_id)
+        self.user_repo.lock_for_account_recovery(user_id)
         self.db.refresh(user)
         temporary = user.must_change_password
 

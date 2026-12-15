@@ -1482,3 +1482,34 @@ sign-in guides them through enrollment after the password change. Use
 Both recovery methods revoke existing sessions and invalidate earlier reset
 links. The account's enrolled second factor remains required. Operator resets
 record the account ID and operator process UID in the audit log.
+
+### Offline two-factor recovery
+
+An authorized server operator can reset 2FA for an existing account, including
+the sole administrator, using the deployed app and database configuration.
+For Compose, run this from the deployment directory:
+
+```bash
+docker compose exec web python -m scripts.recover_account reset-2fa USERNAME
+```
+
+For a native installation, run `python -m scripts.recover_account reset-2fa USERNAME`
+from the application directory with the deployed environment loaded.
+Verify the account owner's identity through an established channel and check
+the username before executing the command. The command applies the reset
+immediately. It works without a web session or SMTP.
+
+The reset revokes active sessions and access tokens and clears the TOTP
+credential, pending enrollment, recovery codes, and outstanding sign-in
+challenges. The audit log records `2fa.operator_reset`, the target account ID,
+and the operator process UID. A web reset records `2fa.admin_reset` with the
+acting administrator's account ID.
+
+The password and role policy still apply. In a role that requires 2FA, the
+user must confirm a new factor at the next sign-in, after any required change
+to a temporary password, before accessing the app. In an optional role the user
+can sign in with their password and enroll later.
+
+PromptVault attempts a notice to the verified account email when password-reset
+SMTP is enabled. If the command reports that the notice was unavailable, contact
+the account owner through an existing trusted channel.

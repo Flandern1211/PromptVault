@@ -1352,7 +1352,7 @@ class TestPasswordResetService:
 
         email = test_user_for_reset.email
         repository = password_reset_service.user_repository
-        lock = repository.lock_for_password_recovery
+        lock = repository.lock_for_account_recovery
 
         def change_email_before_lock(user_id):
             repository.session.query(type(test_user_for_reset)).filter_by(
@@ -1361,7 +1361,7 @@ class TestPasswordResetService:
             lock(user_id)
 
         monkeypatch.setattr(
-            repository, "lock_for_password_recovery", change_email_before_lock
+            repository, "lock_for_account_recovery", change_email_before_lock
         )
         with patch.object(password_reset_service, "_send_reset_email") as send:
             with pytest.raises(UserNotFoundError):

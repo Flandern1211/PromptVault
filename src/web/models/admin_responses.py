@@ -252,3 +252,9 @@ class AdminStatsResponse(BaseModel):
             }
         }
     )
+
+
+class TotpResetResponse(BaseModel):
+    """Whether the recovery notice was sent to the verified account email."""
+
+    notification_sent: bool
