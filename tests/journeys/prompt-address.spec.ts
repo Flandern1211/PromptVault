@@ -61,7 +61,7 @@ test('the open prompt survives a filter, and Trash with Undo clears and restores
   await expect(row(page, title)).toHaveCount(0);
   await expect(paneTitle(page)).toHaveText(title);
   await searchLibrary(page, title);
-  await expect(row(page, title).locator('.row-link')).toHaveAttribute('aria-current', 'true');
+  await expect(row(page, title)).toHaveAttribute('aria-current', 'true');
   await expect(page).toHaveURL(new RegExp(`/prompts/${id}$`));
 
   await promptAction(page, title, '.delete-btn');

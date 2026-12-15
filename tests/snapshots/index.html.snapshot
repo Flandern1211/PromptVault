@@ -737,7 +737,7 @@ data-i18n="[aria-label]accessibility.labels.promptFiltersNavigation"
 <p class="mt-1 text-[11px] text-muted-ink" data-i18n="emptyStates.noTagsInSidebar.description">Visit Manage Tags to create one</p>
 </div>
 </section>
-<details class="mt-3 border-t border-line pt-2">
+<details class="mt-3 border-t border-line pt-2" open>
 <summary class="flex h-8 cursor-pointer items-center rounded-control px-2.5 text-xs font-medium text-ink-2 hover:bg-hover focus-ring" data-i18n="nav.searchOptions">Search options</summary>
 <div class="px-2 pb-1 pt-2">
 <label for="partial-search-toggle" class="flex h-8 cursor-pointer items-center gap-2 text-xs text-ink-2">

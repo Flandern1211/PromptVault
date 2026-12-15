@@ -54,7 +54,6 @@ const pageRegions = new Set<HTMLElement>();
  */
 function markPageInert(overlay: HTMLElement, extra: HTMLElement[]): void {
   if (openDialogs++ === 0) pageWasInert = document.body.hasAttribute('inert');
-  document.body.setAttribute('inert', '');
   for (const element of pageRegions) element.removeAttribute('inert');
   pageRegions.clear();
   for (const child of Array.from(document.body.children)) {
