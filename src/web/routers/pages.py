@@ -42,14 +42,16 @@ Example Usage:
 """
 
 import os
+from datetime import UTC, datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from src.config.auth_config import auth_settings
 from src.db.models.user import User
+from src.services.endpoint_metrics_service import EndpointReport
 from src.web.dependencies.auth import (
     get_admin_user,
     get_current_active_user,
@@ -479,4 +481,35 @@ async def admin_sessions_page(request: Request, admin: User = Depends(get_admin_
             "user": admin,
             **shell_context(section="admin", item="admin-sessions", is_admin_page=True),
         },
+    )
+
+
+def _require_observability_auth() -> None:
+    if not auth_settings.auth_enabled:
+        raise HTTPException(status_code=404, detail="Not found")
+
+
+@router.get(
+    "/admin/observability",
+    response_class=HTMLResponse,
+    dependencies=[Depends(_require_observability_auth)],
+)
+def admin_observability_page(request: Request, admin: User = Depends(get_admin_user)):
+    collector = getattr(request.app.state, "endpoint_metrics", None)
+    report = (
+        collector.report()
+        if collector
+        else EndpointReport(datetime.now(UTC), unavailable=True)
+    )
+    return templates.TemplateResponse(
+        request,
+        "admin/observability.html",
+        {
+            "user": admin,
+            "report": report,
+            **shell_context(
+                section="admin", item="admin-observability", is_admin_page=True
+            ),
+        },
+        headers={"Cache-Control": "private, no-store"},
     )

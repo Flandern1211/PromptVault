@@ -63,6 +63,7 @@ export default defineConfig({
         passwordReset: resolve(__dirname, 'src/web/static/ts/password-reset.ts'),
         // Admin pages
         adminUsers: resolve(__dirname, 'src/web/static/ts/admin-users.ts'),
+        adminObservability: resolve(__dirname, 'src/web/static/ts/admin-observability.ts'),
         adminSessions: resolve(__dirname, 'src/web/static/ts/admin-sessions.ts'),
         // Feature pages
         importExport: resolve(__dirname, 'src/web/static/ts/import-export.ts'),

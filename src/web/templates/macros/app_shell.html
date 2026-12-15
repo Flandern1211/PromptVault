@@ -371,10 +371,10 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
     </div>
   </div>
 
-  {# Admin sections band: admin pages only, at every width (two equal tabs on narrow screens). #}
-  {% if is_admin_section %}
+  {# Admin sections band: admin pages only, at every width (equal-width tabs on narrow screens). #}
+  {% if auth_enabled and is_admin_section %}
   <nav
-    class="grid grid-cols-2 border-t border-gray-200 bg-gray-100 md:flex md:h-11 md:items-stretch md:gap-3 md:px-6 dark:border-gray-700 dark:bg-gray-700"
+    class="grid grid-cols-3 border-t border-gray-200 bg-gray-100 md:flex md:h-11 md:items-stretch md:gap-3 md:px-6 dark:border-gray-700 dark:bg-gray-700"
     aria-label="Admin sections"
     data-i18n="[aria-label]accessibility.labels.adminSections"
   >
@@ -391,6 +391,12 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
       data-requires-online
       {% if item == 'admin-sessions' %}aria-current="page"{% endif %}
     ><span data-i18n="admin.nav.sessions">Sessions</span></a>
+    <a
+      href="/admin/observability"
+      class="{{ bar_item }} h-12 min-w-0 justify-center text-center max-md:whitespace-normal max-md:[overflow-wrap:anywhere] hover:bg-gray-200 md:h-full md:justify-start dark:hover:bg-gray-600"
+      data-requires-online
+      {% if item == 'admin-observability' %}aria-current="page"{% endif %}
+    ><span data-i18n="admin.nav.observability">Observability</span></a>
   </nav>
   {% endif %}
 </header>
@@ -460,6 +466,11 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
               <li>
                 <a href="/admin/sessions" class="{{ drawer_item }} min-h-11 pl-10" data-requires-online {% if item == 'admin-sessions' %}aria-current="page"{% endif %}>
                   <span data-i18n="admin.nav.sessions">Sessions</span>{% if item == 'admin-sessions' %}{{ _check() }}{% endif %}
+                </a>
+              </li>
+              <li>
+                <a href="/admin/observability" class="{{ drawer_item }} min-h-11 pl-10" data-requires-online {% if item == 'admin-observability' %}aria-current="page"{% endif %}>
+                  <span data-i18n="admin.nav.observability">Observability</span>{% if item == 'admin-observability' %}{{ _check() }}{% endif %}
                 </a>
               </li>
             </ul>

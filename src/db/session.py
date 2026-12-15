@@ -28,19 +28,89 @@ Usage:
 import logging
 from collections.abc import Generator
 from contextlib import contextmanager
+from time import perf_counter
 
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.db.config import db_settings
+from src.db.repositories.endpoint_metrics_repository import METRICS_WRITE
 
 logger = logging.getLogger(__name__)
+
+
+_SQL_OPERATIONS = frozenset(
+    {
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "WITH",
+        "CREATE",
+        "ALTER",
+        "DROP",
+        "PRAGMA",
+        "EXPLAIN",
+        "TRUNCATE",
+        "REPLACE",
+    }
+)
+
+
+def install_slow_query_logging(target: Engine, threshold_ms: int) -> None:
+    """Time individual cursor calls on the primary engine."""
+    if threshold_ms == 0:
+        return
+
+    @event.listens_for(target, "before_cursor_execute")
+    def start(conn, cursor, statement, parameters, context, executemany):
+        if context is not None and not context.execution_options.get(METRICS_WRITE):
+            tokens = statement.split(None, 1)
+            operation = tokens[0].upper() if tokens else "other"
+            context._promptvault_slow_query = (
+                perf_counter(),
+                operation if operation in _SQL_OPERATIONS else "other",
+            )
+
+    def finish(context, outcome: str) -> None:
+        timing = getattr(context, "_promptvault_slow_query", None)
+        if timing is None:
+            return
+        del context._promptvault_slow_query
+        started, operation = timing
+        duration_ms = (perf_counter() - started) * 1000
+        if duration_ms > threshold_ms:
+            logger.warning(
+                "Slow database execution (%s, %s): %.2f ms (threshold %d ms)",
+                operation,
+                outcome,
+                duration_ms,
+                threshold_ms,
+                extra={
+                    "event": "db.query.slow",
+                    "duration_ms": round(duration_ms, 2),
+                    "threshold_ms": threshold_ms,
+                    "operation": operation,
+                    "outcome": outcome,
+                    "_omit_request_context": True,
+                },
+            )
+
+    @event.listens_for(target, "after_cursor_execute")
+    def succeeded(conn, cursor, statement, parameters, context, executemany):
+        finish(context, "success")
+
+    @event.listens_for(target, "handle_error")
+    def failed(exception_context):
+        finish(exception_context.execution_context, "failure")
 
 
 # Create SQLAlchemy engine with appropriate configuration
 engine_kwargs = db_settings.get_engine_kwargs()
 
 engine = create_engine(db_settings.sqlalchemy_url, **engine_kwargs)
+install_slow_query_logging(engine, db_settings.DB_SLOW_QUERY_THRESHOLD_MS)
 
 # Log database connection info
 logger.info(f"Database engine created: {db_settings.database_type}")

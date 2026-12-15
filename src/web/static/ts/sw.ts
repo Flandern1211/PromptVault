@@ -208,7 +208,19 @@ async function networkFirst(request: Request, cacheName: string): Promise<Respon
   const cache = await caches.open(cacheName);
   try {
     const response = await fetch(request);
-    if (response.ok) {
+    const directives =
+      response.headers
+        .get('Cache-Control')
+        ?.toLowerCase()
+        .split(',')
+        .map((value) => value.trim()) ?? [];
+    // Honor explicitly private, non-cacheable HTML even when the address is
+    // encoded or routed through a reverse proxy.
+    const privatePage =
+      isNavigationRequest(request) &&
+      directives.includes('private') &&
+      directives.includes('no-store');
+    if (response.ok && !privatePage) {
       await cache.put(request, response.clone());
     }
     return response;
@@ -251,6 +263,11 @@ self.addEventListener('fetch', (event) => {
   // Cache navigations (the HTML page itself) so a reload while offline has a
   // shell to fall back to, instead of the browser's own offline network error.
   if (isNavigationRequest(request)) {
+    // Metrics contain administrator-only data. Keep this navigation out of
+    // Cache Storage, which is independent of HTTP Cache-Control.
+    if (/^\/admin\/observability\/?$/.test(url.pathname)) {
+      return;
+    }
     event.respondWith(navigationResponse(request, url));
     return;
   }

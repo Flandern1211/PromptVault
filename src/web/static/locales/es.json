@@ -713,9 +713,23 @@
   },
   "admin": {
     "nav": {
+      "observability": "Observabilidad",
       "users": "Usuarios",
       "sessions": "Sesiones",
       "profile": "Perfil"
+    },
+    "observability": {
+      "title": "PromptVault - Observabilidad",
+      "unavailable": "Las métricas de los endpoints no están disponibles en este momento.",
+      "limited": "Hay menos de 24 horas de historial disponible.",
+      "incomplete": "Se perdieron algunas observaciones durante este período.",
+      "window": "Últimas 24 horas",
+      "refreshed": "Última actualización",
+      "endpoint": "Endpoint",
+      "requests": "Solicitudes",
+      "p95": "p95 estimado (ms)",
+      "rate": "Tasa de 5xx",
+      "empty": "No se registró tráfico en los endpoints durante este período."
     },
     "users": {
       "title": "Gestión de usuarios",

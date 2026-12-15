@@ -711,9 +711,23 @@
   },
   "admin": {
     "nav": {
+      "observability": "Beobachtbarkeit",
       "users": "Benutzer",
       "sessions": "Sitzungen",
       "profile": "Profil"
+    },
+    "observability": {
+      "title": "PromptVault - Beobachtbarkeit",
+      "unavailable": "Endpunktmetriken sind derzeit nicht verfügbar.",
+      "limited": "Es liegen weniger als 24 Stunden an Messdaten vor.",
+      "incomplete": "Einige Messwerte gingen in diesem Zeitraum verloren.",
+      "window": "Letzte 24 Stunden",
+      "refreshed": "Letzte Aktualisierung",
+      "endpoint": "Endpunkt",
+      "requests": "Anfragen",
+      "p95": "Geschätztes p95 (ms)",
+      "rate": "5xx-Rate",
+      "empty": "In diesem Zeitraum wurden keine Anfragen an Endpunkte erfasst."
     },
     "users": {
       "title": "Benutzerverwaltung",
