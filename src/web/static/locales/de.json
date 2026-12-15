@@ -676,7 +676,10 @@
     },
     "note": {
       "selfHosted": "Selbst gehostet · Deine Daten bleiben auf deinem eigenen Server."
-    }
+    },
+    "requiredField": "Pflichtfeld",
+    "passwordMinLength": "Mindestens 12 Zeichen.",
+    "passwordMismatchHint": "Muss mit dem Passwortfeld übereinstimmen."
   },
   "admin": {
     "nav": {
@@ -881,7 +884,8 @@
       "settingsMenu": "Einstellungen",
       "accountMenu": "Konto",
       "adminSections": "Verwaltungsbereiche",
-      "language": "Sprache"
+      "language": "Sprache",
+      "workspaceNavigation": "Workspace-Navigation"
     },
     "keyboardHelp": {
       "title": "Tastaturkurzbefehle und Landmarken",

@@ -522,7 +522,6 @@ test.describe('Bar from 768 px up', () => {
       };
     });
     await page.goto('/');
-    await expect(page.locator('html')).toHaveClass(/i18n-ready/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
     await expect(page.locator('#new-menu-btn')).toContainText('新建');
 

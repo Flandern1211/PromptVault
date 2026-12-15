@@ -5,7 +5,47 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/static/theme.js"></script>
+<script>
+(() => {
+const key = 'promptvault.theme';
+const system = window.matchMedia('(prefers-color-scheme: dark)');
+let preference = 'system';
+function apply() {
+document.documentElement.classList.toggle(
+'dark',
+preference === 'dark' || (preference === 'system' && system.matches)
+);
+}
+window.setPromptVaultTheme = (value) => {
+if (value !== 'system' && value !== 'light' && value !== 'dark') return;
+preference = value;
+try {
+window.localStorage.setItem(key, value);
+} catch {
+// The preference still applies for this page when storage is unavailable.
+}
+apply();
+};
+function readPreference() {
+try {
+const value = window.localStorage.getItem(key);
+preference = value === 'light' || value === 'dark' ? value : 'system';
+} catch {
+// Keep the current preference when storage is unavailable.
+}
+apply();
+}
+system.addEventListener('change', apply);
+window.addEventListener('storage', (event) => {
+if (event.key === key || event.key === null) readPreference();
+});
+readPreference();
+})();
+</script>
+<style>
+html { background: #f7f8fa; color-scheme: light; }
+html.dark { background: #0b0f14; color-scheme: dark; }
+</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
 <meta
 name="description"
@@ -544,7 +584,7 @@ aria-expanded="true"
 aria-controls="command-palette-results"
 aria-autocomplete="list"
 aria-activedescendant=""
-aria-label="Search prompts, skills, tags"
+aria-label="Search prompts, skills, tags…"
 data-i18n="[aria-label]commandPalette.placeholder"
 placeholder="Search prompts, skills, tags…"
 data-i18n-placeholder="commandPalette.placeholder"
@@ -694,7 +734,7 @@ id="category-search"
 name="category_search"
 type="text"
 placeholder="Search categories..."
-aria-label="Search categories"
+aria-label="Search categories..."
 data-i18n-placeholder="management.searchCategoriesPlaceholder"
 data-i18n="[aria-label]management.searchCategoriesPlaceholder"
 class="w-full pl-3 pr-10 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
@@ -817,7 +857,7 @@ tabindex="-1"
 <input
 id="category-merge-target"
 type="number"
-aria-label="Merge target category ID"
+aria-label="Target ID"
 aria-describedby="category-merge-target-help category-merge-target-error"
 placeholder="Target ID"
 data-i18n-placeholder="management.targetIdPlaceholder"
@@ -835,12 +875,12 @@ id="category-merge-target-help"
 class="text-xs text-ink-2 dark:text-ink"
 data-i18n="management.mergeTargetHelp"
 >
-Target is the category that remains after merge.
+Target is the item that remains after merge.
 </p>
 <input
 id="category-merge-sources"
 type="text"
-aria-label="Source category IDs for merge"
+aria-label="Source IDs (comma-separated)"
 aria-describedby="category-merge-sources-help category-merge-sources-error"
 placeholder="Source IDs (comma-separated)"
 data-i18n-placeholder="management.sourceIdsPlaceholder"
@@ -873,8 +913,7 @@ Merge
 </div>
 <div class="border-t border-line-strong pt-4 dark:border-line-strong">
 <h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="actions.findReplace">
-Find & Replace
-</h3>
+Find &amp; Replace </h3>
 <div
 id="category-find-replace-error-summary"
 class="validation-error-banner"
@@ -886,7 +925,7 @@ tabindex="-1"
 <input
 id="category-find"
 type="text"
-aria-label="Find category name"
+aria-label="Find name"
 aria-describedby="category-find-error"
 placeholder="Find name"
 data-i18n-placeholder="management.findPlaceholder"
@@ -902,7 +941,7 @@ aria-live="assertive"
 <input
 id="category-replace"
 type="text"
-aria-label="Replacement category name"
+aria-label="Replace name"
 aria-describedby="category-replace-error"
 placeholder="Replace name"
 data-i18n-placeholder="management.replacePlaceholder"
@@ -928,7 +967,7 @@ Replace
 </div>
 <div class="border-t border-line-strong pt-4 dark:border-line-strong">
 <h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="actions.bulkDelete">
-Bulk Delete
+Delete Selected
 </h3>
 <div
 id="category-bulk-delete-error-summary"
@@ -941,7 +980,7 @@ tabindex="-1"
 <input
 id="category-bulk-delete-ids"
 type="text"
-aria-label="Category IDs to delete"
+aria-label="IDs (comma-separated)"
 aria-describedby="category-bulk-delete-ids-error"
 placeholder="IDs (comma-separated)"
 data-i18n-placeholder="management.idsPlaceholder"
@@ -993,8 +1032,7 @@ Undo
 <section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
 <div class="flex items-center justify-between mb-4">
 <h2 class="text-lg font-semibold text-ink dark:text-ink" data-i18n="management.importExport">
-Import & Export
-</h2>
+Import &amp; Export </h2>
 <span class="text-xs text-ink-2 dark:text-ink" data-i18n="management.importExportHint"
 >JSON only</span
 >
@@ -1008,7 +1046,7 @@ Export
 <span class="text-xs text-ink-2 dark:text-ink">.json</span>
 </div>
 <p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="management.exportDesc">
-Download your category definitions.
+Download your definitions.
 </p>
 <button
 type="button"
@@ -1017,7 +1055,7 @@ name="export_categories"
 class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.export"
 >
-Export JSON
+Export
 </button>
 </div>
 <div class="border-t border-line-strong pt-4 dark:border-line-strong">
@@ -1035,7 +1073,7 @@ aria-live="polite"
 tabindex="-1"
 ></div>
 <p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="management.importDesc">
-Upload a JSON file to create or update categories.
+Upload a JSON file to create or update items.
 </p>
 <div class="flex flex-col gap-3">
 <div id="category-import-file-help" class="text-xs text-ink-2 dark:text-ink">
@@ -1080,7 +1118,7 @@ Analytics
 </h2>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
 <div class="border-b border-line p-4 dark:border-line-strong">
-<div class="text-sm text-accent dark:text-accent" data-i18n="management.total">Total Categories</div>
+<div class="text-sm text-accent dark:text-accent" data-i18n="management.total">Total</div>
 <div id="category-analytics-total" class="text-2xl font-semibold text-accent dark:text-accent">
 0
 </div>
@@ -1100,7 +1138,7 @@ Analytics
 </div>
 <div>
 <h3 class="text-sm font-semibold text-ink-2 mb-2 dark:text-ink" data-i18n="management.top">
-Top Categories
+Top
 </h3>
 <ul id="category-analytics-top" class="text-sm text-ink-2 space-y-1 dark:text-ink"></ul>
 </div>

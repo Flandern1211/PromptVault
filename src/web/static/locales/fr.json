@@ -678,7 +678,10 @@
     },
     "note": {
       "selfHosted": "Auto-hébergé · Vos données restent sur votre propre serveur."
-    }
+    },
+    "requiredField": "Champ requis",
+    "passwordMinLength": "12 caractères minimum.",
+    "passwordMismatchHint": "Doit correspondre au champ du mot de passe."
   },
   "admin": {
     "nav": {
@@ -883,7 +886,8 @@
       "settingsMenu": "Paramètres",
       "accountMenu": "Compte",
       "adminSections": "Sections d'administration",
-      "language": "Langue"
+      "language": "Langue",
+      "workspaceNavigation": "Navigation de l’espace de travail"
     },
     "keyboardHelp": {
       "title": "Raccourcis clavier et repères",

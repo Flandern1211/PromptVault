@@ -5,7 +5,47 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/static/theme.js"></script>
+<script>
+(() => {
+const key = 'promptvault.theme';
+const system = window.matchMedia('(prefers-color-scheme: dark)');
+let preference = 'system';
+function apply() {
+document.documentElement.classList.toggle(
+'dark',
+preference === 'dark' || (preference === 'system' && system.matches)
+);
+}
+window.setPromptVaultTheme = (value) => {
+if (value !== 'system' && value !== 'light' && value !== 'dark') return;
+preference = value;
+try {
+window.localStorage.setItem(key, value);
+} catch {
+// The preference still applies for this page when storage is unavailable.
+}
+apply();
+};
+function readPreference() {
+try {
+const value = window.localStorage.getItem(key);
+preference = value === 'light' || value === 'dark' ? value : 'system';
+} catch {
+// Keep the current preference when storage is unavailable.
+}
+apply();
+}
+system.addEventListener('change', apply);
+window.addEventListener('storage', (event) => {
+if (event.key === key || event.key === null) readPreference();
+});
+readPreference();
+})();
+</script>
+<style>
+html { background: #f7f8fa; color-scheme: light; }
+html.dark { background: #0b0f14; color-scheme: dark; }
+</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
 <meta name="description" content="PromptVault - Organize, manage, and collaborate on AI prompts with version control and team features." />
 <title>PromptVault - Library</title>
@@ -88,7 +128,7 @@ role="status"
 aria-live="polite"
 data-i18n="offline.indicator"
 >
-You're offline. Viewing cached prompts — changes will sync when you're back online.
+You're offline. Viewing cached prompts — reconnect to make changes.
 </div>
 <!-- App shell: header, primary navigation and the single mobile drawer (also renders the skip link) -->
 <a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent">Skip to main content</a>
@@ -199,7 +239,7 @@ type="text"
 id="search-input"
 name="search_input"
 placeholder="Search prompts..."
-aria-label="Search prompts"
+aria-label="Search prompts..."
 data-i18n="[aria-label]nav.searchPlaceholder"
 data-i18n-placeholder="nav.searchPlaceholder"
 class="h-9 w-full rounded-control border border-line-strong bg-surface pl-9 pr-12 text-sm text-ink placeholder:text-muted-ink hover:border-muted-ink focus:border-accent focus:bg-surface focus:outline-none"
@@ -221,7 +261,7 @@ data-i18n="[aria-label]actions.clearSearch"
 type="button"
 id="mobile-search-toggle"
 class="inline-flex h-11 w-11 items-center justify-center rounded-control text-muted-ink hover:bg-hover hover:text-ink md:h-8 md:w-8 self-center md:hidden"
-aria-label="Search prompts"
+aria-label="Search prompts..."
 aria-haspopup="true"
 aria-expanded="false"
 aria-controls="mobile-search-overlay"
@@ -660,7 +700,7 @@ aria-expanded="true"
 aria-controls="command-palette-results"
 aria-autocomplete="list"
 aria-activedescendant=""
-aria-label="Search prompts, skills, tags"
+aria-label="Search prompts, skills, tags…"
 data-i18n="[aria-label]commandPalette.placeholder"
 placeholder="Search prompts, skills, tags…"
 data-i18n-placeholder="commandPalette.placeholder"
@@ -689,7 +729,7 @@ role="complementary"
 aria-label="Prompt filters and navigation"
 data-i18n="[aria-label]accessibility.labels.promptFiltersNavigation"
 >
-<nav aria-label="Workspace" data-i18n="[aria-label]accessibility.labels.primaryNavigation">
+<nav aria-label="Workspace navigation" data-i18n="[aria-label]accessibility.labels.workspaceNavigation">
 <ul class="flex flex-col gap-0.5">
 <li>
 <a href="/" class="pv-nav-item active" aria-current="page">
@@ -772,7 +812,7 @@ type="text"
 id="search-input-overlay"
 name="search_input_overlay"
 placeholder="Search prompts..."
-aria-label="Search prompts"
+aria-label="Search prompts..."
 data-i18n="[aria-label]nav.searchPlaceholder"
 data-i18n-placeholder="nav.searchPlaceholder"
 class="w-full rounded-control border border-line bg-canvas pl-3 pr-10 py-3 text-base text-ink placeholder:text-muted-ink focus:border-accent focus:outline-none"
@@ -798,7 +838,7 @@ data-i18n="[aria-label]actions.clearSearch"
 type="button"
 id="search-overlay-close"
 class="flex items-center justify-center w-11 h-11 text-ink-2 rounded-control focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-aria-label="Close search"
+aria-label="Close"
 data-i18n="[aria-label]actions.close"
 >
 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -837,7 +877,7 @@ type="text"
 id="search-input-mobile"
 name="search_input_mobile"
 placeholder="Search prompts..."
-aria-label="Search prompts"
+aria-label="Search prompts..."
 data-i18n="[aria-label]nav.searchPlaceholder"
 data-i18n-placeholder="nav.searchPlaceholder"
 class="w-full rounded-control border border-line bg-canvas pl-3 pr-10 py-2 text-base text-ink placeholder:text-muted-ink focus:border-accent focus:outline-none"
@@ -956,7 +996,7 @@ style="display: none"
 type="button"
 id="bulk-delete-btn"
 class="min-h-11 lg:min-h-0 rounded-control bg-danger-solid px-3 py-1.5 text-xs font-semibold text-white hover:bg-danger-solid-hover transition focus-ring"
-aria-label="Delete all selected prompts"
+aria-label="Delete selected prompts"
 data-i18n="[aria-label]actions.bulkDeletePrompts"
 >
 <span data-i18n="actions.bulkDelete">Delete Selected</span>
@@ -1247,7 +1287,7 @@ aria-live="polite"
 tabindex="-1"
 style="display: none;"
 ></div>
-<label for="prompt-title" class="sr-only" data-i18n="form.title">Title</label>
+<label for="prompt-title" class="sr-only" data-i18n="form.title">Prompt Title:</label>
 <input
 type="text"
 id="prompt-title"
@@ -1258,7 +1298,7 @@ maxlength="200"
 aria-required="true"
 aria-describedby="prompt-title-counter prompt-title-error"
 class="w-full rounded-control border border-transparent bg-transparent px-1 py-1 text-lg font-semibold tracking-[-0.02em] text-ink placeholder:text-faint hover:border-line focus:border-accent focus:bg-canvas focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
-/>
+placeholder="Add prompt title here"/>
 <div class="mt-1 flex justify-between items-center gap-3">
 <div id="prompt-title-error" class="validation-error text-xs text-danger" role="alert" aria-live="assertive"></div>
 <div id="prompt-title-counter" class="ml-auto text-[11px] text-muted-ink" aria-live="polite"></div>
@@ -1266,7 +1306,7 @@ class="w-full rounded-control border border-transparent bg-transparent px-1 py-1
 <div class="mt-5 grid grid-cols-[92px_minmax(0,1fr)] gap-x-3 gap-y-2 border-y border-line py-3 text-xs">
 <label for="prompt-category" class="flex h-8 items-center gap-2 text-muted-ink">
 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-<span data-i18n="form.category">Category</span>
+<span data-i18n="form.category">Category:</span>
 </label>
 <select
 id="prompt-category"
@@ -1279,7 +1319,7 @@ class="h-8 w-full rounded-control border border-transparent bg-transparent px-2 
 <div id="prompt-category-error" class="col-start-2 validation-error text-xs text-danger" role="alert" aria-live="assertive"></div>
 <label for="prompt-tags-input" class="flex h-8 items-center gap-2 text-muted-ink">
 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg>
-<span data-i18n="form.tags">Tags</span>
+<span data-i18n="form.tags">Tags:</span>
 </label>
 <div class="relative min-w-0">
 <div id="tag-chip-input" class="flex min-h-8 w-full flex-wrap items-center gap-1.5 rounded-control border border-transparent px-2 py-1 hover:border-line hover:bg-raised focus-within:border-accent focus-within:bg-canvas focus-within:outline-2 focus-within:outline-accent">
@@ -1291,7 +1331,7 @@ data-i18n="[placeholder]form.tagPlaceholder"
 autocomplete="off"
 aria-describedby="prompt-tags-counter prompt-tags-error prompt-tags-duplicates"
 class="min-w-[120px] flex-1 bg-transparent py-0.5 text-xs text-ink outline-none placeholder:text-faint"
-/>
+placeholder="Type a tag and press Enter or click Add"/>
 </div>
 <input type="hidden" id="prompt-tags" name="tags" />
 <div id="tag-autocomplete" class="absolute left-0 right-0 top-full z-10 mt-1 hidden max-h-60 overflow-auto rounded-card border border-line bg-surface p-1 shadow-popover"></div>
@@ -1306,7 +1346,7 @@ class="min-w-[120px] flex-1 bg-transparent py-0.5 text-xs text-ink outline-none 
 </div>
 <label for="prompt-content" class="mt-6 flex items-center gap-2 text-xs font-medium text-ink">
 <svg class="h-3.5 w-3.5 text-muted-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg>
-<span data-i18n="form.content">Content</span>
+<span data-i18n="form.content">Prompt:</span>
 </label>
 <textarea
 id="prompt-content"
@@ -1413,14 +1453,14 @@ data-i18n="actions.save"
 <div class="bg-surface dark:bg-canvas sm:rounded-lg shadow-panel w-full h-full sm:h-auto sm:max-w-4xl sm:max-h-[90vh] flex flex-col">
 <div class="flex items-center justify-between p-6 border-b border-line dark:border-line-strong">
 <div class="min-w-0 wrap-anywhere">
-<h2 id="version-history-title" class="text-2xl font-bold text-ink dark:text-ink" data-i18n="version.history">Version History</h2>
+<h2 id="version-history-title" class="text-2xl font-bold text-ink dark:text-ink" data-i18n="version.history">History</h2>
 <p id="version-history-prompt-title" class="text-sm text-ink-2 dark:text-ink"></p>
 </div>
 <button
 data-close-version-history
 type="button"
 class="text-muted-ink hover:text-ink-2 dark:text-ink text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-aria-label="Close modal"
+aria-label="Close"
 data-i18n="[aria-label]actions.close"
 >
 &times;
@@ -1432,7 +1472,7 @@ data-i18n="[aria-label]actions.close"
 type="text"
 id="version-search"
 name="version_search"
-aria-label="Search versions"
+aria-label="Search versions..."
 data-i18n="[aria-label]version.searchPlaceholder"
 placeholder="Search versions..."
 data-i18n-placeholder="version.searchPlaceholder"
@@ -1509,7 +1549,7 @@ Compare Selected
 type="button"
 onclick="hideDiffModal()"
 class="text-muted-ink hover:text-ink-2 dark:text-ink text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-aria-label="Close modal"
+aria-label="Close"
 data-i18n="[aria-label]actions.close"
 >
 &times;
@@ -1518,7 +1558,7 @@ data-i18n="[aria-label]actions.close"
 <div class="p-6 overflow-auto flex-1">
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
 <div>
-<label for="diff-v1-selector" class="block text-sm font-semibold text-ink-2 dark:text-ink mb-2" data-i18n="version.version1">Version 1:</label>
+<label for="diff-v1-selector" class="block text-sm font-semibold text-ink-2 dark:text-ink mb-2" data-i18n="version.version1">Version 1</label>
 <select
 id="diff-v1-selector"
 name="diff_v1"
@@ -1526,7 +1566,7 @@ class="w-full px-3 py-2 text-sm border border-line-strong dark:border-line-stron
 ></select>
 </div>
 <div>
-<label for="diff-v2-selector" class="block text-sm font-semibold text-ink-2 dark:text-ink mb-2" data-i18n="version.version2">Version 2:</label>
+<label for="diff-v2-selector" class="block text-sm font-semibold text-ink-2 dark:text-ink mb-2" data-i18n="version.version2">Version 2</label>
 <select
 id="diff-v2-selector"
 name="diff_v2"
@@ -1559,7 +1599,7 @@ Close
 type="button"
 onclick="hideRevertConfirmationModal()"
 class="text-muted-ink hover:text-ink-2 dark:text-ink text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-aria-label="Close modal"
+aria-label="Close"
 data-i18n="[aria-label]actions.close"
 >
 &times;
@@ -1572,13 +1612,13 @@ Reverting creates a new version and keeps the existing history.
 </p>
 <div>
 <label for="revert-commit-message" class="block text-sm font-semibold text-ink-2 dark:text-ink mb-2" data-i18n="version.commitMessage">
-Commit Message:
+Commit Message
 </label>
 <input
 type="text"
 id="revert-commit-message"
 name="revert_commit_message"
-placeholder="Describe why you're reverting..."
+placeholder="Describe why you&#x27;re reverting..."
 data-i18n="[placeholder]version.revertMessagePlaceholder"
 maxlength="500"
 aria-describedby="revert-commit-counter revert-commit-error"
@@ -1624,7 +1664,7 @@ Revert
 type="button"
 onclick="hideBulkDeleteModal()"
 class="text-muted-ink hover:text-ink-2 dark:text-ink text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-aria-label="Close modal"
+aria-label="Close"
 data-i18n="[aria-label]actions.close"
 >
 &times;
@@ -1668,7 +1708,7 @@ Move to Trash
 type="button"
 onclick="hideBulkTagModal()"
 class="text-muted-ink hover:text-ink-2 dark:text-ink text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-aria-label="Close modal"
+aria-label="Close"
 data-i18n="[aria-label]actions.close"
 >
 &times;

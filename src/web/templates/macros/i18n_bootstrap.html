@@ -1,0 +1,74 @@
+<!-- pv:i18n-bootstrap:start -->
+{# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. #}
+<script type="application/json" id="pv-ssr-i18n">__PV_SSR_I18N_DATA__</script>
+<script>
+  (() => {
+    const supported = ['en', 'fr', 'es', 'de', 'zh-CN'];
+    const serverLanguage = document.documentElement.lang || 'en';
+    let desiredLanguage = serverLanguage;
+    try {
+      const cached = window.localStorage.getItem('i18nextLng');
+      if (cached && supported.includes(cached)) desiredLanguage = cached;
+    } catch {
+      // Storage may be unavailable; the server-rendered language remains authoritative.
+    }
+    const persist = () => {
+      document.cookie = `promptvault.lang=${encodeURIComponent(desiredLanguage)}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    };
+    persist();
+    if (desiredLanguage === serverLanguage) return;
+
+    const catalogs = JSON.parse(document.getElementById('pv-ssr-i18n').textContent);
+    const catalog = catalogs[desiredLanguage] || catalogs.en || {};
+    const lookup = (key) => {
+      let value = catalog;
+      for (const part of key.split('.')) {
+        if (!value || typeof value !== 'object' || !(part in value)) return undefined;
+        value = value[part];
+      }
+      return typeof value === 'string' ? value : undefined;
+    };
+    const translate = (key) => lookup(key) || key;
+
+    document.querySelectorAll('[data-i18n]').forEach((element) => {
+      const binding = element.getAttribute('data-i18n');
+      if (!binding) return;
+      if (binding.startsWith('[') && binding.includes(']')) {
+        const split = binding.indexOf(']');
+        const attribute = binding.slice(1, split).trim();
+        const key = binding.slice(split + 1);
+        element.setAttribute(attribute, translate(key));
+        return;
+      }
+      const textNodes = Array.from(element.childNodes).filter(
+        (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()
+      );
+      if (!textNodes.length) return;
+      const first = textNodes[0];
+      const raw = first.textContent || '';
+      const leading = raw.slice(0, raw.length - raw.trimStart().length);
+      const trailing = raw.slice(raw.trimEnd().length);
+      first.textContent = `${leading}${translate(binding)}${trailing}`;
+      for (const node of textNodes.slice(1)) node.textContent = '';
+    });
+
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
+      const key = element.getAttribute('data-i18n-placeholder');
+      if (key) element.setAttribute('placeholder', translate(key));
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((element) => {
+      const key = element.getAttribute('data-i18n-title');
+      if (key) element.setAttribute('title', translate(key));
+    });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach((element) => {
+      const key = element.getAttribute('data-i18n-aria-label');
+      if (key) element.setAttribute('aria-label', translate(key));
+    });
+    document.querySelectorAll('.language-selector').forEach((element) => {
+      if (element instanceof HTMLSelectElement) element.value = desiredLanguage;
+    });
+    document.documentElement.lang = desiredLanguage;
+  })();
+</script>
+<!-- pv:i18n-bootstrap:end -->

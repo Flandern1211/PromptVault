@@ -1,0 +1,49 @@
+{# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. #}
+{# Keep this bootstrap inline and before stylesheets: an external script request can paint the
+   default light canvas while a saved dark preference is still in flight. Keep in sync with theme.js. #}
+<script>
+  (() => {
+    const key = 'promptvault.theme';
+    const system = window.matchMedia('(prefers-color-scheme: dark)');
+    let preference = 'system';
+
+    function apply() {
+      document.documentElement.classList.toggle(
+        'dark',
+        preference === 'dark' || (preference === 'system' && system.matches)
+      );
+    }
+
+    window.setPromptVaultTheme = (value) => {
+      if (value !== 'system' && value !== 'light' && value !== 'dark') return;
+      preference = value;
+      try {
+        window.localStorage.setItem(key, value);
+      } catch {
+        // The preference still applies for this page when storage is unavailable.
+      }
+      apply();
+    };
+
+    function readPreference() {
+      try {
+        const value = window.localStorage.getItem(key);
+        preference = value === 'light' || value === 'dark' ? value : 'system';
+      } catch {
+        // Keep the current preference when storage is unavailable.
+      }
+      apply();
+    }
+
+    system.addEventListener('change', apply);
+    window.addEventListener('storage', (event) => {
+      if (event.key === key || event.key === null) readPreference();
+    });
+    readPreference();
+  })();
+</script>
+<style>
+  html { background: #f7f8fa; color-scheme: light; }
+  html.dark { background: #0b0f14; color-scheme: dark; }
+</style>

@@ -26,7 +26,11 @@ from src.web.models import FrontendLogEntry
 from src.web.monitoring import ValidationMonitor
 from src.web.return_path import is_safe_return_path
 from src.web.routers.backup import init_backup_router
-from src.web.routers.pages import LibraryView, shell_context
+from src.web.routers.pages import (
+    LibraryView,
+    localized_template_response,
+    shell_context,
+)
 from src.web.routing_setup import (
     configure_routing,
 )  # noqa: F401
@@ -448,7 +452,7 @@ def _library_page(
         tags = data_service.get_tags()
 
         category_counts, tag_counts = _taxonomy_counts(prompts)
-        return templates.TemplateResponse(
+        return localized_template_response(
             request,
             "index.html",
             {
@@ -497,7 +501,7 @@ def _library_page(
     tags = data_service.get_tags()
 
     category_counts, tag_counts = _taxonomy_counts(prompts)
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "index.html",
         {

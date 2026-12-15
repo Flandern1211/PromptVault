@@ -169,6 +169,7 @@ describe('i18n utils', () => {
   it('resolves language changes', async () => {
     await expect(changeLanguage('fr')).resolves.toBeUndefined();
     expect(i18nMocks.changeLanguageMock).toHaveBeenCalledWith('fr', expect.any(Function));
+    expect(document.cookie).toContain('promptvault.lang=fr');
   });
 
   it('announces a language change on the document', async () => {

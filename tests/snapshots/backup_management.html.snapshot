@@ -5,7 +5,47 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/static/theme.js"></script>
+<script>
+(() => {
+const key = 'promptvault.theme';
+const system = window.matchMedia('(prefers-color-scheme: dark)');
+let preference = 'system';
+function apply() {
+document.documentElement.classList.toggle(
+'dark',
+preference === 'dark' || (preference === 'system' && system.matches)
+);
+}
+window.setPromptVaultTheme = (value) => {
+if (value !== 'system' && value !== 'light' && value !== 'dark') return;
+preference = value;
+try {
+window.localStorage.setItem(key, value);
+} catch {
+// The preference still applies for this page when storage is unavailable.
+}
+apply();
+};
+function readPreference() {
+try {
+const value = window.localStorage.getItem(key);
+preference = value === 'light' || value === 'dark' ? value : 'system';
+} catch {
+// Keep the current preference when storage is unavailable.
+}
+apply();
+}
+system.addEventListener('change', apply);
+window.addEventListener('storage', (event) => {
+if (event.key === key || event.key === null) readPreference();
+});
+readPreference();
+})();
+</script>
+<style>
+html { background: #f7f8fa; color-scheme: light; }
+html.dark { background: #0b0f14; color-scheme: dark; }
+</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
 <meta name="description" content="Backup Management - Create, restore, and manage database backups of your PromptVault data." />
 <title>PromptVault - Backup Management</title>
@@ -541,7 +581,7 @@ aria-expanded="true"
 aria-controls="command-palette-results"
 aria-autocomplete="list"
 aria-activedescendant=""
-aria-label="Search prompts, skills, tags"
+aria-label="Search prompts, skills, tags…"
 data-i18n="[aria-label]commandPalette.placeholder"
 placeholder="Search prompts, skills, tags…"
 data-i18n-placeholder="commandPalette.placeholder"
@@ -593,7 +633,7 @@ tabindex="-1"
 for="backup-name"
 class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
 data-i18n="backup.backupName"
->Backup Name (optional)</label
+>Backup Name (optional):</label
 >
 <input
 type="text"
@@ -604,7 +644,7 @@ maxlength="64"
 pattern="[A-Za-z0-9_-]*"
 aria-describedby="backup-name-error"
 class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
-/>
+placeholder="Enter custom backup name"/>
 <p
 class="text-danger text-xs mt-1"
 id="backup-name-error"
@@ -625,7 +665,7 @@ id="backup-create-passphrase"
 data-i18n="[placeholder]backup.createPassphrasePlaceholder"
 aria-describedby="backup-create-passphrase-hint backup-create-passphrase-error"
 class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint dark:border-line-strong text-ink dark:text-ink"
-/>
+placeholder="Enter passphrase to encrypt this backup"/>
 <p
 class="text-muted-ink text-xs mt-1 dark:text-muted-ink"
 id="backup-create-passphrase-hint"
@@ -649,7 +689,7 @@ data-i18n="backup.createCloudProvider"
 id="backup-create-cloud-provider"
 class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent dark:border-line-strong text-ink dark:text-ink"
 >
-<option value="" data-i18n="backup.scheduleCloudProviderNone">Local only</option>
+<option value="" data-i18n="backup.scheduleCloudProviderNone">None (local backup only)</option>
 </select>
 </div>
 <div class="border-t pt-4 mt-4">
@@ -695,7 +735,7 @@ Available Backups
 </h2>
 <div class="space-y-3 max-h-96 overflow-y-auto" id="backup-list">
 <div class="text-ink-2 text-sm dark:text-ink" data-i18n="messages.loading">
-Loading backups...
+Loading...
 </div>
 </div>
 <div class="mt-6 flex gap-2">
@@ -977,15 +1017,15 @@ Backup Statistics
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
 <div class="text-center p-3 border-b border-line dark:border-line-strong">
 <div class="text-2xl font-bold text-ink dark:text-ink" id="monitoring-total-backups">-</div>
-<div class="text-xs text-ink-2 dark:text-muted-ink" data-i18n="backup.totalBackups">Total Backups</div>
+<div class="text-xs text-ink-2 dark:text-muted-ink" data-i18n="backup.totalBackups">Total Backups:</div>
 </div>
 <div class="text-center p-3 border-b border-line dark:border-line-strong">
 <div class="text-2xl font-bold text-accent dark:text-accent" id="monitoring-total-size">-</div>
-<div class="text-xs text-ink-2 dark:text-muted-ink" data-i18n="backup.totalSize">Total Size</div>
+<div class="text-xs text-ink-2 dark:text-muted-ink" data-i18n="backup.totalSize">Total Size:</div>
 </div>
 <div class="text-center p-3 border-b border-line dark:border-line-strong">
 <div class="text-2xl font-bold text-success dark:text-success" id="compressed-count">-</div>
-<div class="text-xs text-ink-2 dark:text-muted-ink" data-i18n="backup.compressedCount">Compressed</div>
+<div class="text-xs text-ink-2 dark:text-muted-ink" data-i18n="backup.compressedCount">Compressed:</div>
 </div>
 <div class="text-center p-3 border-b border-line dark:border-line-strong">
 <div class="text-2xl font-bold text-success dark:text-success" id="monitoring-success-rate">—</div>
@@ -999,11 +1039,11 @@ Backup Statistics
 </div>
 <div class="text-center p-3 border-b border-line dark:border-line-strong">
 <div class="text-sm font-medium text-ink dark:text-ink" id="newest-backup">-</div>
-<div class="text-xs text-ink-2 dark:text-muted-ink" data-i18n="backup.newestBackup">Newest Backup</div>
+<div class="text-xs text-ink-2 dark:text-muted-ink" data-i18n="backup.newestBackup">Newest Backup:</div>
 </div>
 <div class="text-center p-3 border-b border-line dark:border-line-strong">
 <div class="text-sm font-medium text-ink dark:text-ink" id="oldest-backup">-</div>
-<div class="text-xs text-ink-2 dark:text-muted-ink" data-i18n="backup.oldestBackup">Oldest Backup</div>
+<div class="text-xs text-ink-2 dark:text-muted-ink" data-i18n="backup.oldestBackup">Oldest Backup:</div>
 </div>
 </div>
 <div id="monitoring-quota-warning" class="mb-4"></div>
@@ -1049,7 +1089,7 @@ rel="noopener noreferrer"
 <div class="bg-surface rounded-lg shadow-panel max-w-2xl w-full mx-4 dark:bg-canvas">
 <div class="flex items-center justify-between p-6 border-b border-line dark:border-line-strong">
 <h2 id="restore-preview-title" class="text-xl font-bold text-ink dark:text-ink" data-i18n="backup.restorePreviewTitle">Restore Preview</h2>
-<button type="button" class="text-muted-ink hover:text-ink-2 text-2xl cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink" aria-label="Close modal" data-i18n="[aria-label]actions.close" onclick="hideRestorePreview()">&times;</button>
+<button type="button" class="text-muted-ink hover:text-ink-2 text-2xl cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink" aria-label="Close" data-i18n="[aria-label]actions.close" onclick="hideRestorePreview()">&times;</button>
 </div>
 <div class="p-6">
 <p class="text-ink-2 mb-4 dark:text-ink" data-i18n="backup.restorePreviewDescription">Select which prompts to restore:</p>
@@ -1078,7 +1118,7 @@ Confirm Restore
 <button
 type="button"
 class="text-muted-ink hover:text-ink-2 text-2xl cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink"
-aria-label="Close modal"
+aria-label="Close"
 data-i18n="[aria-label]actions.close"
 onclick="hideRestoreModal()"
 >&times;</button>
@@ -1104,7 +1144,7 @@ id="restore-passphrase"
 data-i18n="[placeholder]backup.restorePassphrasePlaceholder"
 aria-describedby="restore-passphrase-error"
 class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint dark:border-line-strong text-ink dark:text-ink"
-/>
+placeholder="Enter the passphrase used to encrypt this backup"/>
 <p
 class="text-danger text-xs mt-1"
 id="restore-passphrase-error"
@@ -1117,7 +1157,7 @@ class="hidden text-sm text-accent mt-4"
 id="restore-status"
 data-i18n="backup.restoreInProgress"
 >
-Restoring backup...
+Restoring backup... please wait.
 </div>
 </div>
 <div
@@ -1158,7 +1198,7 @@ Confirm Delete
 <button
 type="button"
 class="text-muted-ink hover:text-ink-2 text-2xl cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink"
-aria-label="Close modal"
+aria-label="Close"
 data-i18n="[aria-label]actions.close"
 onclick="hideDeleteModal()"
 >&times;</button>
@@ -1207,7 +1247,7 @@ Delete All Backups
 <button
 type="button"
 class="text-muted-ink hover:text-ink-2 text-2xl cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink"
-aria-label="Close modal"
+aria-label="Close"
 data-i18n="[aria-label]actions.close"
 onclick="hideDeleteAllModal()"
 >&times;</button>

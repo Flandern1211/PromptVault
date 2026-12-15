@@ -53,6 +53,12 @@ def _normalize(html: str) -> str:
         html,
     )
     html = _FOOTER_VERSION_RE.sub(">vVERSION<", html)
+    html = re.sub(
+        r"<!-- pv:i18n-bootstrap:start -->.*?<!-- pv:i18n-bootstrap:end -->",
+        "",
+        html,
+        flags=re.DOTALL,
+    )
     lines = [re.sub(r"[ \t]+", " ", line).strip() for line in html.splitlines()]
     return "\n".join(line for line in lines if line)
 

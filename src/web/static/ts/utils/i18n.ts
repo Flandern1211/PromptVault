@@ -87,10 +87,15 @@ export function updateStaticTranslations(): void {
   if (language) {
     document.documentElement.lang = language;
   }
-  document.documentElement.classList.add('i18n-ready');
 
   // Lets code that owns text outside `data-i18n` (e.g. the document title) refresh it.
   document.dispatchEvent(new Event('translations-updated'));
+}
+
+/** Persist the explicit UI language for server-rendered navigation. */
+function persistLanguage(lang: string): void {
+  if (!lang) return;
+  document.cookie = `promptvault.lang=${encodeURIComponent(lang)}; Path=/; Max-Age=31536000; SameSite=Lax`;
 }
 
 /**
@@ -109,7 +114,7 @@ export function initI18n(callback: InitCallback): void {
           loadPath: '/static/locales/{{lng}}.json',
         },
         detection: {
-          order: ['localStorage', 'navigator', 'htmlTag'],
+          order: ['localStorage', 'htmlTag', 'navigator'],
           caches: ['localStorage'],
         },
       },
@@ -118,6 +123,7 @@ export function initI18n(callback: InitCallback): void {
           // Error is already logged by i18next, just proceed with callback
         }
 
+        persistLanguage(i18next.language);
         const initLanguageSelectors = () => {
           document.querySelectorAll('.language-selector').forEach((el) => {
             if (el instanceof HTMLSelectElement) {
@@ -156,6 +162,7 @@ export function changeLanguage(lang: string): Promise<void> {
       if (err) {
         reject(err);
       } else {
+        persistLanguage(lang);
         updateStaticTranslations();
         document.dispatchEvent(new CustomEvent('language-changed', { detail: { language: lang } }));
         resolve();

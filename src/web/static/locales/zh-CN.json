@@ -812,7 +812,10 @@
     },
     "note": {
       "selfHosted": "自托管 · 你的数据只保存在你自己的服务器上。"
-    }
+    },
+    "requiredField": "必填字段",
+    "passwordMinLength": "至少 12 个字符。",
+    "passwordMismatchHint": "必须与密码字段一致。"
   },
   "admin": {
     "nav": {
@@ -931,7 +934,8 @@
       "settingsMenu": "设置",
       "accountMenu": "账户",
       "adminSections": "管理栏目",
-      "language": "语言"
+      "language": "语言",
+      "workspaceNavigation": "工作区导航"
     },
     "keyboardHelp": {
       "title": "键盘快捷键与页面区域",

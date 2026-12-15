@@ -8,7 +8,7 @@
     {% import "macros/app_shell.html" as app_shell %}
     {% import "macros/page_footer.html" as page_footer %}
     <meta charset="UTF-8" />
-    <script src="/static/theme.js"></script>
+    {% include 'macros/theme_bootstrap.html' %}
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta
       name="description"
@@ -176,7 +176,7 @@
                   <span class="text-xl" aria-hidden="true">👁️</span>
                 </button>
               </div>
-              <p id="current-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">Required field.</p>
+              <p id="current-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink"><span data-i18n="auth.requiredField">Required field</span></p>
               <p
                 id="current-password-error"
                 class="text-danger text-xs mt-1 hidden"
@@ -218,7 +218,7 @@
                 </button>
               </div>
               <p id="new-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">
-                Minimum 12 characters.
+                <span data-i18n="auth.passwordMinLength">Minimum 12 characters.</span>
               </p>
               <p
                 id="new-password-error"
@@ -302,7 +302,7 @@
                 </button>
               </div>
               <p id="confirm-new-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">
-                Must match the new password field.
+                <span data-i18n="auth.passwordMismatchHint">Must match the password field.</span>
               </p>
               <p
                 id="confirm-new-password-error"

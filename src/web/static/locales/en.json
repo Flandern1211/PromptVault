@@ -798,7 +798,10 @@
     },
     "note": {
       "selfHosted": "Self-hosted · Your data stays on your own server."
-    }
+    },
+    "requiredField": "Required field",
+    "passwordMinLength": "Minimum 12 characters.",
+    "passwordMismatchHint": "Must match the password field."
   },
   "admin": {
     "nav": {
@@ -917,7 +920,8 @@
       "settingsMenu": "Settings",
       "accountMenu": "Account",
       "adminSections": "Admin sections",
-      "language": "Language"
+      "language": "Language",
+      "workspaceNavigation": "Workspace navigation"
     },
     "keyboardHelp": {
       "title": "Keyboard Shortcuts and Landmarks",
