@@ -19,8 +19,9 @@ import { detectPlaceholders, type PlaceholderToken } from '@/utils/placeholders'
 import { createTypeBadge } from '@/skills/skill-card';
 import { itemPermissions } from '@/items/permissions';
 import { parseTimestamp } from './dates';
-import { COPY_PATH, STAR_PATH, createPill } from './list-row';
+import { COPY_PATH, createPill } from './list-row';
 import { createPaneMenu, type PaneMenuItem } from './pane-menu';
+import { createFavoriteControl } from './favorite-control';
 
 export interface PromptViewHandlers {
   onBack: () => void;
@@ -116,6 +117,8 @@ export interface MessageViewOptions {
   action?: { label: string; onClick: () => void };
   /** Adds the Back bar of the full-screen pane. */
   back?: { viewTitle: string; onBack: () => void };
+  /** Text this device still holds (the list's preview), shown as readable content. */
+  preview?: string;
 }
 
 /** Nothing selected, not found and load error. */
@@ -133,6 +136,16 @@ export function createMessageView(options: MessageViewOptions): HTMLElement {
     heading('mt-4 text-base font-semibold text-ink', options.title),
     element('p', 'mt-1 text-xs text-muted-ink', options.body)
   );
+  if (options.preview) {
+    // What this device still has of the item, readable while offline.
+    box.appendChild(
+      element(
+        'p',
+        'pane-offline-preview mt-4 whitespace-pre-wrap rounded-card border border-line bg-raised p-3 text-left text-xs text-ink-2 [overflow-wrap:anywhere]',
+        options.preview
+      )
+    );
+  }
   if (options.action) {
     const action = button(`pane-action mt-5 ${GRAY_BUTTON}`, options.action.label);
     action.addEventListener('click', options.action.onClick);
@@ -364,31 +377,14 @@ function createActions(
   actions.appendChild(backButton(viewTitle, handlers.onBack));
 
   if (itemPermissions(prompt).isOwner) {
-    const favorite = button(
-      `favorite-btn flex h-8 w-8 items-center justify-center rounded-control text-warning hover:bg-hover ${FOCUS_RING}`
+    // The same star as the row's: its click asks for the opposite of what it
+    // shows, the app stores that value, and the answer is what it shows after.
+    const favorite = createFavoriteControl(
+      String(prompt.id),
+      Boolean(prompt.favorite),
+      handlers.onFavoriteToggle
     );
-    favorite.dataset.id = String(prompt.id);
     favorite.dataset.paneFocus = 'favorite';
-    favorite.appendChild(icon(STAR_PATH, 'h-5 w-5'));
-    // The toggle reads the stored flag it renders (aria-pressed), not a class:
-    // nothing else adds one, so a class test would always ask for "on".
-    let isFavorite = Boolean(prompt.favorite);
-    setFavoriteState(favorite, isFavorite);
-    favorite.addEventListener('click', () => {
-      const next = !isFavorite;
-      isFavorite = next;
-      setFavoriteState(favorite, next);
-      void handlers.onFavoriteToggle(next).then((stored) => {
-        if (stored === null) {
-          // Refused (offline, or no longer the owner): put the star back.
-          isFavorite = !next;
-          setFavoriteState(favorite, isFavorite);
-          return;
-        }
-        isFavorite = stored;
-        setFavoriteState(favorite, stored);
-      });
-    });
     actions.appendChild(favorite);
   }
 
@@ -479,28 +475,10 @@ export function createSkillView(
   );
   const controls = element('div', 'flex flex-wrap items-center gap-2');
   if (itemPermissions(skill).isOwner) {
-    const favorite = button(
-      `favorite-btn flex h-8 w-8 items-center justify-center rounded-control text-warning hover:bg-hover ${FOCUS_RING}`
-    );
-    favorite.dataset.id = String(skill.id);
+    // Same star as everywhere else: it shows the stored flag and its click
+    // stores the opposite through the skills' own metadata.
+    const favorite = createFavoriteControl(String(skill.id), Boolean(skill.favorite), onFavorite);
     favorite.dataset.paneFocus = 'favorite';
-    favorite.appendChild(icon(STAR_PATH, 'h-5 w-5'));
-    let isFavorite = Boolean(skill.favorite);
-    setFavoriteState(favorite, isFavorite);
-    favorite.addEventListener('click', () => {
-      const next = !isFavorite;
-      isFavorite = next;
-      setFavoriteState(favorite, next);
-      void onFavorite(next).then((stored) => {
-        if (stored === null) {
-          isFavorite = !next;
-          setFavoriteState(favorite, isFavorite);
-          return;
-        }
-        isFavorite = stored;
-        setFavoriteState(favorite, stored);
-      });
-    });
     controls.appendChild(favorite);
   }
   const open = button(`skill-open-btn ${PRIMARY_BUTTON}`, t('library.skill.open'));

@@ -91,7 +91,6 @@
     "bulkDeletePrompts": "Ausgewählte Prompts löschen",
     "copyPrompt": "Prompt kopieren",
     "copySkill": "Skill kopieren",
-    "copySkill": "Skill kopieren",
     "editPrompt": "Prompt bearbeiten",
     "deletePrompt": "Prompt löschen"
   },
@@ -294,7 +293,6 @@
     "discardChanges": "Änderungen verwerfen",
     "editorIdle": "Alle Änderungen gespeichert",
     "editorDirty": "Ungespeicherte Änderungen",
-    "editLoadFailed": "Dieser Prompt konnte nicht zum Bearbeiten geöffnet werden. Bitte erneut versuchen.",
     "editLoadFailed": "Dieser Prompt konnte nicht zum Bearbeiten geöffnet werden. Bitte erneut versuchen.",
     "saving": "Wird gespeichert…",
     "saveFailed": "Speichern fehlgeschlagen. Deine Änderungen bleiben erhalten.",
@@ -701,7 +699,14 @@
       "username": "Benutzername",
       "email": "E-Mail",
       "role": "Rolle",
-      "status": "Status",
+      "statusColumn": "Status",
+      "status": {
+        "active": "Aktiv",
+        "inactive": "Inaktiv",
+        "locked": "Gesperrt",
+        "pending": "Verifizierung ausstehend",
+        "deletion": "Löschung beantragt"
+      },
       "lastLogin": "Letzte Anmeldung",
       "sessions": "Sitzungen",
       "actions": "Aktionen",

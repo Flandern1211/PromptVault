@@ -32,19 +32,50 @@ export function getTranslatedRole(role: string): string {
   return key ? t(key) : role;
 }
 
-export function getStatusClass(user: AdminUser): string {
-  if (user.locked_until && new Date(user.locked_until) > new Date()) {
-    return 'locked';
-  }
+/** The account's state, one value; each has its own words and colours below. */
+export type AccountStatus = 'active' | 'inactive' | 'locked' | 'pending' | 'deletion';
+
+export function getAccountStatus(user: AdminUser): AccountStatus {
+  if (user.locked_until && new Date(user.locked_until) > new Date()) return 'locked';
+  if (user.deletion_requested_at) return 'deletion';
+  if (!user.email_verified) return 'pending';
   return user.is_active ? 'active' : 'inactive';
 }
 
-export function getStatusText(user: AdminUser): string {
-  if (user.locked_until && new Date(user.locked_until) > new Date()) {
-    return 'Locked';
-  }
-  return user.is_active ? 'Active' : 'Inactive';
+/** Kept for callers that only branch on the state name. */
+export function getStatusClass(user: AdminUser): string {
+  return getAccountStatus(user);
 }
+
+export function getStatusText(user: AdminUser): string {
+  return t(STATUS_LABEL_KEYS[getAccountStatus(user)]);
+}
+
+/** One badge class per state: no two states share a colour. */
+export function getStatusBadgeClass(user: AdminUser): string {
+  return STATUS_BADGE_CLASSES[getAccountStatus(user)];
+}
+
+const STATUS_LABEL_KEYS: Record<AccountStatus, TranslationKey> = {
+  active: 'admin.users.status.active',
+  inactive: 'admin.users.status.inactive',
+  locked: 'admin.users.status.locked',
+  pending: 'admin.users.status.pending',
+  deletion: 'admin.users.status.deletion',
+};
+
+// Locked is the only state that means "the account cannot sign in right now",
+// so it owns the danger colour; a deletion request is amber (it can still be
+// undone by the user until the grace period ends), a pending account is
+// neutral, and an inactive one is muted. Every class pairs a soft fill with
+// its own ink, which keeps the text readable in both themes.
+const STATUS_BADGE_CLASSES: Record<AccountStatus, string> = {
+  active: 'bg-success-soft text-success',
+  inactive: 'bg-raised text-muted-ink',
+  locked: 'bg-danger-soft text-danger',
+  pending: 'bg-accent-soft text-accent',
+  deletion: 'bg-warning-soft text-warning',
+};
 
 export function updateStats(data: UsersResponse): void {
   const totalUsersEl = document.getElementById('total-users');
@@ -112,13 +143,8 @@ export function renderUsersTable(
           : user.role === 'editor'
             ? 'bg-warning-soft text-warning'
             : 'bg-accent-soft text-accent';
-      const statusClass = getStatusClass(user);
-      const statusBadgeClass =
-        statusClass === 'active'
-          ? 'bg-success-soft text-success'
-          : statusClass === 'locked'
-            ? 'bg-danger-soft text-danger'
-            : 'bg-raised text-ink';
+      // One mapping for every status: see STATUS_BADGE_CLASSES.
+      const statusBadgeClass = getStatusBadgeClass(user);
       return html`
         <tr class="hover:bg-canvas dark:hover:bg-canvas">
           <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink dark:text-ink">

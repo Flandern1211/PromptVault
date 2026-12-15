@@ -379,13 +379,20 @@ describe('setFavorite', () => {
     for (const id of Object.keys(promptCache)) delete promptCache[id];
   });
 
-  it('sends the opposite of the shown flag and paints it at once', async () => {
+  /** The list and the pane paint the click at once; a fake keeps this on the queue. */
+  const painter = (id: string) =>
+    vi.fn((favorite: boolean) => {
+      (promptCache[id] as { favorite: boolean }).favorite = favorite;
+    });
+
+  it('asks for the opposite of the flag its star shows and sends it at once', async () => {
     promptCache['1'] = makePrompt({ favorite: false });
+    const apply = painter('1');
     apiFetchMock.mockResolvedValueOnce({ favorite: true });
-    const apply = vi.fn();
 
     expect(await setFavorite('1', 'prompt', apply)).toBe(true);
 
+    // The star shows false, so the click asks for true and sends that value.
     expect(apply.mock.calls).toEqual([[true]]);
     expect(apiFetchMock).toHaveBeenCalledWith('/api/prompts/1/favorite', {
       method: 'PUT',
@@ -393,27 +400,26 @@ describe('setFavorite', () => {
     });
   });
 
-  it('stores an explicit value, not a flip, so a retry keeps it', async () => {
+  it('stores an explicit value: asking again for the same flag stores it again', async () => {
     promptCache['1'] = makePrompt({ favorite: true });
+    const apply = painter('1');
     apiFetchMock.mockResolvedValue({ favorite: false });
 
-    await setFavorite('1', 'prompt', vi.fn());
-    // The same stale copy is presented again, as a retry would.
-    await setFavorite('1', 'prompt', vi.fn());
-    await setFavorite('1', 'prompt', vi.fn());
+    await setFavorite('1', 'prompt', apply);
+    // The flag on screen is false now, so the next click asks for true, and
+    // the value it sends is the whole request: nothing is toggled server-side.
+    await setFavorite('1', 'prompt', apply);
 
-    // Asked for the same value every time: nothing flips back.
     expect(apiFetchMock.mock.calls.map((call) => (call[1] as { body: string }).body)).toEqual([
       JSON.stringify({ favorite: false }),
-      JSON.stringify({ favorite: false }),
-      JSON.stringify({ favorite: false }),
+      JSON.stringify({ favorite: true }),
     ]);
   });
 
-  it('reverts to the shown value when the API call fails', async () => {
+  it('puts the stored flag back when the request fails', async () => {
     promptCache['1'] = makePrompt({ favorite: true });
+    const apply = painter('1');
     apiFetchMock.mockRejectedValueOnce(new Error('failed'));
-    const apply = vi.fn();
 
     expect(await setFavorite('1', 'prompt', apply)).toBe(true);
 
@@ -424,49 +430,52 @@ describe('setFavorite', () => {
 
   it('runs quick clicks of one item in order and ends on the stored value', async () => {
     promptCache['1'] = makePrompt({ favorite: false });
+    const apply = painter('1');
     const resolvers: Array<(value: { favorite: boolean }) => void> = [];
     apiFetchMock.mockImplementation(
       () =>
         new Promise((resolve) => resolvers.push(resolve as (value: { favorite: boolean }) => void))
     );
-    // The patched list would do this; a fake keeps the test on the queue.
-    const apply = vi.fn((favorite: boolean) => {
-      (promptCache['1'] as { favorite: boolean }).favorite = favorite;
-    });
 
+    // Two clicks on a star that shows false: the first asks for true, and the
+    // second, clicked before the first answered, asks for true again.
     const first = setFavorite('1', 'prompt', apply);
     const second = setFavorite('1', 'prompt', apply);
-    await Promise.resolve();
-    await Promise.resolve();
-    // The second click waits for the first request to store its answer.
-    expect(apiFetchMock).toHaveBeenCalledTimes(1);
-
+    await vi.waitFor(() => expect(resolvers).toHaveLength(1));
     resolvers[0]?.({ favorite: true });
-    await first;
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(apiFetchMock).toHaveBeenCalledTimes(2);
-    expect(apply).toHaveBeenLastCalledWith(false);
-    resolvers[1]?.({ favorite: false });
-    expect(await second).toBe(false);
+    expect(await first).toBe(true);
+
+    await vi.waitFor(() => expect(resolvers).toHaveLength(2));
+    resolvers[1]?.({ favorite: true });
+    expect(await second).toBe(true);
+    expect(apiFetchMock.mock.calls.map((call) => (call[1] as { body: string }).body)).toEqual([
+      JSON.stringify({ favorite: true }),
+      JSON.stringify({ favorite: true }),
+    ]);
   });
 
   it('a click queued behind a failed one keeps its own value', async () => {
     promptCache['1'] = makePrompt({ favorite: false });
-    apiFetchMock.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce({
-      favorite: true,
-    });
-    const apply = vi.fn((favorite: boolean) => {
-      (promptCache['1'] as { favorite: boolean }).favorite = favorite;
+    const apply = painter('1');
+    const resolvers: Array<{ resolve: (value: { favorite: boolean }) => void }> = [];
+    let calls = 0;
+    apiFetchMock.mockImplementation(() => {
+      calls += 1;
+      if (calls === 1) return Promise.reject(new Error('failed'));
+      return new Promise((resolve) =>
+        resolvers.push({ resolve: resolve as (value: { favorite: boolean }) => void })
+      );
     });
 
+    // Both clicks see a star that shows false, so both ask for true.
     const first = setFavorite('1', 'prompt', apply);
     const second = setFavorite('1', 'prompt', apply);
 
-    // The failed click puts the star back; the click waiting behind it then
-    // flips it again and stores its own value.
+    // The failed click puts the flag back; the click waiting behind it still
+    // asks for what it was clicked with, not for the flag put back.
     expect(await first).toBe(false);
-    await Promise.resolve();
-    expect(apply.mock.calls).toEqual([[true], [false], [true]]);
+    await vi.waitFor(() => expect(resolvers).toHaveLength(1));
+    resolvers[0]?.resolve({ favorite: true });
     expect(await second).toBe(true);
     expect(apiFetchMock).toHaveBeenLastCalledWith('/api/prompts/1/favorite', {
       method: 'PUT',
@@ -485,7 +494,7 @@ describe('setFavorite', () => {
 
   it('returns the stored value, even when it differs from the request', async () => {
     promptCache['2'] = makePrompt({ id: 2, favorite: false });
-    apiFetchMock.mockResolvedValueOnce({ favorite: true });
-    expect(await setFavorite('2', 'prompt', vi.fn())).toBe(true);
+    apiFetchMock.mockResolvedValueOnce({ favorite: false });
+    expect(await setFavorite('2', 'prompt', vi.fn())).toBe(false);
   });
 });

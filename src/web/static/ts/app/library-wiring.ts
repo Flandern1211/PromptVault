@@ -19,6 +19,7 @@ import { clearSelection, getSelection, initSelection } from './library-selection
 import { findRowLink, handleListClick, setItemActionHandlers } from './list-row';
 import type { LibraryView } from './library-view';
 import { loadCategories, loadTags } from './prompt-filters';
+import { currentLibraryView } from './library-view';
 import {
   copyPromptWithVersion,
   deletePrompt,
@@ -112,8 +113,10 @@ function toggleItemFavorite(
     // what the rows show; one redraw settles both.
     if (item.favorite !== stored) paint(stored);
     // Taken out of the Favorites view while the first click was in flight,
-    // then favourited again: put the row back.
-    if (stored && !promptCache[id] && !isSkillItem(item)) {
+    // then favourited again: put the row back. Only a view that filters on
+    // the flag does this; elsewhere a missing row is the page's own doing.
+    const favoritesView = currentLibraryView() === 'favorites';
+    if (stored && favoritesView && !promptCache[id] && !isSkillItem(item)) {
       restoreListItem(item as PromptSummary);
     }
     return stored;

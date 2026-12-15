@@ -148,10 +148,12 @@ function restoreFocus(target: HTMLElement | null): void {
   }
   // The main region is the skip-link target: give it a programmatic tab stop.
   if (focusMain()) return;
-  const header = document.querySelector<HTMLElement>('header[role="banner"]');
-  const firstControl = header ? getFocusableElements(header)[0] : undefined;
+  // Last resort: the first control of the page that can take focus now that
+  // the background is restored (the header's, or whatever stands in for it).
+  const page = document.querySelector<HTMLElement>('body');
+  const firstControl = page ? getFocusableElements(page)[0] : undefined;
   firstControl?.focus({ preventScroll: true });
-  if (document.activeElement !== firstControl) document.body.focus();
+  if (!firstControl || document.activeElement !== firstControl) document.body.focus();
 }
 
 /**

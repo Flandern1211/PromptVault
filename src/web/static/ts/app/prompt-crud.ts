@@ -25,6 +25,7 @@ import { openEditorPanel } from './editor-panel';
 import { findRowLink } from './list-row';
 import { closePromptEditor, promptCache, restoreListItem } from './prompt-list';
 import { currentPaneItem } from './reading-pane';
+import { promptIdKey } from './favorite-control';
 import {
   confirmPromptEditorDiscard,
   getPromptEditorSession,
@@ -342,8 +343,11 @@ export async function copyPromptText(textToCopy: string, id: PromptId): Promise<
 }
 
 function showCopyFeedback(id: PromptId, message: string): void {
-  const label = document.querySelector<HTMLElement>(`.copy-btn[data-id="${id}"] [data-copy-label]`);
-  if (label) {
+  // A prompt shows in two places at most: its row and the pane's copy bar.
+  // Both carry the label, so both say what happened.
+  for (const label of document.querySelectorAll<HTMLElement>(
+    `.copy-btn[data-id="${promptIdKey(id)}"] [data-copy-label]`
+  )) {
     const originalText = t('actions.copy');
     // Use translated message if it's a key, otherwise use as-is
     const translatedMessage = tUnsafe(message) !== message ? tUnsafe(message) : message;
@@ -475,9 +479,18 @@ const favoriteQueues = new Map<string, Promise<unknown>>();
 const favoriteQueued = new Set<string>();
 /** The last value the server stored for an item, when its answer said so. */
 const favoriteStored = new Map<string, boolean>();
+/**
+ * The flag each click started from, recorded when the click is made. The
+ * star and the row show the new value at once, so a click waiting in the
+ * queue reads this instead of what is on screen, and a failed request that
+ * puts the old value back cannot steer the next click into asking for the
+ * value the server already holds.
+ */
+const favoriteAsked = new Map<string, boolean>();
 
+/** One id per item: the star, the row and the pane may each pass a number or its string form. */
 function favoriteKey(id: PromptId, kind: 'prompt' | 'skill'): string {
-  return `${kind}:${id}`;
+  return `${kind}:${promptIdKey(id)}`;
 }
 
 /**
@@ -485,10 +498,8 @@ function favoriteKey(id: PromptId, kind: 'prompt' | 'skill'): string {
  * pane showing another item says nothing about this one.
  */
 function shownFavorite(id: PromptId, kind: 'prompt' | 'skill'): boolean | undefined {
-  const onScreen = currentPaneItem();
-  const shown =
-    promptCache[id] ?? (onScreen && String(onScreen.id) === String(id) ? onScreen : undefined);
-  if (!shown) return undefined;
+  const shown = promptCache[promptIdKey(id)] ?? currentPaneItem();
+  if (!shown || promptIdKey(shown.id) !== promptIdKey(id)) return undefined;
   if ((kind === 'skill') !== isSkillItem(shown)) return undefined;
   return typeof shown.favorite === 'boolean' ? shown.favorite : undefined;
 }
@@ -496,25 +507,27 @@ function shownFavorite(id: PromptId, kind: 'prompt' | 'skill'): boolean | undefi
 /**
  * Store the favourite flag from the pane or a row, one request per item at a
  * time, and resolve to the value the server ended with. Each click asks for
- * the opposite of what the item shows when its turn comes and sends that
- * value explicitly, so a retry can never flip the stored flag and the UI and
- * the stored value cannot drift apart.
+ * the opposite of the flag its star showed when it was clicked, and sends
+ * that value explicitly, so a retry can never flip the stored flag and the UI
+ * and the stored value cannot drift apart.
  */
 export async function setFavorite(
   id: PromptId,
   kind: 'prompt' | 'skill',
   apply: (favorite: boolean) => void
 ): Promise<boolean | null> {
-  const previous = favoriteQueues.get(id);
-  if (previous) favoriteQueued.add(id);
-  // Each click runs after the previous one settled, stored or not: the flag
-  // it starts from is read at that moment, so it never repeats a value the
-  // server already holds.
+  const key = favoriteKey(id, kind);
+  const previous = favoriteQueues.get(key);
+  if (previous) favoriteQueued.add(key);
+  // The click is answered by the flag its star showed when it was made, not
+  // by what is on screen when its turn comes: the star and the row already
+  // show the new value, and a failed request may have put the old one back.
+  const asked = shownFavorite(id, kind) ?? favoriteStored.get(key) ?? false;
   const run = (previous ?? Promise.resolve()).then(async (): Promise<boolean | null> => {
-    const key = favoriteKey(id, kind);
-    const before = shownFavorite(id, kind) ?? favoriteStored.get(key) ?? false;
+    const before = favoriteAsked.get(key) ?? asked;
     const target = !before;
-    favoriteQueued.delete(id);
+    favoriteAsked.delete(key);
+    favoriteQueued.delete(key);
     apply(target);
     try {
       const response =
@@ -533,20 +546,23 @@ export async function setFavorite(
       reportAppIssue('setFavorite', error, { promptId: id });
       showNotification(t('messages.error'), 'error');
       reportIfGone(error, id);
+      favoriteAsked.delete(key);
       // A click already waiting behind this one still decides the final value.
-      if (favoriteQueued.has(id)) return null;
+      if (favoriteQueued.has(key)) return null;
       // Put back what was on screen before this click.
       apply(before);
       return before;
     }
   });
-  favoriteQueues.set(id, run);
+  favoriteQueues.set(key, run);
+  // The click ran against this flag; a click waiting behind it starts there.
+  favoriteAsked.set(key, asked);
   try {
     return await run;
   } finally {
-    if (favoriteQueues.get(id) === run) {
-      favoriteQueues.delete(id);
-      favoriteQueued.delete(id);
+    if (favoriteQueues.get(key) === run) {
+      favoriteQueues.delete(key);
+      favoriteQueued.delete(key);
     }
   }
 }

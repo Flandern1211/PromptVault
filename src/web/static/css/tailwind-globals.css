@@ -273,11 +273,23 @@
     cursor: pointer;
   }
 
-  /* iOS Safari zooms the viewport when a focused form control is below 16px.
-     Keep the compact 13px desktop scale, but never zoom on phones. */
+  /* iOS Safari zooms the viewport when a focused text field is below 16px.
+     Only the fields typed into grow: checkboxes, radios, ranges, colour and
+     file pickers never zoom, and a search box keeps its own size (it may zoom
+     on focus, which is the browser's behaviour, not a layout break). Screen
+     readers are not affected, so this is not widened for accessibility.
+     `!important` is deliberate: the editor and the search box set text-xs on
+     the same elements, and a utility would otherwise re-introduce the zoom.
+     Their height is set in rem (2.25rem and up), so a 16px font still fits
+     and the row does not grow. */
   @media (max-width: 767.98px) {
-    input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
-    select,
+    input:not([type]),
+    input[type='email'],
+    input[type='number'],
+    input[type='password'],
+    input[type='tel'],
+    input[type='text'],
+    input[type='url'],
     textarea {
       /* Utility text-sm/text-xs must not re-introduce the iOS zoom. */
       font-size: 16px !important;

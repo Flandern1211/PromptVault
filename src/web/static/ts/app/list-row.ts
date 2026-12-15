@@ -28,6 +28,7 @@ import {
   getTagColorMap,
 } from './colors';
 import { selectedPromptIds, handleCheckboxChange } from './bulk-actions';
+import { createFavoriteControl } from './favorite-control';
 import { buildAddress, selectByPointer } from './library-selection';
 import type { LibraryView } from './library-view';
 import type { PromptId } from './types';
@@ -96,6 +97,11 @@ function element<K extends keyof HTMLElementTagNameMap>(
   node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+/** A row's star names the prompt it belongs to; the pane's does not. */
+export function rowFavoriteLabel(title: string, favorite: boolean): string {
+  return t(favorite ? 'library.row.removeFavorite' : 'library.row.addFavorite', { title });
 }
 
 export function icon(path: string, className: string): SVGSVGElement {
@@ -182,19 +188,24 @@ function actionButton(label: string, path: string, className: string): HTMLButto
 /** Any list item can be copied; only a prompt the viewer may edit can be favourited. */
 function createRowActions(item: ItemResponse): HTMLDivElement {
   const actions = element('div', 'row-actions flex shrink-0 items-center justify-end gap-0.5 pr-1');
-  // Same rule as the pane's star: a read-only Shared with me row has none.
+  // Same rule and the same control as the pane's star: a read-only Shared
+  // with me row has none. The star renders the stored flag, its click stores
+  // the opposite, and the answer reaches every star of the item.
   if (itemPermissions(item).canEdit) {
-    const favoriteLabel = item.favorite
-      ? t('library.row.removeFavorite', { title: item.title })
-      : t('library.row.addFavorite', { title: item.title });
-    const favorite = actionButton(favoriteLabel, STAR_PATH, 'favorite-btn row-favorite');
-    favorite.dataset.id = String(item.id);
-    favorite.setAttribute('aria-pressed', String(Boolean(item.favorite)));
-    favorite.querySelector('svg')?.classList.toggle('fill-warning', Boolean(item.favorite));
+    const kind = isSkillItem(item) ? 'skill' : 'prompt';
+    // A row's star names its prompt; the pane's label stays generic.
+    const favorite = createFavoriteControl(
+      String(item.id),
+      Boolean(item.favorite),
+      (next) =>
+        itemActionHandlers?.onFavoriteToggle(kind, String(item.id), next) ?? Promise.resolve(null),
+      (value) => rowFavoriteLabel(item.title, value)
+    );
+    favorite.classList.add('row-favorite');
+    // A click on the star must not also select the row under it.
     favorite.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      void itemActionHandlers?.onToggleFavorite(item);
     });
     actions.appendChild(favorite);
   }
@@ -206,6 +217,13 @@ function createRowActions(item: ItemResponse): HTMLDivElement {
     'copy-btn'
   );
   copy.dataset.id = String(item.id);
+  // The icon swap is not read out; this label carries the result to screen
+  // readers, and is what showCopyFeedback writes the message into.
+  const copyStatus = element('span', 'sr-only', '');
+  copyStatus.dataset.copyLabel = '';
+  copyStatus.setAttribute('aria-live', 'polite');
+  copyStatus.setAttribute('aria-atomic', 'true');
+  copy.appendChild(copyStatus);
   const RESTORE_AFTER_MS = 1400;
   let copyTimer = 0;
   copy.addEventListener('click', async (event) => {
@@ -220,10 +238,11 @@ function createRowActions(item: ItemResponse): HTMLDivElement {
       if (!copied) return;
       window.clearTimeout(copyTimer);
       copy.classList.add('copy-flash');
-      copy.replaceChildren(icon('m5 12 4.5 4.5L19 7', 'h-3.5 w-3.5'));
+      const iconNode = copy.querySelector('svg');
+      if (iconNode) iconNode.replaceWith(icon('m5 12 4.5 4.5L19 7', 'h-3.5 w-3.5'));
       copyTimer = window.setTimeout(() => {
         copy.classList.remove('copy-flash');
-        copy.replaceChildren(icon(COPY_PATH, 'h-3.5 w-3.5'));
+        copy.querySelector('svg')?.replaceWith(icon(COPY_PATH, 'h-3.5 w-3.5'));
       }, RESTORE_AFTER_MS);
     } finally {
       copy.disabled = false;
@@ -456,6 +475,10 @@ function markRowOpen(row: HTMLElement, open: boolean): void {
 /** Mark the row of the current selection, if it is in the loaded list (FR-005). */
 export function markOpenRow(container: HTMLElement, selection: SelectionState): void {
   const type = selection.kind === 'skill-summary' ? 'skill' : 'prompt';
+  // Clear every row first: after a redraw, or a page appended by Load more, a
+  // row that was open a moment ago can still carry the mark two rows share.
+  const rows = Array.from(container.querySelectorAll<HTMLElement>('.prompt-item'));
+  for (const row of rows) markRowOpen(row, false);
   let open: HTMLElement | null = null;
   for (const link of rowElements(container)) {
     const row = link.closest<HTMLElement>('.prompt-item');

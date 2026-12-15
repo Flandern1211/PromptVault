@@ -91,7 +91,6 @@
     "bulkDeletePrompts": "Supprimer les prompts sélectionnés",
     "copyPrompt": "Copier le prompt",
     "copySkill": "Copier la skill",
-    "copySkill": "Copier la skill",
     "editPrompt": "Modifier le prompt",
     "deletePrompt": "Supprimer le prompt"
   },
@@ -296,7 +295,6 @@
     "discardChanges": "Abandonner les modifications",
     "editorIdle": "Toutes les modifications sont enregistrées",
     "editorDirty": "Modifications non enregistrées",
-    "editLoadFailed": "Impossible d'ouvrir ce prompt pour le modifier. Veuillez réessayer.",
     "editLoadFailed": "Impossible d'ouvrir ce prompt pour le modifier. Veuillez réessayer.",
     "saving": "Enregistrement…",
     "saveFailed": "Échec de l'enregistrement. Vos modifications sont conservées.",
@@ -704,7 +702,14 @@
       "username": "Nom d'utilisateur",
       "email": "E-mail",
       "role": "Rôle",
-      "status": "Statut",
+      "statusColumn": "Statut",
+      "status": {
+        "active": "Actif",
+        "inactive": "Inactif",
+        "locked": "Verrouillé",
+        "pending": "Vérification en attente",
+        "deletion": "Suppression demandée"
+      },
       "lastLogin": "Dernière connexion",
       "sessions": "Sessions",
       "actions": "Actions",

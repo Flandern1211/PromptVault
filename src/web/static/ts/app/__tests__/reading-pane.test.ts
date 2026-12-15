@@ -183,6 +183,33 @@ describe('pane states', () => {
     expect(find('.pane-title').textContent).toBe('Cached');
   });
 
+  it('reads what the list has of a prompt it cannot fetch offline', async () => {
+    promptCache['3'] = {
+      id: 3,
+      item_type: 'prompt',
+      title: 'Draft email',
+      preview: 'Write an email about the launch',
+      category: '',
+      tags: [],
+      note: '',
+      favorite: false,
+      user_id: 'u1',
+      created_at: null,
+      updated_at: null,
+    };
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    apiGet.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    selectByPointer('3');
+    await flush();
+    // The body was never downloaded, but the pane still shows the title and
+    // the preview instead of claiming the prompt does not exist.
+    expect(getPaneState()).toBe('offline-not-found');
+    expect(pane().textContent).toContain('Draft email');
+    expect(pane().textContent).toContain('Write an email about the launch');
+    expect(pane().querySelector('.pane-offline-preview')).not.toBeNull();
+    expect(find('.pane-action').textContent).toBe('actions.retry');
+  });
+
   it('offers a retry when the server fails', async () => {
     apiGet.mockRejectedValueOnce(new APIRequestError(500, { detail: 'boom' }));
     selectByPointer('4');

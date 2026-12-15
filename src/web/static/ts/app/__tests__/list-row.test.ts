@@ -215,17 +215,40 @@ describe('row content', () => {
     expect(copy.classList.contains('copy-flash')).toBe(false);
   });
 
-  it('un-favourites a stored favourite from the row star', () => {
+  it('keeps a live copy label on the row copy button', () => {
+    const row = createListRow(prompt(), 'library', false);
+    const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
+    const label = copy.querySelector<HTMLElement>('[data-copy-label]');
+    expect(label).not.toBeNull();
+    expect(label?.getAttribute('aria-live')).toBe('polite');
+    expect(label?.classList.contains('sr-only')).toBe(true);
+  });
+
+  it('un-favourites a stored favourite from the row star', async () => {
+    vi.mocked(handlers.onFavoriteToggle).mockResolvedValueOnce(false);
     const row = createListRow(prompt({ favorite: true }), 'library', false);
     mount(row);
     const star = row.querySelector<HTMLButtonElement>('.favorite-btn')!;
     expect(star.getAttribute('aria-pressed')).toBe('true');
     star.click();
-    // The row hands the item over whole; the pane's queue stores the opposite.
-    expect(handlers.onToggleFavorite).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 1, favorite: true })
+    // The star asks for the opposite of the flag it shows and follows the
+    // stored answer; the click does not also select the row.
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenCalledWith('prompt', '1', false)
     );
+    await vi.waitFor(() => expect(star.getAttribute('aria-pressed')).toBe('false'));
     expect(selectByPointer).not.toHaveBeenCalled();
+  });
+
+  it('shows its stored flag again when a favourite is refused', async () => {
+    vi.mocked(handlers.onFavoriteToggle).mockResolvedValueOnce(null);
+    const row = createListRow(prompt({ favorite: false }), 'library', false);
+    mount(row);
+    const star = row.querySelector<HTMLButtonElement>('.favorite-btn')!;
+    star.click();
+    await vi.waitFor(() => expect(star.getAttribute('aria-pressed')).toBe('true'));
+    // The request failed: the stored flag comes back.
+    await vi.waitFor(() => expect(star.getAttribute('aria-pressed')).toBe('false'));
   });
 
   it('shows a dash instead of a date band guess for an unreadable timestamp', () => {
@@ -401,6 +424,31 @@ describe('selection marking and tab order', () => {
     const list = mount(createListRow(prompt(), 'library', true));
     markOpenRow(list, { view: 'library', ref: '99', kind: 'prompt' });
     expect(list.querySelector('[aria-current]')).toBeNull();
+  });
+
+  it('moves the open mark and the single tab stop when the open row changes', () => {
+    const first = createListRow(prompt({ id: 1 }), 'library', false);
+    const second = createListRow(prompt({ id: 2, title: 'Second' }), 'library', false);
+    const list = mount(first, second);
+    markOpenRow(list, { view: 'library', ref: '1', kind: 'prompt' });
+
+    markOpenRow(list, { view: 'library', ref: '2', kind: 'prompt' });
+    const open = Array.from(list.querySelectorAll('.prompt-item[aria-current="true"]'));
+    expect(open.map((row) => (row as HTMLElement).dataset.id)).toEqual(['2']);
+    // Exactly one row, and its checkbox, stay in the tab order.
+    expect(list.querySelectorAll('.row-link[tabindex="0"]')).toHaveLength(1);
+    expect(first.querySelector('.row-link')?.getAttribute('tabindex')).toBe('-1');
+    expect(second.querySelector('.row-link')?.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('leaves no row open or tabbable twice once the selection is cleared', () => {
+    const first = createListRow(prompt({ id: 1 }), 'library', false);
+    const second = createListRow(prompt({ id: 2, title: 'Second' }), 'library', false);
+    const list = mount(first, second);
+    markOpenRow(list, { view: 'library', ref: '1', kind: 'prompt' });
+    markOpenRow(list, { view: 'library', ref: null, kind: 'prompt' });
+    expect(list.querySelectorAll('.prompt-item[aria-current="true"]')).toHaveLength(0);
+    expect(list.querySelectorAll('.row-link[tabindex="0"]')).toHaveLength(1);
   });
 
   it('does not highlight a skill row for a prompt address', () => {

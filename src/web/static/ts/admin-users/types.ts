@@ -16,6 +16,8 @@ export interface AdminUser {
   locked_until?: string | null;
   session_count?: number;
   failed_login_attempts?: number;
+  /** The user asked for their account to be deleted and it is still within the grace period. */
+  deletion_requested_at?: string | null;
 }
 
 export interface UsersResponse {

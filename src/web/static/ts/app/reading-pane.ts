@@ -12,7 +12,7 @@
  * dropped, so the pane always shows the latest selection (FR-014).
  */
 
-import type { ItemResponse, PromptResponse } from '@/types';
+import type { ItemResponse, PromptResponse, PromptSummary } from '@/types';
 import type { PromptId } from './types';
 import type { PaneState, SelectionChange, SelectionState } from '@/types/library-selection';
 import { APIRequestError, apiGet } from '@/utils/api';
@@ -39,6 +39,7 @@ import {
   type PromptViewHandlers,
 } from './pane-views';
 import { copyPromptText } from './prompt-crud';
+import { promptIdKey } from './favorite-control';
 import { promptCache, removeListItem } from './prompt-list';
 import { reportAppIssue } from './shared';
 
@@ -315,10 +316,32 @@ async function load(selection: SelectionState): Promise<void> {
 
 /** Offline, a prompt listed from the cache can still be read and copied. */
 function showUnreachable(ref: string): void {
-  const cached = promptCache[ref];
+  const cached = promptCache[promptIdKey(ref)];
   if (cached && isFullPrompt(cached)) showPrompt(cached);
-  else if (!navigator.onLine) showNotFound(true);
+  // A list summary has no body, but its preview is still something to read.
+  else if (cached && !navigator.onLine && !isSkillItem(cached)) {
+    showOfflineSummary(cached);
+  } else if (!navigator.onLine) showNotFound(true);
   else showLoadError();
+}
+
+/** Offline: the summary of a prompt the device cannot reach, but can still show. */
+function showOfflineSummary(item: PromptSummary): void {
+  // A prompt read before going offline keeps its whole body as the preview.
+  const preview = (isFullPrompt(item) ? item.prompt : item.preview) ?? '';
+  const paneItem = promptCache[promptIdKey(item.id)];
+  if (paneItem) currentItem = paneItem;
+  show(
+    'offline-not-found',
+    createMessageView({
+      icon: 'notFound',
+      title: item.title,
+      body: t('offline.unavailableOffline'),
+      ...(preview ? { preview } : {}),
+      action: { label: t('actions.retry'), onClick: () => void load(getSelection()) },
+      back: backOptions(),
+    })
+  );
 }
 
 /** Try again once the prompt may be reachable. */

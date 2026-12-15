@@ -20,7 +20,7 @@ import {
 } from './a11y';
 import {
   formatDate,
-  getStatusClass,
+  getStatusBadgeClass,
   getStatusText,
   getRoleTranslationKey,
   getTranslatedRole,
@@ -104,13 +104,7 @@ export async function viewUser(userId: string): Promise<void> {
           : user.role === 'editor'
             ? 'bg-warning-soft text-warning'
             : 'bg-accent-soft text-accent';
-      const statusClass = getStatusClass(user);
-      const statusBadgeClass =
-        statusClass === 'active'
-          ? 'bg-success-soft text-success'
-          : statusClass === 'locked'
-            ? 'bg-danger-soft text-danger'
-            : 'bg-raised text-ink';
+      const statusBadgeClass = getStatusBadgeClass(user);
       // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
       content.innerHTML = html`
         <div class="space-y-4">
