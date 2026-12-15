@@ -101,10 +101,6 @@ class TestNoUserEnumeration:
 
         assert _login(api, "enum_mail") == _login(api, "enum_mail@example.com")
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="#277: lockout is announced for existing accounts only",
-    )
     def test_a_locked_account_answers_like_an_unknown_one(self, api: SkillApi):
         api.make_user("enum-locked-id", "enum_locked")
         for _ in range(auth_settings.max_login_attempts + 1):
@@ -112,10 +108,6 @@ class TestNoUserEnumeration:
 
         assert locked == _login(api, "enum_nobody")
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="#277: a deactivated account is announced before the password is checked",
-    )
     def test_a_deactivated_account_answers_like_an_unknown_one(self, api: SkillApi):
         from src.db.models.user import User
         from src.db.session import SessionLocal

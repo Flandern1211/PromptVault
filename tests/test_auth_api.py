@@ -409,7 +409,7 @@ class TestLoginEndpoint:
             )
             assert response.status_code == 401
 
-        # 6th attempt should be locked
+        # 6th attempt: still the generic answer (SEC-AUTH-010)
         response = auth_client.post(
             "/api/auth/login",
             json={
@@ -417,7 +417,17 @@ class TestLoginEndpoint:
                 "password": "WrongPassword123",
             },
         )
+        assert response.status_code == 401
+        assert response.json()["detail"] == "Invalid credentials"
 
+        # The lock is only revealed to a caller who proves the password
+        response = auth_client.post(
+            "/api/auth/login",
+            json={
+                "username_or_email": test_user_credentials["username"],
+                "password": test_user_credentials["password"],
+            },
+        )
         assert response.status_code == 401
         assert "locked" in response.json()["detail"].lower()
 
