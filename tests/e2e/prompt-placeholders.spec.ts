@@ -125,17 +125,17 @@ test.describe('Dynamic prompt placeholders', () => {
     await expect(labels.nth(0)).toHaveText('BETA');
     await expect(labels.nth(1)).toHaveText('GAMMA');
   });
+});
 
-  test('version history shows no placeholder fields even with placeholder tokens', async ({
-    page,
-  }) => {
-    const title = `Version History Placeholder Test ${Date.now()}`;
-    await createPrompt(page, title, 'Say hello to [NAME].');
+test('version history shows no placeholder fields even with placeholder tokens', async ({
+  page,
+}) => {
+  const title = `Version History Placeholder Test ${Date.now()}`;
+  await createPrompt(page, title, 'Say hello to [NAME].');
 
-    await findPrompt(page, title);
-    const reading = pane(page);
-    await reading.getByRole('button', { name: 'History', exact: true }).click();
-    await expect(reading.getByRole('region', { name: 'Snapshot changes' })).toContainText('[NAME]');
-    await expect(reading.locator('.pane-placeholders, input[id^="pane-"]')).toHaveCount(0);
-  });
+  const reading = pane(page);
+  await expect(reading.locator('.pane-title')).toHaveText(title);
+  await reading.getByRole('button', { name: 'History', exact: true }).click();
+  await expect(reading.getByRole('region', { name: 'Snapshot changes' })).toContainText('[NAME]');
+  await expect(reading.locator('.pane-placeholders, input[id^="pane-"]')).toHaveCount(0);
 });
