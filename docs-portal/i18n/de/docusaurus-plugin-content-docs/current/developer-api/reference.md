@@ -27,6 +27,7 @@ Ersetzen Sie `{id}` durch eine Prompt-ID und `{version_id}` durch eine Kennung a
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | Auflisten / suchen                         | `GET /api/prompts` · `GET /api/prompts/search`                                                                 |
 | Erstellen / lesen / ändern / löschen       | `POST /api/prompts` · `GET /api/prompts/{id}` · `PUT /api/prompts/{id}` · `DELETE /api/prompts/{id}`           |
+| Prompt-Text als HTML darstellen            | `GET /api/prompts/{id}/rendered`                                                                               |
 | Verlauf / einzelne Version lesen           | `GET /api/prompts/{id}/versions` · `GET /api/prompts/{id}/versions/{version_id}`                               |
 | Eine Version wiederherstellen              | `POST /api/prompts/{id}/versions/{version_id}/revert`                                                          |
 | Prompt-Freigaben verwalten                 | `POST /api/prompts/{id}/shares` · `GET /api/prompts/{id}/shares` · `DELETE /api/prompts/{id}/shares/{user_id}` |

@@ -22,14 +22,15 @@ Chaque page de l'application, une fois connecté, affiche la même barre supéri
 Chaque ligne affiche le titre, une étoile si l’élément est un favori, la date de dernière modification, la catégorie et jusqu’à trois tags. Sélectionnez une ligne pour ouvrir le prompt dans le volet de lecture, avec son texte complet, sa catégorie, ses tags, sa version, sa dernière modification et son propriétaire.
 
 - **Copier** copie le prompt. S’il contient des [espaces réservés](./placeholders.md), remplissez-les d’abord au-dessus du texte.
+- **Brut** et **Mis en forme**, au-dessus du texte, basculent entre le texte tel qu’il est écrit et sa mise en forme Markdown : titres, listes, blocs de code et tableaux. Le mode brut est celui par défaut, et le navigateur retient votre choix. Les espaces réservés restent surlignés dans les deux modes, et **Copier** copie toujours le texte brut.
 - Le menu **…** regroupe **Modifier**, la copie avec étiquette de version, **Historique**, **Partager** et **Mettre à la corbeille**. Seules les actions permises par votre accès apparaissent.
 - La case à cocher d’une ligne la sélectionne pour les actions groupées. Elle ne change pas le contenu du volet.
 
-Les skills figurent dans la même liste avec la mention **Skill**. Un clic ou un appui sur un skill l’ouvre dans sa [vue dédiée](./skills.md).
+Les skills figurent dans la même liste avec la mention **Skill**. Sélectionner un [skill](./skills.md) l’ouvre dans le volet de lecture, comme un prompt, avec **Copier SKILL.md** comme action principale.
 
 ## Créer un lien vers un prompt {#linking-to-a-prompt}
 
-Chaque prompt a sa propre adresse, par exemple `/prompts/42`. Enregistrez-la comme signet, rechargez-la ou envoyez-la à une personne qui y a accès ; les boutons **Précédent** et **Suivant** du navigateur parcourent les prompts ouverts. Un prompt ouvert depuis **Favoris** ou **Partagés avec moi** conserve cette vue dans son adresse.
+Chaque prompt a sa propre adresse, par exemple `/prompts/42`. Enregistrez-la comme signet, rechargez-la ou envoyez-la à une personne qui y a accès ; les boutons **Précédent** et **Suivant** du navigateur parcourent les prompts ouverts. Un prompt ouvert depuis **Favoris** ou **Partagés avec moi** conserve cette vue dans son adresse. Les skills ont aussi une adresse, par exemple `/skills/12` dans la vue **Skills**.
 
 Si vous ouvrez l’adresse d’un prompt supprimé ou auquel vous n’avez pas accès, le volet indique que le prompt n’est pas disponible. Si vous n’êtes pas connecté, on vous demande d’abord de vous connecter, puis vous revenez au prompt.
 
@@ -39,7 +40,7 @@ Si vous ouvrez l’adresse d’un prompt supprimé ou auquel vous n’avez pas a
 | --- | --- |
 | **↑** / **↓** | Ligne précédente ou suivante ; le volet suit |
 | **Début** / **Fin** | Première ou dernière ligne chargée |
-| **Entrée** | Passer dans le volet, ou ouvrir le skill sélectionné |
+| **Entrée** | Passer dans le volet |
 | **Échap** | Revenir du volet à la ligne sélectionnée |
 | Lettres | Aller au titre suivant commençant par ces lettres |
 
@@ -63,7 +64,7 @@ La suppression automatique peut intervenir après 30 jours. **Supprimer définit
 
 ## Mise en favori {#favoriting}
 
-Utilisez l’étoile du volet de lecture pour marquer un prompt comme favori ; les favoris portent une étoile dans la liste. Ouvrez **Favoris** dans la barre supérieure pour n’afficher que les prompts que vous utilisez le plus. Seul le propriétaire du prompt peut basculer son statut de favori — la mise en favori est un marqueur personnel, pas un marqueur partagé. Pour un skill, cochez la case favori dans la modification des détails, depuis la vue du skill.
+Utilisez l’étoile du volet de lecture pour marquer un prompt comme favori ; les favoris portent une étoile dans la liste. Ouvrez **Favoris** dans la barre supérieure pour n’afficher que les prompts que vous utilisez le plus. Seul le propriétaire du prompt peut basculer son statut de favori — la mise en favori est un marqueur personnel, pas un marqueur partagé. Le propriétaire d’un skill utilise la même étoile dans le volet de lecture.
 
 ## Filtrer et parcourir {#filtering-and-browsing}
 

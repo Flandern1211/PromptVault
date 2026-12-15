@@ -1153,7 +1153,7 @@ class="min-h-11 lg:min-h-0 text-sm rounded-lg border border-gray-300 dark:border
 </div>
 <p class="hidden lg:block border-t border-gray-200 dark:border-gray-700 px-4 py-2 text-xs text-gray-600 dark:text-gray-300" data-i18n="library.list.hint">↑ ↓ to move · Enter to read · Esc back to list</p>
 </div>
-<section id="reading-pane" class="min-w-0 bg-gray-50 dark:bg-gray-900 lg:min-h-0 lg:overflow-y-auto" aria-label="Reading pane" data-i18n="[aria-label]library.pane.label"></section>
+<section id="reading-pane" class="min-w-0 bg-gray-50 dark:bg-gray-900 lg:min-h-0 lg:overflow-y-auto lg:scroll-pt-44" aria-label="Reading pane" data-i18n="[aria-label]library.pane.label"></section>
 <!-- Prompt Editor (hidden by default) -->
 <section id="prompt-editor" aria-labelledby="prompt-editor-title" class="hidden min-w-0 h-dvh lg:h-full lg:min-h-0 lg:col-start-2 lg:row-start-1">
 <div class="bg-white dark:bg-gray-800 h-full flex flex-col max-w-4xl mx-auto">

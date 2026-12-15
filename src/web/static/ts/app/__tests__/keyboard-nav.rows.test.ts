@@ -21,7 +21,6 @@ import { getSelection, initSelection, subscribeSelection } from '../library-sele
 import { createListRow, handleListClick, setItemActionHandlers } from '../list-row';
 import { initializePromptsListKeyboardNavigation } from '../keyboard-nav';
 
-const onOpenSkill = vi.fn();
 let changes: SelectionChange[] = [];
 subscribeSelection((change) => changes.push(change));
 
@@ -65,7 +64,6 @@ const wide = (matches: boolean): void => {
 };
 
 beforeEach(() => {
-  onOpenSkill.mockReset();
   wide(true);
   document.body.innerHTML = '<div id="keyboard-navigation-announcer"></div>';
   list = document.createElement('ul');
@@ -79,7 +77,6 @@ beforeEach(() => {
     onDelete: vi.fn(),
     onToggleFavorite: vi.fn(),
     onCopyWithVersion: vi.fn(),
-    onOpenSkill,
   });
   window.history.replaceState(null, '', '/');
   initSelection('library');
@@ -116,11 +113,10 @@ describe('moving through rows', () => {
     expect(document.activeElement).toBe(links()[0]);
   });
 
-  it('gives a skill row a summary selection with the view address', () => {
+  it('selects a skill row like a prompt, with its own address (#155)', () => {
     press(links()[1]!, 'ArrowDown');
-    expect(getSelection()).toEqual({ view: 'library', ref: '3', kind: 'skill-summary' });
-    expect(window.location.pathname).toBe('/');
-    expect(onOpenSkill).not.toHaveBeenCalled();
+    expect(getSelection()).toEqual({ view: 'library', ref: '3', kind: 'prompt' });
+    expect(window.location.pathname).toBe('/prompts/3');
   });
 
   it('only moves focus below lg', () => {
@@ -139,13 +135,11 @@ describe('Enter', () => {
     expect(window.location.pathname).toBe('/prompts/2');
   });
 
-  it('is left to the button on a skill row, which opens the skill view', () => {
+  it('activates a skill row the same way', () => {
     const event = press(links()[2]!, 'Enter');
-    expect(event.defaultPrevented).toBe(false);
-    // The browser turns Enter on a button into a click.
-    links()[2]!.click();
-    expect(onOpenSkill).toHaveBeenCalledWith(3);
-    expect(changes).toEqual([]);
+    expect(event.defaultPrevented).toBe(true);
+    expect(changes.at(-1)?.trigger).toBe('enter');
+    expect(window.location.pathname).toBe('/prompts/3');
   });
 
   it('ignores modified keys, so the browser can open a new tab', () => {

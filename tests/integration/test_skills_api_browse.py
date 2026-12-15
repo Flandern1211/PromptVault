@@ -41,6 +41,8 @@ class TestDetail:
             "created_at",
             "updated_at",
             "note",
+            "skill_md",
+            "can_edit",
             "instructions_html",
             "files",
         ):
@@ -72,6 +74,25 @@ class TestDetail:
         assert "&lt;script&gt;" in html
         assert "javascript:" not in html.split("href=")[-1] if "href=" in html else True
         assert "name: hostile" not in html  # frontmatter removed
+
+    def test_skill_md_is_the_raw_text_for_copying(
+        self, skill_api, skill_owner, make_skill_zip
+    ):
+        data = make_skill_zip([("SKILL.md", HOSTILE_SKILL_MD)])
+        skill_id = skill_api.import_zip(data, skill_owner).json()["skill"]["id"]
+        body = skill_api.client.get(
+            f"/api/skills/{skill_id}", headers=skill_owner
+        ).json()
+        assert body["skill_md"] == HOSTILE_SKILL_MD
+
+    def test_only_the_owner_can_edit_even_for_admins(
+        self, skill_api, skill_owner, skill_admin, imported
+    ):
+        url = f"/api/skills/{imported['id']}"
+        assert skill_api.client.get(url, headers=skill_owner).json()["can_edit"] is True
+        admin_view = skill_api.client.get(url, headers=skill_admin)
+        assert admin_view.status_code == 200
+        assert admin_view.json()["can_edit"] is False
 
     def test_not_found_and_prompt_ids(self, skill_api, skill_owner):
         assert (

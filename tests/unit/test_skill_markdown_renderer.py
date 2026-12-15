@@ -6,7 +6,7 @@
 
 import pytest
 
-from src.services.skills.markdown_renderer import render_instructions
+from src.services.skills.markdown_renderer import render_instructions, render_markdown
 
 FRONT = "---\nname: x\ndescription: y\n---\n"
 
@@ -102,3 +102,16 @@ def test_html_comments_are_stripped():
 
 def test_empty_input_renders_empty():
     assert render_instructions("").strip() == ""
+
+
+def test_render_markdown_keeps_frontmatter_shaped_text():
+    """Prompts have no frontmatter: a leading block is rendered, not removed."""
+    html = render_markdown(FRONT + "# Heading\n")
+    assert "name: x" in html
+    assert "<h1>Heading</h1>" in html
+
+
+def test_render_markdown_uses_the_same_allow_list():
+    html = render_markdown("<script>alert(1)</script>\n\n[x](javascript:alert(1))\n")
+    assert "<script" not in html
+    assert 'href="javascript' not in html

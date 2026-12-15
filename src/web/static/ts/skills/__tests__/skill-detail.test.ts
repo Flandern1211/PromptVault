@@ -32,20 +32,12 @@ vi.mock('../skill-api', async (importOriginal) => {
   };
 });
 
-const replaceDialogMock = vi.fn();
-vi.mock('../skill-import', () => ({
-  openSkillReplaceDialog: (...args: unknown[]) => replaceDialogMock(...args),
-}));
-
-const confirmMock = vi.fn();
-vi.mock('@/utils/dialogs', () => ({ confirmAsync: (...args: unknown[]) => confirmMock(...args) }));
-
 const notifyMock = vi.fn();
 vi.mock('@/utils/notifications', () => ({
   showNotification: (...args: unknown[]) => notifyMock(...args),
 }));
 
-import { openSkillDetail } from '../skill-detail';
+import { createSkillBody } from '../skill-detail';
 import type { SkillDetail } from '../skill-api';
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -67,6 +59,8 @@ function skill(overrides: Partial<SkillDetail> = {}): SkillDetail {
     created_at: null,
     updated_at: null,
     note: 'my note',
+    skill_md: '---\nname: pdf-tools\n---\n# PDF tools\n',
+    can_edit: true,
     instructions_html: '<h1>PDF tools</h1><p>Run <code>${CLAUDE_SKILL_DIR}/x.sh</code></p>',
     files: [
       { path: 'SKILL.md', size: 100, is_text: true, sha256: 'a' },
@@ -79,15 +73,7 @@ function skill(overrides: Partial<SkillDetail> = {}): SkillDetail {
 
 beforeEach(() => {
   document.body.innerHTML = '';
-  for (const mock of [
-    getSkillMock,
-    updateSkillMock,
-    deleteSkillMock,
-    getContentMock,
-    replaceDialogMock,
-    confirmMock,
-    notifyMock,
-  ]) {
+  for (const mock of [getSkillMock, updateSkillMock, deleteSkillMock, getContentMock, notifyMock]) {
     mock.mockReset();
   }
   getContentMock.mockResolvedValue({
@@ -102,76 +88,60 @@ beforeEach(() => {
 const q = <T extends Element = HTMLElement>(selector: string): T =>
   document.querySelector(selector) as T;
 
-describe('loading and rendering', () => {
-  it('shows a loading state, then the skill', async () => {
-    let release: (value: unknown) => void = () => {};
-    getSkillMock.mockImplementation(() => new Promise((resolve) => (release = resolve)));
-    openSkillDetail(7);
-    expect(q('.skill-loading').textContent).toBe('skills.detail.loading');
-    release(skill());
-    await flush();
-    expect(q('.skill-title').textContent).toContain('pdf-tools');
-    expect(getSkillMock).toHaveBeenCalledWith(7);
-  });
+function mount(detail: SkillDetail = skill()): HTMLElement {
+  const body = createSkillBody(detail);
+  document.body.appendChild(body);
+  return body;
+}
 
-  it('can render an already-fetched skill without a request', () => {
-    openSkillDetail(7, { initial: skill() });
-    expect(getSkillMock).not.toHaveBeenCalled();
-    expect(q('.skill-title').textContent).toContain('pdf-tools');
-  });
-
-  it('shows a translated error when the skill cannot be loaded', async () => {
-    getSkillMock.mockRejectedValue(new Error('gone'));
-    openSkillDetail(7);
-    await flush();
-    expect(q('.skill-load-error').textContent).toBe('skills.detail.loadError');
-    expect(q('.skill-close-btn')).not.toBeNull();
-  });
-
-  it('shows the header: title with a Skill badge, description and metadata', () => {
-    openSkillDetail(7, { initial: skill() });
-    expect(q('.skill-title .type-badge').dataset['itemType']).toBe('skill');
+describe('rendering', () => {
+  it('shows the description and metadata', () => {
+    mount();
     expect(q('.skill-description').textContent).toBe('Fill PDF forms.');
     const meta = q('.skill-meta').textContent ?? '';
     expect(meta).toContain('pdf-tools');
-    expect(meta).toContain('Docs');
     expect(meta).toContain('my note');
     expect(meta).toContain('skills.detail.files:3');
     expect(meta).toContain('skills.detail.totalSize:2 KB');
   });
 
+  it('falls back to a translated text when there is no description', () => {
+    mount(skill({ description: null }));
+    expect(q('.skill-description').textContent).toBe('skills.detail.noDescription');
+  });
+
   it('shows the rendered instructions and keeps placeholders literal', () => {
-    openSkillDetail(7, { initial: skill() });
+    mount();
     expect(q('.skill-instructions h1').textContent).toBe('PDF tools');
+    expect(q('.skill-instructions').classList.contains('rendered-markdown')).toBe(true);
     expect(q('.skill-instructions').textContent).toContain('${CLAUDE_SKILL_DIR}/x.sh');
   });
 
   it('lists format warnings when there are any', () => {
-    openSkillDetail(7, { initial: skill({ format_warnings: ['name_missing'] }) });
+    mount(skill({ format_warnings: ['name_missing'] }));
     expect(q('.skill-warnings').textContent).toContain('name_missing');
   });
 
   it('omits the warnings block when the skill is compliant', () => {
-    openSkillDetail(7, { initial: skill() });
+    mount();
     expect(document.querySelector('.skill-warnings')).toBeNull();
   });
 
   it('renders hostile metadata as text', () => {
     const xss = '<img src=x onerror=alert(1)>';
-    openSkillDetail(7, {
-      initial: skill({ title: xss, description: xss, category: xss, tags: [xss], note: xss }),
-    });
-    const panel = q('.skill-detail-panel');
+    const body = mount(
+      skill({ title: xss, description: xss, category: xss, tags: [xss], note: xss })
+    );
     // Only the server-sanitised instructions may contain elements from data.
-    expect(panel.querySelector('img')).toBeNull();
-    expect(panel.querySelector('[onerror]')).toBeNull();
-    expect(panel.textContent).toContain(xss);
+    expect(body.querySelector('img')).toBeNull();
+    expect(body.querySelector('[onerror]')).toBeNull();
+    expect(body.textContent).toContain(xss);
   });
 });
 
 describe('files', () => {
   it('shows the tree beside the viewer and opens SKILL.md first', async () => {
-    openSkillDetail(7, { initial: skill() });
+    mount();
     await flush();
     const tree = q('[role="tree"]');
     expect(tree.querySelector('[data-path="scripts"]')).not.toBeNull();
@@ -180,7 +150,7 @@ describe('files', () => {
   });
 
   it('selecting a file in the tree loads it into the viewer', async () => {
-    openSkillDetail(7, { initial: skill() });
+    mount();
     await flush();
     getContentMock.mockResolvedValueOnce({
       path: 'scripts/fill.py',
@@ -204,14 +174,14 @@ describe('files', () => {
       truncated: false,
       text: '<script>alert(1)</script>',
     });
-    openSkillDetail(7, { initial: skill() });
+    mount();
     await flush();
     expect(q('.viewer-text').textContent).toBe('<script>alert(1)</script>');
-    expect(q('.skill-detail-panel').querySelector('script')).toBeNull();
+    expect(q('.skill-body').querySelector('script')).toBeNull();
   });
 
   it('shows size and a download link for a binary file instead of text', async () => {
-    openSkillDetail(7, { initial: skill() });
+    mount();
     await flush();
     q('[data-path="references"] .tree-row').click();
     q('[data-path="references/sample.bin"] .tree-row').click();
@@ -221,45 +191,5 @@ describe('files', () => {
     expect(q<HTMLAnchorElement>('a.viewer-download').getAttribute('href')).toBe(
       '/api/skills/7/files/raw?path=references%2Fsample.bin'
     );
-  });
-});
-
-describe('download and closing', () => {
-  it('offers the whole skill as a plain download link', () => {
-    openSkillDetail(7, { initial: skill() });
-    const link = q<HTMLAnchorElement>('a.skill-download-btn');
-    expect(link.getAttribute('href')).toBe('/api/skills/7/download');
-    expect(link.hasAttribute('download')).toBe(true);
-    expect(link.getAttribute('aria-label')).toBe('skills.download.aria');
-  });
-
-  it('is a modal dialog labelled by the title', () => {
-    openSkillDetail(7, { initial: skill() });
-    const dialog = q('.skill-detail-overlay');
-    expect(dialog.getAttribute('role')).toBe('dialog');
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(dialog.getAttribute('aria-labelledby')).toBe(q('.skill-title').id);
-  });
-
-  it('closes from the button and returns focus', () => {
-    const trigger = document.createElement('button');
-    document.body.appendChild(trigger);
-    trigger.focus();
-    openSkillDetail(7, { initial: skill() });
-    q('.skill-close-btn').click();
-    expect(document.querySelector('.skill-detail-overlay')).toBeNull();
-    expect(document.activeElement).toBe(trigger);
-  });
-
-  it('closes on Escape', () => {
-    openSkillDetail(7, { initial: skill() });
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    expect(document.querySelector('.skill-detail-overlay')).toBeNull();
-  });
-
-  it('close() is idempotent', () => {
-    const handle = openSkillDetail(7, { initial: skill() });
-    handle.close();
-    expect(() => handle.close()).not.toThrow();
   });
 });

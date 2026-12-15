@@ -22,14 +22,15 @@ Todas las páginas de la aplicación con la sesión iniciada muestran la misma b
 Cada fila muestra el título, una estrella si es favorito, la fecha del último cambio, la categoría y hasta tres etiquetas. Selecciona una fila para abrir el prompt en el panel de lectura, con su texto completo, categoría, etiquetas, versión, última modificación y propietario.
 
 - **Copiar** copia el prompt. Si contiene [marcadores de posición](./placeholders.md), rellénalos antes, encima del texto.
+- **Sin formato** y **Con formato**, encima del texto, alternan entre el texto tal como está escrito y su formato Markdown: títulos, listas, bloques de código y tablas. Sin formato es el modo predeterminado, y el navegador recuerda tu elección. Los marcadores de posición siguen resaltados en ambos modos, y **Copiar** siempre copia el texto sin formato.
 - El menú **…** reúne **Editar**, la copia con etiqueta de versión, **Historial**, **Compartir** y **Mover a la papelera**. Solo ves las acciones que tu acceso permite.
 - La casilla de una fila la selecciona para las acciones en bloque. No cambia lo que muestra el panel.
 
-Los skills aparecen en la misma lista con la marca **Skill**. Al hacer clic o tocar uno, se abre en su [propia vista](./skills.md).
+Los skills aparecen en la misma lista con la marca **Skill**. Al seleccionar un [skill](./skills.md), se abre en el panel de lectura, como un prompt, con **Copiar SKILL.md** como acción principal.
 
 ## Enlazar un prompt {#linking-to-a-prompt}
 
-Cada prompt tiene su propia dirección, por ejemplo `/prompts/42`. Guárdala como marcador, recárgala o envíala a alguien con acceso; los botones **Atrás** y **Adelante** del navegador recorren los prompts abiertos. Un prompt abierto desde **Favoritos** o **Compartidos conmigo** conserva esa vista en su dirección.
+Cada prompt tiene su propia dirección, por ejemplo `/prompts/42`. Guárdala como marcador, recárgala o envíala a alguien con acceso; los botones **Atrás** y **Adelante** del navegador recorren los prompts abiertos. Un prompt abierto desde **Favoritos** o **Compartidos conmigo** conserva esa vista en su dirección. Los skills también tienen dirección, por ejemplo `/skills/12` en la vista **Skills**.
 
 Si abres la dirección de un prompt eliminado o al que no tienes acceso, el panel indica que el prompt no está disponible. Si no has iniciado sesión, primero se te pide que lo hagas y después vuelves al prompt.
 
@@ -39,7 +40,7 @@ Si abres la dirección de un prompt eliminado o al que no tienes acceso, el pane
 | --- | --- |
 | **↑** / **↓** | Fila anterior o siguiente; el panel la sigue |
 | **Inicio** / **Fin** | Primera o última fila cargada |
-| **Intro** | Pasar al panel o abrir el skill seleccionado |
+| **Intro** | Pasar al panel |
 | **Esc** | Volver del panel a la fila seleccionada |
 | Letras | Saltar al siguiente título que empiece así |
 
@@ -63,7 +64,7 @@ Los elementos pueden eliminarse automáticamente después de 30 días. **Elimina
 
 ## Marcar como favorito {#favoriting}
 
-Usa la estrella del panel de lectura para marcar un prompt como favorito; los favoritos muestran una estrella en la lista. Abre **Favoritos** en la barra superior para ver solo los prompts que más usas. Solo el propietario del prompt puede alternar su estado de favorito — marcar como favorito es un indicador personal, no compartido. En un skill, marca la casilla de favorito al editar los detalles, en la vista del skill.
+Usa la estrella del panel de lectura para marcar un prompt como favorito; los favoritos muestran una estrella en la lista. Abre **Favoritos** en la barra superior para ver solo los prompts que más usas. Solo el propietario del prompt puede alternar su estado de favorito — marcar como favorito es un indicador personal, no compartido. El propietario de un skill usa la misma estrella en el panel de lectura.
 
 ## Filtrar y explorar {#filtering-and-browsing}
 

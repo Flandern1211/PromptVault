@@ -7,15 +7,15 @@
 /**
  * Rows of the library list (014-library-reading-pane).
  *
- * A row is an `<li>` holding the bulk checkbox and one link to the prompt's
- * address (a button for skills, which have none). The open row carries
+ * A row is an `<li>` holding the bulk checkbox and one link to the item's
+ * address. Prompts and skills open the same way (#155). The open row carries
  * `aria-current` and only one row is in the tab order at a time.
  *
  * Built with createElement/textContent only: titles, tags and search snippets
  * are user content and never parsed as HTML.
  */
 
-import type { ItemResponse, PromptResponse, SkillSummary } from '@/types';
+import type { ItemResponse, PromptResponse } from '@/types';
 import type { SelectionState } from '@/types/library-selection';
 import { getCurrentLanguage, t } from '@/utils/i18n';
 import { attachSwipeReveal } from '@/gestures';
@@ -35,11 +35,10 @@ import type { PromptId } from './types';
 /** What the rows and the reading pane can ask the app to do with an item. */
 export interface ItemActionHandlers {
   onEdit: (id: PromptId) => void;
-  onDelete: (id: PromptId) => void;
+  /** `kind` is `skill` when the caller knows the item is a skill. */
+  onDelete: (id: PromptId, kind?: 'skill') => void;
   onToggleFavorite: (prompt: PromptResponse) => void;
   onCopyWithVersion: (id: PromptId, values: Map<string, string>) => void;
-  /** Open a skill's detail view (011-skill-packages). Skills never use onEdit. */
-  onOpenSkill: (id: number) => void;
 }
 
 let itemActionHandlers: ItemActionHandlers | null = null;
@@ -314,26 +313,11 @@ function attachRowSwipe(row: HTMLLIElement, prompt: PromptResponse): void {
   });
 }
 
-/** Row of a skill: a button, since skills have no address of their own. */
-export function createSkillRow(item: SkillSummary, isOpen: boolean): HTMLLIElement {
-  const { row, titleId } = createRowShell(item);
-  row.classList.add('skill-item');
-  const open = element('button', LINK_CLASS);
-  open.type = 'button';
-  open.tabIndex = -1;
-  if (isOpen) open.setAttribute('aria-current', 'true');
-  fillRowBody(open, item, titleId);
-  row.appendChild(open);
-  return row;
-}
-
 export function createListRow(
   item: ItemResponse,
   view: LibraryView,
   isOpen: boolean
 ): HTMLLIElement {
-  if (isSkillItem(item)) return createSkillRow(item, isOpen);
-
   const { row, titleId } = createRowShell(item);
   const link = element('a', LINK_CLASS);
   link.href = buildAddress(view, String(item.id));
@@ -342,7 +326,8 @@ export function createListRow(
   if (isOpen) link.setAttribute('aria-current', 'true');
   fillRowBody(link, item, titleId);
   row.appendChild(link);
-  attachRowSwipe(row, item);
+  if (isSkillItem(item)) row.classList.add('skill-item');
+  else attachRowSwipe(row, item);
   return row;
 }
 
@@ -378,12 +363,10 @@ export function syncRowTabindex(container: HTMLElement, preferred?: HTMLElement 
 
 /** Mark the row of the current selection, if it is in the loaded list (FR-005). */
 export function markOpenRow(container: HTMLElement, selection: SelectionState): void {
-  const type = selection.kind === 'skill-summary' ? 'skill' : 'prompt';
   let open: HTMLElement | null = null;
   for (const link of rowElements(container)) {
     const row = link.closest<HTMLElement>('.prompt-item');
-    const isOpen =
-      selection.ref !== null && row?.dataset.id === selection.ref && row.dataset.itemType === type;
+    const isOpen = selection.ref !== null && row?.dataset.id === selection.ref;
     if (isOpen) {
       link.setAttribute('aria-current', 'true');
       open = link;
@@ -395,22 +378,14 @@ export function markOpenRow(container: HTMLElement, selection: SelectionState): 
 }
 
 /**
- * Delegated click handler of the list. A plain click on a prompt selects it; a
- * modified click is left to the browser (open in a new tab). A skill row opens
- * the skill view without touching the selection.
+ * Delegated click handler of the list. A plain click on a row selects it; a
+ * modified click is left to the browser (open in a new tab).
  */
 export function handleListClick(event: MouseEvent): void {
   const link = (event.target as Element | null)?.closest<HTMLElement>('.row-link');
   const row = link?.closest<HTMLElement>('.prompt-item');
   const id = row?.dataset.id;
   if (!link || !row || !id) return;
-
-  if (row.dataset.itemType === 'skill') {
-    // Safari does not focus a clicked button; the skill view returns focus here.
-    link.focus();
-    itemActionHandlers?.onOpenSkill(Number(id));
-    return;
-  }
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
     return;
   }

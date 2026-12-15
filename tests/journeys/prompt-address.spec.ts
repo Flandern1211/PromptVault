@@ -173,7 +173,7 @@ test('the prompt load error updates when the language changes', async ({ page })
   await expect(pane(page).getByRole('button', { name: 'Réessayer', exact: true })).toBeVisible();
 });
 
-test('a skill summary survives cancelling New prompt and backing out of skill detail', async ({
+test('an open skill survives cancelling New prompt and backing out of Move to Trash', async ({
   page,
 }) => {
   const title = `skill-${randomUUID()}`;
@@ -206,7 +206,9 @@ test('a skill summary survives cancelling New prompt and backing out of skill de
     await links.first().focus();
     await page.keyboard.press('ArrowDown');
   }
-  await expect(pane(page)).toHaveAttribute('data-pane-state', 'skill-summary');
+  await expect(pane(page)).toHaveAttribute('data-pane-state', 'skill');
+  const skillId = ((await response.json()) as { skill: { id: number } }).skill.id;
+  await expect(page).toHaveURL(new RegExp(`/prompts/${skillId}$`));
 
   await page.locator('#new-menu-btn').click();
   await page.locator('#new-prompt-btn').click();
@@ -215,19 +217,17 @@ test('a skill summary survives cancelling New prompt and backing out of skill de
   await expect.poll(() => page.evaluate(() => history.state?.modal ?? null)).toBeNull();
   await expect(paneTitle(page)).toHaveText(title);
 
-  await skill.click();
-  const detail = page.locator('.skill-detail-overlay');
-  await expect(detail).toBeVisible();
-  await detail.locator('.skill-delete-btn').click();
+  await pane(page).locator('.pane-menu-btn').click();
+  await pane(page).locator('.delete-btn').click();
   const confirm = page.getByRole('dialog', { name: 'Move to Trash', exact: true });
   await expect(confirm).toBeVisible();
   await page.goBack();
   await expect(confirm).toBeHidden();
-  await expect(detail).toBeVisible();
-
-  await page.goBack();
-  await expect(detail).toHaveCount(0);
+  await expect(pane(page)).toHaveAttribute('data-pane-state', 'skill');
   await expect(paneTitle(page)).toHaveText(title);
+  await expect(page).toHaveURL(new RegExp(`/prompts/${skillId}$`));
+  await expect(skill).toBeVisible();
+  await page.request.delete(`/api/skills/${skillId}`);
 });
 
 test('loads older snapshots in pages of 20 and reopens their exact address', async ({ page }) => {

@@ -19,11 +19,11 @@ In der Liste des Tresors zeigt ein Skill ein **Skill**-Kennzeichen und eine kurz
 2. Wähle eine `.zip`-Datei aus. Die `SKILL.md` kann im Stammverzeichnis des Archivs oder in genau einem Ordner der obersten Ebene liegen.
 3. Füge bei Bedarf eine Kategorie und Tags hinzu und wähle **Importieren**.
 
-Der Skill wird in einem Schritt gespeichert: Stimmt etwas mit dem Archiv nicht, wird nichts gespeichert. Funktioniert der Import, öffnet sich der Skill sofort.
+Der Skill wird in einem Schritt gespeichert: Stimmt etwas mit dem Archiv nicht, wird nichts gespeichert. Funktioniert der Import, öffnet sich der Skill sofort im Lesebereich.
 
 ## Formatwarnungen {#format-warnings}
 
-PromptVault akzeptiert Skills auch dann, wenn sie das Format nicht genau einhalten. Du siehst dann einen Hinweis, der jede verletzte Regel auflistet, zum Beispiel einen fehlenden Namen, einen Namen, der nicht aus Kleinbuchstaben mit Bindestrichen besteht, eine Beschreibung mit mehr als 1.024 Zeichen oder eine `SKILL.md` im Stammverzeichnis des Archivs statt in einem Ordner. Die Warnungen bleiben in der Detailansicht des Skills sichtbar. Sie blockieren nie einen Import.
+PromptVault akzeptiert Skills auch dann, wenn sie das Format nicht genau einhalten. Du siehst dann einen Hinweis, der jede verletzte Regel auflistet, zum Beispiel einen fehlenden Namen, einen Namen, der nicht aus Kleinbuchstaben mit Bindestrichen besteht, eine Beschreibung mit mehr als 1.024 Zeichen oder eine `SKILL.md` im Stammverzeichnis des Archivs statt in einem Ordner. Die Warnungen bleiben beim Skill im Lesebereich sichtbar. Sie blockieren nie einen Import.
 
 ## Grenzen und abgelehnte Archive {#limits-and-rejected-archives}
 
@@ -38,22 +38,24 @@ Die Meldung nennt die verletzte Regel und, wo es passt, den Eintrag, der sie aus
 
 ## Einen Skill ansehen {#browsing-a-skill}
 
-Die Detailansicht zeigt die Beschreibung, die formatierten Anweisungen und die Dateiliste als Baum. Ordner stehen zuerst. Du kannst den Baum mit den Pfeiltasten durchlaufen, Ordner mit der Pfeiltaste nach rechts öffnen und mit der Eingabetaste eine Datei auswählen.
+Wähle einen Skill in der Liste aus, um ihn wie einen Prompt im Lesebereich zu öffnen. Er hat eine eigene Adresse, du kannst ihn also als Lesezeichen speichern oder neu laden. Der Lesebereich zeigt die Beschreibung, die formatierten Anweisungen und die Dateiliste als Baum, beginnend mit `SKILL.md`. Ordner stehen zuerst. Du kannst den Baum mit den Pfeiltasten durchlaufen, Ordner mit der Pfeiltaste nach rechts öffnen und mit der Eingabetaste eine Datei auswählen.
+
+**SKILL.md kopieren** kopiert die ganze Datei `SKILL.md` samt Frontmatter, bereit zum Einfügen in ein KI-Werkzeug.
 
 Textdateien werden als schreibgeschützter Text angezeigt. Binärdateien zeigen ihre Größe und einen Download-Link. Nichts aus einem Skill wird jemals ausgeführt oder als Webseite dargestellt, und Platzhalter wie `${CLAUDE_SKILL_DIR}` bleiben einfacher Text.
 
 ## Einen Skill herunterladen {#downloading-a-skill}
 
-**Skill herunterladen** liefert `<skill-name>.zip` mit genau einem Ordner darin, im Standardaufbau. Jede Datei ist identisch mit der importierten. Der Archivname verwendet die Skill-Kennung, deshalb ändert ein neuer Titel ihn nicht. Du kannst auch eine einzelne Datei aus der Ansicht herunterladen.
+**.zip herunterladen** neben **SKILL.md kopieren** liefert `<skill-name>.zip` mit genau einem Ordner darin, im Standardaufbau. Jede Datei ist identisch mit der importierten. Der Archivname verwendet die Skill-Kennung, deshalb ändert ein neuer Titel ihn nicht. Du kannst auch eine einzelne Datei aus der Ansicht herunterladen.
 
 ## Bearbeiten, ersetzen und löschen {#editing-replacing-and-deleting}
 
-- **Details bearbeiten** ändert Titel, Kategorie, Tags, Notiz und Favorit. Die Dateien bleiben unberührt, und es entsteht kein Versionsverlauf.
-- **Dateien ersetzen** lädt ein neues Archiv hoch. Titel, Notiz, Tags, Kategorie und Favorit bleiben erhalten; Beschreibung und Kennung stammen aus der neuen `SKILL.md`. Wird das neue Archiv abgelehnt, bleibt der Skill genau so, wie er war.
-- **Skill löschen** verschiebt den Skill samt Dateien in den Papierkorb. Wähle **Rückgängig** in der Benachrichtigung oder stelle ihn unter **Einstellungen → Papierkorb** wieder her.
+- **Details bearbeiten** im Menü **…** ändert Titel, Kategorie, Tags, Notiz und Favorit. Die Dateien bleiben unberührt, und es entsteht kein Versionsverlauf.
+- **Dateien ersetzen** neben **SKILL.md kopieren** lädt ein neues Archiv hoch. Titel, Notiz, Tags, Kategorie und Favorit bleiben erhalten; Beschreibung und Kennung stammen aus der neuen `SKILL.md`. Wird das neue Archiv abgelehnt, bleibt der Skill genau so, wie er war.
+- **In den Papierkorb verschieben** im Menü **…** verschiebt den Skill samt Dateien in den Papierkorb. Wähle **Rückgängig** in der Benachrichtigung oder stelle ihn unter **Einstellungen → Papierkorb** wieder her.
 
 ## Suche, Sicherungen und was Skills nicht tun {#search-backups-and-what-skills-do-not-do}
 
 Die Suche findet einen Skill über Titel, Notiz und den Text seiner `SKILL.md`. In Skripten und anderen mitgelieferten Dateien sucht sie nicht. Skills sind in vollständigen Datenbanksicherungen enthalten und kommen nach einer Wiederherstellung unverändert zurück.
 
-Skills sind privat für die Person, die sie importiert hat. Sie haben keinen Versionsverlauf, kein Teilen und keine Platzhalter, und der Massenexport von Prompts enthält sie nicht: Exportiere einen Skill aus seiner eigenen Ansicht.
+Skills sind privat für die Person, die sie importiert hat. Administratoren können jeden Skill öffnen, herunterladen und in den Papierkorb verschieben, aber nur der Eigentümer kann die Details bearbeiten oder die Dateien ersetzen. Sie haben keinen Versionsverlauf, kein Teilen und keine Platzhalter, und der Massenexport von Prompts enthält sie nicht: Lade einen Skill stattdessen aus dem Lesebereich herunter.

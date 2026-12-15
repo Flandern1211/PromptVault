@@ -4,7 +4,7 @@
 
 """Allow-list for the address a user returns to after signing in.
 
-Only a library view or a prompt address on this site is accepted, so the
+Only a library view or an item address on this site is accepted, so the
 ``next`` parameter can never send a user to another host, a protocol-relative
 path or a page outside the library
 (specs/014-library-reading-pane/contracts/routes-and-api.md §2). The same rules
@@ -21,6 +21,7 @@ import re
 # rather than ``$`` so a trailing newline is rejected.
 _ALLOWED_PATHS = (
     re.compile(r"/(favorites|shared|skills)?"),
+    re.compile(r"/skills/[1-9][0-9]{0,17}"),
     re.compile(r"/((favorites|shared)/)?prompts/(new|[1-9][0-9]{0,17}(/edit)?)"),
     re.compile(
         r"/((favorites|shared)/)?prompts/[1-9][0-9]{0,17}"

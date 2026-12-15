@@ -173,12 +173,23 @@ class SkillService:
 
     # ------------------------------------------------------------- serialising
 
-    def _detail(self, session: Any, prompt: Prompt) -> dict[str, Any]:
-        """Build the ``SkillDetail`` dict for a loaded skill."""
+    def _detail(
+        self, session: Any, prompt: Prompt, *, can_edit: bool = True
+    ) -> dict[str, Any]:
+        """Build the ``SkillDetail`` dict for a loaded skill.
+
+        Args:
+            session: Open database session.
+            prompt: The skill row.
+            can_edit: Whether the caller may edit or replace it. Callers that
+                loaded the skill with ``write`` access leave the default.
+        """
         repo = SkillRepository(session)
         detail = skill_summary_dict(prompt, repo.get_package(prompt.id))
         detail["note"] = prompt.note or ""
+        detail["skill_md"] = prompt.prompt or ""
         detail["instructions_html"] = render_instructions(prompt.prompt)
+        detail["can_edit"] = can_edit
         detail["files"] = [skill_file_entry(f) for f in repo.list_files(prompt.id)]
         return detail
 
@@ -330,7 +341,11 @@ class SkillService:
         """Return a skill's metadata, sanitised instructions and file list."""
         with get_db_session() as session:
             prompt = self._load_skill(session, skill_id, user, "read")
-            return self._detail(session, prompt)
+            # Editing is owner-only, even for administrators (FR-025).
+            can_edit = not _auth_enabled() or (
+                user is not None and prompt.user_id == user.id
+            )
+            return self._detail(session, prompt, can_edit=can_edit)
 
     def get_file_preview(
         self, skill_id: int, path: str, user: User | None

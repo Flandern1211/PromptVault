@@ -21,6 +21,20 @@ vi.mock('@/utils/api', async (importOriginal) => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
 }));
 vi.mock('@/utils/notifications', () => ({ showNotification: vi.fn() }));
+const updateSkill = vi.fn();
+vi.mock('@/skills/skill-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/skills/skill-api')>()),
+  updateSkill: (...args: unknown[]) => updateSkill(...args),
+}));
+const openSkillEditForm = vi.fn();
+vi.mock('@/skills/skill-detail', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/skills/skill-detail')>()),
+  openSkillEditForm: (...args: unknown[]) => openSkillEditForm(...args),
+}));
+const openSkillReplaceDialog = vi.fn();
+vi.mock('@/skills/skill-import', () => ({
+  openSkillReplaceDialog: (...args: unknown[]) => openSkillReplaceDialog(...args),
+}));
 vi.mock('../shared', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../shared')>()),
   reportAppIssue: vi.fn(),
@@ -29,16 +43,17 @@ vi.mock('../shared', async (importOriginal) => ({
 import { APIRequestError } from '@/utils/api';
 import { substitutePlaceholders } from '@/utils/placeholders';
 import type { PromptResponse, SkillSummary } from '@/types';
+import type { SkillDetail } from '@/skills/skill-api';
 import {
   activateByEnter,
   clearSelection,
   initSelection,
   selectByKeyboard,
   selectByPointer,
-  selectSkillByKeyboard,
 } from '../library-selection';
 import { setItemActionHandlers, type ItemActionHandlers } from '../list-row';
 import { promptCache } from '../prompt-list';
+import { DISPLAY_STORAGE_KEY } from '../prompt-display';
 import {
   getPaneState,
   handleItemGone,
@@ -47,6 +62,7 @@ import {
   refreshPane,
   setPaneFavorite,
   setPaneListEmpty,
+  setSkillChangedCallback,
 } from '../reading-pane';
 
 const handlers: ItemActionHandlers = {
@@ -54,7 +70,6 @@ const handlers: ItemActionHandlers = {
   onDelete: vi.fn(),
   onToggleFavorite: vi.fn(),
   onCopyWithVersion: vi.fn(),
-  onOpenSkill: vi.fn(),
 };
 
 function prompt(overrides: Partial<PromptResponse> = {}): PromptResponse {
@@ -96,6 +111,12 @@ function type(index: number, value: string): void {
 beforeEach(() => {
   vi.clearAllMocks();
   apiGet.mockReset();
+  const stored = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+    removeItem: (key: string) => stored.delete(key),
+  });
   for (const key of Object.keys(promptCache)) delete promptCache[key];
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
   Object.assign(navigator, { clipboard: { writeText: vi.fn(() => Promise.resolve()) } });
@@ -153,11 +174,6 @@ describe('pane states', () => {
     expect(apiGet).not.toHaveBeenCalled();
   });
 
-  it('shows not found for the id of a skill', async () => {
-    await open({ ...prompt(), item_type: 'skill' } as unknown as PromptResponse);
-    expect(getPaneState()).toBe('not-found');
-  });
-
   it('says the prompt is unavailable offline when nothing is cached', async () => {
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     apiGet.mockRejectedValueOnce(new TypeError('Failed to fetch'));
@@ -186,29 +202,6 @@ describe('pane states', () => {
     find<HTMLButtonElement>('.pane-action').click();
     await flush();
     expect(getPaneState()).toBe('ready');
-  });
-
-  it('summarises a skill reached with the keyboard', () => {
-    const skill = {
-      id: 7,
-      item_type: 'skill',
-      title: 'PDF report builder',
-      description: 'Builds a report.',
-      category: 'Ops',
-      tags: ['pdf'],
-      file_count: 4,
-      updated_at: null,
-      created_at: null,
-    } as unknown as SkillSummary;
-    promptCache['7'] = skill;
-    selectSkillByKeyboard('7');
-    expect(getPaneState()).toBe('skill-summary');
-    expect(pane().textContent).toContain('Builds a report.');
-    expect(pane().textContent).toContain('skills.detail.files');
-    expect(handlers.onOpenSkill).not.toHaveBeenCalled();
-    find<HTMLButtonElement>('.skill-open-btn').click();
-    expect(handlers.onOpenSkill).toHaveBeenCalledWith(7);
-    expect(apiGet).not.toHaveBeenCalled();
   });
 });
 
@@ -620,5 +613,231 @@ describe('focus when the pane is redrawn', () => {
     find('.pane-action').click();
     expect(getPaneState()).toBe('nothing-selected');
     expect(document.activeElement).toBe(find('.pane-title'));
+  });
+});
+
+function skillSummary(overrides: Partial<SkillSummary> = {}): SkillSummary {
+  return {
+    id: 7,
+    item_type: 'skill',
+    title: 'PDF report builder',
+    skill_identifier: 'pdf-report',
+    description: 'Builds a report.',
+    category: 'Ops',
+    tags: ['pdf'],
+    favorite: false,
+    file_count: 2,
+    total_bytes: 300,
+    format_warnings: [],
+    user_id: 'u1',
+    created_at: null,
+    updated_at: null,
+    permission: 'owner',
+    ...overrides,
+  };
+}
+
+function skillDetail(overrides: Partial<SkillDetail> = {}): SkillDetail {
+  return {
+    ...skillSummary(),
+    note: '',
+    skill_md: '---\nname: pdf-report\n---\n# Build\n',
+    can_edit: true,
+    instructions_html: '<h1>Build</h1>',
+    files: [{ path: 'SKILL.md', size: 40, is_text: true, sha256: 'a' }],
+    ...overrides,
+  };
+}
+
+/** Answer the item, the skill detail and file previews by URL. */
+function serveSkill(summary: SkillSummary, detail: SkillDetail): void {
+  apiGet.mockImplementation((url: string) => {
+    if (url === `/api/prompts/${summary.id}`) return Promise.resolve(summary);
+    if (url === `/api/skills/${summary.id}`) return Promise.resolve(detail);
+    if (url.startsWith(`/api/skills/${summary.id}/files/content`)) {
+      return Promise.resolve({
+        path: 'SKILL.md',
+        size: 40,
+        is_text: true,
+        truncated: false,
+        text: detail.skill_md,
+      });
+    }
+    return Promise.reject(notFound());
+  });
+}
+
+async function openSkill(
+  summary: SkillSummary = skillSummary(),
+  detail: SkillDetail = skillDetail()
+): Promise<void> {
+  serveSkill(summary, detail);
+  selectByPointer(String(summary.id));
+  await flush();
+  await flush();
+}
+
+describe('skills in the pane (#155)', () => {
+  it('loads the skill detail and shows it, not a dialog', async () => {
+    await openSkill();
+    expect(getPaneState()).toBe('skill');
+    expect(apiGet.mock.calls.map((call) => call[0])).toContain('/api/skills/7');
+    expect(find('.pane-title').textContent).toBe('PDF report builder');
+    expect(find('.skill-instructions h1').textContent).toBe('Build');
+    expect(pane().querySelector('[role="tree"]')).not.toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('copies the raw SKILL.md text', async () => {
+    await openSkill();
+    const copy = find<HTMLButtonElement>('.copy-btn');
+    expect(copy.textContent).toBe('skills.pane.copy');
+    copy.click();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(skillDetail().skill_md);
+  });
+
+  it('puts Download and Replace beside Copy, and edit and delete in the menu', async () => {
+    await openSkill();
+    const bar = find('.pane-copy');
+    expect(bar.querySelector<HTMLAnchorElement>('a.skill-download-btn')?.getAttribute('href')).toBe(
+      '/api/skills/7/download'
+    );
+    expect(bar.querySelector('.skill-replace-btn')).not.toBeNull();
+    const menu = find('.pane-menu-list');
+    expect(menu.querySelector('.skill-edit-btn')).not.toBeNull();
+    expect(menu.querySelector('.delete-btn')?.textContent).toBe('trash.move');
+  });
+
+  it('lets an administrator download and delete, but not edit or replace', async () => {
+    await openSkill(skillSummary(), skillDetail({ can_edit: false }));
+    expect(pane().querySelector('.skill-download-btn')).not.toBeNull();
+    expect(pane().querySelector('.delete-btn')).not.toBeNull();
+    expect(pane().querySelector('.skill-replace-btn')).toBeNull();
+    expect(pane().querySelector('.skill-edit-btn')).toBeNull();
+    expect(pane().querySelector('.favorite-btn')).toBeNull();
+  });
+
+  it('moves the skill to Trash through the shared delete flow', async () => {
+    await openSkill();
+    find<HTMLButtonElement>('.delete-btn').click();
+    expect(handlers.onDelete).toHaveBeenCalledWith('7', 'skill');
+  });
+
+  it('opens Edit details and Replace files, then shows the result', async () => {
+    const changed = vi.fn();
+    setSkillChangedCallback(changed);
+    await openSkill();
+    find<HTMLButtonElement>('.skill-edit-btn').click();
+    const onSaved = openSkillEditForm.mock.calls[0]?.[1] as (skill: SkillDetail) => void;
+    onSaved(skillDetail({ title: 'Renamed' }));
+    expect(find('.pane-title').textContent).toBe('Renamed');
+
+    find<HTMLButtonElement>('.skill-replace-btn').click();
+    expect(openSkillReplaceDialog.mock.calls[0]?.[0]).toBe(7);
+    const onReplaced = openSkillReplaceDialog.mock.calls[0]?.[1] as (skill: SkillDetail) => void;
+    onReplaced(skillDetail({ title: 'Replaced' }));
+    expect(find('.pane-title').textContent).toBe('Replaced');
+    expect(changed).toHaveBeenCalledTimes(2);
+  });
+
+  it('toggles the favourite and reverts when the server refuses', async () => {
+    updateSkill.mockRejectedValueOnce(new Error('nope'));
+    await openSkill();
+    find<HTMLButtonElement>('.favorite-btn').click();
+    expect(updateSkill).toHaveBeenCalledWith(7, { favorite: true });
+    expect(find('.favorite-btn').getAttribute('aria-pressed')).toBe('true');
+    await flush();
+    expect(find('.favorite-btn').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('shows a prompt under a Skills view address as not found', async () => {
+    initSelection('skills');
+    window.history.replaceState(null, '', '/skills');
+    await open(prompt());
+    expect(getPaneState()).toBe('not-found');
+  });
+
+  it('turns to not found when the skill is gone', async () => {
+    apiGet.mockImplementation((url: string) =>
+      url === '/api/prompts/7' ? Promise.resolve(skillSummary()) : Promise.reject(notFound())
+    );
+    selectByPointer('7');
+    await flush();
+    await flush();
+    expect(getPaneState()).toBe('not-found');
+  });
+
+  it('keeps the DOM on a refresh when nothing changed', async () => {
+    await openSkill();
+    const title = find('.pane-title');
+    await refreshPane();
+    expect(find('.pane-title')).toBe(title);
+  });
+});
+
+describe('raw and rendered (#57)', () => {
+  const rendered = (url: string): boolean => url.endsWith('/rendered');
+
+  function serveRendered(html: string | Error): void {
+    apiGet.mockImplementation((url: string) => {
+      if (rendered(url))
+        return html instanceof Error ? Promise.reject(html) : Promise.resolve({ html });
+      return Promise.resolve(prompt());
+    });
+  }
+
+  it('starts raw, with the toggle on Raw', async () => {
+    await open(prompt());
+    expect(find('.pane-display-raw').getAttribute('aria-pressed')).toBe('true');
+    expect(find('.pane-display-rendered').getAttribute('aria-pressed')).toBe('false');
+    expect(find('.pane-display').getAttribute('role')).toBe('group');
+    expect(pane().querySelector('.pane-rendered')).toBeNull();
+  });
+
+  it('renders on request, keeps placeholders marked and copies the raw text', async () => {
+    const item = prompt({ prompt: '# Hi [AUDIENCE]' });
+    await open(item);
+    serveRendered('<h1>Hi [AUDIENCE]</h1>');
+    find<HTMLButtonElement>('.pane-display-rendered').click();
+    await flush();
+    expect(apiGet.mock.calls.at(-1)?.[0]).toBe('/api/prompts/1/rendered');
+    expect(find('.pane-rendered h1 mark').textContent).toBe('[AUDIENCE]');
+    expect(localStorage.getItem(DISPLAY_STORAGE_KEY)).toBe('rendered');
+
+    type(0, 'devs');
+    expect(find('.pane-rendered mark').textContent).toBe('devs');
+    find<HTMLButtonElement>('.copy-btn').click();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('# Hi devs');
+  });
+
+  it('remembers the choice for the next prompt', async () => {
+    localStorage.setItem(DISPLAY_STORAGE_KEY, 'rendered');
+    initReadingPane();
+    serveRendered('<p>Rendered</p>');
+    selectByPointer('1');
+    await flush();
+    await flush();
+    expect(find('.pane-rendered').textContent).toBe('Rendered');
+    expect(find('.pane-display-rendered').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('falls back to the raw text with a note when rendering fails', async () => {
+    await open(prompt());
+    serveRendered(new Error('offline'));
+    find<HTMLButtonElement>('.pane-display-rendered').click();
+    await flush();
+    expect(pane().querySelector('.pane-rendered-error')).not.toBeNull();
+    expect(find('.pane-content').textContent).toContain('For [AUDIENCE]');
+  });
+
+  it('goes back to raw text', async () => {
+    await open(prompt());
+    serveRendered('<p>x</p>');
+    find<HTMLButtonElement>('.pane-display-rendered').click();
+    await flush();
+    find<HTMLButtonElement>('.pane-display-raw').click();
+    expect(pane().querySelector('.pane-rendered')).toBeNull();
+    expect(localStorage.getItem(DISPLAY_STORAGE_KEY)).toBe('raw');
+    expect(document.activeElement).toBe(find('.pane-display-raw'));
   });
 });

@@ -34,6 +34,10 @@ export interface SkillFileEntry {
 /** A skill with its sanitised instructions and file list. */
 export interface SkillDetail extends SkillSummary {
   note: string;
+  /** The raw SKILL.md text, frontmatter included: what "Copy SKILL.md" copies. */
+  skill_md: string;
+  /** Whether the viewer may edit details or replace files (owner only). */
+  can_edit: boolean;
   /** Server-sanitised HTML of the SKILL.md body (frontmatter removed). */
   instructions_html: string;
   files: SkillFileEntry[];
@@ -125,8 +129,8 @@ export function importSkill(
 }
 
 /** Metadata, sanitised instructions and the file list of one skill. */
-export function getSkill(id: number): Promise<SkillDetail> {
-  return apiGet<SkillDetail>(`/api/skills/${id}`);
+export function getSkill(id: number, options?: { signal?: AbortSignal }): Promise<SkillDetail> {
+  return apiGet<SkillDetail>(`/api/skills/${id}`, options);
 }
 
 /** Text preview of one stored file. */
@@ -158,7 +162,7 @@ export function replaceSkillArchive(id: number, file: File): Promise<SkillImport
   return apiPutForm<SkillImportResult>(`/api/skills/${id}/archive`, form);
 }
 
-/** Permanently delete a skill and its files. */
+/** Move a skill to Trash. Resolves with the undo operation id, if any. */
 export async function deleteSkill(id: number): Promise<string | null> {
   const headers = await apiDeleteWithHeaders(`/api/skills/${id}`);
   return headers.get('X-Undo-Operation-Id');

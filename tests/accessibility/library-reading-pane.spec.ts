@@ -79,7 +79,7 @@ for (const scheme of ['light', 'dark']) {
         await expectNoViolations(page, 'actions menu');
       });
 
-      test('not found, no results and skill summary', async ({ authenticatedPage: page }) => {
+      test('not found, no results and an open skill', async ({ authenticatedPage: page }) => {
         await visit(page, '/prompts/999999999');
         await expect(page.locator('#reading-pane')).toHaveAttribute('data-pane-state', 'not-found');
         await expectNoViolations(page, 'not found');
@@ -91,19 +91,17 @@ for (const scheme of ['light', 'dark']) {
         await expect(page.locator('#search-empty-state')).toBeVisible();
         await expectNoViolations(page, 'no results');
 
-        // A summary only exists beside the list, from a keyboard selection.
-        if (size.name === 'desktop') {
-          await visit(page, '/skills');
-          const rows = page.locator('#prompts-list .row-link');
-          if ((await rows.count()) > 1) {
-            await rows.first().focus();
-            await page.keyboard.press('ArrowDown');
-            await expect(page.locator('#reading-pane')).toHaveAttribute(
-              'data-pane-state',
-              'skill-summary'
-            );
-            await expectNoViolations(page, 'skill summary');
-          }
+        // A skill opens in the pane (#155). Opened from its address, as above (#220).
+        await visit(page, '/skills');
+        const skillId = await page
+          .locator('#prompts-list .prompt-item')
+          .first()
+          .getAttribute('data-id', { timeout: 2_000 })
+          .catch(() => null);
+        if (skillId) {
+          await visit(page, `/skills/${skillId}`);
+          await expect(page.locator('#reading-pane')).toHaveAttribute('data-pane-state', 'skill');
+          await expectNoViolations(page, 'open skill');
         }
       });
 

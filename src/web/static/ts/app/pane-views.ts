@@ -13,12 +13,36 @@
  * they cannot drift.
  */
 
-import type { PromptResponse, SkillSummary } from '@/types';
-import { getCurrentLanguage, t } from '@/utils/i18n';
+import type { PromptResponse } from '@/types';
+import { t } from '@/utils/i18n';
 import { detectPlaceholders, type PlaceholderToken } from '@/utils/placeholders';
-import { createTypeBadge } from '@/skills/skill-card';
-import { createPill, createVisibilityBadge, itemPermissions, parseTimestamp } from './list-row';
+import { createVisibilityBadge, itemPermissions } from './list-row';
 import { createPaneMenu, type PaneMenuItem } from './pane-menu';
+import {
+  BACK_BAR_CLASS,
+  backButton,
+  button,
+  createLabels,
+  element,
+  FOCUS_RING,
+  formatDateTime,
+  GRAY_BUTTON,
+  heading,
+  icon,
+  ICONS,
+  PRIMARY_BUTTON,
+  setFavoriteState,
+  STAR_PATH,
+} from './pane-dom';
+import {
+  createDisplayToggle,
+  fillPromptContent,
+  setMark,
+  type PromptDisplay,
+  type RenderedHtml,
+} from './prompt-display';
+
+export { setFavoriteState } from './pane-dom';
 
 export interface PromptViewHandlers {
   onBack: () => void;
@@ -29,84 +53,14 @@ export interface PromptViewHandlers {
   onTabChange: (history: boolean) => void;
   onSharing: () => void;
   onDelete: () => void;
+  onDisplayChange: (display: PromptDisplay) => void;
 }
 
-const FOCUS_RING =
-  'focus:outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#4a90e2]';
-const PRIMARY_BUTTON = `inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 lg:min-h-10 ${FOCUS_RING}`;
-const GRAY_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-md bg-gray-200 px-4 text-sm font-medium text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 lg:min-h-10 ${FOCUS_RING}`;
-const OPEN_MARK =
-  'rounded bg-amber-100 px-0.5 font-medium text-amber-900 dark:bg-amber-900/60 dark:text-amber-100';
-const FILLED_MARK =
-  'rounded bg-blue-100 px-0.5 font-medium text-blue-900 dark:bg-blue-900/60 dark:text-blue-100';
-const STAR_PATH = 'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z';
-const ICONS = {
-  nothing: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
-  notFound: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 4M12 17h.01',
-  back: 'M15 5l-7 7 7 7',
-  copy: 'M9 8h10a1 1 0 011 1v10a1 1 0 01-1 1H9a1 1 0 01-1-1V9a1 1 0 011-1zM16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3',
-} as const;
-
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
+export interface PromptViewOptions {
+  secondaryView?: { tab: 'history' | 'sharing'; content: HTMLElement };
+  display?: PromptDisplay;
+  renderedHtml?: RenderedHtml;
 }
-
-function button(className: string, label?: string): HTMLButtonElement {
-  const node = element('button', className, label);
-  node.type = 'button';
-  return node;
-}
-
-function icon(path: string, className: string): SVGSVGElement {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', className);
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.75');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('focusable', 'false');
-  const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  shape.setAttribute('d', path);
-  svg.appendChild(shape);
-  return svg;
-}
-
-function heading(className: string, text: string): HTMLHeadingElement {
-  // The outline is inset: the full-screen heading reaches the screen edges.
-  const title = element(
-    'h2',
-    `pane-title focus:outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:-outline-offset-3 focus-visible:outline-[#4a90e2] ${className}`,
-    text
-  );
-  title.tabIndex = -1;
-  title.dataset.paneFocus = 'title';
-  return title;
-}
-
-/** The Back control of the full-screen pane, below `lg` only. */
-function backButton(viewTitle: string, onBack: () => void): HTMLButtonElement {
-  const back = button(
-    `pane-back mr-auto inline-flex h-11 min-w-11 items-center gap-1 rounded-md pl-1 pr-3 text-[0.9375rem] font-medium text-gray-900 dark:text-gray-100 lg:hidden ${FOCUS_RING}`
-  );
-  back.dataset.paneFocus = 'back';
-  back.setAttribute('aria-label', t('library.pane.back', { view: viewTitle }));
-  back.append(icon(ICONS.back, 'h-6 w-6'), element('span', '', viewTitle));
-  back.addEventListener('click', onBack);
-  return back;
-}
-
-const BACK_BAR_CLASS =
-  'flex h-15 shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-2 dark:border-gray-700 dark:bg-gray-800 lg:hidden';
 
 export interface MessageViewOptions {
   icon: 'nothing' | 'notFound';
@@ -156,32 +110,6 @@ export function createLoadingView(back: { viewTitle: string; onBack: () => void 
   return view;
 }
 
-function formatDateTime(value: string | null | undefined): string | null {
-  const date = parseTimestamp(value);
-  if (!date) return null;
-  return new Intl.DateTimeFormat(getCurrentLanguage() || 'en', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
-}
-
-/** Category, tags and sharing badges. */
-function createLabels(prompt: PromptResponse): HTMLDivElement {
-  const labels = element('div', 'pane-labels mt-3 flex flex-wrap items-center gap-1.5 text-sm');
-  if (prompt.category) {
-    labels.appendChild(createPill('category', prompt.category, prompt.category_color));
-  }
-  for (const tag of prompt.tags ?? []) {
-    const pill = createPill('tag', tag, prompt.tag_colors?.[tag]);
-    pill.classList.add('[overflow-wrap:anywhere]');
-    labels.appendChild(pill);
-  }
-  return labels;
-}
-
 function createFacts(prompt: PromptResponse): HTMLParagraphElement {
   const updated = formatDateTime(prompt.updated_at ?? prompt.created_at);
   const facts = [
@@ -208,47 +136,6 @@ function createFacts(prompt: PromptResponse): HTMLParagraphElement {
   );
 }
 
-function setMark(mark: HTMLElement, token: string, value: string | undefined): void {
-  const filled = value !== undefined && value !== '';
-  mark.textContent = filled ? value : token;
-  mark.className = filled ? FILLED_MARK : OPEN_MARK;
-  mark.dataset.filled = String(filled);
-}
-
-/** The prompt text with every placeholder wrapped in a <mark>. */
-function createContent(
-  content: string,
-  tokens: PlaceholderToken[],
-  values: Map<string, string>
-): HTMLDivElement {
-  const text = element(
-    'div',
-    'pane-content mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-relaxed text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100'
-  );
-  if (tokens.length === 0) {
-    text.textContent = content;
-    return text;
-  }
-  const pattern = new RegExp(
-    `(${[...tokens]
-      .sort((a, b) => b.raw.length - a.raw.length)
-      .map((token) => token.raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .join('|')})`
-  );
-  // With a capture group, odd indices of the split are the matched tokens.
-  content.split(pattern).forEach((chunk, index) => {
-    if (index % 2 === 0) {
-      if (chunk) text.appendChild(document.createTextNode(chunk));
-      return;
-    }
-    const mark = document.createElement('mark');
-    mark.dataset.token = chunk;
-    setMark(mark, chunk, values.get(chunk));
-    text.appendChild(mark);
-  });
-  return text;
-}
-
 /**
  * "Fill in placeholders": one field per distinct token. `values` holds only
  * filled fields and is the caller's transient state; nothing is stored.
@@ -256,7 +143,7 @@ function createContent(
 function createPlaceholderForm(
   tokens: PlaceholderToken[],
   values: Map<string, string>,
-  content: HTMLElement
+  host: HTMLElement
 ): HTMLFormElement {
   const form = element(
     'form',
@@ -301,7 +188,7 @@ function createPlaceholderForm(
     input.addEventListener('input', () => {
       if (input.value === '') values.delete(token.raw);
       else values.set(token.raw, input.value);
-      content.querySelectorAll<HTMLElement>('mark').forEach((mark) => {
+      host.querySelectorAll<HTMLElement>('mark').forEach((mark) => {
         if (mark.dataset.token === token.raw) setMark(mark, token.raw, input.value);
       });
     });
@@ -311,14 +198,6 @@ function createPlaceholderForm(
 
   form.append(header, fields);
   return form;
-}
-
-export function setFavoriteState(control: HTMLElement, isFavorite: boolean): void {
-  control.setAttribute('aria-pressed', String(isFavorite));
-  const label = isFavorite ? t('actions.removeFavorite') : t('actions.addFavorite');
-  control.setAttribute('aria-label', label);
-  control.title = label;
-  control.querySelector('svg')?.classList.toggle('fill-amber-500', isFavorite);
 }
 
 function menuItems(prompt: PromptResponse, handlers: PromptViewHandlers): PaneMenuItem[] {
@@ -390,8 +269,9 @@ export function createPromptView(
   values: Map<string, string>,
   viewTitle: string,
   handlers: PromptViewHandlers,
-  secondaryView?: { tab: 'history' | 'sharing'; content: HTMLElement }
+  options: PromptViewOptions = {}
 ): HTMLElement {
+  const { secondaryView, display = 'raw', renderedHtml = null } = options;
   const article = element(
     'article',
     // 840 px less the 40 px gutters leaves the 760 px reading column (FR-047).
@@ -447,69 +327,25 @@ export function createPromptView(
   body.append(createLabels(prompt), createFacts(prompt));
 
   const tokens = detectPlaceholders(prompt.prompt);
-  const content = createContent(prompt.prompt, tokens, values);
-  if (tokens.length > 0) body.appendChild(createPlaceholderForm(tokens, values, content));
+  const host = element('div', 'pane-content-host');
+  fillPromptContent(host, prompt.prompt, values, display, renderedHtml);
+  if (tokens.length > 0) body.appendChild(createPlaceholderForm(tokens, values, host));
 
   const box = element(
     'div',
     'mt-6 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800 lg:p-6'
   );
-  box.append(
+  const boxHeader = element('div', 'flex flex-wrap items-center justify-between gap-2');
+  boxHeader.append(
     element(
       'p',
       'text-xs font-medium text-gray-600 dark:text-gray-300',
       t('library.pane.promptLength', { count: prompt.prompt.length })
     ),
-    content
+    createDisplayToggle(display, handlers.onDisplayChange)
   );
+  box.append(boxHeader, host);
   body.appendChild(box);
 
-  return article;
-}
-
-export function createSkillView(skill: SkillSummary, onOpen: () => void): HTMLElement {
-  const article = element('article', 'pane-skill mx-auto w-full max-w-[760px] p-8');
-  const header = element('div', 'flex flex-wrap items-start gap-4');
-  const names = element('div', 'min-w-0 flex-1');
-  names.append(
-    createTypeBadge('skill'),
-    heading(
-      'mt-2 text-2xl font-semibold text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100',
-      skill.title
-    )
-  );
-  const open = button(`skill-open-btn ${PRIMARY_BUTTON}`, t('library.skill.open'));
-  open.dataset.paneFocus = 'open';
-  open.addEventListener('click', onOpen);
-  header.append(names, open);
-
-  const updated = formatDateTime(skill.updated_at ?? skill.created_at);
-  const facts = [
-    skill.category,
-    ...(skill.tags ?? []),
-    t('skills.detail.files', { count: skill.file_count }),
-    updated
-      ? t('library.pane.updated', { date: updated, interpolation: { escapeValue: false } })
-      : null,
-  ];
-
-  article.append(
-    header,
-    element(
-      'p',
-      'skill-description mt-3 max-w-[60ch] text-base text-gray-700 [overflow-wrap:anywhere] dark:text-gray-300',
-      skill.description || t('skills.detail.noDescription')
-    ),
-    element(
-      'p',
-      'mt-3 text-sm text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300',
-      facts.filter(Boolean).join(' · ')
-    ),
-    element(
-      'p',
-      'mt-8 rounded-md border border-dashed border-gray-300 p-3 text-sm text-gray-600 dark:border-gray-600 dark:text-gray-300',
-      t('library.skill.note')
-    )
-  );
   return article;
 }

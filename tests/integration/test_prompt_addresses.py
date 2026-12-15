@@ -121,6 +121,29 @@ class TestPromptPages:
         assert response.headers["location"] == "/auth/login"
 
 
+class TestSkillPages:
+    """``/skills/{ref}`` opens a skill in the reading pane (#155)."""
+
+    def test_every_reference_gets_the_same_page(self, skill_api, refs):
+        responses = [
+            skill_api.client.get(f"/skills/{ref}", follow_redirects=False)
+            for ref in refs
+        ]
+        assert [r.status_code for r in responses] == [200] * len(refs)
+        assert len({_without_ref(r.text) for r in responses}) == 1
+
+    def test_the_view_and_reference_are_on_the_main_landmark(self, skill_api, refs):
+        main = _main(parse(skill_api.client.get("/skills/42").text))
+        assert main.get("data-library-view") == "skills"
+        assert main.get("data-selected-ref") == "42"
+
+    def test_signed_out_visitors_return_to_the_address(self, skill_api, refs):
+        skill_api.client.cookies.clear()
+        response = skill_api.client.get("/skills/7", follow_redirects=False)
+        assert response.status_code == 302
+        assert response.headers["location"] == "/auth/login?next=%2Fskills%2F7"
+
+
 def test_the_library_page_without_a_selection_has_an_empty_reference(skill_api):
     skill_api.login("addr-user-id", "addr_user")
     main = _main(parse(skill_api.client.get("/").text))

@@ -16,7 +16,6 @@ vi.mock('../library-selection', async (importOriginal) => ({
 
 import {
   createListRow,
-  createSkillRow,
   formatRowDate,
   handleListClick,
   markOpenRow,
@@ -72,7 +71,6 @@ const handlers: ItemActionHandlers = {
   onDelete: vi.fn(),
   onToggleFavorite: vi.fn(),
   onCopyWithVersion: vi.fn(),
-  onOpenSkill: vi.fn(),
 };
 
 function mount(...rows: HTMLLIElement[]): HTMLUListElement {
@@ -129,22 +127,24 @@ describe('row content', () => {
   });
 
   it('puts the skill marker first', () => {
-    const row = createSkillRow(skill(), false);
+    const row = createListRow(skill(), 'library', false);
     const meta = row.querySelector('.row-meta');
     expect(meta?.firstElementChild?.classList.contains('type-badge')).toBe(true);
     expect(createListRow(prompt(), 'library', false).querySelector('.type-badge')).toBeNull();
   });
 
-  it('links to the prompt address of the view, and uses a button for skills', () => {
+  it('links to the item address of the view, for prompts and skills alike', () => {
     const link = (view: 'library' | 'favorites' | 'shared'): string | null =>
       createListRow(prompt(), view, false).querySelector('a')!.getAttribute('href');
     expect(link('library')).toBe('/prompts/1');
     expect(link('favorites')).toBe('/favorites/prompts/1');
     expect(link('shared')).toBe('/shared/prompts/1');
 
-    const row = createListRow(skill(), 'library', false);
-    expect(row.querySelector('a')).toBeNull();
-    expect(row.querySelector('button.row-link')).not.toBeNull();
+    const skillLink = (view: 'library' | 'favorites' | 'skills'): string | null =>
+      createListRow(skill(), view, false).querySelector('a.row-link')!.getAttribute('href');
+    expect(skillLink('library')).toBe('/prompts/7');
+    expect(skillLink('favorites')).toBe('/favorites/prompts/7');
+    expect(skillLink('skills')).toBe('/skills/7');
   });
 
   it('marks the open row with aria-current', () => {
@@ -173,7 +173,10 @@ describe('row content', () => {
       'prompt',
       () => createListRow(prompt({ title: XSS, category: XSS, tags: [XSS] }), 'library', false),
     ],
-    ['skill', () => createSkillRow(skill({ title: XSS, category: XSS, tags: [XSS] }), false)],
+    [
+      'skill',
+      () => createListRow(skill({ title: XSS, category: XSS, tags: [XSS] }), 'skills', false),
+    ],
     [
       'snippet',
       () => createListRow(prompt({ match_context: `[[MATCH]]${XSS}[[/MATCH]]` }), 'library', false),
@@ -234,11 +237,9 @@ describe('selection marking and tab order', () => {
     expect(list.querySelector('[aria-current]')).toBeNull();
   });
 
-  it('does not highlight a skill row for a prompt address', () => {
-    const list = mount(createSkillRow(skill(), false));
-    markOpenRow(list, { view: 'library', ref: '7', kind: 'prompt' });
-    expect(list.querySelector('[aria-current]')).toBeNull();
-    markOpenRow(list, { view: 'library', ref: '7', kind: 'skill-summary' });
+  it('highlights an open skill row', () => {
+    const list = mount(createListRow(skill(), 'skills', false));
+    markOpenRow(list, { view: 'skills', ref: '7', kind: 'prompt' });
     expect(list.querySelector('[aria-current]')).not.toBeNull();
   });
 });
@@ -267,11 +268,12 @@ describe('clicks', () => {
     expect(selectByPointer).not.toHaveBeenCalled();
   });
 
-  it('opens the skill view for a skill, without selecting it', () => {
-    const list = mount(createSkillRow(skill(), false));
-    list.querySelector<HTMLButtonElement>('.row-link')!.click();
-    expect(handlers.onOpenSkill).toHaveBeenCalledWith(7);
-    expect(selectByPointer).not.toHaveBeenCalled();
+  it('selects a skill on a plain click, like a prompt (#155)', () => {
+    const list = mount(createListRow(skill(), 'skills', false));
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    list.querySelector('.row-title')!.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(selectByPointer).toHaveBeenCalledWith('7');
   });
 });
 

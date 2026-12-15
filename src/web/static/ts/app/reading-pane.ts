@@ -6,7 +6,8 @@
 
 /**
  * The reading pane (014-library-reading-pane): follows the selection, loads
- * the prompt through the access-checked API and shows one of the pane states.
+ * the prompt or skill (#155) through the access-checked API and shows one of
+ * the pane states.
  *
  * Every load carries a token; a response whose token is no longer current is
  * dropped, so the pane always shows the latest selection (FR-014).
@@ -18,7 +19,10 @@ import { APIRequestError, apiGet } from '@/utils/api';
 import { createSharingPanel } from '@/components/sharing-panel';
 import { t } from '@/utils/i18n';
 import { substitutePlaceholders } from '@/utils/placeholders';
-import { isSkillItem } from '@/skills/skill-api';
+import { getSkill, isSkillItem, updateSkill, type SkillDetail } from '@/skills/skill-api';
+import { openSkillEditForm } from '@/skills/skill-detail';
+import { openSkillReplaceDialog } from '@/skills/skill-import';
+import { showNotification } from '@/utils/notifications';
 import {
   announceSelection,
   clearSelection,
@@ -41,10 +45,17 @@ import {
   createLoadingView,
   createMessageView,
   createPromptView,
-  createSkillView,
   setFavoriteState,
   type PromptViewHandlers,
 } from './pane-views';
+import {
+  createRenderedLoader,
+  fillPromptContent,
+  readStoredDisplay,
+  storeDisplay,
+  type PromptDisplay,
+} from './prompt-display';
+import { createSkillView, type SkillViewHandlers } from './skill-pane-view';
 import { copyPromptText } from './prompt-crud';
 import { promptCache, removeListItem, updateListItem } from './prompt-list';
 import { reportAppIssue } from './shared';
@@ -64,6 +75,15 @@ let currentItem: ItemResponse | null = null;
 let showingSharing = false;
 let historyController: AbortController | null = null;
 let onHistoryRestored: (() => void) | undefined;
+let onSkillChanged: (() => void) | undefined;
+
+/** Raw or rendered prompt text (#57), and the renderings fetched so far. */
+let display: PromptDisplay = 'raw';
+const rendered = createRenderedLoader((prompt, html) => {
+  if (currentItem !== prompt || display !== 'rendered' || paneState !== 'ready') return;
+  const host = pane()?.querySelector<HTMLElement>('.pane-content-host');
+  if (host) fillPromptContent(host, prompt.prompt, values, 'rendered', html);
+});
 
 /** Values typed into the placeholder fields. Cleared on every selection change. */
 const values = new Map<string, string>();
@@ -76,6 +96,21 @@ let unsubscribe: (() => void) | null = null;
 
 export function setHistoryRestoredCallback(callback: () => void): void {
   onHistoryRestored = callback;
+}
+
+/** Called after a skill was edited or its files replaced from the pane. */
+export function setSkillChangedCallback(callback: () => void): void {
+  onSkillChanged = callback;
+}
+
+function setDisplay(prompt: PromptResponse, value: PromptDisplay): void {
+  display = value;
+  storeDisplay(value);
+  // Choosing Rendered again retries a rendering that failed.
+  if (value === 'rendered') rendered.retry(prompt);
+  showPrompt(prompt);
+  // Safari does not focus a clicked button: keep focus on the toggle.
+  pane()?.querySelector<HTMLElement>(`[data-pane-focus="display-${value}"]`)?.focus();
 }
 
 export function getPaneState(): PaneState {
@@ -194,6 +229,37 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
       showPrompt(prompt);
     },
     onDelete: () => actions()?.onDelete(id),
+    onDisplayChange: (value) => setDisplay(prompt, value),
+  };
+}
+
+function skillChanged(updated: SkillDetail): void {
+  if (currentItem && String(currentItem.id) === String(updated.id)) showSkill(updated);
+  onSkillChanged?.();
+}
+
+function skillHandlers(skill: SkillDetail): SkillViewHandlers {
+  const id = String(skill.id);
+  return {
+    onBack: goBack,
+    onCopy: () => copyPromptText(skill.skill_md, id),
+    onToggleFavorite: () => {
+      const previous = Boolean(skill.favorite);
+      const apply = (favorite: boolean): void => {
+        skill.favorite = favorite;
+        setPaneFavorite(id, favorite);
+        updateListItem(id, { favorite });
+      };
+      apply(!previous);
+      updateSkill(skill.id, { favorite: !previous }).catch((error: unknown) => {
+        apply(previous);
+        reportAppIssue('toggleSkillFavorite', error, { promptId: id }, 'warning');
+        showNotification(t('messages.error'), 'error');
+      });
+    },
+    onEdit: () => openSkillEditForm(skill, skillChanged),
+    onReplace: () => openSkillReplaceDialog(skill.id, skillChanged, true),
+    onDelete: () => getItemActionHandlers()?.onDelete(id, 'skill'),
   };
 }
 
@@ -271,23 +337,22 @@ function showPrompt(prompt: PromptResponse): void {
     : showingSharing && prompt.share_count !== undefined
       ? { tab: 'sharing' as const, content: sharingView(prompt) }
       : undefined;
+  const renderedHtml = display === 'rendered' ? rendered.get(prompt) : null;
   show(
     'ready',
-    createPromptView(prompt, values, viewTitle(), promptHandlers(prompt), secondaryView)
+    createPromptView(prompt, values, viewTitle(), promptHandlers(prompt), {
+      ...(secondaryView ? { secondaryView } : {}),
+      display,
+      renderedHtml,
+    })
   );
   historyController = controller;
+  if (!secondaryView && display === 'rendered' && renderedHtml === null) rendered.request(prompt);
 }
 
-function showSkill(item: ItemResponse): void {
-  if (!isSkillItem(item)) {
-    clearSelection();
-    return;
-  }
-  currentItem = item;
-  show(
-    'skill-summary',
-    createSkillView(item, () => getItemActionHandlers()?.onOpenSkill(item.id))
-  );
+function showSkill(skill: SkillDetail): void {
+  currentItem = skill;
+  show('skill', createSkillView(skill, viewTitle(), skillHandlers(skill)));
 }
 
 function cancelPending(): number {
@@ -298,12 +363,24 @@ function cancelPending(): number {
   return ++paneToken;
 }
 
-function fetchItem(ref: string): Promise<ItemResponse> {
+/**
+ * The selected item; for a skill, its detail with the instructions and files.
+ * The Skills view lists only skills, so a prompt there is not found.
+ */
+async function fetchItem(ref: string): Promise<PromptResponse | SkillDetail | null> {
   controller = new AbortController();
-  return apiGet<ItemResponse>(`/api/prompts/${ref}`, { signal: controller.signal });
+  const { signal } = controller;
+  const item = await apiGet<ItemResponse>(`/api/prompts/${ref}`, { signal });
+  if (!isSkillItem(item)) return getSelection().view === 'skills' ? null : item;
+  return getSkill(item.id, { signal });
 }
 
-/** Load the selected prompt. Skills have no address, so a skill id is not found. */
+function showItem(item: PromptResponse | SkillDetail): void {
+  if (isSkillItem(item)) showSkill(item);
+  else showPrompt(item);
+}
+
+/** Load the selected prompt or skill. */
 async function load(selection: SelectionState): Promise<void> {
   const ref = selection.ref;
   if (ref === null) return;
@@ -311,11 +388,11 @@ async function load(selection: SelectionState): Promise<void> {
   try {
     const item = await fetchItem(ref);
     if (token !== paneToken) return;
-    if (isSkillItem(item)) {
+    if (item === null) {
       showNotFound();
       return;
     }
-    showPrompt(item);
+    showItem(item);
     // A deep link outside the loaded list could not be announced by its row.
     if (!rowTitle(ref)) announceSelection(item.title);
   } catch (error) {
@@ -356,7 +433,7 @@ export function handleItemGone(id: string): void {
 
 /** Reload the selected item after an action that may have changed it. */
 export async function refreshPane(): Promise<void> {
-  const { ref, kind } = getSelection();
+  const { ref } = getSelection();
   if (ref === null || !isValidRef(ref)) return;
   const token = cancelPending();
   try {
@@ -364,14 +441,12 @@ export async function refreshPane(): Promise<void> {
     if (token !== paneToken) return;
     // An unchanged item keeps its DOM, so focus and scroll are left alone.
     if (currentItem && JSON.stringify(item) === JSON.stringify(currentItem)) return;
-    if (kind === 'skill-summary') showSkill(item);
-    else if (isSkillItem(item)) showNotFound();
-    else showPrompt(item);
+    if (item === null) showNotFound();
+    else showItem(item);
   } catch (error) {
     if (token !== paneToken) return;
     if (error instanceof APIRequestError && error.status === 404) {
-      if (kind === 'skill-summary') clearSelection();
-      else handleItemGone(ref);
+      handleItemGone(ref);
       return;
     }
     reportAppIssue('refreshPane', error, { promptId: ref }, 'warning');
@@ -450,6 +525,7 @@ function onSelectionChange(change: SelectionChange): void {
   }
 
   cancelPending();
+  rendered.abort();
   values.clear();
   showingSharing = false;
   currentItem = null;
@@ -461,11 +537,6 @@ function onSelectionChange(change: SelectionChange): void {
 
   if (state.ref === null) {
     showNothingSelected();
-    return;
-  }
-  if (state.kind === 'skill-summary') {
-    const item = promptCache[state.ref];
-    if (item) showSkill(item);
     return;
   }
   // Enter moves into the pane; the full-screen pane always takes focus.
@@ -499,7 +570,8 @@ function onPaneKeydown(event: KeyboardEvent): void {
 /** Redraw the current state, for example after a language change. */
 function redraw(): void {
   if (paneState === 'ready' && currentItem && !isSkillItem(currentItem)) showPrompt(currentItem);
-  else if (paneState === 'skill-summary' && currentItem) showSkill(currentItem);
+  else if (paneState === 'skill' && currentItem && isSkillItem(currentItem))
+    showSkill(currentItem as SkillDetail);
   else if (paneState === 'nothing-selected') showNothingSelected();
   else if (paneState === 'not-found') showNotFound();
   else if (paneState === 'offline-not-found') showNotFound(true);
@@ -512,6 +584,8 @@ export function initReadingPane(): void {
   historyController = null;
   unsubscribe = subscribeSelection(onSelectionChange);
   cancelPending();
+  rendered.reset();
+  display = readStoredDisplay();
   values.clear();
   showingSharing = false;
   currentItem = null;

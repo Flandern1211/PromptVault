@@ -126,6 +126,8 @@ Whatever the state of the library, the list and the pane say what is going on an
 
 ### User Story 6 - Skills in the same list (Priority: P3)
 
+> **Superseded by #155 (2026-12-15)**: skills now open in the reading pane, with their own address, exactly like prompts. The skill summary, the separate skill view and the Enter-opens-the-view rule below (FR-024 for skills, FR-037, FR-038) no longer apply.
+
 Skills appear in the list beside prompts, marked as skills. Opening a skill row opens today's skill view until skills move into the pane (#155).
 
 **Why this priority**: The library already mixes prompts and skills. The list must not hide skills, but their pane view belongs to #155.

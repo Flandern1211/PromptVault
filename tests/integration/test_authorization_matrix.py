@@ -644,6 +644,7 @@ EMPTY_LISTS = {("get", "/api/prompts"), ("get", "/api/prompts/search")}
 
 HIDDEN_ITEMS = {
     ("get", "/api/prompts/{prompt_id}"),
+    ("get", "/api/prompts/{prompt_id}/rendered"),
     ("post", "/api/prompts/{prompt_id}/copy-with-version"),
     ("get", "/api/prompts/{prompt_id}/versions"),
     ("get", "/api/prompts/{prompt_id}/versions/compare"),
