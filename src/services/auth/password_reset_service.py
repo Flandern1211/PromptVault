@@ -58,7 +58,6 @@ import hashlib
 import logging
 import secrets
 import smtplib
-import ssl
 from datetime import UTC, datetime, timedelta
 from email.headerregistry import Address
 from email.message import EmailMessage
@@ -70,6 +69,7 @@ from src.db.repositories.password_reset_token_repository import (
 from src.db.repositories.session_repository import SessionRepository
 from src.db.repositories.totp_repository import TotpRepository
 from src.db.repositories.user_repository import UserRepository
+from src.services.auth.account_email import send_account_email
 from src.services.auth.password_service import PasswordService
 from src.services.exceptions import (
     PasswordPolicyError,
@@ -180,7 +180,7 @@ class PasswordResetService:
                 context={"email": email, "ip_address": ip_address},
             )
 
-        self.user_repository.lock_for_password_recovery(user.id)
+        self.user_repository.lock_for_account_recovery(user.id)
         self.user_repository.session.refresh(user, attribute_names=["email"])
         if user.email != email:
             raise UserNotFoundError("Recovery address changed")
@@ -434,7 +434,7 @@ class PasswordResetService:
         # Hash the new password
         password_hash = self.password_service.hash_password(new_password)
 
-        self.user_repository.lock_for_password_recovery(user.id)
+        self.user_repository.lock_for_account_recovery(user.id)
         if not self.token_repository.mark_token_used(token_record.id):
             raise TokenAlreadyUsedError(context={"token_id": token_record.id})
 
@@ -534,7 +534,7 @@ class PasswordResetService:
                 "Password does not meet policy requirements", errors=errors
             )
         password_hash = self.password_service.hash_password(password)
-        self.user_repository.lock_for_password_recovery(user_id)
+        self.user_repository.lock_for_account_recovery(user_id)
         self._apply_reset(user_id, password_hash, temporary=temporary)
 
     def _send_reset_email(self, email: str, token: str, username: str) -> None:
@@ -555,23 +555,7 @@ class PasswordResetService:
                 "If you did not request a reset, you can ignore this message.\n"
             )
 
-            context = ssl.create_default_context()
-            host, port = self.config.smtp_host, self.config.smtp_port
-            if self.config.smtp_use_tls:
-                connection = smtplib.SMTP(host, port, timeout=5)
-            else:
-                connection = smtplib.SMTP_SSL(host, port, timeout=5, context=context)
-            try:
-                if self.config.smtp_use_tls:
-                    connection.starttls(context=context)
-                if self.config.smtp_username:
-                    connection.login(
-                        self.config.smtp_username,
-                        self.config.smtp_password.get_secret_value(),
-                    )
-                connection.send_message(message)
-            finally:
-                connection.close()
+            send_account_email(self.config, message)
         except (OSError, ValueError, smtplib.SMTPException) as exc:
             logger.warning(
                 "Password reset email delivery failed (%s)", type(exc).__name__

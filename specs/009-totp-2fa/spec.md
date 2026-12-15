@@ -84,7 +84,7 @@ An administrator wants certain roles (e.g., admins themselves) to be required to
 ### Edge Cases
 
 - What happens if a user's device clock has drifted slightly? The verification window tolerates one time-step of drift in either direction; beyond that, the code is rejected.
-- What happens if a user loses both their authenticator app and all recovery codes? They cannot self-service recovery; this requires an administrator to disable 2FA on their behalf (existing admin user-management capability), which is logged as a security-relevant action.
+- What happens if a user loses both their authenticator app and all recovery codes? They cannot self-service recovery; another administrator can reset 2FA after fresh verification on the Users page. A server operator can recover the sole administrator with the account-recovery CLI. Both paths revoke the target’s sessions and second-factor state and record an audit event.
 - What happens if a user tries to reuse a challenge token after it already succeeded once? The challenge is single-use; reuse is refused.
 - What happens if a user hammers the second-factor step with repeated wrong codes? The existing account lockout mechanism (shared counter with password attempts) engages, temporarily blocking further attempts.
 - What happens if an admin enables a required-2FA policy for a role that already has active sessions? Enforcement is evaluated at next login, not by revoking existing sessions.
@@ -141,7 +141,7 @@ An administrator wants certain roles (e.g., admins themselves) to be required to
 - Recovery codes are generated in a fixed-size batch (a standard count, e.g. 8–10 codes) at enrollment and regeneration; the exact count is an implementation detail, not a user-facing configuration.
 - The mandatory-enrollment interstitial for policy-required roles blocks navigation but does not revoke or otherwise affect any other in-progress session state.
 - Auth UI (including all new 2FA screens) is translated into all four supported locales (EN/FR/ES/DE), consistent with the rest of the application's i18n behavior.
-- Admins can disable 2FA on behalf of a locked-out user via existing user-management capabilities; this spec does not introduce a new self-service account-recovery channel beyond recovery codes.
+- An administrator can reset 2FA for another account after confirming their own password and enrolled second factor. A server operator can use `reset-2fa` without web access. The role policy still gates access on the next sign-in.
 
 ## Known deviations
 

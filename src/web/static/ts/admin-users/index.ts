@@ -12,6 +12,7 @@ import '../../css/tailwind-globals.css';
 import { reportError } from '@/telemetry';
 import { initI18n, updateStaticTranslations } from '@/utils/i18n';
 import { initSecondaryNav } from '@/utils/secondary-nav';
+import { initTotpRecovery } from './totp-recovery';
 import { debounce } from '@/utils/debounce';
 import { initAdminTotpPolicy } from '../admin-2fa-policy';
 import {
@@ -147,6 +148,7 @@ function initializeAdminUsersPage(): void {
   setupFilters();
   setupPagination();
   setupCreateUserForm();
+  initTotpRecovery(refreshUsers);
   void refreshUsers();
   void initAdminTotpPolicy();
 }

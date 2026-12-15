@@ -36,7 +36,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -46,21 +46,37 @@ from src.db.models.user import User
 from src.db.repositories.session_repository import SessionRepository
 from src.db.repositories.user_repository import DEFAULT_USER_EMAIL, UserRepository
 from src.db.session import get_db
+from src.services.auth.lockout_service import LockoutService
 from src.services.auth.password_service import PasswordService
+from src.services.auth.totp_recovery_service import (
+    notify_totp_reset,
+    reset_account_totp,
+)
 from src.services.exceptions import (
+    AccountLockedError,
     EmailAlreadyExistsError,
+    InvalidCredentialsError,
+    TotpReauthFailedError,
     UsernameAlreadyExistsError,
 )
+from src.services.logging_service import logging_service
 from src.web.dependencies.auth import get_auth_config, require_role
+from src.web.dependencies.token import (
+    get_current_user_token,
+    lock_authenticated_account,
+)
+from src.web.middleware.rate_limit import expensive_limit, limiter
 from src.web.models.admin_requests import (
     CreateUserRequest,
     UpdateUserRequest,
     UserListParams,
 )
 from src.web.models.admin_responses import (
+    TotpResetResponse,
     UserDetailResponse,
     UserListResponse,
 )
+from src.web.models.auth_requests import AccountReauthenticationRequest
 from src.web.models.auth_responses import (
     MessageResponse,
     RevokeSessionResponse,
@@ -71,6 +87,7 @@ from src.web.routers.admin_shared import (
     _log_admin_action,
     _user_to_detail_response,
 )
+from src.web.routers.auth_shared import get_totp_service
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -927,4 +944,72 @@ async def revoke_user_sessions(
     return RevokeSessionResponse(
         message=f"All sessions revoked for user {user.username}",
         revoked_count=revoked_count,
+    )
+
+
+@router.post("/users/{user_id}/reset-2fa", response_model=TotpResetResponse)
+@limiter.limit(expensive_limit)
+def reset_user_totp(
+    request: Request,
+    response: Response,
+    user_id: str,
+    credentials: AccountReauthenticationRequest,
+    admin: User = Depends(require_role(["admin"])),
+    token_data: dict = Depends(get_current_user_token),
+    config: AuthConfig = Depends(get_auth_config),
+    db: Session = Depends(get_db),
+) -> TotpResetResponse:
+    """Recover another account after verifying this administrator for this reset."""
+    # The custom header makes cross-origin browsers preflight the request.
+    # The app does not grant CORS access to this endpoint.
+    if request.headers.get("X-PromptVault-Recovery") != "1":
+        raise HTTPException(status_code=403, detail="Recovery request header required")
+    if user_id == admin.id:
+        raise HTTPException(status_code=400, detail="You cannot reset your own 2FA")
+
+    admin = lock_authenticated_account(request, db, token_data, target_id=user_id)
+    if admin.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin role required")
+    actor_id = admin.id
+    users = UserRepository(db)
+    target = users.get_by_id(user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+
+    try:
+        # Verification and reset take place in the same request and transaction.
+        if admin.totp_enabled:
+            get_totp_service(db, config).reauthenticate(
+                admin, credentials.password, credentials.code
+            )
+        else:
+            LockoutService(
+                db, config, PasswordService(config), users
+            ).verify_login_password(admin, credentials.password)
+    except (TotpReauthFailedError, InvalidCredentialsError, AccountLockedError) as exc:
+        db.rollback()
+        logging_service.log_audit_event(
+            action="2fa.admin_reset",
+            resource_type="user",
+            resource_id=user_id,
+            actor=actor_id,
+            status="failure",
+        )
+        failure_status = 423 if isinstance(exc, AccountLockedError) else 401
+        raise HTTPException(
+            status_code=failure_status, detail="Administrator verification failed"
+        ) from exc
+
+    verified_email = target.email if target.email_verified else None
+    revoked_count = reset_account_totp(db, target)
+    db.commit()
+    logging_service.log_audit_event(
+        action="2fa.admin_reset",
+        resource_type="user",
+        resource_id=user_id,
+        actor=actor_id,
+        sessions_revoked=revoked_count,
+    )
+    return TotpResetResponse(
+        notification_sent=notify_totp_reset(config, verified_email)
     )

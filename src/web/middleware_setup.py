@@ -267,7 +267,9 @@ def configure_middleware(app: FastAPI, record_validation_event) -> None:
         sanitized_errors = []
 
         path = request.url.path.removeprefix(request.scope.get("root_path") or "")
-        auth_request = path.startswith("/api/auth/")
+        auth_request = path.startswith("/api/auth/") or (
+            path.startswith("/api/admin/users/") and path.endswith("/reset-2fa")
+        )
         for error in errors:
             field = " -> ".join(str(loc) for loc in error["loc"] if loc != "body")
             message = error["msg"]

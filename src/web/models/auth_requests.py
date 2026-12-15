@@ -859,8 +859,8 @@ class UpdateProfileRequest(BaseModel):
         return self
 
 
-class DeleteAccountRequest(BaseModel):
-    """Request model for ``DELETE /api/auth/me`` (REQ-AUTH-009).
+class AccountReauthenticationRequest(BaseModel):
+    """Fresh credentials for sensitive account operations.
 
     Re-authenticates with the current password, plus a TOTP or recovery code
     when the caller has 2FA enabled.
@@ -878,3 +878,7 @@ class DeleteAccountRequest(BaseModel):
         max_length=32,
         description="TOTP or recovery code; required when 2FA is enabled",
     )
+
+
+class DeleteAccountRequest(AccountReauthenticationRequest):
+    """Confirm self-deletion (REQ-AUTH-009)."""

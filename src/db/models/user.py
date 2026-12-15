@@ -45,6 +45,7 @@ class User(Base):
         failed_login_attempts: Counter for failed login attempts
         locked_until: Account lockout expiration timestamp
         password_changed_at: Timestamp of last password change
+        totp_reset_at: Latest assisted reset, used to reject legacy access tokens
         created_at: Timestamp when user was created
         updated_at: Timestamp when user was last updated
         prompts: Relationship to user's prompts
@@ -69,6 +70,7 @@ class User(Base):
         String(6), server_default="system", nullable=False
     )
     totp_enabled: Mapped[bool | None] = mapped_column(default=False)
+    totp_reset_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Authentication and security fields
     email_verified: Mapped[bool | None] = mapped_column(default=False)

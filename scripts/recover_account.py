@@ -19,6 +19,10 @@ from src.db.repositories.user_repository import UserRepository
 from src.db.session import SessionLocal
 from src.services.auth.password_reset_service import PasswordResetService
 from src.services.auth.password_service import PasswordService
+from src.services.auth.totp_recovery_service import (
+    notify_totp_reset,
+    reset_account_totp,
+)
 from src.services.exceptions import PasswordPolicyError
 from src.services.logging_service import logging_service
 
@@ -60,6 +64,40 @@ def reset_password(args: argparse.Namespace) -> int:
     return 0
 
 
+def reset_totp(args: argparse.Namespace) -> int:
+    with SessionLocal() as session:
+        users = UserRepository(session)
+        target = users.get_by_username(args.username)
+        if target is None:
+            print("Account not found.", file=sys.stderr)
+            return 1
+        user_id = target.id
+        users.lock_for_account_recovery(user_id)
+        session.refresh(target)
+        if target.username != args.username:
+            print("Account not found.", file=sys.stderr)
+            return 1
+        verified_email = target.email if target.email_verified else None
+        revoked_count = reset_account_totp(session, target)
+        session.commit()
+        logging_service.log_audit_event(
+            action="2fa.operator_reset",
+            resource_type="user",
+            resource_id=user_id,
+            operator_uid=os.getuid(),
+            sessions_revoked=revoked_count,
+        )
+        notified = notify_totp_reset(auth_settings, verified_email)
+
+    print("Two-factor authentication reset. Existing sessions and codes were revoked.")
+    print(
+        "If the account's role requires 2FA, it must be set up again at next sign-in."
+    )
+    if not notified:
+        print("Notify the account owner through an existing trusted channel.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -73,6 +111,11 @@ def main() -> int:
         help="Use only when recovering your own account",
     )
     password.set_defaults(handler=reset_password)
+    totp = commands.add_parser(
+        "reset-2fa", help="Reset an existing account's two-factor authentication"
+    )
+    totp.add_argument("username")
+    totp.set_defaults(handler=reset_totp)
     args = parser.parse_args()
     data_dir = Path(os.environ.get("PROMPTVAULT_DATA_DIR", "data"))
     logging_service.configure_logging(log_dir=str(data_dir / "logs"))

@@ -65,3 +65,13 @@ export function createUser(payload: {
 }): Promise<unknown> {
   return apiPost(`${API_BASE}/users`, payload);
 }
+
+export function resetUserTotp(
+  userId: string,
+  credentials: { password: string; code?: string }
+): Promise<{ notification_sent: boolean }> {
+  return apiPost(`${API_BASE}/users/${encodeURIComponent(userId)}/reset-2fa`, credentials, {
+    headers: { 'X-PromptVault-Recovery': '1' },
+    skipAuthRefresh: true,
+  });
+}

@@ -49,7 +49,15 @@ Wählen Sie im Abschnitt **Richtlinie zur Zwei-Faktor-Authentifizierung** der Ad
 
 ## Wenn Sie Ihre App und Ihre Wiederherstellungscodes verloren haben {#if-you-lose-your-authenticator-and-recovery-codes}
 
-PromptVault kann 2FA in diesem Fall nicht für Sie zurücksetzen. Derzeit gibt es keine Administratoroption, die 2FA aus einem Konto entfernt. Wenden Sie sich an die Person, die Ihren PromptVault-Server betreibt. Bewahren Sie Ihre Wiederherstellungscodes sicher auf, damit es nicht so weit kommt.
+Wenn Sie Ihren Authenticator und alle Wiederherstellungscodes verloren haben, wenden Sie sich an einen PromptVault-Administrator. Auf der Seite **Benutzer** können Administratoren für ein anderes Konto **Zwei-Faktor-Authentifizierung zurücksetzen** wählen. Prüfen Sie zuerst die Identität des Kontoinhabers, etwa persönlich oder durch einen Rückruf an eine bereits hinterlegte Nummer. Befolgen Sie das Prüfverfahren Ihrer Organisation. Betrachten Sie Kontaktdaten aus der Anfrage als ungeprüft und behandeln Sie Passwörter und Codes vertraulich.
+
+Bestätigen Sie den Benutzernamen. Geben Sie Ihr eigenes aktuelles Passwort ein und, wenn Sie 2FA verwenden, einen aktuellen Authenticator- oder Wiederherstellungscode. PromptVault begrenzt die Versuche und protokolliert den Administrator, das betroffene Konto und die Aktion. Beim Zurücksetzen werden der Authenticator, offene Einrichtungsvorgänge, Wiederherstellungscodes und ausstehende Anmeldeprüfungen entfernt. Alle Sitzungen werden beendet und bestehende Zugriffstoken ungültig.
+
+Wenn die Wiederherstellung per SMTP eingerichtet ist, versucht PromptVault, eine Nachricht an die bestätigte E-Mail-Adresse des Kontos zu senden. Ist das nicht möglich, benachrichtigen Sie den Kontoinhaber über einen bestehenden vertrauenswürdigen Kanal.
+
+Das Passwort und die Richtlinie der Rolle gelten weiter. Bei optionaler 2FA kann sich die Person mit ihrem Passwort anmelden und 2FA später einrichten. Ist 2FA vorgeschrieben, muss sie bei der nächsten Anmeldung und nach einer eventuell erforderlichen Änderung des temporären Passworts einen neuen Faktor bestätigen, bevor sie auf die Anwendung zugreifen kann.
+
+Der Serverbetreiber kann das Konto des einzigen Administrators auf dem Bereitstellungsserver mit `python -m scripts.recover_account reset-2fa USERNAME` und der bereitgestellten Konfiguration wiederherstellen. Der Befehl erfordert Serverzugriff und protokolliert die UID des Betreiberprozesses und das betroffene Konto. Er funktioniert ohne Websitzung oder SMTP.
 
 ## Sicherheitshinweise {#security-notes}
 
