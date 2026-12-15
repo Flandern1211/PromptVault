@@ -27,7 +27,6 @@
     apply();
   };
 
-
   function readPreference() {
     try {
       const value = window.localStorage.getItem(key);
