@@ -5,7 +5,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { initLibraryDensity } from '../library-density';
+import { initLibraryDensity, restoreLibraryDensity } from '../library-density';
 
 vi.mock('@/utils/i18n', () => ({ t: (key: string) => key }));
 
@@ -48,6 +48,26 @@ describe('library density', () => {
   it('restores a saved preference', () => {
     window.localStorage.setItem('promptvault.libraryDensity', 'compact');
     expect(render().root.dataset.density).toBe('compact');
+  });
+
+  it('restores density before event wiring', () => {
+    window.localStorage.setItem('promptvault.libraryDensity', 'compact');
+    document.body.innerHTML = '<div id="library-layout"></div>';
+    const root = document.getElementById('library-layout') as HTMLElement;
+
+    restoreLibraryDensity();
+
+    expect(root.dataset.density).toBe('compact');
+  });
+
+  it('keeps the toggle name stable while its pressed state changes', () => {
+    const { root, button } = render();
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(button.getAttribute('aria-label')).toBe('library.density.compact');
+    button.click();
+    expect(root.dataset.density).toBe('compact');
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.getAttribute('aria-label')).toBe('library.density.compact');
   });
 
   it('updates its accessible name after a language change', () => {

@@ -158,9 +158,9 @@ export function clearSelection(): void {
 
 /** Drop selections for rows a refreshed query no longer contains. */
 export function pruneSelection(availableIds: Iterable<number | string>): void {
-  const available = new Set(Array.from(availableIds, Number));
+  const available = new Set(Array.from(availableIds, String));
   for (const id of selectedPromptIds) {
-    if (!available.has(id)) selectedPromptIds.delete(id);
+    if (!available.has(String(id))) selectedPromptIds.delete(id);
   }
 }
 

@@ -36,11 +36,12 @@ import {
 } from './prompt-list';
 import { isConfirmingPromptDiscard } from './prompt-editor-guard';
 import { isEditorPanelOpen, trapEditorPanelFocus } from './editor-panel';
+import { hasOpenOverlay, isOverlayTarget } from './overlay-state';
 import { runLibraryShortcut } from './keyboard-shortcuts';
 import { initThemeToggle } from './theme-toggle';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
-import { initLibraryDensity } from './library-density';
+import { initLibraryDensity, restoreLibraryDensity } from './library-density';
 import { bindImportSkillTriggers, initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
 import { loadCategories, loadTags, searchState } from './prompt-filters';
@@ -176,14 +177,8 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
     requestPromptEditorClose: () => requestPromptEditorClose(),
     isConfirmingDiscard: isConfirmingPromptDiscard,
     isEditorOpen: isEditorPanelOpen,
-    hasOpenModal: () =>
-      Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"], dialog[open]')).some(
-        (modal) =>
-          modal.id !== 'prompt-editor' &&
-          !modal.classList.contains('hidden') &&
-          modal.getClientRects().length > 0 &&
-          window.getComputedStyle(modal).visibility !== 'hidden'
-      ),
+    hasOpenModal: hasOpenOverlay,
+    isOverlayTarget,
     notifySelectPromptFirst: () => showNotification(t('messages.selectPromptFirst'), 'info'),
   });
 }
@@ -652,6 +647,13 @@ async function initializeApp(): Promise<void> {
 
 // Wire cross-module callbacks before anything runs.
 wireLibraryCallbacks();
+
+// Apply the saved density before i18n hydration or the first list render.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => restoreLibraryDensity(), { once: true });
+} else {
+  restoreLibraryDensity();
+}
 
 // Mobile navigation drawer (hamburger, close, backdrop, focus trap) lives in
 // mobile-nav.ts — see initMobileNav() wired in setupEventListeners() above.

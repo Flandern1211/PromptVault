@@ -504,8 +504,6 @@ export { restoreListItem };
 
 /** Toggles of one item run in order, so a fast double click cannot reorder them. */
 const favoriteQueues = new Map<string, Promise<unknown>>();
-/** How many clicks for an item have not settled yet, including the running one. */
-const favoriteQueued = new Map<string, number>();
 /** The last value the server stored for an item, when its answer said so. */
 const favoriteStored = new Map<string, boolean>();
 
@@ -547,11 +545,14 @@ export async function setFavorite(
 ): Promise<boolean | null> {
   const key = favoriteKey(id, kind);
   const previous = favoriteQueues.get(key);
-  favoriteQueued.set(key, (favoriteQueued.get(key) ?? 0) + 1);
+  const shown = shownFavorite(id, kind);
+  const confirmed = favoriteStored.get(key);
+  if (shown !== undefined && confirmed === undefined) favoriteStored.set(key, shown);
   // Capture each click before it enters the queue. Optimistic callers pass the
   // pre-paint snapshot; legacy callers can still derive it from what is shown.
-  const before = intent?.before ?? shownFavorite(id, kind) ?? favoriteStored.get(key) ?? false;
+  const before = intent?.before ?? shown ?? confirmed ?? false;
   const target = intent?.target ?? !before;
+  let settled = false;
   const run = (previous ?? Promise.resolve()).then(async (): Promise<boolean | null> => {
     apply(target);
     try {
@@ -566,13 +567,15 @@ export async function setFavorite(
       const stored = typeof response?.favorite === 'boolean' ? response.favorite : target;
       favoriteStored.set(key, stored);
       if (stored !== target) apply(stored);
+      settled = true;
       return stored;
     } catch (error) {
       reportAppIssue('setFavorite', error, { promptId: id });
       showNotification(t('messages.error'), 'error');
       reportIfGone(error, id);
+      settled = true;
       // A click already waiting behind this one still decides the final value.
-      if ((favoriteQueued.get(key) ?? 0) > 1) return null;
+      if (favoriteQueues.get(key) !== run) return null;
       // Roll back to the last value the server confirmed, not an older
       // optimistic value that a queued click may already have replaced.
       const rollback = favoriteStored.get(key) ?? before;
@@ -581,14 +584,8 @@ export async function setFavorite(
     }
   });
   favoriteQueues.set(key, run);
-  try {
-    return await run;
-  } finally {
-    const pending = Math.max(0, (favoriteQueued.get(key) ?? 1) - 1);
-    if (pending === 0) favoriteQueued.delete(key);
-    else favoriteQueued.set(key, pending);
-    if (favoriteQueues.get(key) === run) {
-      favoriteQueues.delete(key);
-    }
-  }
+  return run.finally(() => {
+    if (!settled) return;
+    if (favoriteQueues.get(key) === run) favoriteQueues.delete(key);
+  });
 }

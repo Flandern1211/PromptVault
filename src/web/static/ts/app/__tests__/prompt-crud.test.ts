@@ -528,6 +528,29 @@ describe('setFavorite', () => {
     ]);
   });
 
+  it('does not count an earlier settled click as pending after three rapid clicks', async () => {
+    promptCache['1'] = makePrompt({ favorite: false });
+    const apply = painter('1');
+    const resolvers: Array<(value: { favorite: boolean }) => void> = [];
+    apiFetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => resolvers.push(resolve as (value: { favorite: boolean }) => void))
+    );
+
+    const first = setFavorite('1', 'prompt', apply, { before: false, target: true });
+    const second = setFavorite('1', 'prompt', apply, { before: true, target: false });
+    const third = setFavorite('1', 'prompt', apply, { before: false, target: true });
+    await vi.waitFor(() => expect(resolvers).toHaveLength(1));
+    resolvers[0]?.({ favorite: true });
+    expect(await first).toBe(true);
+    await vi.waitFor(() => expect(resolvers).toHaveLength(2));
+    resolvers[1]?.({ favorite: false });
+    expect(await second).toBe(false);
+    await vi.waitFor(() => expect(resolvers).toHaveLength(3));
+    resolvers[2]?.({ favorite: true });
+    expect(await third).toBe(true);
+  });
+
   it('a click queued behind a failed one keeps its own value', async () => {
     promptCache['1'] = makePrompt({ favorite: false });
     const apply = painter('1');

@@ -19,12 +19,21 @@ function storedDensity(): LibraryDensity | null {
   }
 }
 
+/** Restore the viewer's density as soon as the library markup is parsed. */
+export function restoreLibraryDensity(root: ParentNode = document): void {
+  const layout =
+    root instanceof HTMLElement && root.id === 'library-layout'
+      ? root
+      : root.querySelector<HTMLElement>('#library-layout');
+  if (!layout) return;
+  layout.dataset.density = storedDensity() ?? 'comfortable';
+}
+
 /** Restore the viewer's density before rows are rendered, without a layout shift. */
 export function initLibraryDensity(): void {
   const root = document.getElementById('library-layout');
   if (!root) return;
-  const density = storedDensity() ?? 'comfortable';
-  root.dataset.density = density;
+  restoreLibraryDensity(root);
   const button = document.getElementById('library-density-toggle');
   if (!button) return;
   const sync = (): void => {

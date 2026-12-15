@@ -118,6 +118,21 @@ describe('library keyboard shortcuts', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  it('blocks Ctrl/Cmd+S when the event originates inside an overlay', () => {
+    const overlay = document.createElement('div');
+    overlay.setAttribute('role', 'menu');
+    document.body.appendChild(overlay);
+    const context = actions({
+      isEditorOpen: () => true,
+      isOverlayTarget: (target) => target === overlay,
+    });
+    const event = press({ key: 's', code: 'KeyS', ctrlKey: true }, overlay);
+
+    expect(runLibraryShortcut(event, context)).toBe(true);
+    expect(context.saveEditor).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   it('does not save when the editor is closed', () => {
     const context = actions();
     expect(runLibraryShortcut(press({ key: 's', code: 'KeyS', ctrlKey: true }), context)).toBe(

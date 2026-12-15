@@ -113,6 +113,13 @@ function toggleItemFavorite(
     item.favorite = favorite;
     if (kind === 'skill') setPaneSkillFavorite(id, favorite);
     else setPaneFavorite(id, favorite);
+    // The pane can hold a different object from the list cache after a summary
+    // merge. Always synchronize its star with the value the queue painted.
+    const paneItem = currentPaneItem();
+    if (paneItem && String(paneItem.id) === id && paneItem.favorite !== favorite) {
+      if (kind === 'skill') setPaneSkillFavorite(id, favorite);
+      else setPaneFavorite(id, favorite);
+    }
     updateListItem(id, { favorite });
   };
   paint(next);

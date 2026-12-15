@@ -19,6 +19,7 @@ import {
   clearSelection,
   handleCheckboxChange,
   initializeBulkActions,
+  pruneSelection,
   selectedPromptIds,
 } from '../bulk-actions';
 import { getSelection, initSelection, selectByPointer } from '../library-selection';
@@ -55,6 +56,12 @@ describe('bulk toolbar in place of the list header', () => {
     expect(toolbar()).toBe('none');
     expect(hidden('library-list-controls')).toBe(false);
     expect(hidden('library-list-title', 'sr-only')).toBe(false);
+  });
+
+  it('compares selection keys as strings', () => {
+    selectedPromptIds.add(7);
+    pruneSelection(['7', 'alpha']);
+    expect([...selectedPromptIds]).toEqual([7]);
   });
 
   it('does not change the pane selection', () => {

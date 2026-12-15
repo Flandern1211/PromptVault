@@ -24,7 +24,10 @@ export interface LibraryShortcutActions {
   requestPromptEditorClose: () => void;
   isConfirmingDiscard: () => boolean;
   isEditorOpen: () => boolean;
+  /** True while any modal, menu, autocomplete or popover owns the interaction. */
   hasOpenModal: () => boolean;
+  /** True when the key event originated inside one of those overlays. */
+  isOverlayTarget?: (target: EventTarget | null) => boolean;
   notifySelectPromptFirst: () => void;
 }
 
@@ -62,7 +65,7 @@ function saveEditorShortcut({ event, actions }: ShortcutContext): boolean {
     return false;
   }
   if (!actions.isEditorOpen()) return false;
-  if (actions.hasOpenModal()) return true;
+  if (actions.isOverlayTarget?.(event.target) || actions.hasOpenModal()) return true;
   actions.saveEditor();
   return true;
 }

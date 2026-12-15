@@ -5,15 +5,16 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PromptSummary } from '@/types';
+import type { PromptResponse, PromptSummary } from '@/types';
 
 vi.mock('i18next', () => ({ default: { t: vi.fn((key: string) => key), language: 'en' } }));
 
 const apiFetchMock = vi.fn();
+const apiGetMock = vi.fn();
 vi.mock('@/utils/api', async (importOriginal) => ({
   APIRequestError: (await importOriginal<typeof import('@/utils/api')>()).APIRequestError,
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
-  apiGet: vi.fn(),
+  apiGet: (...args: unknown[]) => apiGetMock(...args),
 }));
 
 vi.mock('@/utils/dialogs', () => ({ confirmAsync: vi.fn(async () => false) }));
@@ -94,6 +95,7 @@ function renderedIds(): string[] {
 describe('favouriting from the list', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
+    apiGetMock.mockReset();
     mountFavoritesView();
     const { applyLibraryView } = await import('../library-view');
     applyLibraryView({ favorites: true, sharedWithMe: false, itemType: 'all' });
@@ -137,6 +139,30 @@ describe('favouriting from the list', () => {
     const second = document.querySelector('.prompt-item[data-id="2"]');
     expect(second).not.toBeNull();
     expect((second as HTMLElement).querySelector('.row-link')).not.toBeNull();
+  });
+
+  it('rolls the pane star back with the list when the latest request fails', async () => {
+    const { promptCache } = await import('../prompt-list');
+    const paneModule = await import('../reading-pane');
+    const selection = await import('../library-selection');
+    const full = { ...item(1), item_type: 'prompt', prompt: 'Full body' } as PromptResponse;
+    promptCache['1'] = { ...item(1) };
+    await renderRows(['1']);
+    selection.initSelection('library');
+    paneModule.initReadingPane();
+    window.scrollTo = vi.fn();
+    apiGetMock.mockResolvedValueOnce(full);
+    selection.selectByPointer('1');
+    await vi.waitFor(() => expect(paneModule.getPaneState()).toBe('ready'));
+    const star = document.querySelector<HTMLButtonElement>('#reading-pane .favorite-btn')!;
+    expect(star.getAttribute('aria-pressed')).toBe('true');
+
+    apiFetchMock.mockRejectedValueOnce(new Error('failed'));
+    const result = handlers()?.onToggleFavorite(promptCache['1']);
+    expect(star.getAttribute('aria-pressed')).toBe('false');
+    await result;
+
+    expect(star.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('puts a row back when a queued second click re-favourites it', async () => {

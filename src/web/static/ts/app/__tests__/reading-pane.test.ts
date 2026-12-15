@@ -41,6 +41,7 @@ import { setItemActionHandlers, type ItemActionHandlers } from '../list-row';
 import { promptCache } from '../prompt-list';
 import {
   copyRowPrompt,
+  currentPaneItem,
   getPaneState,
   handleItemGone,
   initReadingPane,
@@ -640,6 +641,34 @@ describe('after actions', () => {
 
     expect(find('.pane-title').textContent).toBe('Updated title');
     expect(find('.pane-content').textContent).toContain('For [AUDIENCE]');
+  });
+
+  it('uses the latest merged prompt in pane action handlers', async () => {
+    await open(prompt());
+    syncPaneSummary('1', {
+      ...prompt(),
+      title: 'Updated title',
+      prompt: 'Updated body for [AUDIENCE].',
+    } as unknown as PromptResponse);
+
+    find<HTMLButtonElement>('.share-btn').click();
+    expect(handlers.onShare).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Updated title', prompt: 'Updated body for [AUDIENCE].' })
+    );
+    find<HTMLButtonElement>('.history-btn').click();
+    expect(handlers.onShowHistory).toHaveBeenLastCalledWith(1, 'Updated title');
+  });
+
+  it('clears the current item after a refresh returns not found', async () => {
+    await open(prompt());
+    apiGet.mockRejectedValueOnce(notFound());
+    await refreshPane();
+
+    expect(getPaneState()).toBe('not-found');
+    expect(currentPaneItem()).toBeNull();
+    document.dispatchEvent(new CustomEvent('language-changed'));
+    expect(getPaneState()).toBe('not-found');
+    expect(pane().textContent).not.toContain('Blog post outline');
   });
 
   it('redraws in the new language', async () => {
