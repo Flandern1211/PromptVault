@@ -458,14 +458,22 @@ class TestAdminBand:
 
     @pytest.mark.parametrize(
         ("item", "href"),
-        [("admin-users", "/admin/users"), ("admin-sessions", "/admin/sessions")],
+        [
+            ("admin-users", "/admin/users"),
+            ("admin-sessions", "/admin/sessions"),
+            ("admin-observability", "/admin/observability"),
+        ],
     )
     def test_band_links_and_current_cue(self, item: str, href: str) -> None:
         root = render_shell(section="admin", item=item, is_admin_page=True)
         band = nav(root, "Admin sections")
         assert band.get("data-i18n") == "[aria-label]accessibility.labels.adminSections"
         links = band.find_all("a")
-        assert [a.get("href") for a in links] == ["/admin/users", "/admin/sessions"]
+        assert [a.get("href") for a in links] == [
+            "/admin/users",
+            "/admin/sessions",
+            "/admin/observability",
+        ]
         assert all(a.has("data-requires-online") for a in links)
         assert [a.get("href") for a in current_links(band)] == [href]
         assert band.find_all("button") == []
@@ -482,6 +490,7 @@ class TestAdminBand:
             "/admin/users",
             "/admin/users",
             "/admin/sessions",
+            "/admin/observability",
         ]
         assert [a.get("href") for a in current_links(entry)] == ["/admin/sessions"]
 
