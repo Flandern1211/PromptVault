@@ -675,7 +675,13 @@
       "unknownDevice": "Appareil inconnu",
       "unknownBrowser": "Navigateur inconnu",
       "unknownOS": "Système d’exploitation inconnu"
-    }
+    },
+    "note": {
+      "selfHosted": "Auto-hébergé · Vos données restent sur votre propre serveur."
+    },
+    "requiredField": "Champ requis",
+    "passwordMinLength": "12 caractères minimum.",
+    "passwordMismatchHint": "Doit correspondre au champ du mot de passe."
   },
   "admin": {
     "nav": {
@@ -880,7 +886,8 @@
       "settingsMenu": "Paramètres",
       "accountMenu": "Compte",
       "adminSections": "Sections d'administration",
-      "language": "Langue"
+      "language": "Langue",
+      "workspaceNavigation": "Navigation de l’espace de travail"
     },
     "keyboardHelp": {
       "title": "Raccourcis clavier et repères",
@@ -1213,5 +1220,25 @@
       "older": "Plus ancien",
       "undated": "Sans date"
     }
+  },
+  "commandPalette": {
+    "title": "Palette de commandes",
+    "open": "Ouvrir la palette de commandes",
+    "placeholder": "Rechercher des prompts, skills, tags…",
+    "searchResults": "Résultats de recherche",
+    "groups": {
+      "recent": "Récents",
+      "actions": "Actions",
+      "prompts": "Prompts",
+      "skills": "Skills",
+      "categories": "Catégories",
+      "tags": "Tags",
+      "search": "Recherche"
+    },
+    "empty": "Aucun résultat pour « {{query}} »",
+    "emptyHint": "Vérifiez l’orthographe ou activez la correspondance partielle dans Filtres.",
+    "create": "Créer un prompt intitulé « {{query}} »",
+    "searchAll": "Rechercher partout « {{query}} »",
+    "hint": "↑ ↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer"
   }
 }

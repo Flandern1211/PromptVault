@@ -19,6 +19,7 @@ import { createModal } from '@components';
 import { initKeyboardSafeScroll, initMobileNav } from '@/mobile-nav';
 import { initSearchOverlay, openSearchOverlay } from '@/search-overlay';
 import { initShellMenu } from '@/shell-menu';
+import { consumePendingCommandPaletteSearch, openCommandPalette } from '@/command-palette';
 import { initOfflineIndicator, registerServiceWorker } from '@/sw-register';
 import { attachPullToRefresh } from '@/gestures';
 import { logout, hideAuthOnlyElements, fetchRoleAndRevealAdmin } from '@/utils/auth-nav';
@@ -139,8 +140,12 @@ function hideModal(): void {
   }
 }
 
-/** Focus the desktop search box, or open the mobile search overlay when it is hidden. */
+/** `/` and Cmd/Ctrl+K open the command palette; fall back to search when no palette is rendered. */
 function focusSearch(): void {
+  if (document.getElementById('command-palette')) {
+    openCommandPalette();
+    return;
+  }
   const input = document.getElementById('search-input') as HTMLInputElement | null;
   if (input && input.offsetParent !== null) {
     input.focus();
@@ -622,7 +627,7 @@ async function initializeApp(): Promise<void> {
   // The addressed prompt loads on its own, so a deep link works even when its
   // row is not in the first page of the list.
   readInitialSelection();
-  void loadPrompts();
+  void loadPrompts().then(() => consumePendingCommandPaletteSearch());
   void loadCategories();
   void loadTags();
 

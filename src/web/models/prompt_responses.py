@@ -86,7 +86,7 @@ class PromptSummary(PromptResponse):
     full body. See docs/agents/api.md for the migration note.
     """
 
-    prompt: str | None = Field(
+    prompt: str | None = Field(  # type: ignore[assignment]
         None,
         description=(
             "Always null in a list page (breaking change, see docs/agents/api.md); "

@@ -8,7 +8,7 @@
     {% import "macros/app_shell.html" as app_shell %}
     {% import "macros/page_footer.html" as page_footer %}
     <meta charset="UTF-8" />
-    <script src="/static/theme.js"></script>
+    {% include 'macros/theme_bootstrap.html' %}
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta
       name="description"
@@ -21,7 +21,7 @@
     <meta name="apple-mobile-web-app-title" content="PromptVault" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#3B82F6" />
+    <meta name="theme-color" content="#1D4ED8" />
     {{ scripts.load_css('profile', true) }}
     <script src="https://unpkg.com/i18next@23.7.6/i18next.min.js"></script>
     <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
@@ -32,7 +32,7 @@
 
     <!-- Main Content -->
     <main id="main-content" role="main" class="max-w-4xl mx-auto px-4 py-8">
-      <h1 class="text-2xl font-bold text-ink mb-6 dark:text-ink" data-i18n="auth.profile.title">
+      <h1 class="mb-6 text-2xl font-semibold text-ink" data-i18n="auth.profile.title">
         Your Profile
       </h1>
       <!-- Profile Info Section -->
@@ -176,7 +176,7 @@
                   <span class="text-xl" aria-hidden="true">👁️</span>
                 </button>
               </div>
-              <p id="current-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">Required field.</p>
+              <p id="current-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink"><span data-i18n="auth.requiredField">Required field</span></p>
               <p
                 id="current-password-error"
                 class="text-danger text-xs mt-1 hidden"
@@ -218,7 +218,7 @@
                 </button>
               </div>
               <p id="new-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">
-                Minimum 12 characters.
+                <span data-i18n="auth.passwordMinLength">Minimum 12 characters.</span>
               </p>
               <p
                 id="new-password-error"
@@ -302,7 +302,7 @@
                 </button>
               </div>
               <p id="confirm-new-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">
-                Must match the new password field.
+                <span data-i18n="auth.passwordMismatchHint">Must match the password field.</span>
               </p>
               <p
                 id="confirm-new-password-error"

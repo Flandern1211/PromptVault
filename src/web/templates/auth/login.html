@@ -8,7 +8,7 @@
     {% import "macros/mobile_drawer.html" as drawer %}
     {% import "macros/page_footer.html" as page_footer %}
     <meta charset="UTF-8" />
-    <script src="/static/theme.js"></script>
+    {% include 'macros/theme_bootstrap.html' %}
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <meta
       name="description"
@@ -21,52 +21,21 @@
     <meta name="apple-mobile-web-app-title" content="PromptVault" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#3B82F6" />
+    <meta name="theme-color" content="#1D4ED8" />
     {{ scripts.load_css('auth', true) }}
     <script src="https://unpkg.com/i18next@23.7.6/i18next.min.js"></script>
     <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
     <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
-  <body class="bg-surface min-h-screen flex flex-col dark:bg-canvas">
+  <body class="flex min-h-screen flex-col bg-canvas text-ink">
     <a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent"
       >Skip to main content</a
     >
-    <header class="bg-surface border-b border-line dark:bg-canvas dark:border-line-strong" role="banner" aria-label="Site header">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between h-16">
-          <a
-            href="/"
-            class="inline-flex focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-lg"
-            aria-label="PromptVault home"
-            data-i18n="[aria-label]accessibility.labels.home"
-          >
-            <img
-              src="/static/images/promptvault_logo_frontend.webp"
-              alt=""
-              aria-hidden="true"
-              class="h-8 w-8 border-2 border-line-strong rounded-lg shadow-popover dark:border-line-strong"
-            />
-          </a>
-          <div class="flex items-center gap-2">
-            <div class="hidden md:block">
-              {% include 'macros/language_selector.html' %}
-            </div>
-            {{ drawer.toggle_button() }}
-          </div>
-        </div>
-      </div>
-    </header>
-    {{ drawer.minimal_drawer() }}
-    <main
-      id="main-content"
-      role="main"
-      class="min-h-screen flex flex-col items-center justify-center px-4 flex-1"
-    >
-      <!-- Logo/Header Section -->
-      <div class="text-center mb-8">
+    <header class="border-b border-line bg-surface" role="banner" aria-label="Site header">
+      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <a
           href="/"
-          class="inline-flex items-center gap-3 mb-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-lg"
+          class="inline-flex items-center gap-2 rounded-control text-base font-bold tracking-[-0.015em] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           aria-label="PromptVault home"
           data-i18n="[aria-label]accessibility.labels.home"
         >
@@ -74,16 +43,26 @@
             src="/static/images/promptvault_logo_frontend.webp"
             alt=""
             aria-hidden="true"
-            class="h-11 w-11 border-2 border-line-strong rounded-lg shadow-popover dark:border-line-strong"
+            class="h-7 w-7 rounded-[6px] border border-line-strong"
           />
-          <h1 class="text-4xl font-bold text-ink dark:text-ink">PromptVault</h1>
+          <span>PromptVault</span>
         </a>
-        <p class="text-ink-2 dark:text-ink" data-i18n="auth.login.subtitle">Sign in to your account</p>
+        <div class="flex items-center gap-2">
+          <div class="hidden md:block">
+            {% include 'macros/language_selector.html' %}
+          </div>
+          {{ drawer.toggle_button() }}
+        </div>
       </div>
-
-      <!-- Login Card -->
-      <div class="p-8 max-w-md w-full">
-        <form id="login-form" class="space-y-4" novalidate>
+    </header>
+    {{ drawer.minimal_drawer() }}
+    <main id="main-content" role="main" class="auth-page">
+      <div class="auth-card">
+        <div>
+          <h1 data-i18n="auth.login.title">Login</h1>
+          <p class="auth-sub" data-i18n="auth.login.subtitle">Sign in to your account</p>
+        </div>
+        <form id="login-form" class="flex flex-col gap-4" novalidate>
           <div
             id="login-error-summary"
             class="validation-error-banner"
@@ -96,7 +75,7 @@
           <div>
             <label
               for="username-or-email"
-              class="block text-sm font-medium text-ink mb-2 dark:text-ink"
+              class="mb-1.5 block text-[13px] font-medium text-ink-2"
               data-i18n="auth.login.usernameOrEmail"
             >
               Username or Email
@@ -111,11 +90,11 @@
               autocomplete="username"
               aria-required="true"
               aria-describedby="username-error"
-              class="w-full min-h-11 px-3 py-2 text-sm text-ink border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:text-ink dark:border-faint"
+              class="w-full min-h-9 px-3 py-2 text-base text-ink border border-line-strong rounded-control focus:outline-none focus:ring-[3px] focus:ring-accent/25 focus:border-accent placeholder:text-muted-ink disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed"
             />
             <p
               id="username-error"
-              class="text-danger text-xs mt-1 hidden"
+              class="mt-1 hidden text-xs text-danger"
               role="alert"
               aria-live="assertive"
             ></p>
@@ -125,7 +104,7 @@
           <div>
             <label
               for="password"
-              class="block text-sm font-medium text-ink mb-2 dark:text-ink"
+              class="mb-1.5 block text-[13px] font-medium text-ink-2"
               data-i18n="auth.login.password"
             >
               Password
@@ -141,7 +120,7 @@
                 autocomplete="current-password"
                 aria-required="true"
                 aria-describedby="password-hint password-error"
-                class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-ink border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:text-ink dark:border-faint"
+                class="w-full min-h-9 px-3 py-2 pr-12 text-base text-ink border border-line-strong rounded-control focus:outline-none focus:ring-[3px] focus:ring-accent/25 focus:border-accent placeholder:text-muted-ink disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed"
               />
               <button
                 type="button"
@@ -154,10 +133,10 @@
                 <span aria-hidden="true">👁️</span>
               </button>
             </div>
-            <p id="password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">Required field</p>
+            <p id="password-hint" class="mt-1 text-xs text-muted-ink"><span data-i18n="auth.requiredField">Required field</span></p>
             <p
               id="password-error"
-              class="text-danger text-xs mt-1 hidden"
+              class="mt-1 hidden text-xs text-danger"
               role="alert"
               aria-live="assertive"
             ></p>
@@ -182,10 +161,10 @@
           </label>
 
           <!-- Login Button -->
-          <div class="border-t pt-4 mt-4">
+          <div class="border-t border-line pt-4">
             <button
               type="submit"
-              class="w-full px-4 py-3 text-base font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
+              class="auth-primary w-full"
               data-i18n="auth.login.loginButton"
             >
               Login
@@ -193,20 +172,20 @@
           </div>
 
           <!-- Links -->
-          <div class="space-y-2 pt-2">
+          <div class="space-y-2">
             <a
               href="/auth/forgot-password"
-              class="block text-center text-accent hover:text-accent dark:text-accent dark:text-accent font-medium transition-colors text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded"
+              class="auth-link block text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded"
               data-i18n="auth.login.forgotPassword"
               tabindex="0"
             >
               Forgot password?
             </a>
-            <p class="text-center text-ink-2 text-sm dark:text-ink">
+            <p class="auth-foot">
               <span data-i18n="auth.login.noAccount">Don't have an account?</span>
               <a
                 href="/auth/register"
-                class="text-accent hover:text-accent dark:text-accent dark:text-accent font-medium ml-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded"
+                class="auth-link ml-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded"
                 data-i18n="auth.login.registerLink"
                 tabindex="0"
               >
@@ -231,7 +210,7 @@
              when the account has 2FA enabled) -->
         <form id="totp-challenge-form" class="hidden space-y-4" novalidate>
           <h2
-            class="text-lg font-semibold text-ink dark:text-ink"
+            class="text-xl font-semibold text-ink"
             data-i18n="auth.login.twoFactorTitle"
           >
             Two-factor authentication
@@ -251,7 +230,7 @@
           <div>
             <label
               for="totp-challenge-code"
-              class="block text-sm font-medium text-ink mb-2 dark:text-ink"
+              class="mb-1.5 block text-[13px] font-medium text-ink-2"
               data-i18n="auth.login.twoFactorCodeLabel"
             >
               Authentication code
@@ -267,20 +246,20 @@
               required
               aria-required="true"
               aria-describedby="totp-challenge-code-error"
-              class="w-full px-3 py-2 text-sm text-ink border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint dark:text-ink dark:border-faint"
+              class="w-full min-h-9 px-3 py-2 text-base text-ink border border-line-strong rounded-control focus:outline-none focus:ring-[3px] focus:ring-accent/25 focus:border-accent placeholder:text-muted-ink disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed"
             />
             <p
               id="totp-challenge-code-error"
-              class="text-danger text-xs mt-1 hidden"
+              class="mt-1 hidden text-xs text-danger"
               role="alert"
               aria-live="assertive"
             ></p>
           </div>
 
-          <div class="border-t pt-4 mt-4">
+          <div class="border-t border-line pt-4">
             <button
               type="submit"
-              class="w-full px-4 py-3 text-base font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
+              class="auth-primary w-full"
               data-i18n="auth.login.twoFactorVerifyButton"
             >
               Verify
@@ -290,13 +269,17 @@
           <button
             type="button"
             id="totp-challenge-back"
-            class="w-full text-center text-accent hover:text-accent dark:text-accent dark:text-accent font-medium transition-colors text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded"
+            class="auth-link w-full text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded"
             data-i18n="auth.login.twoFactorBackButton"
           >
             Back to login
           </button>
         </form>
       </div>
+      <p class="auth-note">
+        <svg class="h-3.5 w-3.5 shrink-0 text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span data-i18n="auth.note.selfHosted">Self-hosted · Your data stays on your own server.</span>
+      </p>
     </main>
 
     {{ page_footer.site_footer() }}

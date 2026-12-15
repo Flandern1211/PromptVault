@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'); // src/web/static
-const LANGS = ['en', 'fr', 'es', 'de'] as const;
+const LANGS = ['en', 'fr', 'es', 'de', 'zh-CN'] as const;
 
 type Tree = { [key: string]: string | Tree };
 

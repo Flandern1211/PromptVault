@@ -12,8 +12,9 @@ import en from '../../locales/en.json';
 import fr from '../../locales/fr.json';
 import es from '../../locales/es.json';
 import de from '../../locales/de.json';
+import zhCN from '../../locales/zh-CN.json';
 
-const locales = { en, fr, es, de };
+const locales = { en, fr, es, de, 'zh-CN': zhCN };
 const templates = 'src/web/templates';
 const templateKeys = new Set<string>();
 

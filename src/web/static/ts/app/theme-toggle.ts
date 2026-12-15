@@ -25,6 +25,11 @@ export function syncThemeToggle(): void {
   const theme = currentTheme();
   button.setAttribute('aria-pressed', String(theme === 'dark'));
   button.dataset.theme = theme;
+  // The icon shows the theme in use; the accessible name states it, the title offers the switch.
+  button.setAttribute(
+    'aria-label',
+    tUnsafe(theme === 'dark' ? 'nav.theme.dark' : 'nav.theme.light')
+  );
   button.title = tUnsafe(theme === 'dark' ? 'nav.theme.light' : 'nav.theme.dark');
   button.querySelectorAll<HTMLElement>('[data-theme-icon]').forEach((icon) => {
     icon.classList.toggle('hidden', icon.dataset.themeIcon !== theme);
@@ -40,12 +45,19 @@ function toggleTheme(): void {
  * Wire the toggle and the paths that change the theme without it: the
  * account's saved preference, another tab, or the OS following `system`.
  */
+const wiredButtons = new WeakSet<HTMLButtonElement>();
+
 export function initThemeToggle(): void {
-  const button = document.getElementById('theme-toggle');
+  const button = document.getElementById('theme-toggle') as HTMLButtonElement | null;
   if (!button) return;
-  button.addEventListener('click', toggleTheme);
+  if (!wiredButtons.has(button)) {
+    wiredButtons.add(button);
+    button.addEventListener('click', toggleTheme);
+  }
   window.addEventListener('storage', syncThemeToggle);
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeToggle);
+  if (typeof window.matchMedia === 'function') {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeToggle);
+  }
   document.addEventListener('translations-updated', syncThemeToggle);
   syncThemeToggle();
 }

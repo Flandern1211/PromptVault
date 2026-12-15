@@ -431,7 +431,7 @@ test.describe('Focus is never hidden behind a sticky or fixed bar', () => {
 test.describe('Bar from 768 px up', () => {
   // The brand name and the Settings and Account labels hide below 1280 px (labels stay in the accessible name).
   const COMPACT_WIDTHS = [768, 900, 1023, 1024, 1180];
-  const LOCALES = ['en', 'fr', 'es', 'de'];
+  const LOCALES = ['en', 'fr', 'es', 'de', 'zh-CN'];
   const PAGES = ['/', '/manage-tags', '/admin/users'];
 
   async function useLocale(page: Page, locale: string): Promise<void> {
@@ -503,6 +503,64 @@ test.describe('Bar from 768 px up', () => {
       }
     });
   }
+
+  test('interactions in zh-CN keep translated labels after the first render', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      window.localStorage.setItem('i18nextLng', 'zh-CN');
+      // Simulate a slow locale request so the English SSR labels would be paintable if the gate were missing.
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (url.includes('/static/locales/zh-CN.json')) {
+          return new Promise((resolve, reject) => {
+            window.setTimeout(() => originalFetch(input, init).then(resolve, reject), 400);
+          });
+        }
+        return originalFetch(input, init);
+      };
+    });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+    await expect(page.locator('#new-menu-btn')).toContainText('新建');
+
+    const samples = await page.evaluate(() => {
+      const result: Array<{ text: string; lang: string | null }> = [];
+      const root = document.body;
+      const collect = (): void => {
+        result.push({ text: root.innerText, lang: document.documentElement.getAttribute('lang') });
+      };
+      collect();
+      const observer = new MutationObserver(collect);
+      observer.observe(root, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['aria-label', 'title'],
+      });
+      (document.getElementById('new-menu-btn') as HTMLButtonElement | null)?.click();
+      (document.getElementById('theme-toggle') as HTMLButtonElement | null)?.click();
+      window.setTimeout(() => observer.disconnect(), 250);
+      (
+        window as unknown as { __zhSamples?: Array<{ text: string; lang: string | null }> }
+      ).__zhSamples = result;
+      return result.length;
+    });
+    expect(samples).toBeGreaterThan(0);
+    await page.waitForTimeout(300);
+    const observed = await page.evaluate(
+      () =>
+        (window as unknown as { __zhSamples?: Array<{ text: string; lang: string | null }> })
+          .__zhSamples ?? []
+    );
+    expect(observed.length).toBeGreaterThan(0);
+    for (const sample of observed) {
+      expect(sample.lang).toBe('zh-CN');
+      expect(sample.text).not.toMatch(/(Settings|Account|Library|Sign in)/);
+    }
+  });
 
   test('below 768 px the desktop bar is gone, from 768 px the drawer is gone', async ({ page }) => {
     await page.setViewportSize({ width: 767, height: 800 });

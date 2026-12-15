@@ -82,7 +82,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Outfit', 'sans-serif'],
+        sans: ['Outfit', 'Noto Sans SC', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'IBM Plex Mono', 'ui-monospace', 'monospace'],
       },
       fontWeight: {
         normal: '400',
@@ -91,11 +92,9 @@ export default {
         bold: '700',
         extrabold: '800',
       },
-      // Linear-style UI refresh: the 13px body scale. These used to be
-      // xs 12 / sm 14 / base 16; moving them would silently shrink most of
-      // the app, so the refresh relies on explicit sizes for its small text.
+      // FLA-21 type scale: xs 12 / sm 14 / base 16 / xl 20; page titles 24px 600.
       fontSize: {
-        xs: '13px',
+        xs: '12px',
         sm: '14px',
         base: '16px',
         lg: '18px',

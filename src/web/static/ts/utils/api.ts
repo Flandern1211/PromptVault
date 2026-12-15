@@ -148,7 +148,7 @@ function parseRetryAfter(response: Response): number | undefined {
 
 /**
  * Surface a rate-limit (429) to the user via a warning toast, including the
- * wait time when known. Kept i18n-ready so callers don't duplicate the string.
+ * wait time when known. Callers share this localized message.
  */
 function notifyRateLimited(retryAfter?: number): void {
   const message =

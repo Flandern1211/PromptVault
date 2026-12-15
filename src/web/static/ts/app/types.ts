@@ -13,6 +13,7 @@ export interface TagInfo {
 export interface CategoryItem {
   name: string;
   color?: string | null;
+  usage_count?: number | null;
 }
 
 export interface TagItem {

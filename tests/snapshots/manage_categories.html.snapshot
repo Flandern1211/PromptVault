@@ -5,7 +5,47 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<script src="/static/theme.js"></script>
+<script>
+(() => {
+const key = 'promptvault.theme';
+const system = window.matchMedia('(prefers-color-scheme: dark)');
+let preference = 'system';
+function apply() {
+document.documentElement.classList.toggle(
+'dark',
+preference === 'dark' || (preference === 'system' && system.matches)
+);
+}
+window.setPromptVaultTheme = (value) => {
+if (value !== 'system' && value !== 'light' && value !== 'dark') return;
+preference = value;
+try {
+window.localStorage.setItem(key, value);
+} catch {
+// The preference still applies for this page when storage is unavailable.
+}
+apply();
+};
+function readPreference() {
+try {
+const value = window.localStorage.getItem(key);
+preference = value === 'light' || value === 'dark' ? value : 'system';
+} catch {
+// Keep the current preference when storage is unavailable.
+}
+apply();
+}
+system.addEventListener('change', apply);
+window.addEventListener('storage', (event) => {
+if (event.key === key || event.key === null) readPreference();
+});
+readPreference();
+})();
+</script>
+<style>
+html { background: #f7f8fa; color-scheme: light; }
+html.dark { background: #0b0f14; color-scheme: dark; }
+</style>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
 <meta
 name="description"
@@ -18,7 +58,7 @@ content="Manage Categories - Create and organize categories to structure your pr
 <meta name="apple-mobile-web-app-title" content="PromptVault" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="theme-color" content="#3B82F6" />
+<meta name="theme-color" content="#1D4ED8" />
 <script src="https://unpkg.com/i18next@23.7.6/i18next.min.js"></script>
 <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
 <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
@@ -54,11 +94,12 @@ content="Manage Categories - Create and organize categories to structure your pr
 <symbol id="shell-icon-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
 </defs>
 </svg>
-<header class="relative z-30 border-b border-line bg-canvas text-ink dark:border-line dark:bg-canvas dark:text-ink" role="banner">
-<div class="mx-auto flex h-12 items-stretch gap-3 px-4 lg:px-5">
+<header class="relative z-30 border-b border-line bg-surface text-ink" role="banner">
+<div class="mx-auto flex h-16 items-center gap-4 px-4">
+<div class="flex min-w-0 flex-1 items-center gap-3">
 <a
 href="/"
-class="flex items-center gap-2 self-center rounded-control text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink hover:text-ink dark:text-ink dark:hover:text-ink"
+class="flex items-center gap-2 rounded-control text-base font-bold tracking-[-0.015em] whitespace-nowrap text-ink hover:text-ink"
 aria-label="PromptVault home"
 data-i18n="[aria-label]accessibility.labels.home"
 >
@@ -66,16 +107,16 @@ data-i18n="[aria-label]accessibility.labels.home"
 src="/static/images/promptvault_logo_frontend.webp"
 alt=""
 aria-hidden="true"
-class="h-7 w-7 shrink-0 rounded-[5px] border border-line-strong"
+class="h-6 w-6 shrink-0 rounded-[6px] border border-line-strong"
 />
 <span class="hidden xl:inline" data-shell-brand-name>PromptVault</span>
 </a>
 <nav class="hidden md:block" aria-label="Primary" data-i18n="[aria-label]accessibility.labels.primaryNavigation">
-<ul class="flex h-full gap-0.5">
+<ul class="flex h-16 gap-0.5">
 <li class="flex">
 <a
 href="/"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-sm font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-library"></use></svg><span data-i18n="nav.views.library">Library</span>
 </a>
@@ -83,7 +124,7 @@ class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border
 <li class="flex">
 <a
 href="/favorites"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-sm font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-star"></use></svg><span data-i18n="nav.views.favorites">Favorites</span>
 </a>
@@ -91,7 +132,7 @@ class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border
 <li class="flex">
 <a
 href="/shared"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-sm font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-inbox"></use></svg><span data-i18n="nav.views.sharedWithMe">Shared with me</span>
 </a>
@@ -99,14 +140,30 @@ class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border
 <li class="flex">
 <a
 href="/skills"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-sm font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-skill"></use></svg><span data-i18n="nav.views.skills">Skills</span>
 </a>
 </li>
 </ul>
 </nav>
-<div class="ml-auto flex items-stretch gap-2">
+</div>
+<div class="hidden min-w-[160px] flex-[0_1_320px] justify-center md:flex">
+<button
+type="button"
+id="command-palette-trigger"
+class="flex h-9 w-full max-w-[320px] items-center gap-2 rounded-control border border-line-strong bg-surface px-2.5 text-sm text-muted-ink hover:border-muted-ink hover:text-ink focus-ring"
+aria-label="Open command palette"
+data-i18n="[aria-label]commandPalette.open"
+aria-haspopup="dialog"
+aria-keyshortcuts="Control+K Meta+K"
+aria-controls="command-palette"
+>
+<svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-search"></use></svg><span class="flex-1 truncate text-left" data-i18n="commandPalette.placeholder">Search prompts, skills, tags…</span>
+<kbd class="rounded border border-line bg-canvas px-1 font-sans text-[10px] leading-4" aria-hidden="true">⌘K</kbd>
+</button>
+</div>
+<div class="flex flex-1 items-center justify-end gap-2">
 <div class="relative flex self-center">
 <button
 type="button"
@@ -114,7 +171,7 @@ id="new-menu-btn"
 aria-haspopup="menu"
 aria-expanded="false"
 aria-controls="new-menu"
-class="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-control bg-accent-solid px-2.5 text-xs font-semibold text-white shadow-raised hover:bg-accent-solid-hover forced-colors:[border:1px_solid_ButtonText] md:h-8"
+class="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-control bg-accent-solid px-3 text-sm font-semibold text-white shadow-raised hover:bg-accent-solid-hover forced-colors:[border:1px_solid_ButtonText] md:h-9"
 >
 <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-plus"></use></svg><span data-i18n="nav.new">New</span><svg class="hidden h-3.5 w-3.5 md:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-down"></use></svg>
 </button>
@@ -136,7 +193,7 @@ class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-48 rounded-card b
 <button
 type="button"
 id="settings-menu-btn"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
+class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-control border border-line-strong bg-surface px-3 text-sm font-medium text-ink-2 hover:bg-raised hover:text-ink data-[section=current]:border-accent data-[section=current]:text-ink"
 aria-expanded="false"
 aria-controls="settings-menu"
 data-section="current"
@@ -235,7 +292,7 @@ data-i18n="[aria-label]nav.documentationExternal"
 <button
 type="button"
 id="account-menu-btn"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
+class="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-control border border-line-strong bg-surface px-3 text-sm font-medium text-ink-2 hover:bg-raised hover:text-ink data-[section=current]:border-accent data-[section=current]:text-ink"
 aria-expanded="false"
 aria-controls="account-menu"
 >
@@ -282,6 +339,9 @@ data-requires-online
 </button>
 <button type="button" lang="de" data-lang="de" aria-pressed="false" class="language-option group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold">
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-globe"></use></svg><span>Deutsch</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
+</button>
+<button type="button" lang="zh-CN" data-lang="zh-CN" aria-pressed="false" class="language-option group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold">
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-globe"></use></svg><span>简体中文</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
 </button>
 </div>
 <div class="my-1.5 h-px bg-line" role="presentation"></div>
@@ -436,7 +496,7 @@ data-requires-online
 </div>
 <div role="group" aria-labelledby="drawer-account-label">
 <p id="drawer-account-label" class="px-2 pb-0.5 pt-2.5 text-[11px] font-medium text-muted-ink" data-i18n="nav.account">Account</p>
-<div role="group" aria-label="Language" data-i18n="[aria-label]accessibility.labels.language" class="grid grid-cols-4 gap-1 px-2 pb-1.5 pt-0.5">
+<div role="group" aria-label="Language" data-i18n="[aria-label]accessibility.labels.language" class="grid grid-cols-5 gap-1 px-2 pb-1.5 pt-0.5">
 <button
 type="button"
 lang="en"
@@ -469,6 +529,14 @@ aria-pressed="false"
 aria-label="Deutsch"
 class="language-option inline-flex h-11 items-center justify-center rounded-md border border-line bg-surface text-sm font-medium text-ink aria-pressed:border-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-bold"
 >DE</button>
+<button
+type="button"
+lang="zh-CN"
+data-lang="zh-CN"
+aria-pressed="false"
+aria-label="简体中文"
+class="language-option inline-flex h-11 items-center justify-center rounded-md border border-line bg-surface text-sm font-medium text-ink aria-pressed:border-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-bold"
+>中</button>
 </div>
 <ul>
 <li>
@@ -496,12 +564,53 @@ data-i18n="[aria-label]nav.documentationExternal"
 </nav>
 </div>
 </aside>
+<div
+id="command-palette"
+class="fixed inset-0 z-[60] hidden items-start justify-center bg-[rgb(17_24_39_/_0.4)] px-4 pt-[min(12vh,96px)] dark:bg-[rgb(0_0_0_/_0.6)]"
+role="dialog"
+aria-modal="true"
+aria-label="Command palette"
+data-i18n="[aria-label]commandPalette.title"
+>
+<div class="command-palette-panel flex flex-col" data-command-palette-panel>
+<div class="flex items-center gap-2.5 border-b border-line px-4 py-2.5">
+<svg class="h-4 w-4 shrink-0 text-muted-ink" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+<input
+type="text"
+id="command-palette-input"
+class="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-ink outline-none placeholder:text-muted-ink focus:outline-none"
+role="combobox"
+aria-expanded="true"
+aria-controls="command-palette-results"
+aria-autocomplete="list"
+aria-activedescendant=""
+aria-label="Search prompts, skills, tags…"
+data-i18n="[aria-label]commandPalette.placeholder"
+placeholder="Search prompts, skills, tags…"
+data-i18n-placeholder="commandPalette.placeholder"
+autocomplete="off"
+spellcheck="false"
+/>
+<kbd class="hidden rounded border border-line bg-canvas px-1.5 py-0.5 font-sans text-[10px] leading-4 text-muted-ink sm:block" aria-hidden="true">Esc</kbd>
+</div>
+<div
+id="command-palette-results"
+class="max-h-[calc(80vh-110px)] overflow-y-auto p-1.5"
+role="listbox"
+aria-label="Search results"
+data-i18n="[aria-label]commandPalette.searchResults"
+></div>
+<p class="border-t border-line px-3 py-2 text-xs text-muted-ink" data-i18n="commandPalette.hint">
+↑ ↓ to move · Enter to open · Esc to close
+</p>
+</div>
+</div>
 <main
 id="main-content"
 role="main"
 class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full"
 >
-<h1 class="text-3xl font-bold text-ink mb-2 dark:text-ink" data-i18n="categories.manage">
+<h1 class="text-2xl font-semibold text-ink mb-2 dark:text-ink" data-i18n="categories.manage">
 Manage Categories
 </h1>
 <div class="mb-6">
@@ -625,7 +734,7 @@ id="category-search"
 name="category_search"
 type="text"
 placeholder="Search categories..."
-aria-label="Search categories"
+aria-label="Search categories..."
 data-i18n-placeholder="management.searchCategoriesPlaceholder"
 data-i18n="[aria-label]management.searchCategoriesPlaceholder"
 class="w-full pl-3 pr-10 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
@@ -748,7 +857,7 @@ tabindex="-1"
 <input
 id="category-merge-target"
 type="number"
-aria-label="Merge target category ID"
+aria-label="Target ID"
 aria-describedby="category-merge-target-help category-merge-target-error"
 placeholder="Target ID"
 data-i18n-placeholder="management.targetIdPlaceholder"
@@ -766,12 +875,12 @@ id="category-merge-target-help"
 class="text-xs text-ink-2 dark:text-ink"
 data-i18n="management.mergeTargetHelp"
 >
-Target is the category that remains after merge.
+Target is the item that remains after merge.
 </p>
 <input
 id="category-merge-sources"
 type="text"
-aria-label="Source category IDs for merge"
+aria-label="Source IDs (comma-separated)"
 aria-describedby="category-merge-sources-help category-merge-sources-error"
 placeholder="Source IDs (comma-separated)"
 data-i18n-placeholder="management.sourceIdsPlaceholder"
@@ -804,8 +913,7 @@ Merge
 </div>
 <div class="border-t border-line-strong pt-4 dark:border-line-strong">
 <h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="actions.findReplace">
-Find & Replace
-</h3>
+Find &amp; Replace </h3>
 <div
 id="category-find-replace-error-summary"
 class="validation-error-banner"
@@ -817,7 +925,7 @@ tabindex="-1"
 <input
 id="category-find"
 type="text"
-aria-label="Find category name"
+aria-label="Find name"
 aria-describedby="category-find-error"
 placeholder="Find name"
 data-i18n-placeholder="management.findPlaceholder"
@@ -833,7 +941,7 @@ aria-live="assertive"
 <input
 id="category-replace"
 type="text"
-aria-label="Replacement category name"
+aria-label="Replace name"
 aria-describedby="category-replace-error"
 placeholder="Replace name"
 data-i18n-placeholder="management.replacePlaceholder"
@@ -859,7 +967,7 @@ Replace
 </div>
 <div class="border-t border-line-strong pt-4 dark:border-line-strong">
 <h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="actions.bulkDelete">
-Bulk Delete
+Delete Selected
 </h3>
 <div
 id="category-bulk-delete-error-summary"
@@ -872,7 +980,7 @@ tabindex="-1"
 <input
 id="category-bulk-delete-ids"
 type="text"
-aria-label="Category IDs to delete"
+aria-label="IDs (comma-separated)"
 aria-describedby="category-bulk-delete-ids-error"
 placeholder="IDs (comma-separated)"
 data-i18n-placeholder="management.idsPlaceholder"
@@ -924,8 +1032,7 @@ Undo
 <section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
 <div class="flex items-center justify-between mb-4">
 <h2 class="text-lg font-semibold text-ink dark:text-ink" data-i18n="management.importExport">
-Import & Export
-</h2>
+Import &amp; Export </h2>
 <span class="text-xs text-ink-2 dark:text-ink" data-i18n="management.importExportHint"
 >JSON only</span
 >
@@ -939,7 +1046,7 @@ Export
 <span class="text-xs text-ink-2 dark:text-ink">.json</span>
 </div>
 <p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="management.exportDesc">
-Download your category definitions.
+Download your definitions.
 </p>
 <button
 type="button"
@@ -948,7 +1055,7 @@ name="export_categories"
 class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.export"
 >
-Export JSON
+Export
 </button>
 </div>
 <div class="border-t border-line-strong pt-4 dark:border-line-strong">
@@ -966,7 +1073,7 @@ aria-live="polite"
 tabindex="-1"
 ></div>
 <p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="management.importDesc">
-Upload a JSON file to create or update categories.
+Upload a JSON file to create or update items.
 </p>
 <div class="flex flex-col gap-3">
 <div id="category-import-file-help" class="text-xs text-ink-2 dark:text-ink">
@@ -1011,7 +1118,7 @@ Analytics
 </h2>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
 <div class="border-b border-line p-4 dark:border-line-strong">
-<div class="text-sm text-accent dark:text-accent" data-i18n="management.total">Total Categories</div>
+<div class="text-sm text-accent dark:text-accent" data-i18n="management.total">Total</div>
 <div id="category-analytics-total" class="text-2xl font-semibold text-accent dark:text-accent">
 0
 </div>
@@ -1031,7 +1138,7 @@ Analytics
 </div>
 <div>
 <h3 class="text-sm font-semibold text-ink-2 mb-2 dark:text-ink" data-i18n="management.top">
-Top Categories
+Top
 </h3>
 <ul id="category-analytics-top" class="text-sm text-ink-2 space-y-1 dark:text-ink"></ul>
 </div>

@@ -197,7 +197,8 @@ class TestListAndGetShapes:
         items = list(listing["prompts"].values())
         by_type = {item["item_type"]: item for item in items}
         assert set(by_type) == {"prompt", "skill"}
-        assert by_type["prompt"]["prompt"] == "plain body"
+        assert by_type["prompt"]["prompt"] is None
+        assert by_type["prompt"]["preview"] == "plain body"
         skill = by_type["skill"]
         assert "prompt" not in skill
         assert skill["skill_identifier"] == "seeded-skill"

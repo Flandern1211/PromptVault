@@ -59,6 +59,7 @@ from src.web.dependencies.auth import (
     has_valid_auth_cookie as _has_valid_auth_cookie,
 )
 from src.web.return_path import return_path_or_root
+from src.web.utils.i18n import localize_html, request_locale
 from src.web.utils.manifest import get_asset_path, is_production, load_manifest
 from src.web.utils.version import get_app_version
 
@@ -80,6 +81,24 @@ templates.env.globals["use_vite_assets"] = (
     lambda: os.getenv("USE_VITE_ASSETS", "false").lower() == "true"
 )
 templates.env.globals["app_version"] = get_app_version()
+
+
+def localized_template_response(
+    request: Request, name: str, context: dict[str, Any]
+) -> HTMLResponse:
+    """Render a page with its data-i18n bindings localized before first paint."""
+    response = templates.TemplateResponse(request, name, context)
+    localized = localize_html(
+        bytes(response.body).decode("utf-8"), request_locale(request)
+    )
+    response.body = localized.encode("utf-8")
+    response.headers["content-length"] = str(len(response.body))
+    vary = response.headers.get("vary", "")
+    response.headers["vary"] = (
+        f"{vary}, Cookie, Accept-Language" if vary else "Cookie, Accept-Language"
+    )
+    return response
+
 
 LibraryView = Literal["library", "favorites", "shared", "skills"]
 ShellSection = Literal["settings", "admin"]
@@ -156,7 +175,7 @@ async def login_page(request: Request):
             status_code=302,
         )
 
-    response = templates.TemplateResponse(
+    response = localized_template_response(
         request,
         "auth/login.html",
         {"auth_enabled": auth_settings.auth_enabled},
@@ -185,7 +204,7 @@ async def register_page(request: Request):
     Template:
         src/web/templates/auth/register.html
     """
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "auth/register.html",
         {"auth_enabled": auth_settings.auth_enabled},
@@ -208,7 +227,7 @@ async def forgot_password_page(request: Request):
     Template:
         src/web/templates/auth/forgot_password.html
     """
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "auth/forgot_password.html",
         {"auth_enabled": auth_settings.auth_enabled},
@@ -234,7 +253,7 @@ async def reset_password_page(request: Request):
     Note:
         The reset token should be passed as a query parameter (e.g., ?token=abc123)
     """
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "auth/reset_password.html",
         {"auth_enabled": auth_settings.auth_enabled},
@@ -271,7 +290,7 @@ async def profile_page(request: Request, user: User = Depends(get_current_active
         - user: User model instance with profile data
         - shell context: see ``shell_context`` (settings > profile)
     """
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "auth/profile.html",
         {
@@ -308,7 +327,7 @@ async def profile_page_alias(
         - user: User model instance with profile data
         - shell context: see ``shell_context`` (settings > profile)
     """
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "auth/profile.html",
         {
@@ -328,7 +347,7 @@ async def manage_categories_page(
     request: Request, user: User | None = Depends(get_editor_or_admin_or_bypass)
 ):
     """Serve the category management page (editors and admins, or auth disabled)."""
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "manage_categories.html",
         shell_context(section="settings", item="categories"),
@@ -340,7 +359,7 @@ async def manage_tags_page(
     request: Request, user: User | None = Depends(get_editor_or_admin_or_bypass)
 ):
     """Serve the tag management page (editors and admins, or auth disabled)."""
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "manage_tags.html",
         shell_context(section="settings", item="tags"),
@@ -374,7 +393,7 @@ async def import_export_page(request: Request):
         all_tags.update(p.get("data", {}).get("tags", []))
     unique_tags = len(all_tags)
 
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "import_export.html",
         {
@@ -396,7 +415,7 @@ async def backup_management_page(request: Request):
     assert backup_service is not None, "configure_services() must run before requests"
     stats = backup_service.get_backup_stats()
 
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "backup_management.html",
         {
@@ -436,7 +455,7 @@ async def admin_users_page(request: Request, admin: User = Depends(get_admin_use
         - user: Admin user instance
         - shell context: see ``shell_context`` (admin section)
     """
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "admin/users.html",
         {
@@ -471,7 +490,7 @@ async def admin_sessions_page(request: Request, admin: User = Depends(get_admin_
         - user: Admin user instance
         - shell context: see ``shell_context`` (admin section)
     """
-    return templates.TemplateResponse(
+    return localized_template_response(
         request,
         "admin/sessions.html",
         {

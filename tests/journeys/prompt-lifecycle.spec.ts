@@ -31,6 +31,10 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await expect(tagsInput).toBeFocused();
   await title.fill(originalTitle);
   await content.fill(originalContent);
+  const versionOptions = page.locator('#prompt-version-options');
+  if (!(await versionOptions.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await versionOptions.locator('summary').click();
+  }
   await note.fill(originalNote);
   await save.click();
   await expect(editor).toBeHidden();
@@ -39,6 +43,13 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await promptAction(page, originalTitle, '.edit-btn');
   await title.fill(updatedTitle);
   await content.fill(updatedContent);
+  if (
+    !(await page
+      .locator('#prompt-version-options')
+      .evaluate((el) => (el as HTMLDetailsElement).open))
+  ) {
+    await page.locator('#prompt-version-options summary').click();
+  }
   await note.fill(updatedNote);
   await save.click();
   await expect(editor).toBeHidden();

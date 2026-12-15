@@ -38,8 +38,9 @@ export type AccountStatus = 'active' | 'inactive' | 'locked' | 'pending' | 'dele
 export function getAccountStatus(user: AdminUser): AccountStatus {
   if (user.locked_until && new Date(user.locked_until) > new Date()) return 'locked';
   if (user.deletion_requested_at) return 'deletion';
+  if (!user.is_active) return 'inactive';
   if (!user.email_verified) return 'pending';
-  return user.is_active ? 'active' : 'inactive';
+  return 'active';
 }
 
 /** Kept for callers that only branch on the state name. */

@@ -63,12 +63,14 @@ describe('initShellMenu', () => {
             <div role="group" aria-label="Language">
               <button id="a-lang" type="button" data-lang="en" aria-pressed="false">English</button>
               <button id="a-lang-fr" type="button" data-lang="fr" aria-pressed="false">Français</button>
+              <button id="a-lang-zh-CN" type="button" data-lang="zh-CN" aria-pressed="false">简体中文</button>
             </div>
           </div>
         </div>
         <div id="drawer" role="group" aria-label="Language">
           <button id="d-lang" type="button" data-lang="en" aria-pressed="false">EN</button>
           <button id="d-lang-fr" type="button" data-lang="fr" aria-pressed="false">FR</button>
+          <button id="d-lang-zh-CN" type="button" data-lang="zh-CN" aria-pressed="false">中</button>
         </div>
         <input id="search" type="text" />
         <div id="editable" contenteditable="true"></div>
@@ -188,10 +190,11 @@ describe('initShellMenu', () => {
       expect(pressed('d-lang-fr')).toBe('false');
     });
 
-    it('treats a regional language code as its base language', () => {
-      languageMocks.getCurrentLanguage.mockReturnValue('fr-CH');
+    it('matches the exact regional language code instead of truncating it', () => {
+      languageMocks.getCurrentLanguage.mockReturnValue('zh-CN');
       initShellMenu();
-      expect(pressed('a-lang-fr')).toBe('true');
+      expect(pressed('a-lang-zh-CN')).toBe('true');
+      expect(pressed('d-lang-zh-CN')).toBe('true');
       expect(pressed('a-lang')).toBe('false');
     });
 
@@ -231,6 +234,20 @@ describe('initShellMenu', () => {
       expect(pressed('a-lang-fr')).toBe('true');
       expect(pressed('d-lang-fr')).toBe('true');
       expect(pressed('a-lang')).toBe('false');
+    });
+
+    it('keeps the region subtag when re-syncing the language (zh-CN)', () => {
+      languageMocks.getCurrentLanguage.mockReturnValue('zh-CN');
+      document.dispatchEvent(new Event('translations-updated'));
+      expect(pressed('a-lang-zh-CN')).toBe('true');
+      expect(pressed('d-lang-zh-CN')).toBe('true');
+      expect(pressed('a-lang')).toBe('false');
+    });
+
+    it('declares the full language code on the document element', async () => {
+      el('a-lang-zh-CN').click();
+      await flush();
+      expect(document.documentElement.lang).toBe('zh-CN');
     });
 
     it('leaves the pressed state and document language alone when the switch fails', async () => {
