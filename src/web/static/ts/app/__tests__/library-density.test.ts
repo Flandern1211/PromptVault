@@ -21,7 +21,17 @@ function render(): { root: HTMLElement; button: HTMLButtonElement } {
 }
 
 describe('library density', () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => {
+    const values = new Map<string, string>();
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, String(value)),
+        clear: () => values.clear(),
+      },
+    });
+  });
 
   it('defaults to comfortable and toggles to compact', () => {
     const { root, button } = render();
@@ -48,10 +58,10 @@ describe('library density', () => {
   });
 
   it('still toggles when storage is unavailable', () => {
-    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    const spy = vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    const setSpy = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
     const { root, button } = render();

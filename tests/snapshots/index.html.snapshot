@@ -1065,7 +1065,18 @@ data-i18n="nav.clearFilters"
 <span data-i18n="library.toolbar.sortedBy">Sorted by</span>
 <strong class="font-medium text-ink-2" data-i18n="library.toolbar.sortedByUpdated">Last updated</strong>
 </p>
-<div id="item-type-control" class="flex items-center gap-2 ml-auto lg:max-xl:hidden">
+<button
+type="button"
+id="library-density-toggle"
+class="ml-auto hidden h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink-2 hover:bg-raised focus-ring lg:inline-flex"
+aria-pressed="false"
+aria-label="Compact view"
+data-i18n="[aria-label]library.density.compact"
+>
+<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+<span data-density-label data-i18n="library.density.compact">Compact view</span>
+</button>
+<div id="item-type-control" class="flex items-center gap-2 lg:max-xl:hidden">
 <label for="item-type-filter" class="text-xs text-ink-2" data-i18n="filters.itemType.label">Type</label>
 <select
 id="item-type-filter"
@@ -1297,7 +1308,7 @@ required
 maxlength="200"
 aria-required="true"
 aria-describedby="prompt-title-counter prompt-title-error"
-class="w-full rounded-control border border-transparent bg-transparent px-1 py-1 text-lg font-semibold tracking-[-0.02em] text-ink placeholder:text-faint hover:border-line focus:border-accent focus:bg-canvas focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
+class="w-full rounded-control border border-transparent bg-transparent px-1 py-1 text-2xl font-semibold tracking-[-0.02em] text-ink placeholder:text-faint hover:border-line focus:border-accent focus:bg-canvas focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
 placeholder="Add prompt title here"/>
 <div class="mt-1 flex justify-between items-center gap-3">
 <div id="prompt-title-error" class="validation-error text-xs text-danger" role="alert" aria-live="assertive"></div>
@@ -1312,7 +1323,7 @@ placeholder="Add prompt title here"/>
 id="prompt-category"
 name="category"
 aria-describedby="prompt-category-error"
-class="h-8 w-full rounded-control border border-transparent bg-transparent px-2 text-xs text-ink-2 hover:border-line hover:bg-raised focus:border-accent focus:bg-canvas focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
+class="h-9 w-full rounded-control border border-transparent bg-transparent px-2 text-base text-ink-2 hover:border-line hover:bg-raised focus:border-accent focus:bg-canvas focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
 >
 <option value="" data-i18n="categories.noCategory">No category</option>
 </select>
@@ -1330,7 +1341,7 @@ id="prompt-tags-input"
 data-i18n="[placeholder]form.tagPlaceholder"
 autocomplete="off"
 aria-describedby="prompt-tags-counter prompt-tags-error prompt-tags-duplicates"
-class="min-w-[120px] flex-1 bg-transparent py-0.5 text-xs text-ink outline-none placeholder:text-faint"
+class="min-w-[120px] flex-1 bg-transparent py-0.5 text-base text-ink outline-none placeholder:text-faint"
 placeholder="Type a tag and press Enter or click Add"/>
 </div>
 <input type="hidden" id="prompt-tags" name="tags" />
@@ -1356,7 +1367,7 @@ required
 maxlength="50000"
 aria-required="true"
 aria-describedby="prompt-content-counter prompt-content-error"
-class="mt-2 min-h-[300px] w-full resize-y rounded-control border border-line bg-canvas px-3 py-3 font-mono text-[13px] leading-[1.75] text-ink placeholder:text-faint focus:border-accent focus:bg-surface focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
+class="mt-2 min-h-[320px] w-full resize-y rounded-card border border-line bg-canvas px-4 py-3 font-sans text-base leading-[1.6] text-ink placeholder:text-faint focus:border-accent focus:bg-surface focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
 ></textarea>
 <div class="mt-1 flex justify-between items-center gap-3">
 <div id="prompt-content-error" class="validation-error text-xs text-danger" role="alert" aria-live="assertive"></div>
@@ -1375,7 +1386,7 @@ data-i18n="[placeholder]version.commitMessagePlaceholder"
 placeholder="Describe your changes..."
 maxlength="500"
 aria-describedby="commit-message-counter commit-message-error"
-class="h-9 w-full rounded-control border border-line bg-canvas px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:bg-surface focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
+class="h-9 w-full rounded-control border border-line bg-canvas px-3 text-base text-ink placeholder:text-faint focus:border-accent focus:bg-surface focus-visible:outline-2 focus-visible:outline-accent focus:outline-none"
 />
 <div class="mt-1 flex justify-between gap-3">
 <div id="commit-message-error" class="validation-error text-xs text-danger" role="alert" aria-live="assertive"></div>
