@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+     License, v. 2.0. If a copy of the MPL was not distributed with this
+     file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+  <head>
+    {% import "macros/scripts.html" as scripts %}
+    {% import "macros/app_shell.html" as app_shell %}
+    {% import "macros/page_footer.html" as page_footer %}
+    <meta charset="UTF-8" />
+    <script src="/static/theme.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-i18n="admin.observability.title">PromptVault - Observability</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon.png" />
+    {{ scripts.load_css('admin-observability', true) }}
+    <script src="https://unpkg.com/i18next@23.7.6/i18next.min.js"></script>
+    <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
+    <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
+  </head>
+  <body class="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+    <div class="flex min-h-screen flex-col">
+      {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
+      <main id="main-content" class="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <h1 id="observability-title" class="text-3xl font-bold" data-i18n="admin.nav.observability">Observability</h1>
+        {% if report.unavailable %}
+        <p class="mt-4 rounded-lg border border-gray-300 p-4 dark:border-gray-600" data-i18n="admin.observability.unavailable">Endpoint metrics are currently unavailable.</p>
+        {% endif %}
+        {% if report.limited or report.incomplete %}
+        <div class="mt-4 space-y-1 rounded-lg bg-amber-50 p-4 text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+          {% if report.limited %}
+          <p data-i18n="admin.observability.limited">Less than 24 hours of collection history is available.</p>
+          {% endif %}
+          {% if report.incomplete %}
+          <p data-i18n="admin.observability.incomplete">Some observations were lost during this window.</p>
+          {% endif %}
+        </div>
+        {% endif %}
+        <p class="mt-5 mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-700 dark:text-gray-300">
+          <span data-i18n="admin.observability.window">Last 24 hours</span>
+          <span><span data-i18n="admin.observability.refreshed">Last refresh</span> <time datetime="{{ report.refreshed.isoformat() }}">{{ report.refreshed.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></span>
+        </p>
+        {% if not report.unavailable %}
+        {% if report.rows %}
+        <div role="region" aria-labelledby="observability-title" tabindex="0" class="max-w-full overflow-x-auto rounded-lg border border-gray-200 bg-white focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-gray-700 dark:bg-gray-800">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+              <tr class="whitespace-nowrap [&>th]:px-4 [&>th]:py-3">
+                <th scope="col" data-i18n="admin.observability.endpoint">Endpoint</th>
+                <th scope="col" class="text-right" data-i18n="admin.observability.requests">Requests</th>
+                <th scope="col" class="text-right" data-i18n="admin.observability.p95">Estimated p95 (ms)</th>
+                <th scope="col" class="text-right">4xx</th>
+                <th scope="col" class="text-right">5xx</th>
+                <th scope="col" class="text-right" data-i18n="admin.observability.rate">5xx rate</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+              {% for row in report.rows %}
+              <tr class="whitespace-nowrap [&>*]:px-4 [&>*]:py-3">
+                <th scope="row" class="font-mono font-medium">{{ row.method }} {{ row.route }}</th>
+                <td class="text-right tabular-nums">{{ row.total }}</td>
+                <td class="text-right tabular-nums">{{ row.p95 if row.p95 is not none else '> 30,000' }}</td>
+                <td class="text-right tabular-nums">{{ row.client_errors }}</td>
+                <td class="text-right tabular-nums">{{ row.server_errors }}</td>
+                <td class="text-right tabular-nums">{{ row.error_rate }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="rounded-lg border border-gray-300 p-4 dark:border-gray-600" data-i18n="admin.observability.empty">No endpoint traffic recorded in this window.</p>
+        {% endif %}
+        {% endif %}
+      </main>
+      {{ page_footer.site_footer() }}
+    </div>
+    {{ scripts.load_scripts('admin-observability', true) }}
+  </body>
+</html>

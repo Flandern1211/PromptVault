@@ -713,9 +713,23 @@
   },
   "admin": {
     "nav": {
+      "observability": "Observabilité",
       "users": "Utilisateurs",
       "sessions": "Sessions",
       "profile": "Profil"
+    },
+    "observability": {
+      "title": "PromptVault - Observabilité",
+      "unavailable": "Les métriques des routes sont actuellement indisponibles.",
+      "limited": "Moins de 24 heures d’historique sont disponibles.",
+      "incomplete": "Certaines observations ont été perdues pendant cette période.",
+      "window": "Dernières 24 heures",
+      "refreshed": "Dernière actualisation",
+      "endpoint": "Route",
+      "requests": "Requêtes",
+      "p95": "p95 estimé (ms)",
+      "rate": "Taux de 5xx",
+      "empty": "Aucun trafic enregistré sur les routes pendant cette période."
     },
     "users": {
       "title": "Gestion des utilisateurs",

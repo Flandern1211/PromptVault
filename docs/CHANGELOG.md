@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Admin → Observability** shows 24 hours of endpoint traffic, estimated p95 latency, and 4xx and 5xx counts. It flags gaps in collection and unavailable data. The application also logs slow database executions using the configurable `DB_SLOW_QUERY_THRESHOLD_MS` setting (#222).
+
 - Administrators can reset another account’s two-factor authentication from **Users** after verifying their own credentials. Server operators can recover a sole administrator with `python -m scripts.recover_account reset-2fa USERNAME`. Both paths revoke sessions and second-factor credentials, and required roles must enroll again (#50).
 
 - The library has a **Select** button: checkboxes appear only in Select mode. A neutral toolbar takes the place of the sort and type controls (so the list does not move) and offers **Tag**, **Move to category** and **Delete** (to Trash) for the selected items. `POST /api/categories/assign-prompts` moves items to an existing category, or out of any with `category: null`. A **Sort by** control orders the library by last updated, created or A–Z; the choice is kept in `?sort=` and works with search and filters (`sort=updated|created|title` on `GET /api/prompts` and `/api/prompts/search`) (#158).

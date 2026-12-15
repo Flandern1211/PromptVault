@@ -5,7 +5,7 @@
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { expect } from '@playwright/test';
-import { test } from '../e2e/fixtures/auth';
+import { createRegularUser, login, test } from '../e2e/fixtures/auth';
 import { promptAction } from '../e2e/helpers/library';
 
 test.beforeEach(() => {
@@ -193,4 +193,63 @@ test('opens backup settings with the keyboard at 390px', async ({ page }) => {
   expect(await page.locator('main').evaluate((main) => main.scrollWidth)).toBeLessThanOrEqual(390);
   await page.keyboard.press('Space');
   await expect(page.locator('#schedule-form')).toBeHidden();
+});
+
+test('shows endpoint traffic to administrators only', async ({ page, browser }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.goto('/admin/users');
+  await page
+    .getByRole('navigation', { name: 'Admin sections' })
+    .getByRole('link', { name: 'Observability' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Observability' })).toBeVisible();
+
+  const tagRequests = page
+    .getByRole('row', { name: /GET \/api\/tags / })
+    .getByRole('cell')
+    .first();
+  const baseline = (await tagRequests.count()) ? Number(await tagRequests.textContent()) : 0;
+  expect((await page.request.get('/api/tags')).ok()).toBeTruthy();
+  await expect
+    .poll(
+      async () => {
+        await page.reload();
+        return (await tagRequests.count()) ? Number(await tagRequests.textContent()) : 0;
+      },
+      { timeout: 15000 }
+    )
+    .toBeGreaterThan(baseline);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.locator('main').evaluate((main) => main.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(page.getByRole('columnheader', { name: 'Estimated p95 (ms)' })).toBeAttached();
+  expect(await page.evaluate(async () => !!(await caches.match('/admin/observability')))).toBe(
+    false
+  );
+
+  await page.goto('/admin/%6fbservability');
+  await expect(page.getByRole('heading', { name: 'Observability' })).toBeVisible();
+  expect(await page.evaluate(async () => !!(await caches.match(location.href)))).toBe(false);
+
+  await page.locator('#mobile-menu-toggle').click();
+  await page.locator('#mobile-sidebar').getByRole('button', { name: 'Français' }).click();
+  await expect(page.getByRole('heading', { name: 'Observabilité' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'p95 estimé (ms)' })).toBeAttached();
+
+  const user = await createRegularUser(page);
+  const guest = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+    storageState: { cookies: [], origins: [] },
+  });
+  try {
+    const regular = await guest.newPage();
+    await login(regular, user);
+    await expect(regular.getByRole('link', { name: 'Observability' })).toHaveCount(0);
+    const denied = await regular.goto('/admin/observability');
+    expect(denied?.status()).toBe(403);
+    await expect(regular.getByRole('table')).toHaveCount(0);
+  } finally {
+    await guest.close();
+  }
 });
