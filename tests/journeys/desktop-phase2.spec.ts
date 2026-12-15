@@ -45,15 +45,21 @@ test('desktop library density, reader and editor use the phase 2 layout', async 
 
 test('desktop version comparison and sharing remain usable', async ({ page }) => {
   const title = `Compare ${randomUUID()}`;
+  const editor = page.locator('#prompt-editor');
+  const row = page.locator(`.prompt-item[data-nav-label="${title}"]`);
   await page.goto('/');
   await page.locator('#new-menu-btn').click();
   await page.locator('#new-prompt-btn').click();
   await page.locator('#prompt-title').fill(title);
   await page.locator('#prompt-content').fill('First desktop revision.');
   await page.locator('#prompt-form').getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(editor).toBeHidden();
+  await expect(row).toBeVisible();
   await promptAction(page, title, '.edit-btn');
   await page.locator('#prompt-content').fill('Second desktop revision.');
   await page.locator('#prompt-form').getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(editor).toBeHidden();
+  await expect(row).toBeVisible();
 
   await promptAction(page, title, '.history-btn');
   const history = page.locator('#version-history-modal');
@@ -66,6 +72,8 @@ test('desktop version comparison and sharing remain usable', async ({ page }) =>
   await expect(page.locator('#diff-view')).toHaveCSS('font-family', /JetBrains Mono/);
   await page.locator('#close-diff-btn').click();
   await history.getByRole('button', { name: 'Close', exact: true }).last().click();
+  await expect(history).toBeHidden();
+  await expect(row).toBeVisible();
 
   await promptAction(page, title, '.share-btn');
   const share = page.getByRole('dialog', { name: `Share “${title}”` });
