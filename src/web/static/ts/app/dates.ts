@@ -67,9 +67,13 @@ function startOfDay(date: Date, addDays = 0): number {
 }
 
 /**
- * The band of a timestamp by calendar day (so daylight-saving days still count
- * as one day). A missing or unreadable value gets its own "undated" band
- * rather than being mixed into "Older".
+ * The band of an item by its update date, by calendar day (so longer and
+ * daylight-saving days still count as one day).
+ *
+ * Only `updated_at` places a row: the server sorts by it (undated last) and
+ * the list shows that order, so a row created a minute ago but never updated
+ * belongs in the last band, not at the top of "Older". A missing or
+ * unreadable update gets its own "undated" band.
  */
 export function dateGroup(value: string | null | undefined, now: Date): DateGroup {
   const date = parseTimestamp(value);

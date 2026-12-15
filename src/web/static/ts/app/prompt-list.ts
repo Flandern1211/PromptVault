@@ -33,7 +33,7 @@ import {
 } from './prompt-editor-guard';
 import { closeEditorPanel } from './editor-panel';
 import { createListRow, findRowLink, icon, markOpenRow } from './list-row';
-import { dateGroup, dateGroupLabel, itemTimestamp, type DateGroup } from './dates';
+import { dateGroup, dateGroupLabel, type DateGroup } from './dates';
 import { currentLibraryView, viewBaseFilter } from './library-view';
 import { getSelection, isValidRef, subscribeSelection } from './library-selection';
 import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
@@ -83,7 +83,9 @@ export function updateLoadMoreControl(): void {
   if (!loadMoreBtn || !loadMoreContainer) {
     return;
   }
-  toggleElement(loadMoreContainer, paginationState.hasNext);
+  // There is only ever a next page for a list that has rows: an empty or
+  // loading list shows its own state, never a Load more button under it.
+  toggleElement(loadMoreContainer, paginationState.hasNext && listHasRows());
   loadMoreBtn.disabled = paginationState.isLoadingMore;
   loadMoreBtn.textContent = paginationState.isLoadingMore
     ? t('messages.loading')
@@ -159,6 +161,8 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
     promptOrder = orderOfPage(data, promptCache);
     setListBusy(false);
+    // Rows decide whether there is more to load; the control follows them.
+    updateLoadMoreControl();
     renderPrompts(promptCache);
     announceResultCount(data.total_count ?? Object.keys(promptCache).length);
     updateLoadMoreControl();
@@ -366,6 +370,9 @@ function updateSearchResultsInfo(
   const resultCount = Object.keys(prompts || {}).length;
   const searchResultsInfo = document.getElementById('search-results-info');
   if (resultCount === 0) {
+    // Nothing found: the empty state says so, and a stale "N results" banner
+    // must not stay above it (or come back on the next search).
+    hideElement(searchResultsInfo);
     // No result clears nothing but the filters themselves, which are the cause.
     for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) {
       const button = document.getElementById(id);
@@ -378,9 +385,6 @@ function updateSearchResultsInfo(
 
   // Show results count info
   if (searchResultsInfo) {
-    searchResultsInfo.className =
-      'mx-4 my-3 hidden rounded-card border border-line bg-raised px-3 py-2 text-xs text-ink-2';
-
     const hasAllResults = resultCount === totalCount;
     let infoText = '';
 
@@ -400,6 +404,7 @@ function updateSearchResultsInfo(
     }
 
     searchResultsInfo.textContent = infoText;
+    // Showing is explicit: the initial class is the only thing that hides it.
     showElement(searchResultsInfo);
   }
 
@@ -542,7 +547,8 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
     let current: DateGroup | null = null;
     let band: HTMLElement | null = null;
     for (const [id, prompt] of entries) {
-      const group = dateGroup(itemTimestamp(prompt)?.toISOString(), now);
+      // The server sorts by updated_at (undated last); the band follows it.
+      const group = dateGroup(prompt.updated_at, now);
       if (!band || group !== current) {
         current = group;
         // Each band is one block: its heading, then its rows until the next.
@@ -638,7 +644,8 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
     const now = new Date();
     const bands = new Map<DateGroup, string[]>();
     for (const [id, prompt] of entries) {
-      const group = dateGroup(itemTimestamp(prompt)?.toISOString(), now);
+      // The server sorts by updated_at (undated last); the band follows it.
+      const group = dateGroup(prompt.updated_at, now);
       const band = bands.get(group) ?? [];
       band.push(id);
       bands.set(group, band);
@@ -752,12 +759,18 @@ document.addEventListener('language-changed', () => {
   if (Object.keys(promptCache).length > 0) renderPrompts(promptCache);
 });
 
+/** True when the list is on screen with at least one row. */
+function listHasRows(): boolean {
+  const list = document.getElementById('prompts-list');
+  return Boolean(list && !list.classList.contains('hidden') && list.querySelector('.prompt-item'));
+}
+
 export function setPaginationControlsVisible(visible: boolean): void {
   const pageSizeControl = document.getElementById('page-size-control');
   const loadMoreContainer = document.getElementById('load-more-container');
   if (visible) {
     showElement(pageSizeControl);
-    toggleElement(loadMoreContainer, paginationState.hasNext);
+    toggleElement(loadMoreContainer, paginationState.hasNext && listHasRows());
   } else {
     hideElement(pageSizeControl);
     hideElement(loadMoreContainer);

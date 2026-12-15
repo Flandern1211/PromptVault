@@ -53,13 +53,12 @@ function focus(id: string): void {
   document.getElementById(id)?.focus();
 }
 
+// What pauses while the editor is open; the list and the pane do not.
 const backgrounds = (): HTMLElement[] =>
   [
     'header[role="banner"]',
     'aside[role="complementary"]',
     '#library-filters-panel',
-    '#library-layout',
-    '#reading-pane',
     'footer[role="contentinfo"]',
     '#mobile-sidebar',
   ]
@@ -107,19 +106,23 @@ describe('editor panel', () => {
       );
     });
 
-    it('makes every background region inert, the reading pane included', () => {
+    it('makes the page around the editor inert but leaves the list live', () => {
       openEditorPanel(panel());
       for (const element of backgrounds()) {
         expect(element.inert, element.id || element.tagName).toBe(true);
       }
+      // The row the editor was opened from keeps its actions: the list and
+      // the reading pane beside the editor stay operable.
+      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(false);
+      expect(document.getElementById('reading-pane')?.hasAttribute('inert')).toBe(false);
       expect(panel().hasAttribute('inert')).toBe(false);
     });
 
-    it('leaves the full-screen reading pane of a phone out of the background', () => {
+    it('keeps the list operable on a phone too, beside the full-screen pane', () => {
       wide = false;
       openEditorPanel(panel());
       expect(document.getElementById('reading-pane')?.hasAttribute('inert')).toBe(false);
-      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(true);
+      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(false);
     });
 
     it('keeps a background region that was already inert', () => {
@@ -139,38 +142,45 @@ describe('editor panel', () => {
       }
     });
 
-    it('keeps the background inert while a dialog opened over the editor is up', () => {
+    it('keeps only what the dialog itself covers inert once the editor closes', () => {
       openEditorPanel(panel());
-      const leaveDialog = holdEditorBackground();
+      const leaveDialog = holdEditorBackground()!;
       expect(hasDialogOverEditor()).toBe(true);
       closeEditorPanel();
-      // The editor is gone but the share dialog still owns the page.
-      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(true);
+      // The editor is gone; a dialog over it cannot outlive it, so the
+      // editor's own background comes back…
+      expect(document.querySelector('aside[role="complementary"]')?.hasAttribute('inert')).toBe(
+        false
+      );
       leaveDialog();
       expect(hasDialogOverEditor()).toBe(false);
-      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(false);
-      // The drawer was inert before any of this and stays that way.
+      // …and the drawer that was inert before any of this stays that way.
       expect(document.getElementById('mobile-sidebar')?.hasAttribute('inert')).toBe(true);
     });
 
     it('leaves focus to the dialog when the editor closes under it', () => {
       focus('row-link');
       openEditorPanel(panel());
-      const leaveDialog = holdEditorBackground();
+      const leaveDialog = holdEditorBackground()!;
+      document.getElementById('row-link')!.remove();
       closeEditorPanel();
       expect(document.activeElement).not.toBe(document.getElementById('row-link'));
       leaveDialog();
     });
 
     it('restores the background once, however many dialogs stacked on it', () => {
+      const sidebar = () => document.querySelector('aside[role="complementary"]')!;
       openEditorPanel(panel());
-      const first = holdEditorBackground();
-      const second = holdEditorBackground();
+      const first = holdEditorBackground()!;
+      const second = holdEditorBackground()!;
       first();
-      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(true);
+      expect(sidebar().hasAttribute('inert')).toBe(true);
       second();
       closeEditorPanel();
-      expect(document.getElementById('library-layout')?.hasAttribute('inert')).toBe(false);
+      expect(sidebar().hasAttribute('inert')).toBe(false);
+      // The dialog went with the editor it borrowed, so nothing it covered
+      // stays inert either.
+      expect(document.getElementById('reading-pane')?.hasAttribute('inert')).toBe(false);
     });
   });
 
@@ -188,6 +198,24 @@ describe('editor panel', () => {
       runFrames();
       closeEditorPanel();
       expect(document.activeElement).toBe(document.getElementById('row-link'));
+    });
+
+    it('returns to the target a flow names when the opener cannot take focus back', () => {
+      // A row swipe opens the editor while focus sits in the list: the pane's
+      // controls are not where the user came from, so the caller says where
+      // the way back should lead.
+      focus('row-link');
+      document
+        .getElementById('reading-pane')!
+        .insertAdjacentHTML('beforeend', '<button data-pane-focus="menu">Menu</button>');
+      openEditorPanel(panel(), {
+        returnFocusTo: () =>
+          document.querySelector<HTMLElement>('#reading-pane [data-pane-focus="menu"]'),
+      });
+      closeEditorPanel();
+      expect(document.activeElement).toBe(
+        document.querySelector('#reading-pane [data-pane-focus="menu"]')
+      );
     });
 
     it('falls back to the first row when the opener is gone', () => {
@@ -241,7 +269,7 @@ describe('editor panel', () => {
     });
 
     it('leaves the main region outside any inert background before focusing it', () => {
-      // The real page nests main inside #library-layout, which the editor made inert.
+      // The real page nests main inside #library-layout, which stays live.
       const layout = document.getElementById('library-layout')!;
       const main = document.getElementById('main-content')!;
       layout.appendChild(main);
@@ -249,10 +277,9 @@ describe('editor panel', () => {
       main.removeAttribute('tabindex');
 
       openEditorPanel(panel());
-      expect(layout.hasAttribute('inert')).toBe(true);
+      expect(layout.hasAttribute('inert')).toBe(false);
       closeEditorPanel();
 
-      expect(layout.hasAttribute('inert')).toBe(false);
       expect(main.closest('[inert]')).toBeNull();
       expect(document.activeElement).toBe(main);
     });

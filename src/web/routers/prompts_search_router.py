@@ -109,7 +109,8 @@ async def list_prompts(
     shared_only = filter == "shared-with-me"
     type_filter = _item_type_arg(item_type)
     # No search query here, so the plain-listing path applies regardless of
-    # `ranked`; the repository orders by updated_at, created_at, then id.
+    # `ranked`; the repository orders by updated_at (newest first, undated
+    # last), then id, so pages never overlap whatever the creation dates.
     prompts, total_count = prompt_repo.search_page(
         limit=limit,
         offset=(page - 1) * limit,

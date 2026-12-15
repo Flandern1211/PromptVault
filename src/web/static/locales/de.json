@@ -109,7 +109,7 @@
     "addTag": "Tag hinzufügen"
   },
   "messages": {
-    "copied": "In die Zwischenablage kopiert",
+    "copied": "Kopiert",
     "copyFailed": "Kopieren fehlgeschlagen. Wähle den Inhalt aus und kopiere ihn manuell.",
     "loadPromptsFailed": "Ihre Prompts konnten nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "loading": "Wird geladen...",
@@ -296,7 +296,8 @@
     "editLoadFailed": "Dieser Prompt konnte nicht zum Bearbeiten geöffnet werden. Bitte erneut versuchen.",
     "saving": "Wird gespeichert…",
     "saveFailed": "Speichern fehlgeschlagen. Deine Änderungen bleiben erhalten.",
-    "editorShortcut": "⌘ / Ctrl + S zum Speichern"
+    "editorShortcut": "⌘ / Ctrl + S zum Speichern",
+    "editorUnstarted": "Noch nicht gespeichert"
   },
   "version": {
     "selected": "Ausgewählt",

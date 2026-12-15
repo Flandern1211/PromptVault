@@ -109,7 +109,7 @@
     "addTag": "Añadir etiqueta"
   },
   "messages": {
-    "copied": "Copiado al portapapeles",
+    "copied": "Copiado",
     "copyFailed": "Error al copiar. Selecciona el contenido y cópialo manualmente.",
     "loadPromptsFailed": "No pudimos cargar tus prompts. Comprueba tu conexión e inténtalo de nuevo.",
     "loading": "Cargando...",
@@ -298,7 +298,8 @@
     "editLoadFailed": "No se pudo abrir este prompt para editarlo. Inténtalo de nuevo.",
     "saving": "Guardando…",
     "saveFailed": "Error al guardar. Tus cambios se conservan.",
-    "editorShortcut": "⌘ / Ctrl + S para guardar"
+    "editorShortcut": "⌘ / Ctrl + S para guardar",
+    "editorUnstarted": "Aún no guardado"
   },
   "version": {
     "selected": "Seleccionada",

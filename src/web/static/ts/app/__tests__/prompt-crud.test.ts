@@ -107,6 +107,37 @@ describe('editor save state', () => {
     expect(document.getElementById('editor-save-state')?.dataset.state).toBe('idle');
   });
 
+  it('claims "All changes saved" only once the edit has a baseline', async () => {
+    endPromptEditorSession();
+    // The edit path fills the real fields; the baseline comes from the form.
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<button id="edit-btn">Edit</button>
+      <div id="prompt-editor" class="hidden">
+        <input id="prompt-title" />
+        <textarea id="prompt-content"></textarea>
+        <input id="prompt-category" />
+        <input id="commit-message" />
+        <input id="semantic-version" />
+      </div>`
+    );
+    setPromptEditorRefreshCallbacks(makeCallbacks());
+    apiGetMock.mockResolvedValueOnce(makePrompt({ title: 'Loaded', prompt: 'Body' }));
+
+    await editPrompt('1');
+
+    const label = document.getElementById('editor-save-state')!;
+    // The session starts from the filled form, so the label reads idle at
+    // the end and never sits on a stale "saved" from before the load.
+    expect(label.dataset.state).toBe('idle');
+    expect(label.textContent).toBe('prompt.editorIdle');
+    // And a change after the load is noticed from that baseline.
+    const title = document.querySelector<HTMLInputElement>('#prompt-form input[name="title"]')!;
+    title.value = 'Changed';
+    syncEditorSaveState();
+    expect(label.dataset.state).toBe('dirty');
+  });
+
   it('tracks tag chips and their removal through the hidden field', () => {
     const form = document.getElementById('prompt-form') as HTMLFormElement;
     form.addEventListener('input', syncEditorSaveState);
@@ -138,6 +169,23 @@ describe('copyPromptText', () => {
     expect(document.querySelector('[data-copy-label]')?.textContent).toBe('messages.copied');
     expect(document.querySelector('.copy-btn svg')).not.toBeNull();
     expect(showNotificationMock).toHaveBeenCalledWith('messages.copied', 'success', 2500);
+  });
+
+  it("writes the result into the row's visible label and the pane's hidden one", async () => {
+    // The row's label is shown on hover/focus; the pane's is read out only.
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<button class="copy-btn" data-id="1"><svg></svg>' +
+        '<span class="copy-label sr-only" data-copy-label aria-live="polite"></span></button>'
+    );
+    const [paneLabel, rowLabel] = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-copy-label]')
+    );
+
+    expect(await copyPromptText('the body', '1')).toBe(true);
+
+    expect(rowLabel?.textContent).toBe('messages.copied');
+    expect(paneLabel?.textContent).toBe('messages.copied');
   });
 
   it('shows copy-failed feedback when the clipboard is blocked', async () => {

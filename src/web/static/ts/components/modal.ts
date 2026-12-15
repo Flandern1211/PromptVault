@@ -10,25 +10,25 @@ import { createFocusTrap } from '@/utils/keyboard-nav';
 import { holdEditorBackground } from '@/app/editor-panel';
 
 /**
- * A dialog over the editor either keeps the editor's own hold (dialogs stack)
- * or makes the page inert itself; `close` releases whichever it took.
+ * A dialog over the editor shares the editor's hold, and with it the whole
+ * background: the editor itself never gives up what it froze until it closes.
  */
 function markDialogBackground(makeInert: () => void, releasePage: () => void): () => void {
   const leaveEditor = holdEditorBackground();
   let released = false;
-  if (leaveEditor) {
-    // The editor's hold is now the dialog's too; nothing else changes.
+  // False when the editor was not open: then the modal closes normally.
+  if (!leaveEditor) {
+    makeInert();
     return () => {
       if (released) return;
       released = true;
-      leaveEditor();
+      releasePage();
     };
   }
-  makeInert();
   return () => {
     if (released) return;
     released = true;
-    releasePage();
+    leaveEditor();
   };
 }
 

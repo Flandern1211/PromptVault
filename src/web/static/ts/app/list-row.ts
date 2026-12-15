@@ -219,7 +219,14 @@ function createRowActions(item: ItemResponse): HTMLDivElement {
   copy.dataset.id = String(item.id);
   // The icon swap is not read out; this label carries the result to screen
   // readers, and is what showCopyFeedback writes the message into.
-  const copyStatus = element('span', 'sr-only', '');
+  // The label is visible on hover and focus (the row grows a word next to the
+  // icon) and always present for assistive tech; showCopyFeedback writes the
+  // result into it.
+  const copyStatus = element(
+    'span',
+    'copy-label sr-only group-hover:not-sr-only group-focus-within:not-sr-only',
+    ''
+  );
   copyStatus.dataset.copyLabel = '';
   copyStatus.setAttribute('aria-live', 'polite');
   copyStatus.setAttribute('aria-atomic', 'true');

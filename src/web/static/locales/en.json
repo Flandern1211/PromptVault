@@ -109,7 +109,7 @@
     "addTag": "Add Tag"
   },
   "messages": {
-    "copied": "Copied to clipboard",
+    "copied": "Copied",
     "copyFailed": "Copy failed. Select the content and copy it manually.",
     "loadPromptsFailed": "We couldn't load your prompts. Check your connection and try again.",
     "loading": "Loading...",
@@ -418,7 +418,8 @@
     "editLoadFailed": "This prompt couldn't be opened for editing. Please try again.",
     "saving": "Saving…",
     "saveFailed": "Save failed. Your changes are kept.",
-    "editorShortcut": "⌘ / Ctrl + S to save"
+    "editorShortcut": "⌘ / Ctrl + S to save",
+    "editorUnstarted": "Not saved yet"
   },
   "version": {
     "selected": "Selected",

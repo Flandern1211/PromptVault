@@ -30,12 +30,12 @@ import {
   lastSelectedPromptId,
   loadMorePrompts,
   loadPrompts,
-  promptCache,
   requestPromptEditorClose,
   setPaginationPageSize,
 } from './prompt-list';
 import { isConfirmingPromptDiscard } from './prompt-editor-guard';
 import { isEditorPanelOpen, trapEditorPanelFocus } from './editor-panel';
+import { runLibraryShortcut } from './keyboard-shortcuts';
 import { initThemeToggle } from './theme-toggle';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
@@ -139,17 +139,6 @@ function hideModal(): void {
   }
 }
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  return (
-    !!el &&
-    (el.tagName === 'INPUT' ||
-      el.tagName === 'TEXTAREA' ||
-      el.tagName === 'SELECT' ||
-      el.isContentEditable)
-  );
-}
-
 /** Focus the desktop search box, or open the mobile search overlay when it is hidden. */
 function focusSearch(): void {
   const input = document.getElementById('search-input') as HTMLInputElement | null;
@@ -162,54 +151,23 @@ function focusSearch(): void {
 }
 
 // Keyboard Shortcuts (Phase 6)
+/** The help listener is added once, however often the page sets up again. */
+let helpListenerRegistered = false;
+
 function handleKeyboardShortcuts(event: KeyboardEvent): void {
-  if (event.defaultPrevented || isConfirmingPromptDiscard()) return;
-  // The editor is modal: only Escape may reach the global shortcut layer.
-  if (isEditorPanelOpen() && event.key !== 'Escape') return;
-  // `/` and Ctrl/Cmd + K: focus search (not while typing in a field).
-  const isSlash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey;
-  const isCmdK =
-    (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k';
-  if ((isSlash || isCmdK) && !isTypingTarget(event.target)) {
-    event.preventDefault();
-    focusSearch();
-    return;
-  }
-
-  // Alt+Shift shortcuts use `event.code` because Option/Alt changes `event.key` on macOS.
-  // They are not reserved by Chrome, Firefox or Safari (unlike Cmd/Ctrl + N / H).
-  const isAltShift = event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey;
-
-  // Alt+Shift+H: Open version history for last selected prompt
-  if (isAltShift && event.code === 'KeyH') {
-    event.preventDefault();
-    if (lastSelectedPromptId) {
-      const title =
-        promptCache[lastSelectedPromptId]?.title ?? rowTitle(String(lastSelectedPromptId));
-      showVersionHistoryModal(lastSelectedPromptId, title ?? '');
-    } else {
-      showNotification(t('messages.selectPromptFirst'), 'info');
-    }
-  }
-
-  // Alt+Shift+N: New prompt
-  if (isAltShift && event.code === 'KeyN') {
-    event.preventDefault();
-    showNewPromptForm();
-  }
-
-  // Escape: Close modals.
-  if (event.key === 'Escape') {
-    const versionHistoryModal = document.getElementById('version-history-modal');
-    const promptEditor = document.getElementById('prompt-editor');
-    if (versionHistoryModal && !versionHistoryModal.classList.contains('hidden')) {
-      history.back();
-    } else if (promptEditor && !promptEditor.classList.contains('hidden')) {
-      requestPromptEditorClose();
-    }
-    hideDiffModal();
-    hideRevertConfirmationModal();
-  }
+  // The keys themselves live in keyboard-shortcuts.ts beside the `?` help
+  // they share the document with; this only supplies what they act on.
+  runLibraryShortcut(event, {
+    focusSearch,
+    lastSelectedPromptId: () => lastSelectedPromptId,
+    promptTitle: rowTitle,
+    showVersionHistory: (id, title) => showVersionHistoryModal(id, title),
+    showNewPromptForm,
+    requestPromptEditorClose: () => requestPromptEditorClose(),
+    isConfirmingDiscard: isConfirmingPromptDiscard,
+    isEditorOpen: isEditorPanelOpen,
+    notifySelectPromptFirst: () => showNotification(t('messages.selectPromptFirst'), 'info'),
+  });
 }
 
 let keyboardHelpModal: {
@@ -585,12 +543,18 @@ function setupEventListeners(): void {
   }
 
   // Keyboard shortcuts
-  document.addEventListener('keydown', handleKeyboardShortcuts);
-  document.addEventListener('promptvault:open-keyboard-help', (event) => {
-    const customEvent = event as CustomEvent<{ markHandled?: () => void }>;
-    customEvent.detail?.markHandled?.();
-    showKeyboardShortcutsHelpModal();
-  });
+  // Capture: this listener and the `?` handler in global-shortcuts both sit on
+  // the document. Capture runs first and stopPropagation keeps every key it
+  // handles from reaching the other one, so no shortcut fires twice.
+  document.addEventListener('keydown', handleKeyboardShortcuts, true);
+  if (!helpListenerRegistered) {
+    helpListenerRegistered = true;
+    document.addEventListener('promptvault:open-keyboard-help', (event) => {
+      const customEvent = event as CustomEvent<{ markHandled?: () => void }>;
+      customEvent.detail?.markHandled?.();
+      showKeyboardShortcutsHelpModal();
+    });
+  }
 
   // Search functionality
   setupSearchEventListeners(clearAllFilters);

@@ -129,6 +129,29 @@ describe('list states', () => {
     expect(rendered).toHaveBeenLastCalledWith(false);
   });
 
+  it('shows Load more only under a list that has rows', async () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div id="load-more-container" class="hidden"><button id="load-more-btn"></button></div>'
+    );
+    // Empty result: nothing to load, even though the server says there is more.
+    apiGet.mockResolvedValueOnce({ prompts: {}, has_next: true, total_count: 0 });
+    await loadPrompts();
+    expect(hidden('search-empty-state')).toBe(true);
+    expect(hidden('prompts-empty-state')).toBe(false);
+    expect(hidden('load-more-container')).toBe(true);
+
+    // Rows arrive: the control comes back with them.
+    apiGet.mockResolvedValueOnce({
+      prompts: { '1': item(1) },
+      order: ['1'],
+      has_next: true,
+      total_count: 5,
+    });
+    await loadPrompts();
+    expect(hidden('load-more-container')).toBe(false);
+  });
+
   it('renders one row per item', async () => {
     await load([1, 2]);
     expect(document.querySelectorAll('#prompts-list .prompt-item')).toHaveLength(2);
@@ -173,6 +196,41 @@ describe('list states', () => {
       (heading) => heading.textContent
     );
     expect(labels).toEqual(['library.group.today', 'library.group.week', 'library.group.older']);
+  });
+
+  it('puts rows with no update date in the last band, where the server put them', async () => {
+    const now = new Date();
+    const daysAgo = (days: number): string =>
+      new Date(now.getTime() - days * 86_400_000).toISOString();
+    apiGet.mockResolvedValueOnce({
+      prompts: {
+        // Created a minute ago but never updated: the server sorts by
+        // updated_at with the undated last, and the band follows that.
+        '1': {
+          ...item(1),
+          created_at: new Date(now.getTime() - 60_000).toISOString(),
+          updated_at: null,
+        },
+        '2': { ...item(2), updated_at: daysAgo(1) },
+        '3': { ...item(3), updated_at: daysAgo(2) },
+      },
+      order: ['2', '3', '1'],
+      has_next: false,
+      total_count: 3,
+    });
+    await loadPrompts();
+    expect(
+      Array.from(
+        document.querySelectorAll('#prompts-list .row-title'),
+        (title) => title.textContent
+      )
+    ).toEqual(['Prompt 2', 'Prompt 3', 'Prompt 1']);
+    expect(
+      Array.from(
+        document.querySelectorAll('#prompts-list .prompt-group-label h2'),
+        (heading) => heading.textContent
+      )
+    ).toEqual(['library.group.yesterday', 'library.group.week', 'library.group.undated']);
   });
 
   it('shows rows in the order the server sent, ties included', async () => {

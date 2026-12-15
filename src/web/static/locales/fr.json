@@ -109,7 +109,7 @@
     "addTag": "Ajouter une étiquette"
   },
   "messages": {
-    "copied": "Copié dans le presse-papiers",
+    "copied": "Copié",
     "copyFailed": "Échec de la copie. Sélectionnez le contenu et copiez-le manuellement.",
     "loadPromptsFailed": "Impossible de charger vos prompts. Vérifiez votre connexion et réessayez.",
     "loading": "Chargement...",
@@ -298,7 +298,8 @@
     "editLoadFailed": "Impossible d'ouvrir ce prompt pour le modifier. Veuillez réessayer.",
     "saving": "Enregistrement…",
     "saveFailed": "Échec de l'enregistrement. Vos modifications sont conservées.",
-    "editorShortcut": "⌘ / Ctrl + S pour enregistrer"
+    "editorShortcut": "⌘ / Ctrl + S pour enregistrer",
+    "editorUnstarted": "Pas encore enregistré"
   },
   "version": {
     "selected": "Sélectionnée",

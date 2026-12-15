@@ -7,6 +7,7 @@
 import type { PromptResponse } from '@/types';
 import { deleteSkill, isSkillItem, updateSkill } from '@/skills/skill-api';
 import { setTranslatedText, t, tUnsafe } from '@/utils/i18n';
+import type { TranslationKey } from '@/types/i18n';
 import { APIRequestError, apiDeleteWithHeaders, apiFetch, apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import { notifyTrashMove } from './trash-undo';
@@ -79,8 +80,7 @@ export function showNewPromptForm(): void {
       delete form.dataset.id;
     }
     resetPromptEditorFields([]);
-    startPromptEditorSession();
-    syncEditorSaveState();
+    beginEditorSession();
   });
 }
 
@@ -92,18 +92,18 @@ function resetPromptEditorFields(tags: string[]): void {
   if (tagInput) tagInput.value = '';
 }
 
-function openPromptEditor(): void {
+function openPromptEditor(returnFocusTo?: () => HTMLElement | null): void {
   const editor = document.getElementById('prompt-editor');
   if (editor?.classList.contains('hidden')) history.pushState({ modal: 'editor' }, '');
   showElement(editor);
-  setEditorSaveState('idle');
-  if (editor) openEditorPanel(editor);
+  // The editor has no baseline yet: say so, rather than claim the form is
+  // saved before its session exists. beginEditorSession() settles it.
+  setEditorSaveStateLabel('prompt.editorUnstarted');
+  if (editor) openEditorPanel(editor, returnFocusTo ? { returnFocusTo } : {});
   requireCallbacks().setPaginationControlsVisible(false);
 }
 
 export function setEditorSaveState(state: 'idle' | 'dirty' | 'saving' | 'error'): void {
-  const label = document.getElementById('editor-save-state');
-  if (!label) return;
   const key =
     state === 'dirty'
       ? 'prompt.editorDirty'
@@ -112,8 +112,15 @@ export function setEditorSaveState(state: 'idle' | 'dirty' | 'saving' | 'error')
         : state === 'error'
           ? 'prompt.saveFailed'
           : 'prompt.editorIdle';
+  setEditorSaveStateLabel(key, state);
+}
+
+/** Write one label, from a key or a state, without deciding which it is. */
+function setEditorSaveStateLabel(key: TranslationKey, state?: string): void {
+  const label = document.getElementById('editor-save-state');
+  if (!label) return;
   label.textContent = t(key);
-  label.dataset.state = state;
+  label.dataset.state = state ?? key;
 }
 
 /** Recompute the label from the live form/session, including tag chips and undo. */
@@ -121,6 +128,16 @@ export function syncEditorSaveState(): void {
   const session = getPromptEditorSession();
   if (!session || session.saving) return;
   setEditorSaveState(hasUnsavedPromptChanges() ? 'dirty' : 'idle');
+}
+
+/**
+ * Start the edit session from the form as it now stands, then read the
+ * label. Nothing is saved yet, but the editor only claims "All changes
+ * saved" when there is a baseline to compare against.
+ */
+function beginEditorSession(): void {
+  startPromptEditorSession();
+  syncEditorSaveState();
 }
 
 function setSaveButtonSaving(saving: boolean): void {
@@ -344,19 +361,22 @@ export async function copyPromptText(textToCopy: string, id: PromptId): Promise<
 
 function showCopyFeedback(id: PromptId, message: string): void {
   // A prompt shows in two places at most: its row and the pane's copy bar.
-  // Both carry the label, so both say what happened.
+  // Both carry the label, so both say what happened: screen readers hear the
+  // live label, and sighted users see the row's button become "Copied".
+  const failed = message === 'messages.copyFailed';
+  const shown = failed ? 'messages.copyFailed' : 'messages.copied';
   for (const label of document.querySelectorAll<HTMLElement>(
     `.copy-btn[data-id="${promptIdKey(id)}"] [data-copy-label]`
   )) {
-    const originalText = t('actions.copy');
-    // Use translated message if it's a key, otherwise use as-is
-    const translatedMessage = tUnsafe(message) !== message ? tUnsafe(message) : message;
-    label.textContent = translatedMessage;
-    setTimeout(() => (label.textContent = originalText), 2000);
+    // A label that only a screen reader reaches gets the full sentence; the
+    // row's visible one gets the short form so the button stays narrow.
+    const srOnly = label.classList.contains('sr-only');
+    // The visible row label stays short; the toast below carries the detail.
+    label.textContent = !srOnly && !failed ? t('messages.copied') : t(shown);
+    window.setTimeout(() => (label.textContent = srOnly ? '' : t('actions.copy')), 2000);
   }
-  // The label swap is invisible to assistive tech; the toast is a polite live region
-  // for success and an assertive alert for failure.
-  const failed = message === 'messages.copyFailed';
+  // The toast is a polite live region for success and an assertive alert for
+  // failure, so the result is announced even when focus has moved on.
   showNotification(tUnsafe(message), failed ? 'error' : 'success', 2500);
 }
 
@@ -375,6 +395,20 @@ function revealPromptEditorProblem(id: PromptId): void {
     row?.querySelector<HTMLElement>('.row-link') ??
     document.querySelector<HTMLElement>('#reading-pane .pane-title');
   focusTarget?.focus({ preventScroll: true });
+}
+
+/**
+ * Focus for the way back from the editor when it was not the opener: below
+ * `lg` the editor replaces the full-screen reading pane, so the pane's own
+ * menu (where Edit lives) is the right place to land.
+ */
+function editorReturnTarget(): HTMLElement | null {
+  return (
+    // The pane's menu, which holds Edit, is its most specific control.
+    document.querySelector<HTMLElement>('#reading-pane [data-pane-focus="menu"]') ??
+    document.querySelector<HTMLElement>('#reading-pane .pane-title') ??
+    document.querySelector<HTMLElement>('#prompts-list .row-link')
+  );
 }
 
 export async function editPrompt(id: PromptId): Promise<void> {
@@ -404,7 +438,7 @@ export async function editPrompt(id: PromptId): Promise<void> {
 
   try {
     await confirmPromptEditorDiscard(() => {
-      openPromptEditor();
+      openPromptEditor(editorReturnTarget);
 
       // Populate form
       const promptTitle = document.getElementById('prompt-title') as HTMLInputElement | null;
@@ -427,8 +461,7 @@ export async function editPrompt(id: PromptId): Promise<void> {
       }
       // Counters must reflect the loaded content before any typing.
       document.dispatchEvent(new CustomEvent('promptvault:editor-populated'));
-      startPromptEditorSession();
-      syncEditorSaveState();
+      beginEditorSession();
     });
   } catch (error) {
     reportAppIssue('loadPromptForEdit', error, { promptId: id });

@@ -108,7 +108,10 @@ function openFallbackKeyboardHelpModal(): void {
   fallbackHelpModal.open();
 }
 
+// `?` opens the help and nothing else acts on it. A key another handler has
+// already taken (defaultPrevented) is left alone: one press, one action.
 document.addEventListener('keydown', (event: KeyboardEvent) => {
+  if (event.defaultPrevented) return;
   if (document.readyState !== 'loading') {
     ensureKeyboardNavigationAnnouncer();
   }

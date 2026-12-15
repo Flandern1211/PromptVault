@@ -8,25 +8,22 @@
 
 import { canReceiveFocus, getFocusableElements, isElementVisible } from '@/utils/focus-management';
 
+// The list's rows sit in #library-layout, and a row carries the actions that
+// edit and delete it: making the layout inert would take the editor's own
+// starting point (and the next edit) away. So the layout stays live and only
+// the list's scrolling container pauses by CSS (see `#prompts-list` below).
 const BACKGROUND_SELECTOR = [
   'header[role="banner"]',
   'aside[role="complementary"]',
   '#library-filters-panel',
-  '#library-layout',
-  // The reading pane sits inside the layout on every width, and keeps its
-  // own tab stops and menu; name it too in case the layout changes.
-  '#reading-pane',
   'footer[role="contentinfo"]',
   '#mobile-sidebar',
   '#sidebar-backdrop',
 ].join(',');
 
-// Below `lg` the reading pane overlays the whole screen and the editor
-// replaces it in turn, so it stays out of the background there.
-const READING_PANE_SELECTOR = '#reading-pane';
-const WIDE_LAYOUT_QUERY = '(min-width: 1024px)';
-
-let previousFocus: HTMLElement | null = null;
+// Resolved when the editor closes, not when it opens: the target may be a
+// pane the editor covered meanwhile.
+let previousFocus: () => HTMLElement | null = () => null;
 // The mobile drawer is already inert while closed; the editor must put it
 // back exactly as it found it rather than always clearing the attribute.
 //
@@ -40,15 +37,37 @@ interface InertEntry {
 }
 const inertStack = new Map<HTMLElement, InertEntry>();
 
-/** A dialog opened over the editor keeps the background inert until it closes. */
-export function holdEditorBackground(): () => void {
-  const held = backgroundElements().filter((element) => inertStack.has(element));
+/**
+ * A dialog opened over the editor keeps the background inert until it closes.
+ * The reading pane beside the editor is not part of that background (the
+ * editor leaves the list and the pane usable), but a dialog is modal over
+ * the whole page, so it covers the pane too.
+ */
+export function holdEditorBackground(): (() => void) | null {
+  const inEditorBackground = backgroundElements();
+  const held = inEditorBackground.filter((element) => inertStack.has(element));
+  // With no editor open there is no hold to share; the dialog handles the page.
+  if (held.length === 0) return null;
   for (const element of held) {
     const entry = inertStack.get(element);
     if (entry) entry.depth += 1;
   }
+  // The pane beside the editor is live while the editor is open, but a dialog
+  // is modal over the whole page: it goes inert with the dialog's hold.
+  const covered = Array.from(
+    document.querySelectorAll<HTMLElement>(DIALOG_COVERED_SELECTOR)
+  ).filter((element) => !inEditorBackground.includes(element));
+  for (const element of covered) {
+    const entry = inertStack.get(element);
+    if (!entry) {
+      inertStack.set(element, { wasInert: isInert(element), depth: 1 });
+      setInert(element, true);
+    } else {
+      entry.depth += 1;
+    }
+  }
   return () => {
-    for (const element of held) {
+    for (const element of [...held, ...covered]) {
       const entry = inertStack.get(element);
       if (!entry) continue;
       entry.depth -= 1;
@@ -59,16 +78,17 @@ export function holdEditorBackground(): () => void {
   };
 }
 
-/** True from the `lg` breakpoint, where the list and the pane sit side by side. */
-function isWideLayout(): boolean {
-  return window.matchMedia?.(WIDE_LAYOUT_QUERY).matches === true;
-}
+// A dialog is modal over the whole page, so the pane beside the editor goes
+// inert under it as well.
+const DIALOG_COVERED_SELECTOR = '#reading-pane';
 
-/** Regions around the editor that become inert while it is open. */
+/**
+ * Regions around the editor that become inert while it is open. The list and
+ * the reading pane stay operable: the editor is a side panel beside them, and
+ * the row it was opened from must keep its actions.
+ */
 function backgroundElements(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>(BACKGROUND_SELECTOR)).filter(
-    (element) => !(element.matches(READING_PANE_SELECTOR) && !isWideLayout())
-  );
+  return Array.from(document.querySelectorAll<HTMLElement>(BACKGROUND_SELECTOR));
 }
 
 /** jsdom and older engines track inert as an attribute, not the property. */
@@ -93,8 +113,23 @@ export function hasDialogOverEditor(): boolean {
   return [...inertStack.values()].some((entry) => entry.depth > 1);
 }
 
-export function openEditorPanel(panel: HTMLElement): void {
-  previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+/**
+ * Where focus goes when the editor closes. By default that is the control
+ * that opened it; a flow that opened the editor from elsewhere (a row swipe,
+ * which leaves focus behind on the full-screen pane) names its own target.
+ */
+export interface EditorPanelOptions {
+  /** Resolved when the editor closes; takes the place of the opening control. */
+  returnFocusTo?: () => HTMLElement | null;
+}
+
+export function openEditorPanel(panel: HTMLElement, options: EditorPanelOptions = {}): void {
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  // A flow that names a target owns the way back: on a phone it opened the
+  // editor over the reading pane, so the pane's menu, not the list row that
+  // still sits behind it, is where the user was.
+  previousFocus =
+    options.returnFocusTo ?? (() => (opener && canReceiveFocus(opener) ? opener : null));
   for (const element of backgroundElements()) {
     const entry = inertStack.get(element);
     if (entry) {
@@ -162,16 +197,27 @@ function restoreFocus(target: HTMLElement | null): void {
  * inert: it lands on that dialog instead.
  */
 export function closeEditorPanel(): void {
-  // Release the editor's hold. Regions a modal opened over it still holds stay
-  // inert; the last dialog to close restores them.
+  // Release the editor's hold. Regions that keep a count from an open dialog
+  // stay under it; everything the editor froze comes back: a dialog over an
+  // editor cannot outlive the panel that opened it.
+  for (const element of backgroundElements()) {
+    const entry = inertStack.get(element);
+    if (!entry) continue;
+    if (entry.depth > 1) {
+      entry.depth -= 1;
+      continue;
+    }
+    setInert(element, entry.wasInert);
+    inertStack.delete(element);
+  }
   for (const [element, entry] of [...inertStack]) {
     entry.depth -= 1;
     if (entry.depth > 0) continue;
     setInert(element, entry.wasInert);
     inertStack.delete(element);
   }
-  const target = previousFocus;
-  previousFocus = null;
+  const target = previousFocus();
+  previousFocus = () => null;
   // Let whichever dialog owns the page put focus on its first control.
   if (hasDialogOverEditor()) return;
   restoreFocus(target);
