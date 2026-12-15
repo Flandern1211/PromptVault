@@ -17,7 +17,7 @@ import type { PromptResponse, SkillSummary } from '@/types';
 import { getCurrentLanguage, t } from '@/utils/i18n';
 import { detectPlaceholders, type PlaceholderToken } from '@/utils/placeholders';
 import { createTypeBadge } from '@/skills/skill-card';
-import { createPill, itemPermissions, parseTimestamp } from './list-row';
+import { createPill, createVisibilityBadge, itemPermissions, parseTimestamp } from './list-row';
 import { createPaneMenu, type PaneMenuItem } from './pane-menu';
 
 export interface PromptViewHandlers {
@@ -27,7 +27,7 @@ export interface PromptViewHandlers {
   onEdit: () => void;
   onCopyWithVersion: () => void;
   onTabChange: (history: boolean) => void;
-  onShare: () => void;
+  onSharing: () => void;
   onDelete: () => void;
 }
 
@@ -178,24 +178,6 @@ function createLabels(prompt: PromptResponse): HTMLDivElement {
     const pill = createPill('tag', tag, prompt.tag_colors?.[tag]);
     pill.classList.add('[overflow-wrap:anywhere]');
     labels.appendChild(pill);
-  }
-  // 007-prompt-sharing: an explicit grant wins over legacy public visibility.
-  if (prompt.shared) {
-    labels.appendChild(
-      element(
-        'span',
-        'shared-badge rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/60 dark:text-green-100',
-        t('sharing.badge')
-      )
-    );
-  } else if (prompt.legacy_public) {
-    labels.appendChild(
-      element(
-        'span',
-        'legacy-public-badge rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/60 dark:text-amber-100',
-        t('sharing.legacy_public_badge')
-      )
-    );
   }
   return labels;
 }
@@ -349,7 +331,6 @@ function menuItems(prompt: PromptResponse, handlers: PromptViewHandlers): PaneMe
       description: t('version.copyWithMetadataDescription'),
       onSelect: handlers.onCopyWithVersion,
     },
-    isOwner && { className: 'share-btn', label: t('sharing.share'), onSelect: handlers.onShare },
     isOwner && {
       className: 'delete-btn',
       label: t('trash.move'),
@@ -365,7 +346,7 @@ function createActions(
   prompt: PromptResponse,
   viewTitle: string,
   handlers: PromptViewHandlers,
-  showingHistory: boolean
+  showingSecondaryView: boolean
 ): HTMLDivElement {
   const actions = element(
     'div',
@@ -398,7 +379,7 @@ function createActions(
   copy.append(icon(ICONS.copy, 'h-5 w-5'), copyLabel);
   copy.addEventListener('click', handlers.onCopy);
   copyBar.appendChild(copy);
-  if (!showingHistory) actions.appendChild(copyBar);
+  if (!showingSecondaryView) actions.appendChild(copyBar);
 
   actions.appendChild(createPaneMenu(menuItems(prompt, handlers)));
   return actions;
@@ -409,7 +390,7 @@ export function createPromptView(
   values: Map<string, string>,
   viewTitle: string,
   handlers: PromptViewHandlers,
-  historyView?: HTMLElement
+  secondaryView?: { tab: 'history' | 'sharing'; content: HTMLElement }
 ): HTMLElement {
   const article = element(
     'article',
@@ -424,31 +405,43 @@ export function createPromptView(
     'div',
     'max-lg:contents lg:sticky lg:top-0 lg:z-10 lg:flex lg:items-start lg:gap-4 lg:bg-gray-50 lg:pb-3 lg:pt-6 lg:dark:bg-gray-900'
   );
-  header.append(
+  const headingGroup = element('div', 'min-w-0 flex-1 max-lg:px-4 max-lg:pt-4');
+  headingGroup.append(
     heading(
-      'min-w-0 flex-1 text-2xl font-semibold leading-tight text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100 max-lg:px-4 max-lg:pt-4',
+      'text-2xl font-semibold leading-tight text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100',
       prompt.title
     ),
-    createActions(prompt, viewTitle, handlers, Boolean(historyView))
+    createVisibilityBadge(prompt)
   );
+  header.append(headingGroup, createActions(prompt, viewTitle, handlers, Boolean(secondaryView)));
 
   const body = element('div', 'min-w-0 px-4 lg:px-0');
-  const tabs = element('nav', 'mb-4 flex gap-4 border-b border-gray-200 dark:border-gray-700');
+  const tabs = element(
+    'nav',
+    'mb-4 flex flex-wrap gap-x-4 border-b border-gray-200 dark:border-gray-700'
+  );
   tabs.setAttribute('aria-label', t('version.paneViews'));
-  for (const history of [false, true]) {
+  const views = [
+    { id: 'prompt', label: t('version.promptTab'), select: () => handlers.onTabChange(false) },
+    { id: 'history', label: t('version.history'), select: () => handlers.onTabChange(true) },
+  ];
+  if (prompt.share_count !== undefined) {
+    views.push({ id: 'sharing', label: t('sharing.tab'), select: handlers.onSharing });
+  }
+  for (const { id, label, select } of views) {
     const tab = button(
       `min-h-11 border-b-2 border-transparent px-2 text-sm font-medium aria-[current=page]:border-blue-700 aria-[current=page]:text-blue-700 dark:aria-[current=page]:text-blue-300 ${FOCUS_RING}`,
-      t(history ? 'version.history' : 'version.promptTab')
+      label
     );
-    tab.dataset.paneFocus = history ? 'history-tab' : 'prompt-tab';
-    if (history === Boolean(historyView)) tab.setAttribute('aria-current', 'page');
-    tab.addEventListener('click', () => handlers.onTabChange(history));
+    tab.dataset.paneFocus = `${id}-tab`;
+    if (id === (secondaryView?.tab ?? 'prompt')) tab.setAttribute('aria-current', 'page');
+    tab.addEventListener('click', select);
     tabs.append(tab);
   }
   article.append(header, body);
   body.append(tabs);
-  if (historyView) {
-    body.append(historyView);
+  if (secondaryView) {
+    body.append(secondaryView.content);
     return article;
   }
   body.append(createLabels(prompt), createFacts(prompt));

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Prompt rows and reading-pane headers show visibility. Shared-with-me rows show the owner, and the Sharing tab manages access and legacy public visibility (#154).
+
 - The reading pane has a History tab with dated snapshots, inline comparisons, and links to individual versions. Readers can browse history and editors can restore a snapshot to create a new version. The history API returns paginated results with 20 items by default (#153).
 
 - New and existing prompts open on dedicated editor URLs in the reading pane. The editor fills the screen on phones, warns before discarding drafts, and returns to the saved prompt with a confirmation (#152).

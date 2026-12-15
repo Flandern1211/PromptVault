@@ -923,6 +923,12 @@
     "editUnavailable": "Für diese Aktion ist eine Internetverbindung erforderlich. Stelle die Verbindung wieder her, um fortzufahren."
   },
   "sharing": {
+    "tab": "Freigabe",
+    "private": "Privat",
+    "shared_count": "Geteilt mit {{count}}",
+    "people": "Personen mit Zugriff",
+    "permission_label": "Berechtigung",
+    "person_permission": "Berechtigung für {{name}}",
     "promptTitle": "„{{title}}“ teilen",
     "picker_minimum": "Geben Sie mindestens {{count}} Zeichen ein.",
     "title": "Prompt teilen",

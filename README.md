@@ -177,7 +177,7 @@ For technical details, see the [Database Specification](docs/SPECS/SPEC_DATABASE
 
 ### Prompt Sharing & Collaboration
 
-Prompt owners can grant individual teammates `read` or `edit` access to a specific prompt via a Share modal (recipient typeahead, permission selector, revoke at any time). `read` unlocks viewing and version history; `edit` additionally allows editing content/category/tags and reverting — grantees can never delete, re-share, transfer ownership, or toggle favorite status on a shared prompt. A "Shared with me" filter and a "Shared" badge distinguish prompts shared explicitly with you from your own.
+Prompt owners can grant individual teammates `read` or `edit` access to a specific prompt from the reading pane’s **Sharing** tab, where they can also change or revoke permissions. `read` unlocks viewing and version history; `edit` additionally allows editing content/category/tags and reverting — grantees can never delete, re-share, transfer ownership, or toggle favorite status on a shared prompt. Every prompt row shows its visibility, and **Shared with me** rows show the owner’s name.
 
 **Visibility change**: prompts created from this release onward default to **private** (visible only to their owner, admins, and explicitly-granted users). Prompts that existed before this release were automatically grandfathered as **"Public (legacy)"**, remaining visible to every authenticated user until their owner or an admin makes them private — a one-way transition. Export/import does not carry sharing grants or the legacy-public flag; only a full database backup/restore preserves sharing state.
 

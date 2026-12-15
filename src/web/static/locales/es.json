@@ -925,6 +925,12 @@
     "editUnavailable": "Esta acción necesita conexión a internet. Vuelve a conectarte para continuar."
   },
   "sharing": {
+    "tab": "Uso compartido",
+    "private": "Privado",
+    "shared_count": "Compartido con {{count}}",
+    "people": "Personas con acceso",
+    "permission_label": "Permiso",
+    "person_permission": "Permiso para {{name}}",
     "promptTitle": "Compartir «{{title}}»",
     "picker_minimum": "Escribe al menos {{count}} caracteres.",
     "title": "Compartir prompt",

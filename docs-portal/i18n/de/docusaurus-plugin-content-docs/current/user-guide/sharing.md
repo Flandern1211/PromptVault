@@ -9,7 +9,7 @@ PromptVault unterstützt das Teilen einzelner Prompts mit bestimmten Teammitglie
 
 ## Zugriff gewähren {#granting-access}
 
-Über das Freigabe-Modal eines Prompts können Sie einem Teammitglied eine von zwei Zugriffsstufen gewähren:
+Über den Tab **Freigabe** eines Prompts können Sie einem Teammitglied eine von zwei Zugriffsstufen gewähren:
 
 - **Lesen**: den Prompt und dessen Versionsverlauf ansehen.
 - **Bearbeiten**: alles, was Lesen erlaubt, zusätzlich das Bearbeiten von Inhalt, Kategorie und Tags des Prompts sowie das Zurücksetzen auf eine frühere Version.
@@ -18,11 +18,11 @@ Keine der beiden Stufen erlaubt das Löschen des Prompts, das Weitergeben an and
 
 ## Zugriff widerrufen {#revoking-access}
 
-Der Zugriff kann vom Prompt-Eigentümer jederzeit über dasselbe Freigabe-Modal widerrufen werden.
+Eigentümer können Berechtigungen im Tab **Freigabe** ändern oder widerrufen.
 
 ## Geteilte Prompts finden {#finding-shared-prompts}
 
-Die Ansicht **Mit mir geteilt** in der oberen Leiste zeigt Prompts, die andere Personen mit Ihnen geteilt haben. Geteilte Prompts tragen ein eigenes „Geteilt"-Abzeichen, damit Sie eine explizite Freigabe von einem standardmäßig sichtbaren Prompt unterscheiden können.
+Die Ansicht **Mit mir geteilt** in der oberen Leiste zeigt Prompts, die andere Personen mit Ihnen geteilt haben. Jede Zeile zeigt die Sichtbarkeit. Bei mit Ihnen geteilten Prompts steht dort auch der Name des Eigentümers. Ihre Berechtigung sehen Sie im Tab **Freigabe**.
 
 ## Legacy-öffentliche Prompts {#legacy-public-prompts}
 

@@ -98,6 +98,7 @@ GET /api/prompts/search?...&filter=shared-with-me
   ```
 
   `shared` = an explicit `PromptShare` names the requester (never `true` for legacy-public-only visibility); `legacy_public` = echoes `Prompt.legacy_public`, letting the frontend show a distinct "Public (legacy)" indicator from the "Shared" badge; `permission` = requester's effective level (`"owner"`, `"edit"`, `"read"`). The frontend gates edit controls on `permission`, not on `shared`/`legacy_public` individually.
+- Authenticated prompt responses also include `share_count`, the total number of explicit grants. List and search responses include `owner_name` for explicitly shared prompts, using the owner’s display name with a username fallback. The full grant list still requires owner-level access.
 - Pagination, ordering, and the `category`/`tags`/text-query filters operate on the combined set unchanged (FR-008). Exception: the `favorites` filter matches **owned prompts only** for non-admin users — the flag is the owner's personal preference, so shared and legacy-public prompts are excluded from a recipient's favorites results (spec Edge Cases). The repository applies no owner restriction when the listing is unscoped (administrators), so an administrator's favorites filter matches every favorited prompt.
 
 ## 4b. Un-grandfather a prompt (make a legacy-public prompt private)

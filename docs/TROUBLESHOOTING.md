@@ -1328,7 +1328,7 @@ chown $USER:$USER /path/to/directory
 
 ### Bulk "un-grandfather" legacy-public prompts
 
-**Background:** As of the 007-prompt-sharing release, newly created prompts default to **private**. Prompts that existed before the release were automatically grandfathered as **"Public (legacy)"** (`prompts.legacy_public = true`) so nothing changed visibility on upgrade. An owner or admin can flip an individual prompt to private via its Share modal's "Make private" button, which calls `PATCH /api/prompts/{prompt_id}` with `{"legacy_public": false}`. This is **one-way** — there is no API path back to `legacy_public: true`.
+**Background:** As of the 007-prompt-sharing release, newly created prompts default to **private**. Prompts that existed before the release were automatically grandfathered as **"Public (legacy)"** (`prompts.legacy_public = true`) so nothing changed visibility on upgrade. An owner or admin can flip an individual prompt to private via the **Make private** button on its **Sharing** tab, which calls `PATCH /api/prompts/{prompt_id}` with `{"legacy_public": false}`. This is **one-way** — there is no API path back to `legacy_public: true`.
 
 There is no bulk UI or bulk endpoint for this. If you want to move every legacy-public prompt to private in one pass (e.g. to fully adopt the new sharing model instance-wide), run the flip through the service layer so each prompt still gets its `prompt.legacy_public.revoked` audit-log entry, instead of updating the `prompts` table directly with SQL.
 

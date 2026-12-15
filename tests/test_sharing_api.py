@@ -38,7 +38,14 @@ def _make_auth_headers(user_id: str, username: str, email: str, role: str = "edi
     return {"Authorization": f"Bearer {access_token}"}
 
 
-def _seed_user(user_id: str, username: str, email: str, role: str = "editor"):
+def _seed_user(
+    user_id: str,
+    username: str,
+    email: str,
+    role: str = "editor",
+    *,
+    display_name: str | None = None,
+):
     from src.config.auth_config import auth_settings
     from src.db.models.user import User
     from src.db.session import SessionLocal
@@ -54,6 +61,7 @@ def _seed_user(user_id: str, username: str, email: str, role: str = "editor"):
             user = User(
                 id=user_id,
                 username=username,
+                display_name=display_name,
                 email=email,
                 password_hash=password_hash,
                 role=role,
@@ -70,7 +78,12 @@ def _seed_user(user_id: str, username: str, email: str, role: str = "editor"):
 
 @pytest.fixture
 def owner_auth_headers(api_client_context) -> dict[str, str]:
-    _seed_user("share-owner-id", "share_owner", "share_owner@example.com")
+    _seed_user(
+        "share-owner-id",
+        "share_owner",
+        "share_owner@example.com",
+        display_name="Prompt Owner",
+    )
     return _make_auth_headers(
         "share-owner-id", "share_owner", "share_owner@example.com"
     )
@@ -425,12 +438,15 @@ class TestVisibilityScoping:
         )
         assert grant.status_code == 201
 
-        response = api_client.get("/api/prompts", headers=grantee_auth_headers)
-        assert response.status_code == 200
-        payload = response.json()["prompts"][str(owned_prompt_id)]
-        assert payload["shared"] is True
-        assert payload["legacy_public"] is False
-        assert payload["permission"] == "edit"
+        for endpoint in ("/api/prompts", "/api/prompts/search"):
+            response = api_client.get(endpoint, headers=grantee_auth_headers)
+            assert response.status_code == 200
+            payload = response.json()["prompts"][str(owned_prompt_id)]
+            assert payload["shared"] is True
+            assert payload["legacy_public"] is False
+            assert payload["permission"] == "edit"
+            assert payload["share_count"] == 1
+            assert payload["owner_name"] == "Prompt Owner"
 
     def test_search_endpoint_visibility_scoping(
         self, api_client, owner_auth_headers, stranger_auth_headers, owned_prompt_id

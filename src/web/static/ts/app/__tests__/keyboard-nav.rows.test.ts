@@ -79,7 +79,6 @@ beforeEach(() => {
     onDelete: vi.fn(),
     onToggleFavorite: vi.fn(),
     onCopyWithVersion: vi.fn(),
-    onShare: vi.fn(),
     onOpenSkill,
   });
   window.history.replaceState(null, '', '/');

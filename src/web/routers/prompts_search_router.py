@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from src.config.auth_config import auth_settings
 from src.db.models.user import User
 from src.db.repositories.prompt_repository import PromptRepository
+from src.db.repositories.sharing_repository import SharingRepository
 from src.db.session import get_db
 from src.web.dependencies.auth import get_optional_api_user
 from src.web.routers.prompts_shared import (
@@ -117,9 +118,14 @@ async def list_prompts(
         item_type=type_filter,
     )
 
+    counts = SharingRepository(db).count_by_prompt(
+        [prompt.id for prompt, _ in prompts if prompt.item_type != "skill"]
+    )
     prompts_dict = {}
     for prompt, _match_context in prompts:
-        prompts_dict[str(prompt.id)] = _prompt_to_dict(prompt, viewer=user, session=db)
+        prompts_dict[str(prompt.id)] = _prompt_to_dict(
+            prompt, viewer=user, session=db, share_count=counts.get(prompt.id, 0)
+        )
 
     result = _build_pagination_envelope(prompts_dict, page, limit, total_count)
 
@@ -259,9 +265,14 @@ async def search_prompts(
         partial=partial,
     )
 
+    counts = SharingRepository(db).count_by_prompt(
+        [prompt.id for prompt, _ in prompts if prompt.item_type != "skill"]
+    )
     prompts_dict = {}
     for prompt, match_context in prompts:
-        prompt_dict = _prompt_to_dict(prompt, viewer=user, session=db)
+        prompt_dict = _prompt_to_dict(
+            prompt, viewer=user, session=db, share_count=counts.get(prompt.id, 0)
+        )
         if match_context is not None:
             prompt_dict["match_context"] = match_context
         prompts_dict[str(prompt.id)] = prompt_dict

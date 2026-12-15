@@ -38,8 +38,6 @@ export interface ItemActionHandlers {
   onDelete: (id: PromptId) => void;
   onToggleFavorite: (prompt: PromptResponse) => void;
   onCopyWithVersion: (id: PromptId, values: Map<string, string>) => void;
-  /** Open the share modal for this prompt (owner/admin only, 007-prompt-sharing). */
-  onShare: (prompt: PromptResponse) => void;
   /** Open a skill's detail view (011-skill-packages). Skills never use onEdit. */
   onOpenSkill: (id: number) => void;
 }
@@ -157,6 +155,27 @@ export function createPill(
   return pill;
 }
 
+export function createVisibilityBadge(prompt: PromptResponse): HTMLSpanElement {
+  const count = prompt.share_count ?? 0;
+  const badge = element(
+    'span',
+    'visibility-badge inline-flex items-center gap-1 text-xs font-medium text-gray-700 dark:text-gray-200'
+  );
+  const icon = element(
+    'span',
+    '',
+    prompt.legacy_public ? '🌐' : count || prompt.shared ? '👥' : '🔒'
+  );
+  icon.setAttribute('aria-hidden', 'true');
+  const label = prompt.legacy_public
+    ? t('sharing.legacy_public_badge')
+    : count > 0
+      ? t('sharing.shared_count', { count })
+      : t(prompt.shared ? 'sharing.badge' : 'sharing.private');
+  badge.append(icon, document.createTextNode(label));
+  return badge;
+}
+
 function createStar(): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
@@ -222,6 +241,21 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
     meta.appendChild(more);
   }
   if (meta.childElementCount > 0) body.appendChild(meta);
+
+  if (!isSkillItem(item)) {
+    const visibility = element('span', 'mt-1 flex flex-wrap items-center gap-x-2 text-xs');
+    visibility.append(createVisibilityBadge(item));
+    if (item.shared && item.owner_name) {
+      visibility.append(
+        element(
+          'span',
+          'break-all text-gray-600 dark:text-gray-300',
+          t('library.pane.owner', { name: item.owner_name, interpolation: { escapeValue: false } })
+        )
+      );
+    }
+    body.append(visibility);
+  }
 
   if (item.match_context) {
     const snippet = element(
