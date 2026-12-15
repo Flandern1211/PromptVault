@@ -62,9 +62,13 @@ function markPageInert(overlay: HTMLElement, extra: HTMLElement[]): void {
       element === overlay ||
       element.matches(LIVE_REGIONS_SELECTOR) ||
       extra.some((region) => element === region || region.contains(element));
-    if (live) element.removeAttribute('inert');
-    else if (!element.hasAttribute('inert')) element.setAttribute('inert', '');
-    if (live || !element.hasAttribute('inert')) pageRegions.add(element);
+    if (live) {
+      element.removeAttribute('inert');
+      pageRegions.add(element);
+    } else if (!element.hasAttribute('inert')) {
+      element.setAttribute('inert', '');
+      pageRegions.add(element);
+    }
   }
 }
 

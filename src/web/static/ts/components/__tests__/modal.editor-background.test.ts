@@ -66,6 +66,7 @@ describe('a dialog opened over the editor', () => {
 
     modal.close();
     expect(pane().hasAttribute('inert')).toBe(false);
+    expect(document.getElementById('main-content')?.hasAttribute('inert')).toBe(false);
     expect(document.body.hasAttribute('inert')).toBe(false);
   });
 
