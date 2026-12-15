@@ -27,6 +27,17 @@
     apply();
   };
 
+  // A cached locale lets the pre-paint gate wait for i18next before the English SSR copy shows.
+  try {
+    const cachedLang = localStorage.getItem('i18nextLng');
+    if (cachedLang) {
+      document.documentElement.lang = cachedLang;
+      document.documentElement.classList.add('i18n-ready');
+    }
+  } catch {
+    // Keep the default language when storage is unavailable.
+  }
+
   function readPreference() {
     try {
       const value = window.localStorage.getItem(key);

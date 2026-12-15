@@ -87,6 +87,7 @@ export function updateStaticTranslations(): void {
   if (language) {
     document.documentElement.lang = language;
   }
+  document.documentElement.classList.add('i18n-ready');
 
   // Lets code that owns text outside `data-i18n` (e.g. the document title) refresh it.
   document.dispatchEvent(new Event('translations-updated'));
