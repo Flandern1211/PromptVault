@@ -50,7 +50,6 @@ function makeCallbacks(): PromptEditorRefreshCallbacks {
   return {
     loadPrompts: vi.fn(async () => {}),
     loadTags: vi.fn(async () => {}),
-    setPaginationControlsVisible: vi.fn(),
   };
 }
 

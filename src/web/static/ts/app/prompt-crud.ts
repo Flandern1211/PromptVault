@@ -12,7 +12,16 @@ import { showNotification } from '@/utils/notifications';
 import { notifyTrashMove } from './trash-undo';
 import { confirmAsync } from '@/utils/dialogs';
 import { substitutePlaceholders } from '@/utils/placeholders';
-import { escapeHtml, guardOnlineOnly, hideElement, reportAppIssue, showElement } from './shared';
+import { escapeHtml, guardOnlineOnly, reportAppIssue } from './shared';
+import {
+  buildEditorAddress,
+  getSelection,
+  isValidRef,
+  pushEditorAddress,
+  readEditorAddress,
+  replacePromptAddress,
+} from './library-selection';
+import { itemPermissions } from './list-row';
 import { clearPromptFormErrors, showPromptErrorSummary, showPromptFieldError } from './prompt-form';
 import {
   commitTagInput,
@@ -21,7 +30,7 @@ import {
   setSelectedTags,
 } from './tag-autocomplete';
 import { clearVersionCache } from './versions';
-import { closePromptEditor, promptCache } from './prompt-list';
+import { closePromptEditor, promptCache, setPromptEditorVisible } from './prompt-list';
 import {
   confirmPromptEditorDiscard,
   getPromptEditorSession,
@@ -35,7 +44,6 @@ import type { PromptFieldError, PromptId } from './types';
 export interface PromptEditorRefreshCallbacks {
   loadPrompts: () => Promise<void>;
   loadTags: () => Promise<void>;
-  setPaginationControlsVisible: (visible: boolean) => void;
   /** Items moved to Trash from here. */
   onDeleted?: (ids: PromptId[]) => void;
   /** An action found that the item no longer exists for this user (404). */
@@ -64,10 +72,18 @@ function reportIfGone(error: unknown, id: PromptId): void {
 }
 
 export function showNewPromptForm(): void {
-  if (!guardOnlineOnly()) return;
+  if (!guardOnlineOnly()) {
+    if (readEditorAddress()) replacePromptAddress(null);
+    return;
+  }
+  if (getSelection().view === 'skills') {
+    window.location.assign('/prompts/new');
+    return;
+  }
+  if (getPromptEditorSession()) return;
 
   void confirmPromptEditorDiscard(() => {
-    openPromptEditor();
+    openPromptEditor(null);
     const form = document.querySelector<HTMLFormElement>('#prompt-form');
     form?.reset();
     if (form) {
@@ -87,14 +103,23 @@ function resetPromptEditorFields(tags: string[]): void {
   if (tagInput) tagInput.value = '';
 }
 
-function openPromptEditor(): void {
-  const editor = document.getElementById('prompt-editor');
-  if (editor?.classList.contains('hidden')) history.pushState({ modal: 'editor' }, '');
-  showElement(editor);
-  hideElement(document.getElementById('library-layout'));
-  hideElement(document.getElementById('prompts-list'));
-  hideElement(document.getElementById('pull-refresh-toolbar'));
-  requireCallbacks().setPaginationControlsVisible(false);
+function openPromptEditor(ref: string | null): void {
+  if (window.location.pathname !== buildEditorAddress(ref)) pushEditorAddress(ref);
+  const heading = document.getElementById('prompt-editor-title');
+  if (heading) {
+    const key = ref === null ? 'nav.newPrompt' : 'actions.editPrompt';
+    heading.dataset.i18n = key;
+    heading.textContent = t(key);
+  }
+  setPromptEditorVisible(true);
+}
+
+export function openAddressedEditor(): boolean {
+  const address = readEditorAddress();
+  if (!address) return false;
+  if (address.ref === null) showNewPromptForm();
+  else void editPrompt(address.ref);
+  return true;
 }
 
 export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
@@ -186,15 +211,18 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       if (response.headers.get('X-Version-Downgrade') === 'true') {
         showNotification(t('version.downgradeWarning'), 'warning');
       }
+      const savedRef = isEditMode ? promptId : responseData.prompt_id?.toString();
+      showNotification(t('prompt.saved'), 'success');
       if (getPromptEditorSession() === session) {
         session.baseline = submittedFields;
         if (!isEditMode && responseData.prompt_id !== undefined) {
           form.dataset.mode = 'edit';
           form.dataset.id = String(responseData.prompt_id);
+          if (savedRef) history.replaceState(history.state, '', buildEditorAddress(savedRef));
         }
         // Keep edits made after submission and honor any pending exit decision.
         if (!hasUnsavedPromptChanges() && !isConfirmingPromptDiscard()) {
-          closePromptEditor();
+          closePromptEditor(savedRef);
         }
       }
       // Clear version cache for this prompt since a new version was created
@@ -346,14 +374,30 @@ function showCopyFeedback(id: PromptId, message: string): void {
 }
 
 export async function editPrompt(id: PromptId): Promise<void> {
-  if (!guardOnlineOnly()) return;
+  const origin = window.location.pathname;
+  const addressed = readEditorAddress()?.ref === id;
+  if (!guardOnlineOnly() || !isValidRef(id)) {
+    if (addressed) replacePromptAddress(isValidRef(id) ? id : null);
+    return;
+  }
+
+  const originalEditorSession = getPromptEditorSession();
 
   let prompt: PromptResponse;
   try {
     prompt = await apiGet<PromptResponse>(`/api/prompts/${id}`);
+    if (window.location.pathname !== origin || getPromptEditorSession() !== originalEditorSession)
+      return;
+    if (isSkillItem(prompt) || !itemPermissions(prompt).canEdit) {
+      if (addressed) replacePromptAddress(id);
+      return;
+    }
     // A deep-linked prompt outside the loaded list must not become a row.
     if (promptCache[id]) promptCache[id] = prompt;
   } catch (error) {
+    if (window.location.pathname !== origin || getPromptEditorSession() !== originalEditorSession)
+      return;
+    if (addressed) replacePromptAddress(id);
     reportAppIssue('loadPromptForEdit', error, { promptId: id });
     showNotification(t('messages.error'), 'error');
     reportIfGone(error, id);
@@ -362,7 +406,7 @@ export async function editPrompt(id: PromptId): Promise<void> {
 
   try {
     await confirmPromptEditorDiscard(() => {
-      openPromptEditor();
+      openPromptEditor(id);
 
       // Populate form
       const promptTitle = document.getElementById('prompt-title') as HTMLInputElement | null;

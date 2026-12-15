@@ -16,7 +16,7 @@
 
 const ALLOWED_PATHS = [
   /^\/(favorites|shared|skills)?$/,
-  /^\/((favorites|shared)\/)?prompts\/[1-9][0-9]{0,17}$/,
+  /^\/((favorites|shared)\/)?prompts\/(new|[1-9][0-9]{0,17}(\/edit)?)$/,
 ];
 
 const LOGIN_PATH = '/auth/login';

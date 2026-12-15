@@ -29,10 +29,10 @@ import {
   loadPrompts,
   setEditorClosedCallback,
   setListRenderedCallback,
-  setPaginationControlsVisible,
   updateListItem,
 } from './prompt-list';
 import {
+  focusPaneHeading,
   handleItemGone,
   initReadingPane,
   refreshPane,
@@ -103,7 +103,6 @@ export function wireLibraryCallbacks(): void {
   setPromptEditorRefreshCallbacks({
     loadPrompts: reloadListAndPane,
     loadTags,
-    setPaginationControlsVisible,
     onDeleted: (ids) => {
       const open = getSelection().ref;
       if (open !== null && ids.includes(open)) clearSelection();
@@ -113,7 +112,14 @@ export function wireLibraryCallbacks(): void {
   });
 
   // FR-011: after the editor or History, the pane shows the current prompt.
-  setEditorClosedCallback(() => void refreshPane());
+  setEditorClosedCallback(() => {
+    if (getSelection().ref === null) document.getElementById('new-menu-btn')?.focus();
+    else {
+      void refreshPane().then(() => {
+        if (document.activeElement === document.body) focusPaneHeading();
+      });
+    }
+  });
 
   setVersionRefreshCallbacks({
     onClosed: () => void refreshPane(),

@@ -280,6 +280,7 @@
   },
   "prompt": {
     "editorTitle": "Créer/Modifier le prompt",
+    "saved": "Enregistré",
     "unsavedChangesTitle": "Abandonner les modifications non enregistrées ?",
     "unsavedChangesMessage": "Vos modifications seront perdues si vous quittez l’éditeur.",
     "keepEditing": "Continuer la modification",

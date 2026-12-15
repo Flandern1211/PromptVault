@@ -11,7 +11,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
   Arguments (see specs/012-app-shell-navigation/data-model.md, "Shell context"):
     view          library | favorites | shared | skills | none. Marks the primary item current. When set, the
                   New menu items are the existing buttons (#new-prompt-btn, #import-skill-btn) and the compact
-                  bar shows the search toggle; otherwise the New items are links to /?new=prompt and /?new=skill.
+                  bar shows the search toggle; otherwise the New items are links to /prompts/new and /?new=skill.
     section       settings | admin | none. Marks the Settings trigger current (data-section="current").
                   "admin" also renders the Admin sections band.
     item          key of the current page inside its group: categories, tags, import-export, backups, profile,
@@ -228,7 +228,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
             <span data-i18n="nav.importSkill">Import skill</span>
           </button>
           {% else %}
-          <a href="/?new=prompt" role="menuitem" class="{{ menu_item }}">
+          <a href="/prompts/new" role="menuitem" class="{{ menu_item }}">
             <span data-i18n="nav.newPrompt">New Prompt</span>
           </a>
           <a href="/?new=skill" role="menuitem" class="{{ menu_item }}">

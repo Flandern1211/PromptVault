@@ -23,34 +23,15 @@ test.beforeEach(async ({ authenticatedPage: page }) => {
   await expect(page.locator('#new-menu-btn')).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('sidebar filters only apply after discard', async ({ authenticatedPage: page }) => {
-  const title = page.locator('#prompt-title');
+test('list and sidebar filters are inert during editing', async ({
+  authenticatedPage: page,
+}) => {
   await openEditor(page);
-  await title.fill('Unfinished title');
-
-  for (const selector of [
-    '#categories-list [data-category="all"]',
-    '#tags-list [data-tag="all"]',
-  ]) {
-    await page.locator(selector).click();
-    await discardDialog(page).getByRole('button', { name: 'Keep editing' }).click();
-    await expect(title).toHaveValue('Unfinished title');
+  await page.locator('#prompt-title').fill('Unfinished title');
+  for (const id of ['library-sidebar', 'library-list-column', 'library-filters-panel']) {
+    await expect(page.locator(`#${id}`)).toHaveAttribute('inert', '');
   }
-
-  const caseSensitive = page.locator('#case-sensitive-toggle');
-  await caseSensitive.click();
-  await discardDialog(page).getByRole('button', { name: 'Keep editing' }).click();
-  await expect(caseSensitive).not.toBeChecked();
-  await expect(title).toHaveValue('Unfinished title');
-
-  await caseSensitive.click();
-  const search = page.waitForRequest(
-    (request) => new URL(request.url()).searchParams.get('case_sensitive') === 'true'
-  );
-  await discardDialog(page).getByRole('button', { name: 'Discard changes' }).click();
-  await search;
-  await expect(caseSensitive).toBeChecked();
-  await expect(page.locator('#prompt-editor')).toBeHidden();
+  await expect(page.locator('#prompt-title')).toHaveValue('Unfinished title');
 });
 
 const exitActions = {
@@ -78,28 +59,17 @@ for (const [exit, leave] of Object.entries(exitActions)) {
   });
 }
 
-test('mobile + protects an open draft and starts a fresh prompt after discard', async ({
+test('at 390 px the editor fills the screen with Save and Cancel in view', async ({
   authenticatedPage: page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const addPrompt = {
-    click: async () => {
-      await page.locator('#new-menu-btn').click();
-      await page.locator('#new-prompt-btn').click();
-    },
-  };
-  const title = page.locator('#prompt-title');
-  await addPrompt.click();
-  await title.fill('Mobile draft');
-
-  await addPrompt.click();
-  await discardDialog(page).getByRole('button', { name: 'Keep editing' }).click();
-  await expect(title).toHaveValue('Mobile draft');
-
-  await addPrompt.click();
-  await discardDialog(page).getByRole('button', { name: 'Discard changes' }).click();
-  await expect(title).toBeVisible();
-  await expect(title).toHaveValue('');
+  await openEditor(page);
+  const editor = page.locator('#prompt-editor');
+  await expect(editor.getByRole('button', { name: 'Save', exact: true })).toBeInViewport();
+  await expect(editor.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
+  await expect(page.locator('#new-menu-btn')).toBeHidden();
+  await expect(page.locator('#library-list-column')).toBeHidden();
+  expect(await editor.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
 });
 
 test('reload warns before discarding a draft', async ({ authenticatedPage: page }) => {
@@ -112,7 +82,9 @@ test('reload warns before discarding a draft', async ({ authenticatedPage: page 
   expect(warning.type()).toBe('beforeunload');
   await warning.accept();
   await reload;
-  await expect(page.locator('#prompt-editor')).toBeHidden();
+  await expect(page).toHaveURL(/\/prompts\/new$/);
+  await expect(title).toBeVisible();
+  await expect(title).toHaveValue('');
 });
 
 test('closing a tab warns about a draft', async ({ authenticatedPage: page }) => {

@@ -21,7 +21,7 @@ import re
 # rather than ``$`` so a trailing newline is rejected.
 _ALLOWED_PATHS = (
     re.compile(r"/(favorites|shared|skills)?"),
-    re.compile(r"/((favorites|shared)/)?prompts/[1-9][0-9]{0,17}"),
+    re.compile(r"/((favorites|shared)/)?prompts/(new|[1-9][0-9]{0,17}(/edit)?)"),
 )
 
 

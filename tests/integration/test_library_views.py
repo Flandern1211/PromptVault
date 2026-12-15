@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from unittest.mock import patch
+from urllib.parse import quote
 
 import pytest
 
@@ -32,6 +33,14 @@ VIEWS = [
     ("/skills", "skills", "/skills", "PromptVault - Skills"),
 ]
 VIEW_IDS = [v[1] for v in VIEWS]
+EDITOR_PATHS = [
+    "/prompts/new",
+    "/prompts/1/edit",
+    "/favorites/prompts/new",
+    "/favorites/prompts/1/edit",
+    "/shared/prompts/new",
+    "/shared/prompts/1/edit",
+]
 NO_STORE = "no-store, no-cache, must-revalidate, max-age=0"
 SECRET_TITLE = "Quarterly-Secret-Skill-Title"
 
@@ -142,6 +151,7 @@ def _ancestors(node: Node):
         "/prompts/1",
         "/favorites/prompts/1",
         "/shared/prompts/1",
+        *EDITOR_PATHS,
     ],
 )
 def test_signed_in_page_does_not_load_prompts(path, skill_api, user_headers):
@@ -172,9 +182,9 @@ class TestItemTypeControl:
 
 
 class TestSignedOut:
-    @pytest.mark.parametrize("path,view,href,title", VIEWS, ids=VIEW_IDS)
+    @pytest.mark.parametrize("path", [*(view[0] for view in VIEWS), *EDITOR_PATHS])
     def test_redirects_to_login_with_no_store_headers_and_no_data(
-        self, path, view, href, title, skill_api
+        self, path, skill_api
     ):
         skill_api.make_user("views-owner-id", "views_owner")
         skill_api.seed_skill("views-owner-id", title=SECRET_TITLE)
@@ -187,7 +197,7 @@ class TestSignedOut:
         # ``/`` is the default destination and needs no parameter.
         expected = "/auth/login"
         if path != "/":
-            expected += f"?next=%2F{path.lstrip('/')}"
+            expected += f"?next={quote(path, safe='')}"
         assert response.headers["location"] == expected
         assert response.headers["cache-control"] == NO_STORE
         assert response.headers["pragma"] == "no-cache"

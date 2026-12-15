@@ -35,7 +35,6 @@ type SelectionListener = (change: SelectionChange) => void;
 let selection: SelectionState = { view: 'library', ref: null, kind: null };
 const listeners = new Set<SelectionListener>();
 let backRequested = false;
-let editorCloseRequested = false;
 
 /** Only these references are ever requested from the API. */
 export function isValidRef(ref: string): boolean {
@@ -71,7 +70,6 @@ export function subscribeSelection(listener: SelectionListener): () => void {
 export function initSelection(view: LibraryView): void {
   selection = { view, ref: null, kind: null };
   backRequested = false;
-  editorCloseRequested = false;
 }
 
 /** The title shown on the row of an item, if that row is in the list. */
@@ -204,9 +202,46 @@ export function syncSelectionFromLocation(): void {
   apply(ref, ref === null ? null : 'prompt', trigger);
 }
 
+const EDITOR_PATTERN = /^\/(?:(favorites|shared)\/)?prompts\/(new|([^/]+)\/edit)$/;
+
+export function readEditorAddress(): { ref: string | null } | null {
+  const match = EDITOR_PATTERN.exec(window.location.pathname);
+  return match ? { ref: match[3] ?? null } : null;
+}
+
+export function buildEditorAddress(ref: string | null): string {
+  const view = getSelection().view;
+  if (ref !== null) return `${buildAddress(view, ref)}/edit`;
+  const prefix = view === 'library' || view === 'skills' ? '' : `/${view}`;
+  return `${prefix}/prompts/new`;
+}
+
+let editorOrigin: string | null = null;
+
+export function pushEditorAddress(ref: string | null): void {
+  cancelHistoryRetry();
+  editorOrigin = window.location.pathname;
+  const returnRef = selection.kind === 'prompt' ? selection.ref : null;
+  history.pushState({ editorReturnRef: returnRef }, '', buildEditorAddress(ref));
+}
+
+export function leaveEditorAddress(ref: string | null): void {
+  const returnAddress = buildAddress(selection.view, ref);
+  const canPop = editorOrigin === returnAddress && selection.kind !== 'skill-summary';
+  editorOrigin = null;
+  if (canPop) history.back();
+  else replacePromptAddress(ref);
+}
+
+export function replacePromptAddress(ref: string | null): void {
+  replaceEntry(ref, buildAddress(selection.view, ref));
+  if (ref !== null || selection.kind !== 'skill-summary') syncSelectionFromLocation();
+}
+
 export interface PopStateOverlays {
   closeVersionHistory: () => void;
   handleEditorPopState: () => void;
+  openAddressedEditor: () => boolean;
 }
 
 function isShown(id: string): boolean {
@@ -214,24 +249,15 @@ function isShown(id: string): boolean {
   return element !== null && !element.classList.contains('hidden');
 }
 
-/** Return from a closed editor to the same selection, including a URL-less skill. */
-export function popEditorEntry(): void {
-  editorCloseRequested = true;
-  window.history.back();
-}
-
 /** Browser Back dismisses the topmost overlay before changing selection. */
 export function handlePopState(overlays: PopStateOverlays): void {
-  if (editorCloseRequested) {
-    editorCloseRequested = false;
-    return;
-  }
+  cancelHistoryRetry();
   if (handleDialogPopState()) return;
   if (isShown('version-history-modal')) {
     overlays.closeVersionHistory();
   } else if (isShown('prompt-editor')) {
     overlays.handleEditorPopState();
-  } else {
+  } else if (!overlays.openAddressedEditor()) {
     syncSelectionFromLocation();
   }
 }

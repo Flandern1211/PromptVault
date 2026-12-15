@@ -35,7 +35,6 @@ describe('copyPromptWithVersion', () => {
   const callbacks = {
     loadPrompts: vi.fn(),
     loadTags: vi.fn(),
-    setPaginationControlsVisible: vi.fn(),
     onItemChanged: vi.fn(),
     onItemGone: vi.fn(),
   };

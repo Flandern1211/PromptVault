@@ -1139,15 +1139,15 @@
 
 /*
  * Full-screen prompt below 1024 px (spec 014, FR-029). The open prompt replaces
- * the shell header, the filters, the list and the footer; the editor, when open,
- * gets the normal page back. Utilities cannot express this body-level state.
+ * the shell header, the filters, the list and the footer. The editor occupies
+ * the same full-screen space.
  */
 @media (width < 64rem) {
   body:not([data-pane-open]) #reading-pane {
     display: none;
   }
 
-  body[data-pane-open]:has(#prompt-editor.hidden)
+  body:is([data-pane-open], [data-prompt-editing])
     :is(
       header[role='banner'],
       footer[role='contentinfo'],

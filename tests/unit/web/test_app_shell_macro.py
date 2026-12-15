@@ -287,7 +287,7 @@ class TestNewMenu:
             render_shell(section="settings", item="tags").find_all("div", id="new-menu")
         )
         assert [a.get("href") for a in menu.find_all("a")] == [
-            "/?new=prompt",
+            "/prompts/new",
             "/?new=skill",
         ]
         assert menu.find_all("button") == []

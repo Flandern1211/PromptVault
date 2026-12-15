@@ -62,7 +62,7 @@ import {
   showPromptFieldError,
   getPromptLiveValidationState,
 } from './prompt-form';
-import { handlePromptSubmit, showNewPromptForm } from './prompt-crud';
+import { handlePromptSubmit, openAddressedEditor, showNewPromptForm } from './prompt-crud';
 import { handleSuggestTags, loadAvailableTags, setupTagAutocomplete } from './tag-autocomplete';
 import {
   hideDiffModal,
@@ -162,6 +162,10 @@ function focusSearch(): void {
 // Keyboard Shortcuts (Phase 6)
 function handleKeyboardShortcuts(event: KeyboardEvent): void {
   if (event.defaultPrevented || isConfirmingPromptDiscard()) return;
+  if (document.body.hasAttribute('data-prompt-editing')) {
+    if (event.key === 'Escape') requestPromptEditorClose();
+    return;
+  }
   // `/` and Ctrl/Cmd + K: focus search (not while typing in a field).
   const isSlash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey;
   const isCmdK =
@@ -197,11 +201,8 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
   // Escape: Close modals.
   if (event.key === 'Escape') {
     const versionHistoryModal = document.getElementById('version-history-modal');
-    const promptEditor = document.getElementById('prompt-editor');
     if (versionHistoryModal && !versionHistoryModal.classList.contains('hidden')) {
       history.back();
-    } else if (promptEditor && !promptEditor.classList.contains('hidden')) {
-      requestPromptEditorClose();
     }
     hideDiffModal();
     hideRevertConfirmationModal();
@@ -546,6 +547,7 @@ function setupEventListeners(): void {
     handlePopState({
       closeVersionHistory: hideVersionHistoryModal,
       handleEditorPopState: handlePromptEditorPopState,
+      openAddressedEditor,
     });
   });
 
@@ -642,7 +644,7 @@ async function initializeApp(): Promise<void> {
   // (if auth failed, checkAdminAccess redirects to login)
   // The addressed prompt loads on its own, so a deep link works even when its
   // row is not in the first page of the list.
-  readInitialSelection();
+  if (!openAddressedEditor()) readInitialSelection();
   void loadPrompts();
   void loadCategories();
   void loadTags();
