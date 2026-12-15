@@ -219,11 +219,11 @@ Quiet and predictable: each control looks the same wherever it appears.
 - **Primary:** Action Blue fill, white text, 8px by 16px padding (md), medium weight.
 - **Secondary:** Hairline-gray fill with Ink text; outline variant is transparent with a gray-300 border.
 - **Accent / Danger:** Amber Action and Danger Red fills with white text.
-- **Hover / Focus:** a darker fill on hover and a slight scale-up (105%); keyboard focus shows a 2px ring with a 2px offset (blue-700, red for danger). Disabled drops to 50% opacity with no hover effect.
+- **Hover / Focus:** a darker or lighter fill on hover with stable dimensions; keyboard focus shows a 2px ring with a 2px offset (blue-700, red for danger). Disabled drops to 50% opacity with no hover effect.
 
 ### Chips
 
-- **Style:** small, fully rounded tag chips for prompt tags and categories; selected chips take the Tint Blue fill.
+- **Style:** small, fully rounded chips. Categories keep a neutral fill and may use their assigned color on the outline. Tags may use a muted tint. Selection controls use a check or an explicit pressed state.
 
 ### Cards / Containers
 
@@ -258,7 +258,7 @@ One server-rendered shell macro (`../../src/web/templates/macros/app_shell.html`
 
 - **Style:** Paper band (Night Surface at night) with a 1px Hairline bottom border and no shadow, 64px high from 768px and 60px below. Left to right: the logo mark (40px, 8px radius, 2px gray-400 border; the brand name beside it only from 1280px), the primary navigation, then a right-aligned group of New, Settings and Account.
 - **Top-level controls:** the four primary items, New, one Settings trigger and one Account trigger, and nothing else.
-- **New:** the only filled blue control in the shell. Action Blue fill (blue-600 at night), white text, 6px radius, 14px semibold, 40px high (44px below 768px), with a plus icon and, from 768px, a chevron. It opens a short menu: New Prompt and Import skill. On library views those two items are the existing buttons; on every other page they are links to `/?new=prompt` and `/?new=skill`. In forced-colors mode it gains a 1px ButtonText border.
+- **New:** Action Blue with white text in the library when the pane offers no primary action. Neutral when the page or pane owns the primary action. It has a 6px radius, 14px semibold, 40px high (44px below 768px), with a plus icon and, from 768px, a chevron. It opens a short menu: New Prompt and Import skill. On library views those two items are the existing buttons; on every other page they are links to `/prompts/new` and `/?new=skill`. In forced-colors mode it gains a 1px ButtonText border.
 - **Settings and Account:** bar-style disclosure triggers, not filled buttons: icon, label and a small chevron, with the same hover and current cues as primary items. The Account trigger leads with a 28px round user mark (Mist fill, 1px gray-400 border); with authentication off it becomes a Language trigger with a globe. The labels show from 1280px; between 768px and 1279px they are screen-reader-only text, so the trigger is icon-only and its accessible name is unchanged.
 - **Admin sections band:** on `/admin/*` only, at every width, directly under the bar: Mist fill (gray-700 at night), 1px Hairline top border, an "Admin" label (from 768px) and Users and Sessions as bar-style items. Below 768px they are two equal 48px tabs.
 - **Skip link:** first tab stop on every page; Link Navy fill, white text, 6px radius, clipped away until focused.
@@ -276,6 +276,20 @@ One server-rendered shell macro (`../../src/web/templates/macros/app_shell.html`
 - **Drawer content:** the same destinations, groups and order as the desktop bar: primary items, the Settings group (Organize, then Import/Export, Backups, Profile, Admin), Account (a four-up segmented EN, FR, ES, DE control and Log out) and Documentation. Rows are at least 44px high, 15px medium. Current row: Tint Blue fill (blue-900 at 40% at night), semibold, trailing check icon, and a 2px `Highlight` outline in forced-colors mode. On admin pages the Admin row expands into indented Users and Sessions rows.
 - **In-page tabs (outside the shell):** a 2px bottom border: blue-500 with blue-600 text when active, transparent with gray-600 text otherwise (gray-300 border on hover).
 
+### Trash
+
+Open Trash from Settings or the mobile drawer. A dialog lists deleted prompts and skills in hairline-separated rows. Restore is neutral and permanent deletion uses a red outline and a confirmation. Loading, empty, and error states appear inside the dialog.
+
+### Version History
+
+The reading pane’s History tab pairs a version timeline with an inline snapshot comparison. The pressed timeline entry has a tinted fill and full outline. At widths below 1024px the timeline stacks above the comparison. Confirm restoration inline and add a new version to the timeline.
+
+### Backups and Admin Users
+
+Backups keeps creation and the available list visible. Maintenance, scheduling, encryption, cloud storage, and statistics use native disclosures with a chevron. Create Backup is blue. Cleanup and deletion use the danger role. Row-level Restore and other supporting controls are neutral. Warning notices have a full border and prose stays within about 72ch.
+
+Admin Users puts filters and the user list before statistics and two-factor policy. Below 1024px, each row reflows into a record with the username and email above the role, status, and wrapping action buttons. The table keeps its column headers for assistive technology.
+
 ### Modal
 
 - **Style:** centered 8px-radius panel on a 50% black scrim, shadow-lg, close control top right with a visible focus ring.
@@ -284,7 +298,7 @@ One server-rendered shell macro (`../../src/web/templates/macros/app_shell.html`
 
 **The Never-Color-Alone Cue Rule.** Current location is always `aria-current` plus a non-color mark: bold and a 2px underline in the bar, bold and a check in menus, tint, bold and a check in the drawer, `Highlight` in forced-colors mode.
 
-**The Single Blue Control Rule.** In the shell only New is a blue fill. Every other control stays gray, and blue elsewhere in the shell is the 2px current-location underline.
+**The Single Blue Control Rule.** Reserve filled blue for the active surface’s primary action. New uses a neutral fill when the page or pane owns that action.
 
 ## Do's and Don'ts
 

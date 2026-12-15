@@ -41,7 +41,7 @@ export function createCard(content: HTMLElement | string, props: CardProps = {})
 
   // Clickable cards get hover effects and cursor
   if (props.clickable) {
-    classList += ' cursor-pointer hover:scale-[1.02] group';
+    classList += ' cursor-pointer group';
   }
 
   // Add custom className last

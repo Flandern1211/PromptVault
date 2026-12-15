@@ -29,6 +29,26 @@
         "files": ["src/web/templates/index.html"],
         "createdAt": "2026-12-15T07:22:10.004Z",
         "reason": "Agent: the raw Jinja template scan reports unstyled 16px headings. The compiled Tailwind stylesheet makes text-2xl headings 24px against 16px body text, a 1.5:1 ratio."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/web/templates/admin/users.html",
+          "src/web/templates/backup_management.html",
+          "src/web/templates/import_export.html",
+          "src/web/templates/manage_categories.html",
+          "src/web/templates/manage_tags.html"
+        ],
+        "createdAt": "2026-12-15T12:16:06.496Z",
+        "reason": "Agent: raw Jinja scan reports every heading at the 16px browser default. In the rendered app these five templates load compiled Tailwind and use 30px page headings above 14–16px text."
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": ["src/web/templates/backup_management.html"],
+        "createdAt": "2026-12-15T12:16:13.454Z",
+        "reason": "Agent: removing the schedule encryption notice border in a scratch copy removes this finding. The flagged paragraph is a single warning about scheduled backups being unencrypted, with the full border required by the design guide for notices. It is not a nested card."
       }
     ]
   }

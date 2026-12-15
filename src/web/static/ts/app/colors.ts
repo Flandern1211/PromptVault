@@ -8,7 +8,6 @@ import type { CategoryItem, TagInfo, TagItem } from './types';
 
 let tagColorMap: Record<string, string> = {};
 let categoryColorMap: Record<string, string> = {};
-const colorTextCache = new Map<string, string>();
 
 export function getTagColorMap(): Record<string, string> {
   return tagColorMap;
@@ -196,51 +195,6 @@ export function getSoftMutedColorScheme(colorInput: string | undefined | null): 
   };
 }
 
-export function getReadableTextColor(background: string): string {
-  const cached = colorTextCache.get(background);
-  if (cached) {
-    return cached;
-  }
-  const swatch = document.createElement('span');
-  swatch.style.backgroundColor = background;
-  swatch.style.display = 'none';
-  document.body.appendChild(swatch);
-  const computed = window.getComputedStyle(swatch).backgroundColor;
-  swatch.remove();
-
-  const match = computed.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-  let channels: number[];
-  if (match) {
-    channels = match.slice(1, 4).map(Number);
-  } else {
-    // Computed theme tokens may use OKLCH. Convert to the displayed sRGB color.
-    const context = document.createElement('canvas').getContext('2d');
-    if (!context) return '#000000';
-    context.fillStyle = computed;
-    context.fillRect(0, 0, 1, 1);
-    channels = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
-  }
-  const [r, g, b] = channels.map((channel) => {
-    const value = channel / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const blackContrast = (luminance + 0.05) / 0.05;
-  const whiteContrast = 1.05 / (luminance + 0.05);
-  const textColor = blackContrast >= whiteContrast ? '#000000' : '#ffffff';
-  colorTextCache.set(background, textColor);
-  return textColor;
-}
-
-export function buildPillStyleFilled(color?: string | null): string {
-  const background = resolveCssColor(color);
-  if (!background) {
-    return '';
-  }
-  const textColor = getReadableTextColor(background);
-  return ` style="background-color: ${background}; color: ${textColor};"`;
-}
-
 export function buildPillStyleOutline(color?: string | null): string {
   if (!color) {
     return '';
@@ -257,12 +211,7 @@ export function applyPromptColorStyles(): void {
     if (!color) {
       return;
     }
-    const background = resolveCssColor(color);
-    if (!background) {
-      return;
-    }
-    pill.style.backgroundColor = background;
-    pill.style.color = getReadableTextColor(background);
+    pill.style.borderColor = resolveCssColor(color) ?? '';
   });
 
   document.querySelectorAll<HTMLElement>('[data-tag-pill]').forEach((pill) => {

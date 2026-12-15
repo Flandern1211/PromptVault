@@ -140,7 +140,7 @@ async function renderPromptDetails(
         <button
           type="button"
           data-assign-category="${id}"
-          class="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition"
+          class="px-3 py-1 bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 rounded transition"
         >
           ${tUnsafe('categories.assignOrphans')}
         </button>

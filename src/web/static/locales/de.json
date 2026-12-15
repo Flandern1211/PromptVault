@@ -728,6 +728,7 @@
       "email": "E-Mail",
       "role": "Rolle",
       "status": "Status",
+      "neverSignedIn": "Nie",
       "lastLogin": "Letzte Anmeldung",
       "sessions": "Sitzungen",
       "actions": "Aktionen",

@@ -219,7 +219,7 @@ class TestSignedInPagesRenderTheShell:
             "/skills",
         ]
 
-    def test_only_new_carries_the_primary_blue_fill(self, path, get_page):
+    def test_shell_blue_fill_is_reserved_for_new_in_the_library(self, path, get_page):
         root, _ = get_page(path)
         banner = root.find_all("header", role="banner")[0]
         filled = [
@@ -227,7 +227,8 @@ class TestSignedInPagesRenderTheShell:
             for n in banner.walk()
             if n.tag in {"a", "button"} and any(BLUE_FILL.match(c) for c in n.classes())
         ]
-        assert [n.get("id") for n in filled] == ["new-menu-btn"]
+        expected = ["new-menu-btn"] if path in LIBRARY_PAGES else []
+        assert [n.get("id") for n in filled] == expected
 
 
 @pytest.mark.parametrize("path", SHELL_PAGES)

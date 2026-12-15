@@ -230,7 +230,7 @@ Redesigned prompt editor with structured fields, categories, tags, and commit me
 #### 4. Version History & Diff Visualization
 
 <img src="docs/images/gallery/promptvault_version_history.jpg" alt="Version History" width="90%"><br/>
-Version history modal with searchable entries, revert actions, and quick selection.
+Select a version in the timeline to compare it or restore it from the reading pane.
 
 <br><br>
 
@@ -244,7 +244,7 @@ Import/export hub with side-by-side panels, format options, and live statistics.
 #### 6. Data Backup System
 
 <img src="docs/images/gallery/promptvault_backup.jpg" alt="Backup Management Interface" width="90%"><br/>
-Backup management view with create/restore actions, maintenance tools, and stats.
+Create and restore backups from the main view. Expand maintenance, scheduling, encryption, cloud storage, or statistics as needed.
 
 <br><br>
 
@@ -269,26 +269,37 @@ Category and tags management interface with color pickers, hierarchization (for 
 
 <br><br>
 
+#### Trash
+
+<img src="docs/images/gallery/promptvault_trash.jpg" alt="Trash with a deleted prompt and recovery actions" width="90%"><br/>
+Restore a deleted prompt or skill, or confirm permanent deletion.
+
 ### Mobile-Responsive UI
 
 #### 10. Main Page (Mobile)
 
 <img src="docs/images/gallery/mobile/promptvault_main_page_mobile.jpg" alt="PromptVault Main Interface on Mobile" width="40%"><br/>
-Mobile-first prompt dashboard with a floating action button, full-screen search overlay, and touch-optimized list rows.
+Browse the library as a full-width list. Opening a prompt gives its content the screen.
 
 <br><br>
 
 #### 11. Slide-Out Navigation Drawer (Mobile)
 
 <img src="docs/images/gallery/mobile/promptvault_main_page_mobile_menu.jpg" alt="PromptVault Mobile Navigation Drawer" width="40%"><br/>
-Hamburger-triggered slide-out drawer replacing the desktop sidebar below 768px, with sectioned Data/Manage/Account navigation.
+The drawer brings library views, settings, and account controls together below 768px.
 
 <br><br>
 
 #### 12. Tag Management (Mobile)
 
 <img src="docs/images/gallery/mobile/promptvaul_tag_management_mobile.jpg" alt="PromptVault Tag Management on Mobile" width="40%"><br/>
-Tag management interface adapted for touch, with 44×44px minimum tap targets and full-screen layout.
+Tag management interface adapted for touch.
+
+#### Backups and Admin Users (390 px)
+
+<img src="docs/images/gallery/mobile/promptvault_backup_mobile.jpg" alt="Backup management on mobile in light mode" width="30%">
+<img src="docs/images/gallery/mobile/promptvault_backup_dark_mobile.jpg" alt="Backup management on mobile in dark mode" width="30%">
+<img src="docs/images/gallery/mobile/promptvault_admin_users_mobile.jpg" alt="Admin user records and actions on mobile" width="30%">
 
 </div>
 
@@ -491,6 +502,11 @@ PORT=8001 python3 run_web.py
 - **Mobile-Responsive UI & PWA**: Installable Progressive Web App with offline support, touch gestures, and a mobile-first navigation drawer (see below)
 - **Multi-language Support**: Internationalization with English, French, Spanish, and German (authentication UI in English)
 - **Validation & Monitoring**: End-to-end validation/sanitization across API, server, and client with `/api/validation/stats` metrics (see below)
+
+#### Trash
+
+<img src="docs/images/gallery/promptvault_trash.jpg" alt="Trash with a deleted prompt and recovery actions" width="90%"><br/>
+Restore a deleted prompt or skill, or confirm permanent deletion.
 
 ### Mobile-Responsive UI & PWA
 

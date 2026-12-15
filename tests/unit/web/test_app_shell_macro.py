@@ -296,12 +296,8 @@ class TestNewMenu:
         assert trigger.get("aria-expanded") == "false"
         assert trigger.get("aria-controls") == "new-menu"
 
-    def test_new_is_the_only_blue_filled_control_in_the_banner(self) -> None:
-        header = only(
-            render_shell(
-                section="admin", item="admin-users", is_admin_page=True
-            ).find_all("header")
-        )
+    def test_new_is_the_only_blue_filled_control_in_the_library_banner(self) -> None:
+        header = only(render_shell(view="library").find_all("header"))
         filled = [
             n for n in header.walk() if "bg-blue-700" in (n.get("class") or "").split()
         ]

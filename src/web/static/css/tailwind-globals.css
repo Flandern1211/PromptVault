@@ -194,6 +194,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
+  summary:focus-visible,
   [tabindex]:focus-visible,
   th:focus-visible,
   tr:focus-visible,
@@ -567,7 +568,8 @@
 
   #prompt-tags-duplicates {
     background-color: #fef3c7;
-    border-left: 4px solid #fbbf24;
+    border: 1px solid #fbbf24;
+    max-width: 72ch;
     padding: 0.5rem;
     border-radius: 0.25rem;
     font-size: 0.875rem;

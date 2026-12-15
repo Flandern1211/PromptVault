@@ -94,7 +94,11 @@ test('backs up and restores a prompt and records the restore', async ({ page }) 
   await expect(page.locator('.prompt-item', { hasText: original })).toBeVisible();
   await expect(page.locator('.prompt-item', { hasText: changed })).toHaveCount(0);
   await page.goto('/backup-management');
-  await expect(page.locator('#audit-log-table')).toContainText(/restore/i);
+  const audit = page.locator('#audit-log-table');
+  await expect(audit).toBeHidden();
+  await page.locator('summary').filter({ hasText: 'Backup Statistics' }).click();
+  await expect(audit).toBeVisible();
+  await expect(audit).toContainText(/restore/i);
 });
 
 test('creates a user, changes their role, and blocks login after deactivation', async ({
@@ -148,4 +152,45 @@ test('creates a user, changes their role, and blocks login after deactivation', 
   } finally {
     await guest.close();
   }
+});
+
+test('shows user roles, status and actions at 390px before the statistics', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/admin/users');
+  await page.locator('#search-input').fill('e2e_admin');
+  const row = page.locator('#users-table-body tr', { hasText: 'e2e_admin' });
+  await expect(row.getByText('Admin', { exact: true })).toBeVisible();
+  await expect(row.getByText('Active', { exact: true })).toBeVisible();
+  await expect(row).toBeInViewport();
+  const stats = await page.locator('#total-users').boundingBox();
+  const rowBox = await row.boundingBox();
+  expect(stats!.y).toBeGreaterThan(rowBox!.y + rowBox!.height);
+  for (const action of await row.getByRole('button').all()) {
+    await expect(action).toBeInViewport({ ratio: 1 });
+  }
+  await expect(row.locator('[data-action="delete-user"]')).toBeVisible();
+  await page.locator('#mobile-menu-toggle').click();
+  await page.locator('#mobile-sidebar').getByRole('button', { name: 'Français' }).click();
+  const menu = page.locator('#mobile-menu-toggle');
+  if ((await menu.getAttribute('aria-expanded')) === 'true') await page.keyboard.press('Escape');
+  await expect(row.getByText('Actif', { exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: /modifier.*e2e_admin/i })).toBeVisible();
+  await row.locator('[data-action="edit-user"]').click();
+  await expect(page.locator('#edit-user-modal')).toBeVisible();
+});
+
+test('opens backup settings with the keyboard at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/backup-management');
+  await expect(page.locator('#backup-create-form')).toBeVisible();
+  await expect(page.locator('#backup-list')).toBeVisible();
+  await expect(page.locator('main details[open]')).toHaveCount(0);
+
+  const schedule = page.locator('summary').filter({ hasText: 'Scheduled Backups' });
+  await schedule.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#schedule-form')).toBeVisible();
+  expect(await page.locator('main').evaluate((main) => main.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.keyboard.press('Space');
+  await expect(page.locator('#schedule-form')).toBeHidden();
 });
