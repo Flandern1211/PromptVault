@@ -88,7 +88,9 @@ def localized_template_response(
 ) -> HTMLResponse:
     """Render a page with its data-i18n bindings localized before first paint."""
     response = templates.TemplateResponse(request, name, context)
-    localized = localize_html(response.body.decode("utf-8"), request_locale(request))
+    localized = localize_html(
+        bytes(response.body).decode("utf-8"), request_locale(request)
+    )
     response.body = localized.encode("utf-8")
     response.headers["content-length"] = str(len(response.body))
     vary = response.headers.get("vary", "")

@@ -139,19 +139,18 @@ class _BindingParser(HTMLParser):
         if not raw:
             return
         start = self._offset()
+        start_tag = self.get_starttag_text() or ""
         values = dict(attrs)
         updated = raw
-        if self.get_starttag_text() and self.get_starttag_text().lower().startswith(
-            "<html"
-        ):
+        if start_tag.lower().startswith("<html"):
             updated = self._replace_attribute(updated, "lang", self.locale)
 
         binding = values.get("data-i18n")
         if binding:
             if binding.startswith("[") and "]" in binding:
-                attribute, key = binding[1:].split("]", 1)
+                attribute, binding_key = binding[1:].split("]", 1)
                 updated = self._replace_attribute(
-                    updated, attribute.strip(), translate(self.locale, key)
+                    updated, attribute.strip(), translate(self.locale, binding_key)
                 )
             else:
                 # Text edits are collected from direct data nodes when the element closes.
@@ -162,26 +161,23 @@ class _BindingParser(HTMLParser):
             ("data-i18n-title", "title"),
             ("data-i18n-aria-label", "aria-label"),
         ):
-            key = values.get(source_attr)
-            if key:
+            attribute_key = values.get(source_attr)
+            if attribute_key:
                 updated = self._replace_attribute(
-                    updated, target_attr, translate(self.locale, key)
+                    updated, target_attr, translate(self.locale, attribute_key)
                 )
 
         if updated != raw:
             self.edits.append((start, start + len(raw), updated))
 
-        if self_closing or self.get_starttag_text().lower().startswith(
+        if self_closing or start_tag.lower().startswith(
             tuple(f"<{tag}" for tag in _VOID_TAGS)
         ):
             return
         text_key = binding if binding and not binding.startswith("[") else None
         self.stack.append(
             {
-                "tag": self.get_starttag_text()[1:]
-                .split(None, 1)[0]
-                .rstrip(">")
-                .lower(),
+                "tag": start_tag[1:].split(None, 1)[0].rstrip(">").lower(),
                 "key": text_key,
                 "segments": [],
             }
