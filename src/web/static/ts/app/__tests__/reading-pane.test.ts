@@ -54,7 +54,6 @@ const handlers: ItemActionHandlers = {
   onDelete: vi.fn(),
   onToggleFavorite: vi.fn(),
   onCopyWithVersion: vi.fn(),
-  onShare: vi.fn(),
   onOpenSkill: vi.fn(),
 };
 
@@ -231,19 +230,18 @@ describe('metadata', () => {
     expect(facts).toContain('version.unversioned');
   });
 
-  it('flags shared and legacy public prompts', async () => {
-    await open(prompt({ shared: true, legacy_public: true }));
-    expect(pane().querySelector('.shared-badge')).not.toBeNull();
-    expect(pane().querySelector('.legacy-public-badge')).toBeNull();
-    await open(prompt({ id: 2, legacy_public: true }));
-    expect(pane().querySelector('.legacy-public-badge')).not.toBeNull();
+  it('shows visibility in the header across pane views', async () => {
+    await open(prompt({ share_count: 2 }));
+    expect(find('.visibility-badge').textContent).toContain('sharing.shared_count');
+    await open(prompt({ id: 2, share_count: 2, legacy_public: true }));
+    expect(find('.visibility-badge').textContent).toContain('sharing.legacy_public_badge');
   });
 });
 
 describe('permissions', () => {
   const actions = (): Record<string, boolean> =>
     Object.fromEntries(
-      ['favorite', 'edit', 'copy-with-version', 'share', 'delete', 'copy'].map((name) => [
+      ['favorite', 'edit', 'copy-with-version', 'delete', 'copy'].map((name) => [
         name,
         pane().querySelector(`.${name}-btn`) !== null,
       ])
@@ -252,7 +250,6 @@ describe('permissions', () => {
     favorite: true,
     edit: true,
     'copy-with-version': true,
-    share: true,
     delete: true,
     copy: true,
   };
@@ -260,8 +257,8 @@ describe('permissions', () => {
   it.each([
     ['owner', all],
     [undefined, all],
-    ['edit', { ...all, favorite: false, share: false, delete: false }],
-    ['read', { ...all, favorite: false, edit: false, share: false, delete: false }],
+    ['edit', { ...all, favorite: false, delete: false }],
+    ['read', { ...all, favorite: false, edit: false, delete: false }],
   ] as const)('gates the actions for %s', async (permission, expected) => {
     await open(prompt(permission ? { permission } : {}));
     expect(actions()).toEqual(expected);
@@ -271,12 +268,11 @@ describe('permissions', () => {
   it('sends every action to its handler', async () => {
     const item = prompt();
     await open(item);
-    for (const name of ['favorite', 'edit', 'share', 'delete']) {
+    for (const name of ['favorite', 'edit', 'delete']) {
       find<HTMLButtonElement>(`.${name}-btn`).click();
     }
     expect(handlers.onToggleFavorite).toHaveBeenCalledWith(item);
     expect(handlers.onEdit).toHaveBeenCalledWith('1');
-    expect(handlers.onShare).toHaveBeenCalledWith(item);
     expect(handlers.onDelete).toHaveBeenCalledWith('1');
   });
 

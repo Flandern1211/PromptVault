@@ -15,6 +15,7 @@
 import type { ItemResponse, PromptResponse } from '@/types';
 import type { PaneState, SelectionChange, SelectionState } from '@/types/library-selection';
 import { APIRequestError, apiGet } from '@/utils/api';
+import { createSharingPanel } from '@/components/sharing-panel';
 import { t } from '@/utils/i18n';
 import { substitutePlaceholders } from '@/utils/placeholders';
 import { isSkillItem } from '@/skills/skill-api';
@@ -29,7 +30,13 @@ import {
   setHistoryAddress,
   subscribeSelection,
 } from './library-selection';
-import { findRowLink, getItemActionHandlers, isWideLayout, itemPermissions } from './list-row';
+import {
+  createVisibilityBadge,
+  findRowLink,
+  getItemActionHandlers,
+  isWideLayout,
+  itemPermissions,
+} from './list-row';
 import {
   createLoadingView,
   createMessageView,
@@ -39,7 +46,7 @@ import {
   type PromptViewHandlers,
 } from './pane-views';
 import { copyPromptText } from './prompt-crud';
-import { promptCache, removeListItem } from './prompt-list';
+import { promptCache, removeListItem, updateListItem } from './prompt-list';
 import { reportAppIssue } from './shared';
 import { createHistoryView } from './versions';
 
@@ -54,6 +61,7 @@ let paneToken = 0;
 let controller: AbortController | null = null;
 let settleTimer: ReturnType<typeof setTimeout> | null = null;
 let currentItem: ItemResponse | null = null;
+let showingSharing = false;
 let historyController: AbortController | null = null;
 let onHistoryRestored: (() => void) | undefined;
 
@@ -179,14 +187,20 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
     onEdit: () => actions()?.onEdit(id),
     onCopyWithVersion: () => actions()?.onCopyWithVersion(id, new Map(values)),
     onTabChange: switchPromptTab,
-    onShare: () => actions()?.onShare(prompt),
+    onSharing: () => {
+      if (showingSharing) return;
+      setHistoryAddress(null);
+      showingSharing = true;
+      showPrompt(prompt);
+    },
     onDelete: () => actions()?.onDelete(id),
   };
 }
 
 export function switchPromptTab(history: boolean): void {
-  if (!currentItem || isSkillItem(currentItem) || (getHistoryVersion() !== null) === history)
-    return;
+  if (!currentItem || isSkillItem(currentItem)) return;
+  if (!showingSharing && (getHistoryVersion() !== null) === history) return;
+  showingSharing = false;
   setHistoryAddress(history ? '' : null);
   updatePromptTab();
   pane()?.querySelector<HTMLElement>('[aria-current="page"][data-pane-focus]')?.focus();
@@ -197,6 +211,44 @@ function updatePromptTab(): void {
   const wasHistory = historyController !== null;
   showPrompt(currentItem);
   if (wasHistory && !historyController) void refreshPane();
+}
+
+function sharingView(prompt: PromptResponse): HTMLElement {
+  const section = document.createElement('section');
+  section.setAttribute('aria-label', t('sharing.tab'));
+  if (itemPermissions(prompt).isOwner) {
+    section.append(
+      createSharingPanel(prompt, (changes) => {
+        if (
+          Object.entries(changes).every(
+            ([key, value]) => prompt[key as keyof PromptResponse] === value
+          )
+        )
+          return;
+        const id = String(prompt.id);
+        updateListItem(id, changes);
+        Object.assign(prompt, changes);
+        if (currentItem && !isSkillItem(currentItem) && currentItem.id === prompt.id) {
+          Object.assign(currentItem, changes);
+          pane()
+            ?.querySelector('.visibility-badge')
+            ?.replaceWith(createVisibilityBadge(currentItem));
+        }
+      })
+    );
+  } else {
+    const summary = document.createElement('p');
+    summary.className = 'text-sm text-gray-700 dark:text-gray-200';
+    const owner = prompt.owner_name
+      ? t('library.pane.owner', { name: prompt.owner_name, interpolation: { escapeValue: false } })
+      : '';
+    const permission = t(
+      prompt.permission === 'edit' ? 'sharing.permission.edit' : 'sharing.permission.read'
+    );
+    summary.textContent = [owner, permission].filter(Boolean).join(' · ');
+    section.append(summary);
+  }
+  return section;
 }
 
 function showPrompt(prompt: PromptResponse): void {
@@ -214,7 +266,15 @@ function showPrompt(prompt: PromptResponse): void {
           onRestored: () => onHistoryRestored?.(),
         })
       : undefined;
-  show('ready', createPromptView(prompt, values, viewTitle(), promptHandlers(prompt), content));
+  const secondaryView = content
+    ? { tab: 'history' as const, content }
+    : showingSharing && prompt.share_count !== undefined
+      ? { tab: 'sharing' as const, content: sharingView(prompt) }
+      : undefined;
+  show(
+    'ready',
+    createPromptView(prompt, values, viewTitle(), promptHandlers(prompt), secondaryView)
+  );
   historyController = controller;
 }
 
@@ -368,6 +428,7 @@ function onSelectionChange(change: SelectionChange): void {
 
   if (unchanged && trigger !== 'initial') {
     if (trigger === 'history' || (historyController && getHistoryVersion() === null)) {
+      showingSharing = false;
       updatePromptTab();
     }
     // Picking the row again retries a prompt that could not be loaded.
@@ -390,6 +451,7 @@ function onSelectionChange(change: SelectionChange): void {
 
   cancelPending();
   values.clear();
+  showingSharing = false;
   currentItem = null;
   focusWhenReady = false;
   refocusWhenReady = false;
@@ -451,6 +513,7 @@ export function initReadingPane(): void {
   unsubscribe = subscribeSelection(onSelectionChange);
   cancelPending();
   values.clear();
+  showingSharing = false;
   currentItem = null;
   listIsEmpty = false;
   document.body.removeAttribute(OPEN_ATTRIBUTE);

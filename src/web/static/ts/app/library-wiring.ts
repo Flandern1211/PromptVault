@@ -9,11 +9,9 @@
  * the skill view and the bulk actions (014-library-reading-pane).
  */
 
-import { createShareModal } from '@/components/share-modal';
 import { initFiltersToolbar } from './filters-toolbar';
 import { openSkillDetail } from '@/skills/skill-detail';
 import type { SkillDetail } from '@/skills/skill-api';
-import type { PromptResponse } from '@/types';
 import { clearSelection, getSelection, initSelection } from './library-selection';
 import { findRowLink, handleListClick, setItemActionHandlers } from './list-row';
 import type { LibraryView } from './library-view';
@@ -71,17 +69,6 @@ export function openSkill(id: number, initial?: SkillDetail): void {
   });
 }
 
-// A share modal targets a single prompt, so a fresh instance is built per open
-// (and the previous one detached) rather than reused as a singleton.
-let shareModal: ReturnType<typeof createShareModal> | null = null;
-
-function openShareModal(prompt: PromptResponse): void {
-  shareModal?.element.remove();
-  shareModal = createShareModal(prompt, { closeOnBack: true, onClose: () => void refreshPane() });
-  document.body.appendChild(shareModal.element);
-  shareModal.open();
-}
-
 /** Wire the cross-module callbacks. Call once, before anything runs. */
 export function wireLibraryCallbacks(): void {
   setItemActionHandlers({
@@ -95,7 +82,6 @@ export function wireLibraryCallbacks(): void {
       });
     },
     onCopyWithVersion: (id, values) => void copyPromptWithVersion(id, values),
-    onShare: openShareModal,
     onOpenSkill: (id) => openSkill(id),
   });
 

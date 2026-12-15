@@ -129,6 +129,7 @@ export interface PromptResponse {
    * response in authenticated mode (014-library-reading-pane).
    */
   owner_name?: string;
+  share_count?: number;
 }
 
 /**

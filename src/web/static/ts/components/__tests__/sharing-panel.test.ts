@@ -31,25 +31,31 @@ vi.mock('@/utils/notifications', () => ({
   showNotification: (...args: unknown[]) => showNotificationMock(...args),
 }));
 
-import { createShareModal } from '../share-modal';
+import { createSharingPanel } from '../sharing-panel';
 
 const PROMPT = { id: 42, title: 'Test prompt' };
 
 function getInput(root: HTMLElement): HTMLInputElement {
-  return root.querySelector('#share-modal-user-input') as HTMLInputElement;
+  return root.querySelector('#sharing-user-input') as HTMLInputElement;
 }
 
 function getSelect(root: HTMLElement): HTMLSelectElement {
-  return root.querySelector('#share-modal-permission-select') as HTMLSelectElement;
+  return root.querySelector('#sharing-permission-select') as HTMLSelectElement;
 }
 
-function getButtons(root: HTMLElement): { cancel: HTMLButtonElement; submit: HTMLButtonElement } {
-  const buttons = Array.from(root.querySelectorAll('button')).filter(
-    (b) => b.textContent === 'actions.cancel' || b.textContent === 'sharing.grant'
-  );
-  const cancel = buttons.find((b) => b.textContent === 'actions.cancel') as HTMLButtonElement;
-  const submit = buttons.find((b) => b.textContent === 'sharing.grant') as HTMLButtonElement;
-  return { cancel, submit };
+function getSubmit(root: HTMLElement): HTMLButtonElement {
+  return Array.from(root.querySelectorAll('button')).find(
+    (button) => button.textContent === 'sharing.grant'
+  )!;
+}
+
+async function mount(
+  prompt: Parameters<typeof createSharingPanel>[0] = PROMPT
+): Promise<HTMLElement> {
+  const panel = createSharingPanel(prompt, vi.fn());
+  document.body.append(panel);
+  await flushMicrotasks();
+  return panel;
 }
 
 async function flushMicrotasks(): Promise<void> {
@@ -57,7 +63,7 @@ async function flushMicrotasks(): Promise<void> {
   await Promise.resolve();
 }
 
-describe('createShareModal', () => {
+describe('createSharingPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useRealTimers();
@@ -65,30 +71,20 @@ describe('createShareModal', () => {
     listSharesMock.mockResolvedValue({ prompt_id: 42, shares: [] });
   });
 
-  it('opens and renders the picker, permission select, and action buttons', async () => {
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-
-    expect(modal.element.classList.contains('hidden')).toBe(true);
-    modal.open();
-    await flushMicrotasks();
-    expect(modal.element.classList.contains('hidden')).toBe(false);
-
-    expect(getInput(modal.element)).toBeInstanceOf(HTMLInputElement);
-    expect(getSelect(modal.element)).toBeInstanceOf(HTMLSelectElement);
-    const { cancel, submit } = getButtons(modal.element);
-    expect(cancel).toBeTruthy();
-    expect(submit).toBeTruthy();
+  it('renders the picker, permission select and grant button', async () => {
+    const panel = await mount();
+    expect(getInput(panel)).toBeInstanceOf(HTMLInputElement);
+    expect(getSelect(panel)).toBeInstanceOf(HTMLSelectElement);
+    expect(panel.hasAttribute('disabled')).toBe(false);
   });
 
   it('selecting a typeahead suggestion fills the picker and hides results', async () => {
     searchUsersMock.mockResolvedValue({ users: [{ id: 'u1', username: 'alice' }] });
 
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-    modal.open();
+    const panel = await mount(PROMPT);
 
-    const input = getInput(modal.element);
+    const input = getInput(panel);
+    input.focus();
     input.value = 'al';
     input.dispatchEvent(new Event('input', { bubbles: true }));
 
@@ -96,7 +92,7 @@ describe('createShareModal', () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
     await flushMicrotasks();
 
-    const option = modal.element.querySelector('[role="option"]') as HTMLLIElement;
+    const option = panel.querySelector('[role="option"]') as HTMLLIElement;
     expect(option).toBeTruthy();
     expect(option.textContent).toBe('alice');
 
@@ -105,19 +101,17 @@ describe('createShareModal', () => {
     expect(input.value).toBe('alice');
   });
 
-  it('allows choosing the edit permission', () => {
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-    modal.open();
+  it('allows choosing the edit permission', async () => {
+    const panel = await mount(PROMPT);
 
-    const select = getSelect(modal.element);
+    const select = getSelect(panel);
     expect(select.value).toBe('read');
     select.value = 'edit';
     select.dispatchEvent(new Event('change', { bubbles: true }));
     expect(select.value).toBe('edit');
   });
 
-  it('submits successfully: calls grantShare, shows a success toast, and closes', async () => {
+  it('submits successfully and shows the new grant', async () => {
     grantShareMock.mockResolvedValue({
       prompt_id: 42,
       grantee: { id: 'u1', username: 'alice' },
@@ -127,75 +121,51 @@ describe('createShareModal', () => {
       updated_at: '2026-08-04T12:00:00Z',
     });
 
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-    modal.open();
+    const panel = await mount(PROMPT);
 
-    const input = getInput(modal.element);
+    const input = getInput(panel);
     input.value = 'alice';
     input.dispatchEvent(new Event('input', { bubbles: true }));
 
-    const { submit } = getButtons(modal.element);
+    const submit = getSubmit(panel);
     submit.click();
     await flushMicrotasks();
 
     expect(grantShareMock).toHaveBeenCalledWith(42, 'alice', 'read');
-    expect(showNotificationMock).toHaveBeenCalledWith('sharing.grant', 'success');
-    expect(modal.element.classList.contains('hidden')).toBe(true);
+    expect(panel.textContent).toContain('alice');
+    expect(input.value).toBe('');
   });
 
-  it('shows a generic error and keeps the modal open on failure (no user enumeration)', async () => {
+  it('shows a generic error and keeps the panel open on failure (no user enumeration)', async () => {
     grantShareMock.mockRejectedValue(new Error('Bad Request'));
 
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-    modal.open();
+    const panel = await mount(PROMPT);
 
-    const input = getInput(modal.element);
+    const input = getInput(panel);
     input.value = 'nobody';
     input.dispatchEvent(new Event('input', { bubbles: true }));
 
-    const { submit } = getButtons(modal.element);
+    const submit = getSubmit(panel);
     submit.click();
     await flushMicrotasks();
 
     expect(grantShareMock).toHaveBeenCalledWith(42, 'nobody', 'read');
-    const errorEl = modal.element.querySelector('[role="alert"]');
+    const errorEl = panel.querySelector('[role="alert"]');
     expect(errorEl?.textContent).toBe('sharing.grant_failed');
     expect(showNotificationMock).toHaveBeenCalledWith('sharing.grant_failed', 'error');
-    // Stays open on failure.
-    expect(modal.element.classList.contains('hidden')).toBe(false);
+    expect(input.value).toBe('nobody');
   });
 
   it('does not submit when no identifier is entered', async () => {
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-    modal.open();
+    const panel = await mount(PROMPT);
 
-    const { submit } = getButtons(modal.element);
+    const submit = getSubmit(panel);
     submit.click();
     await flushMicrotasks();
 
     expect(grantShareMock).not.toHaveBeenCalled();
-    const errorEl = modal.element.querySelector('[role="alert"]');
+    const errorEl = panel.querySelector('[role="alert"]');
     expect(errorEl?.textContent).toBe('sharing.grant_failed');
-  });
-
-  it('cancel button resets the form and closes without submitting', () => {
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-    modal.open();
-
-    const input = getInput(modal.element);
-    input.value = 'someone';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-
-    const { cancel } = getButtons(modal.element);
-    cancel.click();
-
-    expect(grantShareMock).not.toHaveBeenCalled();
-    expect(modal.element.classList.contains('hidden')).toBe(true);
-    expect(input.value).toBe('');
   });
 
   it('loads and renders the current grants list on open', async () => {
@@ -213,14 +183,12 @@ describe('createShareModal', () => {
       ],
     });
 
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-    modal.open();
+    const panel = await mount(PROMPT);
     await flushMicrotasks();
 
     expect(listSharesMock).toHaveBeenCalledWith(42);
-    expect(modal.element.textContent).toContain('alice');
-    const revokeButton = Array.from(modal.element.querySelectorAll('button')).find(
+    expect(panel.textContent).toContain('alice');
+    const revokeButton = Array.from(panel.querySelectorAll('button')).find(
       (b) => b.textContent === 'sharing.revoke'
     );
     expect(revokeButton).toBeTruthy();
@@ -229,23 +197,17 @@ describe('createShareModal', () => {
   it('shows the no-shares message when the grant list is empty', async () => {
     listSharesMock.mockResolvedValue({ prompt_id: 42, shares: [] });
 
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-    modal.open();
+    const panel = await mount(PROMPT);
     await flushMicrotasks();
 
-    expect(modal.element.textContent).toContain('sharing.no_shares');
+    expect(panel.textContent).toContain('sharing.no_shares');
   });
 
-  it('leaves the grants list empty when listShares fails (e.g. non-owner viewer)', async () => {
+  it('shows a load error when listShares fails', async () => {
     listSharesMock.mockRejectedValue(new Error('Forbidden'));
 
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-    modal.open();
-    await flushMicrotasks();
-
-    expect(modal.element.textContent).toContain('sharing.no_shares');
+    const panel = await mount(PROMPT);
+    expect(panel.textContent).toContain('messages.unknownError');
   });
 
   it('revoking a grant calls revokeShare and removes the row', async () => {
@@ -264,12 +226,10 @@ describe('createShareModal', () => {
     });
     revokeShareMock.mockResolvedValue({ message: 'Share revoked' });
 
-    const modal = createShareModal(PROMPT);
-    document.body.appendChild(modal.element);
-    modal.open();
+    const panel = await mount(PROMPT);
     await flushMicrotasks();
 
-    const revokeButton = Array.from(modal.element.querySelectorAll('button')).find(
+    const revokeButton = Array.from(panel.querySelectorAll('button')).find(
       (b) => b.textContent === 'sharing.revoke'
     ) as HTMLButtonElement;
     revokeButton.click();
@@ -277,7 +237,7 @@ describe('createShareModal', () => {
 
     expect(revokeShareMock).toHaveBeenCalledWith(42, 'u1');
     expect(showNotificationMock).toHaveBeenCalledWith('sharing.revoked', 'success');
-    expect(modal.element.textContent).not.toContain('alice');
+    expect(panel.textContent).not.toContain('alice');
   });
 
   it('shows a make-private button for a legacy_public prompt and un-grandfathers on confirm', async () => {
@@ -285,12 +245,10 @@ describe('createShareModal', () => {
     unGrandfatherPromptMock.mockResolvedValue({ id: 42, legacy_public: false });
 
     const legacyPrompt = { ...PROMPT, legacy_public: true };
-    const modal = createShareModal(legacyPrompt);
-    document.body.appendChild(modal.element);
-    modal.open();
+    const panel = await mount(legacyPrompt);
     await flushMicrotasks();
 
-    const makePrivateButton = Array.from(modal.element.querySelectorAll('button')).find(
+    const makePrivateButton = Array.from(panel.querySelectorAll('button')).find(
       (b) => b.textContent === 'sharing.make_private'
     ) as HTMLButtonElement;
     expect(makePrivateButton).toBeTruthy();
@@ -302,7 +260,7 @@ describe('createShareModal', () => {
     expect(unGrandfatherPromptMock).toHaveBeenCalledWith(42);
     expect(showNotificationMock).toHaveBeenCalledWith('sharing.make_private', 'success');
     expect(
-      Array.from(modal.element.querySelectorAll('button')).some(
+      Array.from(panel.querySelectorAll('button')).some(
         (b) => b.textContent === 'sharing.make_private'
       )
     ).toBe(false);
@@ -311,12 +269,10 @@ describe('createShareModal', () => {
   });
 
   it('does not show a make-private button for a non-legacy_public prompt', async () => {
-    const modal = createShareModal({ ...PROMPT, legacy_public: false });
-    document.body.appendChild(modal.element);
-    modal.open();
+    const panel = await mount({ id: PROMPT.id, legacy_public: false });
     await flushMicrotasks();
 
-    const makePrivateButton = Array.from(modal.element.querySelectorAll('button')).find(
+    const makePrivateButton = Array.from(panel.querySelectorAll('button')).find(
       (b) => b.textContent === 'sharing.make_private'
     );
     expect(makePrivateButton).toBeFalsy();
@@ -326,12 +282,10 @@ describe('createShareModal', () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     const legacyPrompt = { ...PROMPT, legacy_public: true };
-    const modal = createShareModal(legacyPrompt);
-    document.body.appendChild(modal.element);
-    modal.open();
+    const panel = await mount(legacyPrompt);
     await flushMicrotasks();
 
-    const makePrivateButton = Array.from(modal.element.querySelectorAll('button')).find(
+    const makePrivateButton = Array.from(panel.querySelectorAll('button')).find(
       (b) => b.textContent === 'sharing.make_private'
     ) as HTMLButtonElement;
     makePrivateButton.click();

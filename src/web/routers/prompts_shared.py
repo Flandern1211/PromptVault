@@ -245,6 +245,7 @@ def _prompt_to_dict(
     viewer: User | None = None,
     session: Session | None = None,
     include_owner: bool = False,
+    share_count: int | None = None,
 ) -> dict:
     """Convert a Prompt row (prompt or skill) to a dictionary for API responses.
 
@@ -262,9 +263,8 @@ def _prompt_to_dict(
         prompt: Prompt model instance
         viewer: The requesting user, for permission resolution (optional)
         session: Database session, for grant lookups (optional)
-        include_owner: Add ``owner_name`` (display name, else username). Only
-            the single-prompt response asks for it, in authenticated mode, so
-            list payloads are unchanged (014-library-reading-pane).
+        include_owner: Include the owner's display name for detail views.
+        share_count: Precomputed count for paginated responses.
 
     Returns:
         dict: Item data formatted for API response
@@ -307,7 +307,18 @@ def _prompt_to_dict(
         result["permission"] = effective_permission(prompt, viewer, session)
         result["shared"] = _has_explicit_grant(prompt, viewer, session)
 
-    if include_owner and prompt.user is not None:
+    if not is_skill and session is not None and auth_settings.auth_enabled:
+        if share_count is None:
+            from src.db.repositories.sharing_repository import SharingRepository
+
+            share_count = (
+                SharingRepository(session)
+                .count_by_prompt([prompt.id])
+                .get(prompt.id, 0)
+            )
+        result["share_count"] = share_count
+
+    if (include_owner or result.get("shared")) and prompt.user is not None:
         result["owner_name"] = prompt.user.display_name or prompt.user.username
 
     return result

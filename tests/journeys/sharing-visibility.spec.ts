@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { createRegularUser, login, test } from '../e2e/fixtures/auth';
-import { openPaneMenu, openPrompt, pane, paneTitle, promptAction } from '../e2e/helpers/library';
+import { openPaneMenu, openPrompt, pane, paneTitle } from '../e2e/helpers/library';
 
 test('shares a private prompt, changes read access to edit, and revokes it', async ({
   page,
@@ -38,19 +38,49 @@ test('shares a private prompt, changes read access to edit, and revokes it', asy
     await expect(readerPage.getByText(`No results for “${searchWord}”`)).toBeVisible();
     await expect(prompt(readerPage)).toHaveCount(0);
 
-    const shareDialog = page.getByRole('dialog', { name: `Share “${title}”` });
-    await promptAction(page, title, '.share-btn');
-    await shareDialog.getByRole('combobox', { name: /search by username/i }).fill(reader.username);
-    await shareDialog.getByRole('option', { name: reader.username, exact: true }).click();
-    await shareDialog.locator('#share-modal-permission-select').selectOption('read');
-    await shareDialog.getByRole('button', { name: 'Grant access', exact: true }).click();
-    await expect(shareDialog).toBeHidden();
+    await expect(prompt(page).locator('.visibility-badge')).toHaveText(/Private/);
+    await openPrompt(page, title);
+    await pane(page).getByRole('button', { name: 'Sharing', exact: true }).click();
+    const sharing = pane(page).getByRole('region', { name: 'Sharing', exact: true });
+    const picker = sharing.getByRole('combobox', { name: /search by username/i });
+    await expect(sharing.getByText('Type at least 2 characters.')).toBeVisible();
+    await picker.fill(reader.username);
+    await sharing.getByRole('option', { name: reader.username, exact: true }).click();
+    await sharing.getByRole('button', { name: 'Grant access', exact: true }).click();
+    await expect(prompt(page).locator('.visibility-badge')).toHaveText(/Shared with 1/);
+    await expect(pane(page).locator('.visibility-badge')).toHaveText(/Shared with 1/);
+    await page.locator('#account-menu-btn').click();
+    await page.locator('#account-menu [data-lang="fr"]').click();
+    await expect(prompt(page).locator('.visibility-badge')).toContainText('Partagé avec 1');
+    await expect(pane(page).getByRole('region', { name: 'Partage', exact: true })).toBeVisible();
+    await page.locator('#account-menu-btn').click();
+    await page.locator('#account-menu [data-lang="en"]').click();
+    await expect(sharing).toBeVisible();
+    const grant = sharing.getByRole('listitem').filter({ hasText: reader.username });
+    const permission = grant.getByRole('combobox', { name: `Permission for ${reader.username}` });
+    const changePermission = async (value: 'read' | 'edit') => {
+      const updated = page.waitForResponse(
+        (response) => response.url().endsWith('/shares') && response.request().method() === 'POST'
+      );
+      await permission.selectOption(value);
+      expect((await updated).status()).toBe(200);
+    };
 
     await readerPage.goto('/shared');
     const sharedPrompt = prompt(readerPage);
-    await expect(sharedPrompt).toBeVisible();
+    await expect(sharedPrompt).toContainText('Shared with 1');
+    const id = await sharedPrompt.getAttribute('data-id');
+    const detail = await page.request.get(`/api/prompts/${id}`);
+    const { owner_name } = await detail.json();
+    expect(owner_name).toBeTruthy();
+    await expect(sharedPrompt).toContainText(owner_name);
     await openPrompt(readerPage, title);
     const promptPath = new URL(readerPage.url()).pathname;
+    await pane(readerPage).getByRole('button', { name: 'Sharing', exact: true }).click();
+    const readerSharing = pane(readerPage).getByRole('region', { name: 'Sharing', exact: true });
+    await expect(readerSharing).toContainText(owner_name);
+    await expect(readerSharing).toContainText('Can view');
+    await expect(readerSharing.getByRole('combobox')).toHaveCount(0);
     await pane(readerPage).getByRole('button', { name: 'History', exact: true }).click();
     const timeline = pane(readerPage).getByRole('region', { name: 'Version history', exact: true });
     await expect(timeline.getByRole('button', { name: /^Version 1/ })).toBeVisible();
@@ -58,18 +88,12 @@ test('shares a private prompt, changes read access to edit, and revokes it', asy
       await expect(pane(readerPage).locator(action)).toHaveCount(0);
     }
 
-    await promptAction(page, title, '.share-btn');
-    const grant = shareDialog.getByRole('listitem').filter({ hasText: reader.username });
-    await expect(grant).toContainText('Can view');
+    await expect(permission).toHaveValue('read');
     await readerPage.goto(`${promptPath}/edit`);
     await expect(readerPage).toHaveURL(new URL(promptPath, readerPage.url()).href);
     await expect(readerPage.locator('#prompt-editor')).toBeHidden();
 
-    await shareDialog.getByRole('combobox', { name: /search by username/i }).fill(reader.username);
-    await shareDialog.getByRole('option', { name: reader.username, exact: true }).click();
-    await shareDialog.locator('#share-modal-permission-select').selectOption('edit');
-    await shareDialog.getByRole('button', { name: 'Grant access', exact: true }).click();
-    await expect(shareDialog).toBeHidden();
+    await changePermission('edit');
 
     await readerPage.reload();
     await openPaneMenu(readerPage);
@@ -86,21 +110,13 @@ test('shares a private prompt, changes read access to edit, and revokes it', asy
     const restore = diff.getByRole('button', { name: 'Restore this version', exact: true });
     await expect(restore).toBeVisible();
     const historyUrl = readerPage.url();
-    await promptAction(page, title, '.share-btn');
-    await shareDialog.getByRole('combobox', { name: /search by username/i }).fill(reader.username);
-    await shareDialog.getByRole('option', { name: reader.username, exact: true }).click();
-    await shareDialog.locator('#share-modal-permission-select').selectOption('read');
-    await shareDialog.getByRole('button', { name: 'Grant access', exact: true }).click();
+    await changePermission('read');
     await readerPage.reload();
     await expect(readerPage).toHaveURL(historyUrl);
     await expect(diff.getByRole('heading', { name: 'Changes in version 1' })).toBeVisible();
     await expect(restore).toHaveCount(0);
 
-    await promptAction(page, title, '.share-btn');
-    await shareDialog.getByRole('combobox', { name: /search by username/i }).fill(reader.username);
-    await shareDialog.getByRole('option', { name: reader.username, exact: true }).click();
-    await shareDialog.locator('#share-modal-permission-select').selectOption('edit');
-    await shareDialog.getByRole('button', { name: 'Grant access', exact: true }).click();
+    await changePermission('edit');
     await readerPage.reload();
     await restore.click();
     await diff.getByRole('button', { name: 'Restore version 1', exact: true }).click();
@@ -108,9 +124,9 @@ test('shares a private prompt, changes read access to edit, and revokes it', asy
       timeline.getByRole('button', { name: /Version 3.*Restored version 1/ })
     ).toHaveAttribute('aria-pressed', 'true');
 
-    await promptAction(page, title, '.share-btn');
     await grant.getByRole('button', { name: 'Revoke', exact: true }).click();
     await expect(grant).toHaveCount(0);
+    await expect(prompt(page).locator('.visibility-badge')).toHaveText(/Private/);
 
     await readerPage.reload();
     await expect(readerPage.getByText('Nothing has been shared with you yet.')).toBeVisible();

@@ -9,7 +9,7 @@ PromptVault supports sharing individual prompts with specific teammates, with fi
 
 ## Granting Access {#granting-access}
 
-From a prompt's Share modal, you can grant a teammate one of two access levels:
+From the **Sharing** tab in a prompt’s reading pane, you can grant a teammate one of two access levels:
 
 - **Read**: view the prompt and its version history.
 - **Edit**: everything Read allows, plus editing the prompt's content, category, and tags, and reverting to a previous version.
@@ -18,11 +18,11 @@ Neither level allows deleting the prompt, re-sharing it with others, toggling fa
 
 ## Revoking Access {#revoking-access}
 
-Access can be revoked by the prompt owner at any time from the same Share modal.
+Owners can change a person’s permission or revoke their access from the **Sharing** tab.
 
 ## Finding Shared Prompts {#finding-shared-prompts}
 
-The **Shared with me** view in the top bar shows prompts other people have shared with you. Shared prompts carry a distinct "Shared" badge so you can tell an explicit share apart from a prompt that's simply visible to you by default.
+The **Shared with me** view in the top bar shows prompts other people have shared with you. Shared rows display the owner’s name. Recipients can see their own permission in the **Sharing** tab. Each row shows **Private**, **Shared with N**, or **Public (legacy)**.
 
 ## Legacy Public Prompts {#legacy-public-prompts}
 

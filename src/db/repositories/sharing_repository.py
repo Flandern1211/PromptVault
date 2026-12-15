@@ -7,6 +7,7 @@
 Data access layer for PromptShare — per-prompt sharing grants between users.
 """
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from src.db.models import Prompt, PromptShare
@@ -126,6 +127,17 @@ class SharingRepository(BaseRepository[PromptShare]):
             .join(PromptShare.prompt)
             .filter(Prompt.trashed_at.is_(None))
             .filter(PromptShare.grantee_user_id == user_id)
+            .all()
+        )
+
+    def count_by_prompt(self, prompt_ids: list[int]) -> dict[int, int]:
+        """Count grants for a page of visible prompts."""
+        if not prompt_ids:
+            return {}
+        return dict(
+            self.session.query(PromptShare.prompt_id, func.count())
+            .filter(PromptShare.prompt_id.in_(prompt_ids))
+            .group_by(PromptShare.prompt_id)
             .all()
         )
 

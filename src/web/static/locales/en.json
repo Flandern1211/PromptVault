@@ -959,6 +959,12 @@
     "editUnavailable": "This action needs an internet connection. Reconnect to continue."
   },
   "sharing": {
+    "tab": "Sharing",
+    "private": "Private",
+    "shared_count": "Shared with {{count}}",
+    "people": "People with access",
+    "permission_label": "Permission",
+    "person_permission": "Permission for {{name}}",
     "promptTitle": "Share “{{title}}”",
     "picker_minimum": "Type at least {{count}} characters.",
     "title": "Share prompt",

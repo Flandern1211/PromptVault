@@ -72,7 +72,6 @@ const handlers: ItemActionHandlers = {
   onDelete: vi.fn(),
   onToggleFavorite: vi.fn(),
   onCopyWithVersion: vi.fn(),
-  onShare: vi.fn(),
   onOpenSkill: vi.fn(),
 };
 

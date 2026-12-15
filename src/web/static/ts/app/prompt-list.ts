@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import type { ItemResponse, PromptListResponse } from '@/types';
+import type { ItemResponse, PromptListResponse, PromptResponse } from '@/types';
 import { setTranslatedText, t } from '@/utils/i18n';
 import { apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
@@ -513,11 +513,14 @@ export function removeListItem(id: string): void {
 }
 
 /** Redraw one row after a change that needs no reload, such as a favourite. */
-export function updateListItem(id: string, changes: { favorite: boolean }): void {
+export function updateListItem(
+  id: string,
+  changes: Partial<Pick<PromptResponse, 'favorite' | 'share_count' | 'legacy_public'>>
+): void {
   const item = promptCache[id];
   const container = document.getElementById('prompts-list');
   if (!item || !container) return;
-  item.favorite = changes.favorite;
+  Object.assign(item, changes);
   const row = findRowLink(container, id)?.closest('li');
   if (!row) return;
   const hadFocus = row.contains(document.activeElement);

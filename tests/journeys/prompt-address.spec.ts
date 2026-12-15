@@ -137,9 +137,7 @@ test('closing History or the editor shows changes made elsewhere', async ({ page
   await expect(content).toHaveText('Third wording.');
 });
 
-test('Back dismisses Share and cancels Trash before navigating between prompts', async ({
-  page,
-}) => {
+test('Back cancels Trash before navigating between prompts', async ({ page }) => {
   const token = randomUUID();
   const first = `First ${token}`;
   const second = `Second ${token}`;
@@ -148,18 +146,13 @@ test('Back dismisses Share and cancels Trash before navigating between prompts',
 
   await page.goto('/');
   await openPrompt(page, first);
-  for (const [action, name] of [
-    ['.share-btn', `Share “${second}”`],
-    ['.delete-btn', 'Move to Trash'],
-  ] as const) {
-    await promptAction(page, second, action);
-    const dialog = page.getByRole('dialog', { name, exact: true });
-    await expect(dialog).toBeVisible();
-    await page.goBack();
-    await expect(dialog).toBeHidden();
-    await expect(paneTitle(page)).toHaveText(second);
-    await expect(page).toHaveURL(new RegExp(`/prompts/${id}$`));
-  }
+  await promptAction(page, second, '.delete-btn');
+  const dialog = page.getByRole('dialog', { name: 'Move to Trash', exact: true });
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await expect(paneTitle(page)).toHaveText(second);
+  await expect(page).toHaveURL(new RegExp(`/prompts/${id}$`));
   expect((await page.request.get(`/api/prompts/${id}`)).ok()).toBe(true);
   await page.goBack();
   await expect(paneTitle(page)).toHaveText(first);

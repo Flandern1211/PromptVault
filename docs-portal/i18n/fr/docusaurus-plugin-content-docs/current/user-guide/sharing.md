@@ -9,7 +9,7 @@ PromptVault permet de partager des prompts individuels avec des collègues spéc
 
 ## Accorder un accès {#granting-access}
 
-Depuis la fenêtre de partage d'un prompt, vous pouvez accorder à un collègue l'un des deux niveaux d'accès suivants :
+Depuis l’onglet **Partage** d’un prompt, vous pouvez accorder à un collègue l'un des deux niveaux d'accès suivants :
 
 - **Lecture** : consulter le prompt et son historique de versions.
 - **Édition** : tout ce que permet la lecture, plus la modification du contenu, de la catégorie et des tags du prompt, ainsi que la restauration vers une version antérieure.
@@ -18,11 +18,11 @@ Aucun des deux niveaux ne permet de supprimer le prompt, de le repartager avec d
 
 ## Révoquer un accès {#revoking-access}
 
-L'accès peut être révoqué par le propriétaire du prompt à tout moment depuis la même fenêtre de partage.
+Le propriétaire peut modifier ou révoquer un accès depuis l’onglet **Partage**.
 
 ## Retrouver les prompts partagés {#finding-shared-prompts}
 
-La vue **Partagés avec moi**, dans la barre supérieure, affiche les prompts que d'autres personnes ont partagés avec vous. Les prompts partagés portent un badge « Partagé » distinct afin de différencier un partage explicite d'un prompt simplement visible par défaut.
+La vue **Partagés avec moi**, dans la barre supérieure, affiche les prompts que d'autres personnes ont partagés avec vous. Chaque ligne affiche la visibilité du prompt. Les lignes des prompts partagés avec vous affichent aussi le nom du propriétaire. Votre autorisation apparaît dans l’onglet **Partage**.
 
 ## Prompts publics hérités {#legacy-public-prompts}
 

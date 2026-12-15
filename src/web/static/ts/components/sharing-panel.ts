@@ -4,24 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-/**
- * Share modal (007-prompt-sharing).
- *
- * Composes `components/modal.ts` for the dialog chrome, a small
- * username/email typeahead (debounced via `utils/debounce.ts`, backed by
- * `searchUsers`) for picking the grantee, and a read/edit permission
- * `<select>`. Submitting calls `grantShare`; on success the modal closes and
- * a success toast is shown, on failure a generic error is shown inline (no
- * user enumeration, contracts §1) plus a toast.
- *
- * US3 additions: a current-grants list (fetched via `listShares` on open,
- * owner/admin only — a 403 for a non-owner caller just leaves the list
- * empty) with a per-row revoke button, and — for `legacy_public` prompts —
- * a "Make private" action that un-grandfathers the prompt (one-way).
- */
-
 import type { PromptResponse, ShareResponse, UserSuggestion } from '@/types';
-import { createModal } from './modal';
 import { createSelectInput } from './form';
 import { createButton } from './button';
 import { grantShare, listShares, revokeShare, searchUsers, unGrandfatherPrompt } from '@/utils/api';
@@ -32,124 +15,125 @@ import { showNotification } from '@/utils/notifications';
 const SEARCH_DEBOUNCE_MS = 250;
 const MIN_QUERY_LENGTH = 2;
 
-export interface ShareModalHandle {
-  element: HTMLDivElement;
-  open: () => void;
-  close: () => void;
-}
+type SharingChanges = Partial<Pick<PromptResponse, 'legacy_public' | 'share_count'>>;
 
-/**
- * Build and return a share modal for the given prompt. The modal is not
- * appended to the DOM automatically — callers should append `element` to
- * the document (typically once, lazily, on first open) and call `open()`.
- */
-export function createShareModal(
-  prompt: Pick<PromptResponse, 'id' | 'title' | 'legacy_public'>,
-  options: { onClose?: () => void; closeOnBack?: boolean } = {}
-): ShareModalHandle {
+export function createSharingPanel(
+  prompt: Pick<PromptResponse, 'id' | 'legacy_public'>,
+  onChange: (changes: SharingChanges) => void
+): HTMLElement {
   let selectedUser: UserSuggestion | null = null;
 
-  const body = document.createElement('div');
+  const body = document.createElement('fieldset');
+  body.disabled = true;
   body.className = 'flex flex-col gap-4';
 
   // --- Current grants list (US3) ----------------------------------------
   const grantsSection = document.createElement('div');
   const grantsHeading = document.createElement('h3');
   grantsHeading.className = 'font-medium text-gray-900 text-sm mb-1 dark:text-gray-100';
-  grantsHeading.textContent = t('sharing.title');
+  grantsHeading.textContent = t('sharing.people');
   const grantsList = document.createElement('ul');
   grantsList.className = 'flex flex-col gap-1 mb-2';
   grantsSection.append(grantsHeading, grantsList);
 
-  function renderGrant(share: ShareResponse): void {
-    const row = document.createElement('li');
-    row.className =
-      'flex items-center justify-between text-sm px-2 py-1 rounded bg-gray-50 dark:bg-gray-900';
+  let shares: ShareResponse[] = [];
+  const permissionOptions = [
+    { label: t('sharing.permission.read'), value: 'read' },
+    { label: t('sharing.permission.edit'), value: 'edit' },
+  ];
 
-    const label = document.createElement('span');
-    label.textContent = `${share.grantee.username} — ${t(`sharing.permission.${share.permission}`)}`;
-
-    const revokeButton = createButton(t('sharing.revoke'), {
-      variant: 'secondary',
-      onClick: () => {
-        void handleRevoke(share.grantee.id, row);
-      },
-    });
-    revokeButton.classList.add('text-xs', 'px-2', 'py-1');
-
-    row.append(label, revokeButton);
-    grantsList.appendChild(row);
-  }
-
-  function renderGrants(shares: ShareResponse[]): void {
-    // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
-    grantsList.innerHTML = '';
-    if (shares.length === 0) {
+  function renderGrants(): void {
+    grantsList.replaceChildren();
+    for (const share of shares) {
+      const row = document.createElement('li');
+      row.className =
+        'flex flex-wrap items-center gap-2 rounded bg-gray-50 px-2 py-1 text-sm dark:bg-gray-900';
+      const label = document.createElement('span');
+      label.className = 'mr-auto break-all';
+      label.textContent = share.grantee.username;
+      const permission = createSelectInput(permissionOptions, {
+        options: permissionOptions,
+        value: share.permission,
+        className: '!w-auto',
+      });
+      permission.setAttribute(
+        'aria-label',
+        t('sharing.person_permission', {
+          name: share.grantee.username,
+          interpolation: { escapeValue: false },
+        })
+      );
+      permission.addEventListener('change', () => {
+        const next = permission.value === 'edit' ? 'edit' : 'read';
+        void mutate(
+          async () => {
+            const updated = await grantShare(prompt.id, share.grantee.username, next);
+            updateShares(
+              shares.map((entry) => (entry.grantee.id === updated.grantee.id ? updated : entry))
+            );
+          },
+          () => {
+            permission.value = share.permission;
+          }
+        );
+      });
+      const revokeButton = createButton(t('sharing.revoke'), {
+        variant: 'secondary',
+        onClick: () =>
+          void mutate(async () => {
+            await revokeShare(prompt.id, share.grantee.id);
+            updateShares(shares.filter((entry) => entry.grantee.id !== share.grantee.id));
+            showNotification(t('sharing.revoked'), 'success');
+          }),
+      });
+      row.append(label, permission, revokeButton);
+      grantsList.append(row);
+    }
+    if (!shares.length) {
       const empty = document.createElement('li');
       empty.className = 'text-sm text-gray-500 dark:text-gray-300';
       empty.textContent = t('sharing.no_shares');
-      grantsList.appendChild(empty);
-      return;
+      grantsList.append(empty);
     }
-    shares.forEach(renderGrant);
+  }
+
+  function updateShares(next: ShareResponse[]): void {
+    shares = next;
+    renderGrants();
+    onChange({ share_count: shares.length });
   }
 
   async function loadGrants(): Promise<void> {
     try {
       const response = await listShares(prompt.id);
-      renderGrants(response.shares);
+      if (!body.isConnected) return;
+      updateShares(response.shares);
+      body.disabled = false;
     } catch {
-      // Non-owner callers get 403/404 here — leave the list empty rather
-      // than surfacing an error for what may be an expected permission gap.
-      renderGrants([]);
-    }
-  }
-
-  async function handleRevoke(granteeId: string, row: HTMLLIElement): Promise<void> {
-    try {
-      await revokeShare(prompt.id, granteeId);
-      row.remove();
-      showNotification(t('sharing.revoked'), 'success');
-      if (grantsList.children.length === 0) {
-        renderGrants([]);
-      }
-    } catch {
-      showNotification(t('sharing.grant_failed'), 'error');
+      const failure = document.createElement('li');
+      failure.textContent = t('messages.unknownError');
+      grantsList.replaceChildren(failure);
     }
   }
 
   // --- Make private (un-grandfather, US3) --------------------------------
-  let makePrivateButton: HTMLButtonElement | null = null;
   if (prompt.legacy_public) {
-    makePrivateButton = createButton(t('sharing.make_private'), {
+    const makePrivateButton = createButton(t('sharing.make_private'), {
       variant: 'secondary',
       onClick: () => {
         if (!window.confirm(t('sharing.make_private_confirm'))) {
           return;
         }
-        void handleMakePrivate();
+        void mutate(async () => {
+          await unGrandfatherPrompt(prompt.id);
+          makePrivateButton.remove();
+          onChange({ legacy_public: false });
+          showNotification(t('sharing.make_private'), 'success');
+        });
       },
     });
     makePrivateButton.classList.add('self-start');
     body.appendChild(makePrivateButton);
-  }
-
-  async function handleMakePrivate(): Promise<void> {
-    if (makePrivateButton) {
-      makePrivateButton.disabled = true;
-    }
-    try {
-      await unGrandfatherPrompt(prompt.id);
-      prompt.legacy_public = false;
-      makePrivateButton?.remove();
-      makePrivateButton = null;
-      showNotification(t('sharing.make_private'), 'success');
-    } catch {
-      showNotification(t('sharing.grant_failed'), 'error');
-      if (makePrivateButton) {
-        makePrivateButton.disabled = false;
-      }
-    }
   }
 
   // --- User picker -----------------------------------------------------
@@ -159,7 +143,7 @@ export function createShareModal(
   const pickerLabel = document.createElement('label');
   pickerLabel.className = 'block font-medium text-gray-900 text-sm mb-1 dark:text-gray-100';
   pickerLabel.textContent = t('sharing.picker_placeholder');
-  const pickerInputId = 'share-modal-user-input';
+  const pickerInputId = 'sharing-user-input';
   pickerLabel.htmlFor = pickerInputId;
 
   const pickerInput = document.createElement('input');
@@ -174,7 +158,7 @@ export function createShareModal(
   pickerInput.setAttribute('aria-autocomplete', 'list');
 
   const resultsList = document.createElement('ul');
-  const resultsListId = 'share-modal-user-results';
+  const resultsListId = 'sharing-user-results';
   resultsList.id = resultsListId;
   resultsList.className =
     'absolute z-10 mt-1 w-full max-h-48 overflow-y-auto rounded-md border border-gray-200 bg-white shadow-lg hidden dark:bg-gray-800 dark:border-gray-600';
@@ -185,7 +169,7 @@ export function createShareModal(
   selectedHint.className = 'text-sm text-gray-500 mt-1 hidden dark:text-gray-300';
 
   const searchHint = document.createElement('p');
-  searchHint.id = 'share-modal-search-hint';
+  searchHint.id = 'sharing-search-hint';
   searchHint.className = 'mt-1 text-sm text-gray-600 dark:text-gray-300';
   setTranslatedText(searchHint, 'sharing.picker_minimum', { count: MIN_QUERY_LENGTH });
   pickerInput.setAttribute('aria-describedby', searchHint.id);
@@ -232,6 +216,14 @@ export function createShareModal(
       item.className = 'px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700';
       item.setAttribute('role', 'option');
       item.textContent = user.username;
+      item.tabIndex = 0;
+      item.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          pickerInput.focus();
+          selectUser(user);
+        }
+      });
 
       const choose = (event: Event) => {
         event.preventDefault();
@@ -258,7 +250,11 @@ export function createShareModal(
     searchUsers(query)
       .then((response) => {
         // Stale-response guard: only render if the input still matches.
-        if (pickerInput.value.trim() === query) {
+        if (
+          !selectedUser &&
+          pickerWrapper.contains(document.activeElement) &&
+          pickerInput.value.trim() === query
+        ) {
           renderResults(response.users);
         }
       })
@@ -277,31 +273,17 @@ export function createShareModal(
     runSearch(query);
   });
 
-  pickerInput.addEventListener('blur', () => {
-    // Delay so a pending pointerdown/mousedown on a result can register first.
-    setTimeout(hideResults, 150);
-  });
-
-  document.addEventListener('click', (event) => {
-    if (
-      !pickerWrapper.contains(event.target as Node) &&
-      !resultsList.classList.contains('hidden')
-    ) {
-      hideResults();
-    }
+  pickerWrapper.addEventListener('focusout', (event) => {
+    if (!pickerWrapper.contains(event.relatedTarget as Node | null)) hideResults();
   });
 
   // --- Permission select -------------------------------------------------
   const permissionLabel = document.createElement('label');
   permissionLabel.className = 'block font-medium text-gray-900 text-sm mb-1 dark:text-gray-100';
-  permissionLabel.textContent = t('sharing.grant');
-  const permissionSelectId = 'share-modal-permission-select';
+  permissionLabel.textContent = t('sharing.permission_label');
+  const permissionSelectId = 'sharing-permission-select';
   permissionLabel.htmlFor = permissionSelectId;
 
-  const permissionOptions = [
-    { label: t('sharing.permission.read'), value: 'read' },
-    { label: t('sharing.permission.edit'), value: 'edit' },
-  ];
   const permissionSelect = createSelectInput(permissionOptions, {
     options: permissionOptions,
     id: permissionSelectId,
@@ -317,30 +299,12 @@ export function createShareModal(
   errorMessage.className = 'text-sm text-red-500 hidden dark:text-red-300';
   errorMessage.setAttribute('role', 'alert');
 
-  // --- Footer buttons (built manually, not via ModalProps.actions: that
-  // helper closes the modal unconditionally before invoking onClick, which
-  // would prevent staying open on a failed async submit) -----------------
-  const footer = document.createElement('div');
-  footer.className = 'flex justify-end gap-2 mt-2';
-
-  const cancelButton = createButton(t('actions.cancel'), {
-    variant: 'secondary',
-    onClick: () => {
-      resetForm();
-      modal.close();
-    },
-  });
-
   const submitButton = createButton(t('sharing.grant'), {
     variant: 'primary',
-    onClick: () => {
-      void handleSubmit();
-    },
+    onClick: () => void handleSubmit(),
   });
-
-  footer.append(cancelButton, submitButton);
-
-  body.append(pickerWrapper, permissionWrapper, errorMessage, grantsSection, footer);
+  submitButton.classList.add('self-start');
+  body.append(grantsSection, pickerWrapper, permissionWrapper, submitButton, errorMessage);
 
   function showError(message: string): void {
     errorMessage.textContent = message;
@@ -352,39 +316,34 @@ export function createShareModal(
     errorMessage.classList.add('hidden');
   }
 
-  let submitting = false;
+  async function mutate(action: () => Promise<void>, onError?: () => void): Promise<void> {
+    if (body.disabled) return;
+    clearError();
+    body.disabled = true;
+    try {
+      await action();
+    } catch {
+      onError?.();
+      const message = t('sharing.grant_failed');
+      showError(message);
+      showNotification(message, 'error');
+    } finally {
+      body.disabled = false;
+    }
+  }
 
   async function handleSubmit(): Promise<void> {
-    if (submitting) {
-      return;
-    }
-    clearError();
-
     const identifier = selectedUser?.username ?? pickerInput.value.trim();
     if (!identifier) {
       showError(t('sharing.grant_failed'));
       return;
     }
-    const permission = (permissionSelect.value === 'edit' ? 'edit' : 'read') as 'read' | 'edit';
-
-    submitting = true;
-    submitButton.disabled = true;
-    try {
-      await grantShare(prompt.id, identifier, permission);
-      showNotification(t('sharing.grant'), 'success');
+    const permission = permissionSelect.value === 'edit' ? 'edit' : 'read';
+    await mutate(async () => {
+      const updated = await grantShare(prompt.id, identifier, permission);
+      updateShares([...shares.filter((share) => share.grantee.id !== updated.grantee.id), updated]);
       resetForm();
-      void loadGrants();
-      modal.close();
-    } catch {
-      // Generic error only — never distinguish unknown-user / inactive /
-      // self-share / owner-as-grantee (contracts §1, SC-006).
-      const message = t('sharing.grant_failed');
-      showError(message);
-      showNotification(message, 'error');
-    } finally {
-      submitting = false;
-      submitButton.disabled = false;
-    }
+    });
   }
 
   function resetForm(): void {
@@ -395,28 +354,6 @@ export function createShareModal(
     clearError();
   }
 
-  const modal = createModal({
-    title: t('sharing.title'),
-    content: body,
-    size: 'md',
-    closeOnBack: options.closeOnBack ?? false,
-    onClose: () => {
-      resetForm();
-      options.onClose?.();
-    },
-  });
-
-  const heading = modal.element.querySelector('h2');
-  if (heading) {
-    heading.classList.add('min-w-0', 'wrap-anywhere');
-    setTranslatedText(heading, 'sharing.promptTitle', { title: prompt.title });
-  }
-
-  return {
-    ...modal,
-    open: () => {
-      void loadGrants();
-      modal.open();
-    },
-  };
+  void loadGrants();
+  return body;
 }
