@@ -21,6 +21,21 @@ import { syncRovingTabindexForList } from './keyboard-nav';
 import { currentLibraryView, viewBaseFilter } from './library-view';
 import type { CategoryItem, TagItem } from './types';
 
+/** How the library is ordered; "updated" is the server default. */
+export type SortOrder = 'updated' | 'created' | 'title';
+export const DEFAULT_SORT: SortOrder = 'updated';
+const SORT_ORDERS: readonly SortOrder[] = ['updated', 'created', 'title'];
+
+export function isSortOrder(value: string | null): value is SortOrder {
+  return value !== null && (SORT_ORDERS as readonly string[]).includes(value);
+}
+
+/** The sort carried by the page address (`?sort=`), else the default. */
+export function readSortFromUrl(search: string = window.location.search): SortOrder {
+  const value = new URLSearchParams(search).get('sort');
+  return isSortOrder(value) ? value : DEFAULT_SORT;
+}
+
 // Global search/filter state shared by the prompt list orchestrator.
 export const searchState: {
   searchTerm: string;
@@ -35,6 +50,8 @@ export const searchState: {
   partial: boolean;
   /** 011-skill-packages: show all items, only prompts, or only skills. */
   itemType: ItemTypeFilter;
+  /** Order of the list; kept in the address so a reload keeps it. */
+  sort: SortOrder;
 } = {
   searchTerm: '',
   category: 'all',
@@ -44,6 +61,7 @@ export const searchState: {
   caseSensitive: false,
   partial: false,
   itemType: 'all',
+  sort: DEFAULT_SORT,
 };
 
 export function currentFilters() {
@@ -56,6 +74,7 @@ export function currentFilters() {
     caseSensitive: searchState.caseSensitive,
     partial: searchState.partial,
     itemType: searchState.itemType,
+    sort: searchState.sort,
   };
 }
 
@@ -76,6 +95,8 @@ export function buildSearchUrl(
   if (filters.caseSensitive) params.append('case_sensitive', 'true');
   if (filters.partial) params.append('partial', 'true');
   if (filters.itemType !== 'all') params.append('item_type', filters.itemType);
+  // Left out by default so a text search keeps its relevance order.
+  if (filters.sort !== DEFAULT_SORT) params.append('sort', filters.sort);
   params.append('page', String(page));
   params.append('limit', String(pageSize));
   return `/api/prompts/search?${params.toString()}`;

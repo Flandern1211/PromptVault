@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { APIRequestError, apiFetch } from '@/utils/api';
+import { APIRequestError, apiFetch, apiGet } from '@/utils/api';
 import { t } from '@/utils/i18n';
 import { showNotification } from '@/utils/notifications';
 import { focusFirstElement } from '@/utils/focus-management';
@@ -18,19 +18,60 @@ export const selectedPromptIds: Set<number> = new Set(); // Track selected promp
 
 let bulkDeleteModalTrigger: HTMLElement | null = null;
 let bulkTagModalTrigger: HTMLElement | null = null;
+let bulkCategoryModalTrigger: HTMLElement | null = null;
 
 export interface BulkActionsRefreshCallbacks {
   loadPrompts: () => Promise<void>;
   loadAvailableTags: () => Promise<void>;
   loadTags: () => Promise<void>;
+  /** Refreshes category counts after a bulk move. */
+  loadCategories?: () => Promise<void>;
 }
 
-/** While rows are ticked, the toolbar takes the place of the list header (FR-044). */
-function setListHeaderReplaced(replaced: boolean): void {
-  // The heading and count stay available to screen readers; the controls leave
-  // the tab order with the header.
-  document.getElementById('library-list-title')?.classList.toggle('sr-only', replaced);
-  document.getElementById('library-list-controls')?.classList.toggle(HIDDEN_CLASS, replaced);
+let selectionMode = false;
+
+/** Checkboxes exist only while the user is in Select mode (#158). */
+export function isSelectionMode(): boolean {
+  return selectionMode;
+}
+
+/** Show or hide a row's checkbox; the link takes its padding back when it is hidden. */
+export function applyRowSelectionMode(row: HTMLElement): void {
+  row.querySelector('.row-check')?.classList.toggle(HIDDEN_CLASS, !selectionMode);
+  const link = row.querySelector('.row-link');
+  link?.classList.toggle('pl-4', !selectionMode);
+  link?.classList.toggle('pl-1', selectionMode);
+  link?.classList.toggle('lg:pl-3', selectionMode);
+}
+
+function showFlex(element: HTMLElement | null, shown: boolean): void {
+  element?.classList.toggle(HIDDEN_CLASS, !shown);
+  element?.classList.toggle('flex', shown);
+}
+
+/**
+ * Enter or leave Select mode. The toolbar takes the slot of the sort and type
+ * controls, which has one fixed height, so the list below never moves. Leaving
+ * the mode drops the selection.
+ */
+export function setSelectionMode(on: boolean): void {
+  if (!on) selectedPromptIds.clear();
+  selectionMode = on;
+  showFlex(document.getElementById('library-list-controls-default'), !on);
+  showFlex(document.getElementById('bulk-actions-toolbar'), on);
+  document.getElementById('select-mode-btn')?.setAttribute('aria-pressed', String(on));
+  document.querySelectorAll<HTMLElement>('#prompts-list .prompt-item').forEach((row) => {
+    applyRowSelectionMode(row);
+  });
+  document.querySelectorAll<HTMLInputElement>('.prompt-checkbox').forEach((checkbox) => {
+    checkbox.checked = false;
+  });
+  updateBulkActionsUI();
+  if (on) {
+    document.getElementById('select-all-checkbox')?.focus();
+  } else {
+    document.getElementById('select-mode-btn')?.focus();
+  }
 }
 
 export function initializeBulkActions(callbacks: BulkActionsRefreshCallbacks): void {
@@ -38,6 +79,8 @@ export function initializeBulkActions(callbacks: BulkActionsRefreshCallbacks): v
   const bulkDeleteBtn = document.getElementById('bulk-delete-btn');
   const bulkTagBtn = document.getElementById('bulk-tag-btn');
   const clearSelectionBtn = document.getElementById('clear-selection-btn');
+  const selectModeBtn = document.getElementById('select-mode-btn');
+  const bulkCategoryBtn = document.getElementById('bulk-category-btn');
   const confirmBulkDeleteBtn = document.getElementById('confirm-bulk-delete-btn');
   const cancelBulkDeleteBtn = document.getElementById('cancel-bulk-delete-btn');
   const confirmBulkTagBtn = document.getElementById('confirm-bulk-tag-btn');
@@ -54,9 +97,22 @@ export function initializeBulkActions(callbacks: BulkActionsRefreshCallbacks): v
     bulkTagBtn.addEventListener('click', showBulkTagModal);
   }
 
-  if (clearSelectionBtn) {
-    clearSelectionBtn.addEventListener('click', clearSelection);
-  }
+  // "Done" leaves Select mode, which also drops the selection.
+  clearSelectionBtn?.addEventListener('click', () => setSelectionMode(false));
+  selectModeBtn?.addEventListener('click', () => setSelectionMode(!selectionMode));
+  bulkCategoryBtn?.addEventListener('click', (event) => {
+    void showBulkCategoryModal(event);
+  });
+  document.getElementById('bulk-category-select')?.addEventListener('change', updateCategoryText);
+  document
+    .getElementById('cancel-bulk-category-btn')
+    ?.addEventListener('click', hideBulkCategoryModal);
+  document
+    .getElementById('close-bulk-category-btn')
+    ?.addEventListener('click', hideBulkCategoryModal);
+  document.getElementById('confirm-bulk-category-btn')?.addEventListener('click', () => {
+    void performBulkCategoryUpdate(callbacks);
+  });
 
   if (confirmBulkDeleteBtn) {
     confirmBulkDeleteBtn.addEventListener('click', () => {
@@ -107,26 +163,22 @@ function handleSelectAll(event: Event): void {
 }
 
 export function updateBulkActionsUI(): void {
-  const toolbar = document.getElementById('bulk-actions-toolbar') as HTMLElement | null;
   const countElement = document.getElementById('selected-count') as HTMLElement | null;
   const selectAllCheckbox = document.getElementById(
     'select-all-checkbox'
   ) as HTMLInputElement | null;
 
-  setListHeaderReplaced(selectedPromptIds.size > 0);
-
-  if (selectedPromptIds.size > 0) {
-    if (toolbar) {
-      toolbar.style.display = 'flex';
-    }
-    if (countElement) {
-      countElement.textContent = t('bulkDelete.selectedCount', { count: selectedPromptIds.size });
-    }
-  } else {
-    if (toolbar) {
-      toolbar.style.display = 'none';
-    }
+  const hasSelection = selectedPromptIds.size > 0;
+  if (countElement) {
+    countElement.textContent = t('bulkDelete.selectedCount', { count: selectedPromptIds.size });
   }
+  // Actions need a selection; the toolbar itself stays so nothing shifts.
+  ['bulk-tag-btn', 'bulk-category-btn', 'bulk-delete-btn'].forEach((id) => {
+    const button = document.getElementById(id) as HTMLButtonElement | null;
+    if (!button) return;
+    button.disabled = !hasSelection;
+    button.classList.toggle('opacity-50', !hasSelection);
+  });
 
   // Update select all checkbox state
   const allCheckboxes = document.querySelectorAll<HTMLInputElement>('.prompt-checkbox');
@@ -300,5 +352,83 @@ async function performBulkTagUpdate(callbacks: BulkActionsRefreshCallbacks): Pro
       promptCount: selectedPromptIds.size,
     });
     showNotification(t('messages.bulkTagUpdateFailed'), 'error');
+  }
+}
+
+function updateCategoryText(): void {
+  const select = document.getElementById('bulk-category-select') as HTMLSelectElement | null;
+  const description = document.getElementById('bulk-category-description');
+  if (!select || !description) return;
+  const count = selectedPromptIds.size;
+  description.textContent = select.value
+    ? t('bulkCategory.description', { count, category: select.value })
+    : t('bulkCategory.descriptionClear', { count });
+}
+
+async function showBulkCategoryModal(event: Event): Promise<void> {
+  if (selectedPromptIds.size === 0) return;
+
+  bulkCategoryModalTrigger =
+    event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  const modal = document.getElementById('bulk-category-modal');
+  const select = document.getElementById('bulk-category-select') as HTMLSelectElement | null;
+  if (!modal || !select) return;
+
+  try {
+    const data = await apiGet<{ categories: string[] }>('/api/categories');
+    // Keep the "No category" option (the first); rebuild the rest.
+    select.querySelectorAll('option:not(:first-child)').forEach((option) => option.remove());
+    (data.categories || []).forEach((name) => {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+    });
+  } catch (error) {
+    reportAppIssue('bulk-category-load', error);
+    showNotification(t('bulkCategory.error'), 'error');
+    return;
+  }
+
+  select.value = '';
+  updateCategoryText();
+  modal.classList.remove(HIDDEN_CLASS);
+  focusFirstElement(modal);
+}
+
+export function hideBulkCategoryModal(): void {
+  document.getElementById('bulk-category-modal')?.classList.add(HIDDEN_CLASS);
+  bulkCategoryModalTrigger?.focus();
+}
+
+async function performBulkCategoryUpdate(callbacks: BulkActionsRefreshCallbacks): Promise<void> {
+  if (selectedPromptIds.size === 0) return;
+
+  if (!guardOnlineOnly()) return;
+
+  const select = document.getElementById('bulk-category-select') as HTMLSelectElement | null;
+  const category = select?.value ? select.value : null;
+  const count = selectedPromptIds.size;
+
+  try {
+    await apiFetch('/api/categories/assign-prompts', {
+      method: 'POST',
+      body: JSON.stringify({ prompt_ids: Array.from(selectedPromptIds), category }),
+    });
+
+    hideBulkCategoryModal();
+    clearSelection();
+
+    await Promise.all([
+      callbacks.loadPrompts(),
+      callbacks.loadAvailableTags(),
+      callbacks.loadTags(),
+      callbacks.loadCategories?.() ?? Promise.resolve(),
+    ]);
+
+    showNotification(t('bulkCategory.success', { count }), 'success');
+  } catch (error) {
+    reportAppIssue('bulk-category-update', error, { promptCount: count });
+    showNotification(t('bulkCategory.error'), 'error');
   }
 }

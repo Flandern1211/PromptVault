@@ -37,7 +37,7 @@ import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
 import { bindImportSkillTriggers, initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
-import { loadCategories, loadTags, searchState } from './prompt-filters';
+import { loadCategories, loadTags, readSortFromUrl, searchState } from './prompt-filters';
 import { applyLibraryView, currentLibraryView, initLibraryViewTitle } from './library-view';
 import {
   getSelection,
@@ -52,6 +52,7 @@ import {
   clearAllFilters,
   handleCategoryFilter,
   handleItemTypeFilter,
+  handleSortChange,
   handleTagFilter,
   setupSearchEventListeners,
 } from './search';
@@ -410,6 +411,8 @@ function setupEventListeners(): void {
     select.addEventListener('change', handleItemTypeFilter);
   });
 
+  document.getElementById('sort-order')?.addEventListener('change', handleSortChange);
+
   // Logout button
   const logoutBtn = document.getElementById('logout-btn');
   if (logoutBtn) {
@@ -567,6 +570,9 @@ async function initializeApp(): Promise<void> {
   // The library view (Library, Favorites, Shared with me, Skills) fixes a base
   // filter. Read it once, before anything loads the list.
   applyLibraryView(searchState);
+  searchState.sort = readSortFromUrl();
+  const sortSelect = document.getElementById('sort-order') as HTMLSelectElement | null;
+  if (sortSelect) sortSelect.value = searchState.sort;
   document.querySelectorAll<HTMLSelectElement>('.item-type-filter').forEach((select) => {
     select.value = searchState.itemType;
   });
@@ -578,6 +584,7 @@ async function initializeApp(): Promise<void> {
     loadPrompts: reloadListAndPane,
     loadAvailableTags,
     loadTags,
+    loadCategories,
   });
 
   // CRITICAL: Check authentication BEFORE loading any data

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The library has a **Select** button: checkboxes appear only in Select mode. A neutral toolbar takes the place of the sort and type controls (so the list does not move) and offers **Tag**, **Move to category** and **Delete** (to Trash) for the selected items. `POST /api/categories/assign-prompts` moves items to an existing category, or out of any with `category: null`. A **Sort by** control orders the library by last updated, created or A–Z; the choice is kept in `?sort=` and works with search and filters (`sort=updated|created|title` on `GET /api/prompts` and `/api/prompts/search`) (#158).
+
 - Skills open in the reading pane, like prompts, instead of a separate dialog. Each skill has its own address (`/skills/12` in the Skills view). **Copy SKILL.md** is the main action and copies the raw file, with **Download .zip** and **Replace files** beside it; **Edit details** and **Move to Trash** sit in the **…** menu. Administrators can open, download and trash any skill; only the owner edits or replaces it. `GET /api/skills/{id}` now returns `skill_md` and `can_edit` (#155).
 
 - The reading pane has a **Raw** / **Rendered** toggle for the prompt text. Rendered shows the Markdown through the same server-side sanitiser as skill instructions (`GET /api/prompts/{id}/rendered`). Placeholders stay highlighted and fillable, Copy always copies the raw text, and the browser remembers the choice (#57).

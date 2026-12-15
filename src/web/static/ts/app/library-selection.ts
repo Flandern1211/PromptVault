@@ -116,6 +116,15 @@ function cancelHistoryRetry(): void {
   historyRetry = null;
 }
 
+/** The library sort lives in `?sort=`; every address written here carries it on. */
+function keepSort(address: string): string {
+  const sort = new URLSearchParams(window.location.search).get('sort');
+  if (!sort) return address;
+  const url = new URL(address, window.location.origin);
+  url.searchParams.set('sort', sort);
+  return `${url.pathname}${url.search}`;
+}
+
 /**
  * Write a history entry. Safari throws when the calls come too fast (a held
  * arrow key): the selection must still follow, and the address catches up.
@@ -127,7 +136,7 @@ function writeEntry(
 ): void {
   cancelHistoryRetry();
   try {
-    window.history[method](state, '', address);
+    window.history[method](state, '', keepSort(address));
   } catch {
     historyRetry = setTimeout(() => writeEntry(method, state, address), HISTORY_RETRY_MS);
   }

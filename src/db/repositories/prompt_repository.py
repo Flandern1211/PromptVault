@@ -463,6 +463,15 @@ class PromptRepository(BaseRepository[Prompt]):
             q, category, tags, favorite, visible_to_user_id, shared_only, item_type
         )
 
+    @staticmethod
+    def _sort_clauses(sort: str | None) -> list:
+        """ORDER BY terms for a library sort; the id keeps paging stable."""
+        if sort == "created":
+            return [Prompt.created_at.desc(), Prompt.id.desc()]
+        if sort == "title":
+            return [func.lower(Prompt.title), Prompt.id]
+        return [Prompt.updated_at.desc().nullslast(), Prompt.created_at.desc()]
+
     def _search_page(
         self,
         query: str | None,
@@ -479,8 +488,15 @@ class PromptRepository(BaseRepository[Prompt]):
         partial: bool,
         with_total: bool,
         with_rows: bool = True,
+        sort: str | None = None,
     ) -> SearchPage:
-        """Build one page (and optionally the total) from a single criteria set."""
+        """Build one page (and optionally the total) from a single criteria set.
+
+        An explicit ``sort`` replaces both the relevance order and the default
+        updated-first order.
+        """
+        if sort is not None:
+            ranked = False
         matches = self._resolve_fts(query) if query and not partial else None
 
         if query and matches is not None:
@@ -491,9 +507,7 @@ class PromptRepository(BaseRepository[Prompt]):
                 q, category, tags, favorite, visible_to_user_id, shared_only, item_type
             )
             if not ranked:
-                q = q.order_by(
-                    Prompt.updated_at.desc().nullslast(), Prompt.created_at.desc()
-                )
+                q = q.order_by(*self._sort_clauses(sort))
             prompts = q.all()
             if case_sensitive:
                 # The index ignores case, so narrow its hits here.
@@ -537,8 +551,8 @@ class PromptRepository(BaseRepository[Prompt]):
         total = q.count() if with_total else 0
         if not with_rows:
             return SearchPage([], total)
-        # Order by most recently updated (must come before limit/offset)
-        q = q.order_by(Prompt.updated_at.desc().nullslast(), Prompt.created_at.desc())
+        # Order must come before limit/offset
+        q = q.order_by(*self._sort_clauses(sort))
         q = q.offset(offset)
         if limit:
             q = q.limit(limit)
@@ -558,6 +572,7 @@ class PromptRepository(BaseRepository[Prompt]):
         ranked: bool = True,
         item_type: str | None = None,
         partial: bool = False,
+        sort: str | None = None,
     ) -> SearchPage:
         """Return one page of results and the total for the same criteria.
 
@@ -580,6 +595,7 @@ class PromptRepository(BaseRepository[Prompt]):
             item_type,
             partial,
             with_total=True,
+            sort=sort,
         )
 
     def search(

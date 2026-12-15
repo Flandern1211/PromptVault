@@ -2,13 +2,13 @@
 
 ## Prompt Management
 
-- `GET /api/prompts` — List all items. `?item_type=all|prompt|skill` (default `all`); every item carries `item_type`. A skill item is a `SkillSummary` and has no `prompt` body
+- `GET /api/prompts` — List all items. `?item_type=all|prompt|skill` (default `all`); `?sort=updated|created|title` (default `updated`; `created` is newest first, `title` is A–Z); every item carries `item_type`. A skill item is a `SkillSummary` and has no `prompt` body
 - `POST /api/prompts` — Create new prompt
 - `GET /api/prompts/{id}` — Get specific prompt (requires `read` access: owner, admin, any grantee, or a `legacy_public` prompt; 404 if invisible)
 - `GET /api/prompts/{id}/rendered` — `{"html": ...}`: the prompt text rendered from Markdown with the skill-instructions sanitiser, for the pane's Rendered view (same access as `GET /api/prompts/{id}`; 409 `ITEM_IS_SKILL` for a visible skill)
 - `PUT /api/prompts/{id}` — Update prompt, creates new version (requires `edit` access — owner, admin, or an edit-grantee; `favorite` and `legacy_public: true` are rejected for non-owners)
 - `DELETE /api/prompts/{id}` — Delete prompt (owner/admin only)
-- `GET /api/prompts/search` — Search with filters (default scope: owned ∪ shared-with-me ∪ legacy-public; `?filter=shared-with-me` narrows to explicit grants only; admins see all; `?item_type=` as above; a skill matches on its `SKILL.md` text only; whole words by default, `?partial=true` for substrings, `?case_sensitive=true` to match case in either mode)
+- `GET /api/prompts/search` — Search with filters (default scope: owned ∪ shared-with-me ∪ legacy-public; `?filter=shared-with-me` narrows to explicit grants only; admins see all; `?item_type=` as above; `?sort=` as above, which replaces relevance order when given; a skill matches on its `SKILL.md` text only; whole words by default, `?partial=true` for substrings, `?case_sensitive=true` to match case in either mode)
 - `PUT /api/prompts/{id}/favorite` — Toggle favorite status (owner/admin only; `409 ITEM_IS_SKILL` for skills, which use `PATCH /api/skills/{id}`)
 
 ## Skills
@@ -29,7 +29,7 @@ Full contract: [`specs/011-skill-packages/contracts/skills-api.md`](../../specs/
 
 - `GET /api/categories` — List all categories
 - `GET /api/tags` — List all tags
-- Access (authentication enabled): any signed-in user can use the lists (`/api/tags`, `/api/categories` and their `/manage` variants), `POST /api/tags/suggest` and `POST /api/tags/bulk-update` (own items only). Every other `/api/tags*` and `/api/categories*` route, and the two management pages, require the `editor` or `admin` role. Editors see and reassign only their own uncategorized or untagged items
+- Access (authentication enabled): any signed-in user can use the lists (`/api/tags`, `/api/categories` and their `/manage` variants), `POST /api/tags/suggest`, `POST /api/tags/bulk-update` and `POST /api/categories/assign-prompts` (own items only; the latter moves items to an existing category, or out of any with `category: null`). Every other `/api/tags*` and `/api/categories*` route, and the two management pages, require the `editor` or `admin` role. Editors see and reassign only their own uncategorized or untagged items
 
 ## Version Control
 

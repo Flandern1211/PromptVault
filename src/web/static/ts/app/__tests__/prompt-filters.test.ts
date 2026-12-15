@@ -10,6 +10,7 @@ import {
   currentFilters,
   isAnyFilterActive,
   renderCategories,
+  readSortFromUrl,
   renderTags,
   searchState,
 } from '../prompt-filters';
@@ -23,6 +24,7 @@ function resetSearchState(): void {
   searchState.itemType = 'all';
   searchState.caseSensitive = false;
   searchState.partial = false;
+  searchState.sort = 'updated';
 }
 
 describe('currentFilters / buildSearchUrl', () => {
@@ -42,7 +44,24 @@ describe('currentFilters / buildSearchUrl', () => {
       itemType: 'all',
       caseSensitive: false,
       partial: false,
+      sort: 'updated',
     });
+  });
+
+  it('adds the sort only when it is not the default, alongside search filters', () => {
+    searchState.searchTerm = 'hello';
+    searchState.category = 'writing';
+    searchState.sort = 'title';
+    expect(buildSearchUrl(1, 25)).toBe(
+      '/api/prompts/search?search=hello&category=writing&sort=title&page=1&limit=25'
+    );
+  });
+
+  it('reads the sort from the address and ignores unknown values', () => {
+    expect(readSortFromUrl('?sort=created')).toBe('created');
+    expect(readSortFromUrl('?sort=title&x=1')).toBe('title');
+    expect(readSortFromUrl('?sort=popularity')).toBe('updated');
+    expect(readSortFromUrl('')).toBe('updated');
   });
 
   it('omits default/empty filters from the query string', () => {

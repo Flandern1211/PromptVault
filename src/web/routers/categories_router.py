@@ -26,6 +26,7 @@ from src.web.dependencies.auth import (
 from src.web.dependencies.undo import get_undo_service
 from src.web.models.auth_responses import MessageResponse
 from src.web.models.tag_category_requests import (
+    BulkCategoryRequest,
     BulkDeleteRequest,
     CategoryAssignOrphansRequest,
     CategoryCreateRequest,
@@ -520,6 +521,51 @@ async def assign_category_orphans(
 
     db.commit()
     return BulkActionResponse(success=True, affected=affected)
+
+
+@router.post(
+    "/categories/assign-prompts",
+    response_model=BulkActionResponse,
+    summary="Move selected prompts to a category",
+)
+async def assign_prompts_category(
+    payload: BulkCategoryRequest,
+    user: User | None = Depends(get_user_or_bypass),
+    db: Session = Depends(get_db),
+):
+    """Move the selected items into an existing category, or out of any."""
+    prompt_repo = PromptRepository(db)
+    prompts = prompt_repo.get_by_ids(payload.prompt_ids)
+    found_ids = {prompt.id for prompt in prompts}
+    missing = [
+        prompt_id for prompt_id in payload.prompt_ids if prompt_id not in found_ids
+    ]
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Prompts not found: {missing}",
+        )
+
+    # Every item must be one the caller may modify (owner or admin).
+    if user is not None:
+        for prompt in prompts:
+            check_prompt_ownership(prompt, user)
+
+    category_repo = CategoryRepository(db)
+    category_id: int | None = None
+    if payload.category is not None:
+        category = category_repo.get_by_name_case_insensitive(payload.category)
+        if category is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Category not found: {payload.category}",
+            )
+        category_id = category.id
+
+    for prompt in prompts:
+        prompt.category_id = category_id
+    db.commit()
+    return BulkActionResponse(success=True, affected=len(prompts))
 
 
 @router.get(

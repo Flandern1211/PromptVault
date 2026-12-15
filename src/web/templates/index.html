@@ -146,6 +146,7 @@
     {% import "macros/index_footer.html" as index_footer %}
     {% import "macros/bulk_delete_modal.html" as bulk_delete_modal %}
     {% import "macros/bulk_tag_modal.html" as bulk_tag_modal %}
+    {% import "macros/bulk_category_modal.html" as bulk_category_modal %}
     <div id="keyboard-navigation-announcer" class="sr-only" aria-live="polite"></div>
 
     <div class="app min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
@@ -192,59 +193,46 @@
                   ></p>
                 </div>
 
-                <!-- Bulk Actions Toolbar: takes the place of the header while rows are ticked -->
-                <h2 class="sr-only">Bulk Actions</h2>
-                <div
-                  id="bulk-actions-toolbar"
-                  class="p-3 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded-lg flex flex-wrap items-center justify-between gap-2"
-                  style="display: none"
-                >
-                  <span id="selected-count" class="text-sm font-semibold text-amber-900 dark:text-amber-100">0 selected</span>
-                  <div class="flex flex-wrap gap-2 items-center">
-                    <button
-                      type="button"
-                      id="bulk-delete-btn"
-                      class="min-h-11 lg:min-h-0 px-3 py-1.5 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
-                      aria-label="Delete all selected prompts"
-                      data-i18n="[aria-label]actions.bulkDeletePrompts"
-                    >
-                      <span data-i18n="actions.bulkDelete">Delete Selected</span>
-                    </button>
-                    <button
-                      type="button"
-                      id="bulk-tag-btn"
-                      class="min-h-11 lg:min-h-0 px-3 py-1.5 text-sm font-semibold rounded-lg bg-blue-700 text-white hover:bg-blue-800 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
-                      data-i18n="actions.bulkTag"
-                    >
-                      Tag Selected
-                    </button>
-                    <button
-                      type="button"
-                      id="clear-selection-btn"
-                      class="min-h-11 lg:min-h-0 px-3 py-1.5 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
-                    >
-                      <span data-i18n="actions.clearSelection">Clear Selection</span>
-                    </button>
-                  </div>
-                </div>
-
                 {{ index_prompt_list.filters_toolbar(library_view) }}
 
-                <div id="library-list-controls" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <label for="select-all-checkbox" class="hidden md:flex items-center gap-2 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
-                    <input type="checkbox" id="select-all-checkbox" class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
-                    <span data-i18n="actions.selectAll">Select All</span>
-                  </label>
-                  <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 ml-auto lg:max-xl:hidden">
-                    <label for="item-type-filter" class="text-sm text-gray-700 dark:text-gray-300" data-i18n="filters.itemType.label">Type</label>
-                    <select
-                      id="item-type-filter"
-                      class="item-type-filter min-h-11 lg:min-h-0 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 py-1.5 px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
-                    >
-                      <option value="all" selected data-i18n="filters.itemType.all">All</option>
-                      <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
-                      <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
-                    </select>
+                {% set control_button = 'inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-md border border-gray-300 dark:border-gray-600 px-3 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700' %}
+                {% set control_select = 'h-11 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 text-sm text-gray-900 dark:text-gray-100 lg:h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700' %}
+                <!-- Same slot, same height: the bulk toolbar replaces the controls while Select mode is on, so the list never moves -->
+                <div id="library-list-controls" class="mt-3 flex h-11 items-center gap-x-2 lg:h-9">
+                  <div id="library-list-controls-default" class="flex min-w-0 flex-1 items-center gap-x-2">
+                    <button type="button" id="select-mode-btn" class="{{ control_button }}" aria-pressed="false" data-i18n="actions.select">Select</button>
+                    <div class="ml-auto flex items-center gap-2">
+                      <label for="sort-order" class="sr-only" data-i18n="sort.label">Sort by</label>
+                      <select id="sort-order" class="{{ control_select }}">
+                        <option value="updated" selected data-i18n="sort.updated">Last updated</option>
+                        <option value="created" data-i18n="sort.created">Created</option>
+                        <option value="title" data-i18n="sort.title">A–Z</option>
+                      </select>
+                      <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 lg:max-xl:hidden">
+                        <label for="item-type-filter" class="sr-only" data-i18n="filters.itemType.label">Type</label>
+                        <select id="item-type-filter" class="item-type-filter {{ control_select }}">
+                          <option value="all" selected data-i18n="filters.itemType.all">All</option>
+                          <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
+                          <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Bulk toolbar: neutral, one line, no layout shift -->
+                  <div id="bulk-actions-toolbar" class="hidden min-w-0 flex-1 items-center gap-x-2 overflow-x-auto" role="toolbar" aria-label="Bulk Actions" data-i18n="[aria-label]actions.bulkActions">
+                    <label class="flex size-11 shrink-0 cursor-pointer items-center justify-center lg:size-9">
+                      <input type="checkbox" id="select-all-checkbox" class="size-5 rounded text-blue-500 focus:ring-2 focus:ring-blue-500" aria-label="Select All" data-i18n="[aria-label]actions.selectAll" />
+                    </label>
+                    <span id="selected-count" class="shrink-0 text-sm font-semibold text-gray-900 dark:text-gray-100" role="status" aria-live="polite">0 selected</span>
+                    <div class="ml-auto flex shrink-0 items-center gap-2">
+                      <button type="button" id="bulk-tag-btn" class="{{ control_button }}" data-i18n="actions.tag">Tag</button>
+                      <button type="button" id="bulk-category-btn" class="{{ control_button }}" data-i18n="actions.moveToCategory">Move to category</button>
+                      <button type="button" id="bulk-delete-btn" class="{{ control_button }}" aria-label="Delete all selected prompts" data-i18n="[aria-label]actions.bulkDeletePrompts">
+                        <span data-i18n="actions.delete">Delete</span>
+                      </button>
+                      <button type="button" id="clear-selection-btn" class="{{ control_button }}" data-i18n="actions.done">Done</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -405,6 +393,7 @@
     {{ bulk_delete_modal.bulk_delete_modal() }}
 
     {{ bulk_tag_modal.bulk_tag_modal() }}
+    {{ bulk_category_modal.bulk_category_modal() }}
 
     <script>window.__AUTH_ENABLED__ = {{ 'true' if auth_enabled else 'false' }};</script>
     {{ scripts.load_scripts('app', true) }}

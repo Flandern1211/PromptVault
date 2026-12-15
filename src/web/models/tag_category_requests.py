@@ -331,6 +331,29 @@ class TagImportRequest(BaseModel):
     items: list[TagImportItem] = Field(..., min_length=1)
 
 
+class BulkCategoryRequest(BaseModel):
+    """Request model for moving selected prompts into a category."""
+
+    prompt_ids: list[int] = Field(
+        ..., min_length=1, max_length=1000, description="Prompt IDs to move"
+    )
+    category: str | None = Field(
+        default=None,
+        max_length=100,
+        description="Existing category name; omit or null to clear the category",
+    )
+
+    @field_validator("category")
+    @classmethod
+    def normalize_category(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = _normalize_name(value)
+        if not normalized:
+            return None
+        return _validate_name(normalized)
+
+
 class CategoryAssignOrphansRequest(BaseModel):
     """Request model for assigning orphan prompts to a category."""
 
