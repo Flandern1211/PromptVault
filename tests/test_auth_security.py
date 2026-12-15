@@ -403,6 +403,23 @@ class TestAccountLockout:
 
         assert "locked until" in str(exc_info.value)
 
+    def test_unknown_user_runs_password_verification(
+        self, auth_service, mock_user_repository
+    ):
+        """SEC-AUTH-010: an unknown account costs the same Argon2 work."""
+        mock_user_repository.get_by_email_or_username.return_value = None
+        auth_service.password_service.verify_password = Mock(return_value=False)
+
+        with pytest.raises(InvalidCredentialsError):
+            auth_service.login("nobody", "guess", "192.168.1.1", "Mozilla/5.0")
+
+        auth_service.password_service.verify_password.assert_called_once()
+        supplied, dummy_hash = (
+            auth_service.password_service.verify_password.call_args.args
+        )
+        assert supplied == "guess"
+        assert dummy_hash.startswith("$argon2id$")
+
     def test_locked_account_with_wrong_password_looks_like_unknown_user(
         self, auth_service, mock_user_repository, sample_user
     ):
