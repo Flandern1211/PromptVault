@@ -40,6 +40,7 @@ import { runLibraryShortcut } from './keyboard-shortcuts';
 import { initThemeToggle } from './theme-toggle';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
+import { initLibraryDensity } from './library-density';
 import { bindImportSkillTriggers, initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
 import { loadCategories, loadTags, searchState } from './prompt-filters';
@@ -328,6 +329,7 @@ function setupEventListeners(): void {
 
   // Collapsible Filters panel for narrow screens (spec 012) — see filters-panel.ts
   initFiltersPanel();
+  initLibraryDensity();
 
   // Keep the prompt editor's fields visible above the on-screen keyboard (FR-005)
   initKeyboardSafeScroll(['#prompt-title', '#prompt-content']);

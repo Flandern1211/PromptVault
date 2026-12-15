@@ -1219,6 +1219,10 @@
       "month": "30 derniers jours",
       "older": "Plus ancien",
       "undated": "Sans date"
+    },
+    "density": {
+      "compact": "Vue compacte",
+      "comfortable": "Vue confortable"
     }
   },
   "commandPalette": {

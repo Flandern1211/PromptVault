@@ -92,7 +92,7 @@ export function openSkillDetail(
 
   const panel = document.createElement('div');
   panel.className =
-    'skill-detail-panel relative mx-auto my-0 md:my-8 max-w-6xl bg-surface dark:bg-canvas md:rounded-lg shadow-popover p-4 md:p-6 min-h-full md:min-h-0';
+    'skill-detail-panel relative mx-auto my-0 md:my-8 max-w-6xl bg-surface p-0 md:p-6 min-h-full md:min-h-0';
   overlay.appendChild(panel);
 
   const trap = createFocusTrap(overlay, { manageFocus: false });
@@ -161,7 +161,7 @@ export function openSkillDetail(
       label.textContent = labelText;
       element.value = value;
       element.className =
-        'w-full rounded-lg border border-line-strong dark:border-line-strong bg-surface dark:bg-canvas text-ink dark:text-ink px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+        'w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-base text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-focus';
       inputs[name] = element;
       wrapper.append(label, element);
       form.appendChild(wrapper);

@@ -1166,6 +1166,10 @@
     "versions": "{{count}} versions"
   },
   "library": {
+    "density": {
+      "compact": "Compact view",
+      "comfortable": "Comfortable view"
+    },
     "list": {
       "label": "Prompts and skills",
       "hint": "↑ ↓ to move · Enter to read · Esc back to list"
