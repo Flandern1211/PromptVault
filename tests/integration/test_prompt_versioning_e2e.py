@@ -186,7 +186,7 @@ class TestSemanticVersionInVersionHistory:
 
         resp = client.get(f"/api/prompts/{prompt_id}/versions", headers=auth_headers)
         assert resp.status_code == 200
-        versions = resp.json()["versions"]
+        versions = resp.json()["items"]
         assert len(versions) == 2
 
         sem_versions = {v["semantic_version"] for v in versions}
@@ -202,11 +202,58 @@ class TestSemanticVersionInVersionHistory:
 
         resp = client.get(f"/api/prompts/{pid}/versions", headers=auth_headers)
         assert resp.status_code == 200
-        versions = resp.json()["versions"]
+        versions = resp.json()["items"]
         assert len(versions) >= 1
         for v in versions:
             assert "semantic_version" in v
             assert v["semantic_version"] is None
+
+
+def test_history_paginates_snapshot_metadata(client, test_db_engine, auth_headers):
+    prompt_id = _insert_prompt(
+        test_db_engine, semantic_version=None, user_id="e2e-history-user-id"
+    )
+    now = datetime.now(UTC)
+    with sessionmaker(bind=test_db_engine)() as session:
+        session.add_all(
+            PromptVersion(
+                prompt_id=prompt_id,
+                version_id=f"paged-{prompt_id}-{number}",
+                version_number=number,
+                title="History",
+                prompt="Snapshot content",
+                author="test",
+                message=f"Edit {number}",
+                created_at=now,
+            )
+            for number in range(2, 24)
+        )
+        session.commit()
+
+    endpoint = f"/api/prompts/{prompt_id}/versions"
+    response = client.get(endpoint, headers=auth_headers)
+    assert response.status_code == 200
+    first = response.json()
+    assert {key: first[key] for key in ("page", "page_size", "total", "has_next")} == {
+        "page": 1,
+        "page_size": 20,
+        "total": 23,
+        "has_next": True,
+    }
+    assert [item["version_number"] for item in first["items"]] == list(range(23, 3, -1))
+    assert "data" not in first["items"][0]
+
+    second = client.get(endpoint, params={"page": 2}, headers=auth_headers).json()
+    assert [item["version_number"] for item in second["items"]] == [3, 2, 1]
+    assert second["has_next"] is False
+    empty = client.get(endpoint, params={"page": 3}, headers=auth_headers).json()
+    assert empty["items"] == []
+    maximum = client.get(endpoint, params={"page_size": 100}, headers=auth_headers)
+    assert maximum.status_code == 200
+    for params in ({"page_size": 101}, {"page_size": 0}, {"page": 0}):
+        assert (
+            client.get(endpoint, params=params, headers=auth_headers).status_code == 422
+        )
 
 
 def test_revert_returns_new_main_head(

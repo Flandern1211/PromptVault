@@ -342,32 +342,31 @@ class PromptDataService:
                 "favorite": prompt.favorite,
                 "semantic_version": prompt.semantic_version,
             },
-            "versions": [self._version_to_dict(v) for v in prompt.versions],
+            "versions": [self.version_to_dict(v) for v in prompt.versions],
             "branches": {
                 branch.branch_name: branch.current_version_id
                 for branch in prompt.branches
             },
         }
 
-    def _version_to_dict(self, version: PromptVersion) -> dict[str, Any]:
-        """Convert PromptVersion ORM object to legacy dict format.
+    @staticmethod
+    def version_summary(version: PromptVersion) -> dict[str, Any]:
+        """Serialize snapshot metadata without loading its category."""
+        created_at = version.created_at
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=UTC)
+        return {
+            "version_id": version.version_id,
+            "version_number": version.version_number,
+            "timestamp": created_at.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+            "author": version.author,
+            "message": version.message,
+            "semantic_version": version.semantic_version,
+            "parents": [version.parent_version_id] if version.parent_version_id else [],
+        }
 
-        Args:
-            version: PromptVersion ORM object
-
-        Returns:
-            Dict with version details
-        """
-        # Convert to UTC and format as ISO 8601 with Z suffix
-        if version.created_at.tzinfo is not None:
-            # Timezone-aware (PostgreSQL): convert to UTC
-            timestamp = (
-                version.created_at.astimezone(UTC).isoformat().replace("+00:00", "Z")
-            )
-        else:
-            # Naive datetime (SQLite): assume UTC
-            timestamp = version.created_at.isoformat() + "Z"
-
+    def version_to_dict(self, version: PromptVersion) -> dict[str, Any]:
+        """Convert a snapshot to the legacy detail format."""
         # Get category name from category_id
         category_name = ""
         if version.category_id:
@@ -379,12 +378,7 @@ class PromptDataService:
                     category_name = category.name
 
         return {
-            "version_id": version.version_id,
-            "version_number": version.version_number,
-            "timestamp": timestamp,
-            "author": version.author,
-            "message": version.message,
-            "semantic_version": version.semantic_version,
+            **self.version_summary(version),
             "data": {
                 "title": version.title,
                 "prompt": version.prompt,
@@ -393,7 +387,6 @@ class PromptDataService:
                 "note": version.note or "",
                 "favorite": version.favorite,
             },
-            "parents": [version.parent_version_id] if version.parent_version_id else [],
         }
 
     @property
@@ -710,7 +703,7 @@ class PromptDataService:
                 version_repo = VersionRepository(session)
                 versions = version_repo.get_versions_for_prompt(prompt_id)
 
-                return [self._version_to_dict(v) for v in versions]
+                return [self.version_to_dict(v) for v in versions]
 
         except Exception as exc:
             logger.error(

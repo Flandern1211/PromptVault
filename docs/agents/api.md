@@ -32,7 +32,7 @@ Full contract: [`specs/011-skill-packages/contracts/skills-api.md`](../../specs/
 
 ## Version Control
 
-- `GET /api/prompts/{id}/versions` — Get version history (requires `read` access: owner, admin, any grantee, or a `legacy_public` prompt)
+- `GET /api/prompts/{id}/versions` — Get version history (20 by default, up to 100 per page via `page_size`; requires `read` access: owner, admin, any grantee, or a `legacy_public` prompt)
 - `GET /api/prompts/{id}/versions/compare` — Compare versions
 - `GET /api/prompts/{id}/versions/{version_id}` — Get specific version
 - `POST /api/prompts/{id}/versions/{version_id}/revert` — Revert to version (requires `edit` access: owner, admin, or an edit-grantee — `legacy_public` alone is insufficient)

@@ -51,8 +51,9 @@ test('shares a private prompt, changes read access to edit, and revokes it', asy
     await expect(sharedPrompt).toBeVisible();
     await openPrompt(readerPage, title);
     const promptPath = new URL(readerPage.url()).pathname;
-    await openPaneMenu(readerPage);
-    await expect(pane(readerPage).locator('.history-btn')).toBeVisible();
+    await pane(readerPage).getByRole('button', { name: 'History', exact: true }).click();
+    const timeline = pane(readerPage).getByRole('region', { name: 'Version history', exact: true });
+    await expect(timeline.getByRole('button', { name: /^Version 1/ })).toBeVisible();
     for (const action of ['.edit-btn', '.delete-btn', '.share-btn', '.favorite-btn']) {
       await expect(pane(readerPage).locator(action)).toHaveCount(0);
     }
@@ -78,6 +79,34 @@ test('shares a private prompt, changes read access to edit, and revokes it', asy
     const editor = readerPage.locator('#prompt-editor');
     await editor.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(pane(readerPage).locator('.pane-content')).toHaveText('Edited by a grantee.');
+
+    await pane(readerPage).getByRole('button', { name: 'History', exact: true }).click();
+    await timeline.getByRole('button', { name: /^Version 1/ }).click();
+    const diff = pane(readerPage).getByRole('region', { name: 'Snapshot changes', exact: true });
+    const restore = diff.getByRole('button', { name: 'Restore this version', exact: true });
+    await expect(restore).toBeVisible();
+    const historyUrl = readerPage.url();
+    await promptAction(page, title, '.share-btn');
+    await shareDialog.getByRole('combobox', { name: /search by username/i }).fill(reader.username);
+    await shareDialog.getByRole('option', { name: reader.username, exact: true }).click();
+    await shareDialog.locator('#share-modal-permission-select').selectOption('read');
+    await shareDialog.getByRole('button', { name: 'Grant access', exact: true }).click();
+    await readerPage.reload();
+    await expect(readerPage).toHaveURL(historyUrl);
+    await expect(diff.getByRole('heading', { name: 'Changes in version 1' })).toBeVisible();
+    await expect(restore).toHaveCount(0);
+
+    await promptAction(page, title, '.share-btn');
+    await shareDialog.getByRole('combobox', { name: /search by username/i }).fill(reader.username);
+    await shareDialog.getByRole('option', { name: reader.username, exact: true }).click();
+    await shareDialog.locator('#share-modal-permission-select').selectOption('edit');
+    await shareDialog.getByRole('button', { name: 'Grant access', exact: true }).click();
+    await readerPage.reload();
+    await restore.click();
+    await diff.getByRole('button', { name: 'Restore version 1', exact: true }).click();
+    await expect(
+      timeline.getByRole('button', { name: /Version 3.*Restored version 1/ })
+    ).toHaveAttribute('aria-pressed', 'true');
 
     await promptAction(page, title, '.share-btn');
     await grant.getByRole('button', { name: 'Revoke', exact: true }).click();

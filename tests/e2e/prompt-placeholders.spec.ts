@@ -133,11 +133,9 @@ test.describe('Dynamic prompt placeholders', () => {
     await createPrompt(page, title, 'Say hello to [NAME].');
 
     await findPrompt(page, title);
-    await openPaneMenu(page);
-    await pane(page).locator('.history-btn').click();
-
-    const historyModal = page.locator('#version-history-modal');
-    await expect(historyModal).toBeVisible();
-    await expect(historyModal.locator('.pane-placeholders, input[id^="pane-"]')).toHaveCount(0);
+    const reading = pane(page);
+    await reading.getByRole('button', { name: 'History', exact: true }).click();
+    await expect(reading.getByRole('region', { name: 'Snapshot changes' })).toContainText('[NAME]');
+    await expect(reading.locator('.pane-placeholders, input[id^="pane-"]')).toHaveCount(0);
   });
 });

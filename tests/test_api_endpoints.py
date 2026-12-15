@@ -1307,7 +1307,7 @@ class TestVersionEndpointCoverage:
 
         history = api_client.get(
             f"/api/prompts/{seeded_prompt_id}/versions", headers=api_auth_headers
-        ).json()["versions"]
+        ).json()["items"]
         assert len(history) >= 2
         latest_version = history[0]["version_id"]
         previous_version = history[1]["version_id"]

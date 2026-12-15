@@ -113,7 +113,13 @@ test.describe('Mobile touch target sizing (SC-002)', () => {
     await page.goto('/', { waitUntil: 'networkidle' });
     await openFirstPrompt(page);
 
-    for (const selector of ['.pane-back', '.favorite-btn', '.pane-menu-btn', '.copy-btn']) {
+    for (const selector of [
+      '.pane-back',
+      '.favorite-btn',
+      '.pane-menu-btn',
+      '.copy-btn',
+      '[data-pane-focus=history-tab]',
+    ]) {
       const box = await pane(page).locator(selector).boundingBox();
       expect(box, `${selector} should have a bounding box`).not.toBeNull();
       expect(box!.width, selector).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
@@ -121,7 +127,7 @@ test.describe('Mobile touch target sizing (SC-002)', () => {
     }
 
     await openPaneMenu(page);
-    for (const selector of ['.edit-btn', '.history-btn', '.delete-btn']) {
+    for (const selector of ['.edit-btn', '.delete-btn']) {
       const box = await pane(page).locator(selector).boundingBox();
       expect(box!.height, selector).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
     }

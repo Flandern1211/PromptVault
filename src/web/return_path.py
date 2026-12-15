@@ -22,6 +22,10 @@ import re
 _ALLOWED_PATHS = (
     re.compile(r"/(favorites|shared|skills)?"),
     re.compile(r"/((favorites|shared)/)?prompts/(new|[1-9][0-9]{0,17}(/edit)?)"),
+    re.compile(
+        r"/((favorites|shared)/)?prompts/[1-9][0-9]{0,17}"
+        r"\?tab=history(&version=[A-Za-z0-9_-]{1,36})?"
+    ),
 )
 
 

@@ -53,7 +53,6 @@ const handlers: ItemActionHandlers = {
   onEdit: vi.fn(),
   onDelete: vi.fn(),
   onToggleFavorite: vi.fn(),
-  onShowHistory: vi.fn(),
   onCopyWithVersion: vi.fn(),
   onShare: vi.fn(),
   onOpenSkill: vi.fn(),
@@ -244,15 +243,15 @@ describe('metadata', () => {
 describe('permissions', () => {
   const actions = (): Record<string, boolean> =>
     Object.fromEntries(
-      ['favorite', 'edit', 'copy-with-version', 'history', 'share', 'delete', 'copy'].map(
-        (name) => [name, pane().querySelector(`.${name}-btn`) !== null]
-      )
+      ['favorite', 'edit', 'copy-with-version', 'share', 'delete', 'copy'].map((name) => [
+        name,
+        pane().querySelector(`.${name}-btn`) !== null,
+      ])
     );
   const all = {
     favorite: true,
     edit: true,
     'copy-with-version': true,
-    history: true,
     share: true,
     delete: true,
     copy: true,
@@ -266,17 +265,17 @@ describe('permissions', () => {
   ] as const)('gates the actions for %s', async (permission, expected) => {
     await open(prompt(permission ? { permission } : {}));
     expect(actions()).toEqual(expected);
+    expect(find('[data-pane-focus="history-tab"]').textContent).toBe('version.history');
   });
 
   it('sends every action to its handler', async () => {
     const item = prompt();
     await open(item);
-    for (const name of ['favorite', 'edit', 'history', 'share', 'delete']) {
+    for (const name of ['favorite', 'edit', 'share', 'delete']) {
       find<HTMLButtonElement>(`.${name}-btn`).click();
     }
     expect(handlers.onToggleFavorite).toHaveBeenCalledWith(item);
     expect(handlers.onEdit).toHaveBeenCalledWith('1');
-    expect(handlers.onShowHistory).toHaveBeenCalledWith(1, 'Blog post outline');
     expect(handlers.onShare).toHaveBeenCalledWith(item);
     expect(handlers.onDelete).toHaveBeenCalledWith('1');
   });
@@ -518,7 +517,7 @@ describe('keyboard and the actions menu', () => {
     document.body.click();
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     trigger.click();
-    find<HTMLButtonElement>('.history-btn').click();
+    find<HTMLButtonElement>('.copy-with-version-btn').click();
     expect(find('.pane-menu-list').classList.contains('hidden')).toBe(true);
     expect(document.activeElement).toBe(trigger);
   });

@@ -10,8 +10,7 @@
  * This module is the only one that calls `pushState` or `replaceState` for
  * selections. Click, tap and Enter push an entry; Up, Down and delete replace
  * the current one (contracts/ui-behaviour.md, "History"). On `popstate` the
- * address is the source of truth, so entries created by the editor or the
- * version history dialog restore correctly too.
+ * address is the source of truth for the reading pane and editor.
  */
 
 import type {
@@ -35,6 +34,7 @@ type SelectionListener = (change: SelectionChange) => void;
 let selection: SelectionState = { view: 'library', ref: null, kind: null };
 const listeners = new Set<SelectionListener>();
 let backRequested = false;
+let historyVersion: string | null = null;
 
 /** Only these references are ever requested from the API. */
 export function isValidRef(ref: string): boolean {
@@ -70,6 +70,7 @@ export function subscribeSelection(listener: SelectionListener): () => void {
 export function initSelection(view: LibraryView): void {
   selection = { view, ref: null, kind: null };
   backRequested = false;
+  historyVersion = null;
 }
 
 /** The title shown on the row of an item, if that row is in the list. */
@@ -87,6 +88,7 @@ export function announceSelection(title: string): void {
 
 function apply(ref: string | null, kind: SelectionState['kind'], trigger: SelectionTrigger): void {
   const previous = selection;
+  historyVersion = ref === null ? null : historyVersionFromLocation();
   selection = { view: previous.view, ref, kind };
   if (ref !== null && ref !== previous.ref) {
     const title = rowTitle(ref);
@@ -184,12 +186,39 @@ export function clearSelection(trigger: 'clear' | 'back' = 'clear'): void {
  * entry below, else replace the current entry with the view's address.
  */
 export function goBack(): void {
-  if (entryState()?.fromList) {
+  if (historyVersion === null && entryState()?.fromList) {
     backRequested = true;
     window.history.back();
     return;
   }
   clearSelection('back');
+}
+
+/** Null means Prompt, an empty string means History with its default selection. */
+export function getHistoryVersion(): string | null {
+  return historyVersion;
+}
+
+function historyVersionFromLocation(): string | null {
+  const params = new URLSearchParams(location.search);
+  return params.get('tab') === 'history' ? (params.get('version') ?? '') : null;
+}
+
+export function setHistoryAddress(version: string | null, replace = false): void {
+  const { view, ref } = selection;
+  if (ref === null || selection.kind !== 'prompt' || version === historyVersion) return;
+  const address = buildAddress(view, ref);
+  const params = new URLSearchParams();
+  if (version !== null) params.set('tab', 'history');
+  if (version) params.set('version', version);
+  const suffix = params.size ? `?${params}` : '';
+  const state: SelectionHistoryState = {
+    pv: 'selection',
+    ref,
+    fromList: replace && entryState()?.fromList === true,
+  };
+  historyVersion = version;
+  writeEntry(replace ? 'replaceState' : 'pushState', state, address + suffix);
 }
 
 /** Apply the current address after Back or Forward. */
@@ -198,7 +227,12 @@ export function syncSelectionFromLocation(): void {
   const ref = parseAddress(window.location.pathname)?.ref ?? null;
   const trigger: SelectionTrigger = backRequested ? 'back' : 'history';
   backRequested = false;
-  if (ref === selection.ref && selection.kind !== 'skill-summary') return;
+  if (
+    ref === selection.ref &&
+    selection.kind !== 'skill-summary' &&
+    historyVersion === historyVersionFromLocation()
+  )
+    return;
   apply(ref, ref === null ? null : 'prompt', trigger);
 }
 
@@ -239,7 +273,6 @@ export function replacePromptAddress(ref: string | null): void {
 }
 
 export interface PopStateOverlays {
-  closeVersionHistory: () => void;
   handleEditorPopState: () => void;
   openAddressedEditor: () => boolean;
 }
@@ -253,9 +286,7 @@ function isShown(id: string): boolean {
 export function handlePopState(overlays: PopStateOverlays): void {
   cancelHistoryRetry();
   if (handleDialogPopState()) return;
-  if (isShown('version-history-modal')) {
-    overlays.closeVersionHistory();
-  } else if (isShown('prompt-editor')) {
+  if (isShown('prompt-editor')) {
     overlays.handleEditorPopState();
   } else if (!overlays.openAddressedEditor()) {
     syncSelectionFromLocation();

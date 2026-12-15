@@ -359,15 +359,13 @@ export function initializeFilterListKeyboardNavigation(): void {
   syncFilterListsRovingTabindex();
 }
 
-let versionListKeyboardNavInitialized = false;
-
 export function syncVersionListRovingTabindex(versionList: HTMLElement): void {
   const items = Array.from(versionList.querySelectorAll<HTMLElement>('.version-item'));
   if (items.length === 0) {
     return;
   }
 
-  const selectedItem = versionList.querySelector<HTMLElement>('.version-item.selected');
+  const selectedItem = versionList.querySelector<HTMLElement>('.version-item[aria-pressed=true]');
   const tabbableItem = selectedItem ?? items[0];
 
   items.forEach((item) => {
@@ -400,29 +398,8 @@ function findNextVersionItemByCharacter(
   return null;
 }
 
-export function initializeVersionListKeyboardNavigation(
-  versionList: HTMLElement,
-  toggleVersionSelection: (versionId: string, element: HTMLElement | null) => void
-): void {
-  syncVersionListRovingTabindex(versionList);
-
-  if (versionListKeyboardNavInitialized) {
-    return;
-  }
-  versionListKeyboardNavInitialized = true;
-
+export function initializeVersionListKeyboardNavigation(versionList: HTMLElement): void {
   const typeahead = createTypeahead();
-
-  versionList.addEventListener('click', (event) => {
-    const target = event.target as HTMLElement | null;
-    const item = target?.closest<HTMLElement>('.version-item');
-    if (!item || !versionList.contains(item)) {
-      return;
-    }
-    syncVersionListRovingTabindex(versionList);
-    item.tabIndex = 0;
-    item.focus();
-  });
 
   versionList.addEventListener('keydown', (event) => {
     if ((event as KeyboardEvent).isComposing || event.key === 'Process') {
@@ -473,15 +450,6 @@ export function initializeVersionListKeyboardNavigation(
         event.preventDefault();
         const lastItem = items[items.length - 1];
         if (lastItem) focusItem(lastItem);
-        return;
-      }
-      case 'Enter':
-      case ' ': {
-        event.preventDefault();
-        const versionId = target.dataset.versionId;
-        if (versionId) {
-          toggleVersionSelection(versionId, target);
-        }
         return;
       }
       default:

@@ -20,98 +20,15 @@ Every update to a prompt automatically creates a new version with:
 
 ### Version History View
 
-Access the version history of any prompt through:
-
-- **Keyboard Shortcut**: `Alt+Shift+H`
-- **UI Button**: Click the "Version History" button in the prompt editor
-
-The version history modal displays:
-
-- List of all versions in chronological order (newest first)
-- Change notes and metadata for each version
-- Search functionality to find specific versions
-- Quick actions for comparison and revert
+Open a prompt and select **History** in the reading pane, or press `Alt+Shift+H`. The timeline starts with the 20 newest versions. Each entry shows its version number, date, time, author, and change note. Use **Load older versions** to browse more snapshots and **Version details** to inspect a snapshot ID.
 
 ### Version Comparison
 
-Compare any two versions to see exactly what changed:
+Select a snapshot to see an inline comparison with its previous version, or with the current version when an older snapshot has no predecessor. Prompt title, content, and notes emphasize changed characters. The old and new values are marked with `−` and `+`.
 
-1. Open the version history modal
-2. Select two versions to compare
-3. View the detailed diff visualization
+### Restore a Version
 
-The comparison view shows changes across all prompt fields including title, content, category, tags, and notes.
-
-### Character-Level Diff Visualization
-
-When comparing two versions of a prompt, PromptVault displays character-level changes inline for precise tracking of modifications. This feature makes it easy to identify minor edits like punctuation changes, typo corrections, or single character additions/deletions.
-
-#### Visual Styling
-
-- **Insertions** (added characters): Green background with bold text (`bg-green-100 font-semibold text-green-800`)
-- **Deletions** (removed characters): Red background with strikethrough text (`bg-red-100 line-through text-red-800`)
-- **Unchanged** (identical characters): Normal gray text (`text-gray-700`)
-
-#### How It Works
-
-The character-level diff uses a smart algorithm to detect the smallest possible changes between two text strings. Instead of showing entire lines or paragraphs as changed, it highlights only the exact characters that were added, removed, or modified.
-
-**Example:**
-
-Comparing these two versions:
-
-- **Version 1**: `Write clean, readable Python code following PEP 8`
-- **Version 2**: `Write clean, readable Python code following PEP 8.`
-
-The diff view shows:
-
-- `Write clean, readable Python code following PEP 8` in gray (unchanged)
-- `.` in green background with bold styling (insertion)
-
-#### Character-Level Precision
-
-This character-level precision helps reviewers quickly spot:
-
-- **Punctuation fixes**: Added or removed periods, commas, semicolons
-- **Typo corrections**: Single character changes or transpositions
-- **Whitespace adjustments**: Added or removed spaces, line breaks, indentation
-- **Single character additions or deletions**: Any minor edit to the text
-
-#### Supported Fields
-
-Character-level diff visualization is available for:
-
-- **Prompt Title**: See exactly what changed in the prompt's name
-- **Prompt Content**: Track modifications to the main prompt text
-- **Prompt Notes**: Monitor changes to additional documentation
-
-For fields like categories and tags, the comparison shows the complete old and new values side-by-side for clarity.
-
-#### Technical Implementation
-
-The character-level diff is powered by the `renderCharacterDiff` utility function, which:
-
-1. Receives an array of diff operations from the backend (equal, insert, delete)
-2. Renders each operation as an HTML `<span>` element with appropriate styling
-3. Preserves whitespace and line breaks with `whitespace-pre-wrap`
-4. Escapes HTML to prevent injection attacks
-5. Returns a complete DOM element ready for display
-
-### Revert Functionality
-
-You can safely revert a prompt to any previous version:
-
-1. Open the version history modal
-2. Find the version you want to revert to
-3. Click the "Revert" button
-4. The prompt will be restored to that version's state
-5. **Important**: A new version is created to record the revert action
-
-This means:
-
-- History is **never lost** or overwritten
-- You can see when and why a revert happened
-- You can even revert a revert if needed
+Users with edit access can select a past snapshot and choose **Restore this version**. The inline confirmation identifies the version and when it was saved. Confirming creates and selects a new snapshot, keeping the earlier history.
 
 ## Multi-Language Support
 
@@ -140,34 +57,9 @@ Open **Advanced** in the editor to see or set a semantic version label such as `
 
 Choose **Copy with version label** from the prompt card’s menu to copy the prompt with its semantic version label. Set a label in **Advanced** to use this action. If the prompt starts with frontmatter that has `name` and `description`, as a `SKILL.md` does, the label is written there as `metadata.version`. Otherwise it is added as a comment on the last line.
 
-### Viewing Version History
+### Link to a Snapshot
 
-To view all versions of a prompt:
-
-1. Open the prompt in the editor
-2. Press `Alt+Shift+H`, or click "Version History"
-3. Browse the list of versions with their change notes and timestamps
-4. Use the search box to filter versions by change note
-
-### Comparing Versions
-
-To see what changed between two versions:
-
-1. Open the version history modal
-2. Select the first version (usually an older version)
-3. Select the second version (usually a newer version)
-4. Click "Compare" to view the detailed diff
-5. Review the character-level changes highlighted in green (additions) and red (deletions)
-
-### Reverting to a Previous Version
-
-To restore a prompt to a previous state:
-
-1. Open the version history modal
-2. Find the version you want to restore
-3. Click "Revert to this version"
-4. Confirm the action
-5. The prompt is restored, and a new version is created documenting the revert
+Choose **History** and select a snapshot, then copy the browser address. Readers with access to the prompt can open the link directly, including snapshots outside the first page.
 
 ## Best Practices
 
@@ -241,7 +133,7 @@ The version control system is optimized for performance:
 
 Version control is accessible via REST API:
 
-- `GET /api/prompts/{id}/versions` - List all versions
+- `GET /api/prompts/{id}/versions` - List versions in pages of 20 by default
 - `GET /api/prompts/{id}/versions/{version_id}` - Get specific version
 - `POST /api/prompts/{id}/versions/{version_id}/revert` - Revert to version
 - `GET /api/prompts/{id}/versions/compare?v1={id1}&v2={id2}` - Compare versions
@@ -252,7 +144,7 @@ For complete API documentation, see [Application Specification](SPECS/SPEC_APP.m
 
 ### Version History Not Showing
 
-If the version history modal is empty:
+If the History tab is empty:
 
 1. Ensure the prompt has been saved at least once
 2. Check that you have permission to view the prompt

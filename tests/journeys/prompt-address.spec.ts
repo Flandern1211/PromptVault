@@ -30,19 +30,25 @@ test('a prompt has an address that survives sign-in and Back', async ({
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
 
+  const response = await page.request.get(`/api/prompts/${id}/versions`);
+  expect(response.ok()).toBeTruthy();
+  const { items } = await response.json();
+  const address = `/prompts/${id}?tab=history&version=${items[0].version_id}`;
+
   const guestContext = await browser.newContext({
     baseURL,
     storageState: { cookies: [], origins: [] },
   });
   try {
     const guest = await guestContext.newPage();
-    await guest.goto(`/prompts/${id}`);
+    await guest.goto(address);
     await expect(guest).toHaveURL(/\/auth\/login\?next=/);
     await guest.locator('#username-or-email').fill(adminCredentials.username);
     await guest.locator('#password').fill(adminCredentials.password);
     await guest.locator('#login-form button[type="submit"]').click();
-    await guest.waitForURL(`**/prompts/${id}`);
+    await guest.waitForURL(new URL(address, baseURL).href);
     await expect(paneTitle(guest)).toHaveText(title);
+    await expect(pane(guest).getByRole('heading', { name: 'Changes in version 1' })).toBeVisible();
   } finally {
     await guestContext.close();
   }
@@ -120,14 +126,9 @@ test('closing History or the editor shows changes made elsewhere', async ({ page
   await openPrompt(page, title);
 
   await changeElsewhere('Second wording.');
-  await promptAction(page, title, '.history-btn');
-  // Clicking the row again above does not reload, so the pane is still behind.
-  await expect(content).toHaveText('First wording.');
-  await page
-    .locator('#version-history-modal')
-    .getByRole('button', { name: 'Close', exact: true })
-    .last()
-    .click();
+  await pane(page).getByRole('button', { name: 'History', exact: true }).click();
+  await expect(pane(page).getByRole('heading', { name: 'Changes in version 2' })).toBeVisible();
+  await pane(page).getByRole('button', { name: 'Prompt', exact: true }).click();
   await expect(content).toHaveText('Second wording.');
 
   await changeElsewhere('Third wording.');
@@ -234,4 +235,48 @@ test('a skill summary survives cancelling New prompt and backing out of skill de
   await page.goBack();
   await expect(detail).toHaveCount(0);
   await expect(paneTitle(page)).toHaveText(title);
+});
+
+test('loads older snapshots in pages of 20 and reopens their exact address', async ({ page }) => {
+  const title = `Long history ${randomUUID()}`;
+  const id = await createPrompt(page, title, 'Initial wording.');
+  for (let version = 2; version <= 22; version += 1) {
+    const response = await page.request.put(`/api/prompts/${id}`, {
+      multipart: {
+        title,
+        prompt: `Wording from version ${version}.`,
+        commit_message: `Edit ${version}`,
+      },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
+
+  await page.goto(`/prompts/${id}?tab=history`);
+  const timeline = pane(page).getByRole('region', { name: 'Version history', exact: true });
+  const entries = timeline.locator('[data-version-id]');
+  await expect(entries).toHaveCount(20);
+  await expect(entries.first()).toContainText('Version 22');
+  await expect(entries.first().locator('time')).toBeVisible();
+  const newestId = await entries.first().getAttribute('data-version-id');
+  expect(newestId).toBeTruthy();
+  await expect(entries.first()).not.toContainText(newestId!.slice(0, 8));
+
+  await timeline.getByRole('button', { name: 'Load older versions' }).click();
+  await expect(entries).toHaveCount(22);
+  await expect(timeline.getByRole('button', { name: 'Load older versions' })).toBeHidden();
+  const versionTwo = timeline.getByRole('button', { name: /^Version 2(?!\d)/ });
+  await versionTwo.click();
+  await expect(versionTwo).toHaveAttribute('aria-pressed', 'true');
+  const address = page.url();
+  expect(new URL(address).searchParams.get('version')).toBe(
+    await versionTwo.getAttribute('data-version-id')
+  );
+
+  await page.goBack();
+  await expect(entries.first()).toHaveAttribute('aria-pressed', 'true');
+  await page.goForward();
+  await expect(versionTwo).toHaveAttribute('aria-pressed', 'true');
+  await page.goto(address);
+  await expect(versionTwo).toHaveAttribute('aria-pressed', 'true');
+  await expect(pane(page).getByRole('heading', { name: 'Changes in version 2' })).toBeVisible();
 });

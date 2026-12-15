@@ -37,7 +37,6 @@ export interface ItemActionHandlers {
   onEdit: (id: PromptId) => void;
   onDelete: (id: PromptId) => void;
   onToggleFavorite: (prompt: PromptResponse) => void;
-  onShowHistory: (id: number, title: string) => void;
   onCopyWithVersion: (id: PromptId, values: Map<string, string>) => void;
   /** Open the share modal for this prompt (owner/admin only, 007-prompt-sharing). */
   onShare: (prompt: PromptResponse) => void;

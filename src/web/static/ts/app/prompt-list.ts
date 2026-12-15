@@ -34,7 +34,6 @@ import { createListRow, findRowLink, markOpenRow } from './list-row';
 import { currentLibraryView, viewBaseFilter } from './library-view';
 import {
   getSelection,
-  isValidRef,
   readEditorAddress,
   leaveEditorAddress,
   pushEditorAddress,
@@ -45,17 +44,8 @@ import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
 import { syncFiltersToolbar } from './filters-toolbar';
 
 export let promptCache: Record<string, ItemResponse> = {};
-export let lastSelectedPromptId: number | null = null; // Track the last selected prompt for keyboard shortcuts
 
-export function setLastSelectedPromptId(id: number | null): void {
-  lastSelectedPromptId = id;
-}
-
-// The open prompt is also the target of the history shortcut (Alt+Shift+H).
 subscribeSelection(({ state }) => {
-  if (state.kind === 'prompt' && state.ref !== null && isValidRef(state.ref)) {
-    lastSelectedPromptId = Number(state.ref);
-  }
   const container = document.getElementById('prompts-list');
   if (container) markOpenRow(container, state);
 });

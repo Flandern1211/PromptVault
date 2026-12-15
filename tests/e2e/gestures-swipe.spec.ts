@@ -4,7 +4,7 @@
 
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from './fixtures/auth';
-import { firstPromptRow, paneAction } from './helpers/library';
+import { firstPromptRow } from './helpers/library';
 
 /**
  * Simulates a horizontal swipe on a card via synthetic PointerEvents, matching
@@ -55,35 +55,5 @@ test.describe('Swipe gestures on prompt rows (FR-007)', () => {
     await swipe(page, firstRow, 100);
 
     await expect(page.locator('#prompt-editor')).toBeVisible({ timeout: 5000 });
-  });
-});
-
-test.describe('Version-history swipeable carousel on mobile (FR-018)', () => {
-  test('prev/next buttons page through versions one at a time', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
-    await paneAction(page, '.history-btn');
-
-    const nav = page.locator('#version-carousel-nav');
-    await expect(nav).toBeVisible();
-    await expect(page.locator('#version-carousel-position')).toContainText('1 / ', {
-      timeout: 5000,
-    });
-
-    await page.locator('#version-carousel-next').click();
-    await expect(page.locator('#version-carousel-position')).toContainText('2 / ');
-    await expect(page.locator('#version-carousel-prev')).toBeEnabled();
-  });
-
-  test('swiping left on the version list pages to the next version', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'networkidle' });
-    await paneAction(page, '.history-btn');
-
-    const versionList = page.locator('#version-list');
-    await expect(versionList).toBeVisible();
-    // The carousel is ready once the versions have loaded.
-    await expect(page.locator('#version-carousel-position')).toContainText('1 / ');
-    await swipe(page, versionList, -100);
-
-    await expect(page.locator('#version-carousel-position')).toContainText('2 / ');
   });
 });

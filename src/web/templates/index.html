@@ -144,9 +144,6 @@
     {% import "macros/index_prompt_list.html" as index_prompt_list %}
     {% import "macros/index_prompt_editor.html" as index_prompt_editor %}
     {% import "macros/index_footer.html" as index_footer %}
-    {% import "macros/version_history_modal.html" as version_history_modal %}
-    {% import "macros/diff_modal.html" as diff_modal %}
-    {% import "macros/revert_confirmation_modal.html" as revert_confirmation_modal %}
     {% import "macros/bulk_delete_modal.html" as bulk_delete_modal %}
     {% import "macros/bulk_tag_modal.html" as bulk_tag_modal %}
     <div id="keyboard-navigation-announcer" class="sr-only" aria-live="polite"></div>
@@ -404,12 +401,6 @@
 
       {{ index_footer.site_footer() }}
     </div>
-
-    {{ version_history_modal.version_history_modal() }}
-
-    {{ diff_modal.diff_modal() }}
-
-    {{ revert_confirmation_modal.revert_confirmation_modal() }}
 
     {{ bulk_delete_modal.bulk_delete_modal() }}
 

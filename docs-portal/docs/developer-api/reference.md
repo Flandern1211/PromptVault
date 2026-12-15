@@ -44,6 +44,8 @@ Creation/update form fields are `title`, `prompt`, `category`, `tags`, `commit_m
 
 List/search defaults to `page=1` and `limit=50`; the maximum limit is 100. Continue while `has_next` is true. The `prompts` object is keyed by ID. `item_type` accepts `all`, `prompt`, or `skill`; skills omit the `prompt` body. `filter=shared-with-me` narrows results to explicit grants.
 
+Version history defaults to `page=1` and `page_size=20`. The maximum `page_size` is 100. Each response contains `items`, `page`, `page_size`, `total`, and `has_next`.
+
 Search accepts `search`, `category`, `tag`, `favorites`, `case_sensitive`, and `ranked`. Never render returned search snippets as raw HTML. See the [search guide](../user-guide/search.md) for matching behavior.
 
 ## Resolve a failed call {#resolve-a-failed-call}

@@ -456,9 +456,12 @@ def _library_page(
         # Mark the redirect as non-cacheable so that browser history
         # navigation (back/forward) always re-evaluates auth state and
         # does not replay a stale redirect to the login page.
-        redirect = RedirectResponse(
-            url=_login_redirect_url(request.url.path), status_code=302
-        )
+        path = request.url.path
+        if request.url.query:
+            address = f"{path}?{request.url.query}"
+            if is_safe_return_path(address):
+                path = address
+        redirect = RedirectResponse(url=_login_redirect_url(path), status_code=302)
         redirect.headers["Cache-Control"] = (
             "no-store, no-cache, must-revalidate, max-age=0"
         )

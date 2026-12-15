@@ -38,13 +38,14 @@ class VersionRepository(BaseRepository[PromptVersion]):
         super().__init__(PromptVersion, session)
 
     def get_versions_for_prompt(
-        self, prompt_id: int, limit: int | None = None
+        self, prompt_id: int, limit: int | None = None, *, offset: int = 0
     ) -> list[PromptVersion]:
         """Get all versions for a specific prompt.
 
         Args:
             prompt_id: Prompt ID
             limit: Maximum number of versions to return
+            offset: Number of newest versions to skip
 
         Returns:
             List of versions ordered by version_number descending (newest first)
@@ -60,7 +61,7 @@ class VersionRepository(BaseRepository[PromptVersion]):
         if limit:
             q = q.limit(limit)
 
-        return q.all()
+        return q.offset(offset).all()
 
     def get_by_version_id(self, version_id: str) -> PromptVersion | None:
         """Get a version by its UUID version_id.
