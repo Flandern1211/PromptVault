@@ -135,7 +135,7 @@ alt=""
 aria-hidden="true"
 class="h-6 w-6 shrink-0 rounded-[6px] border border-line-strong"
 />
-<span data-shell-brand-name>PromptVault</span>
+<span class="hidden xl:inline" data-shell-brand-name>PromptVault</span>
 </a>
 <div class="hidden min-w-0 items-center gap-1.5 text-sm text-muted-ink lg:flex" aria-hidden="true">
 <span data-i18n="nav.workspace">Workspace</span>
