@@ -1162,7 +1162,8 @@
   "library": {
     "list": {
       "label": "Prompts y skills",
-      "hint": "↑ ↓ para moverse · Intro para leer · Esc para volver a la lista"
+      "hint": "↑ ↓ para moverse · Intro para leer · Esc para volver a la lista",
+      "loadMoreFailed": "No se pudieron cargar más prompts. Inténtalo de nuevo."
     },
     "row": {
       "today": "Hoy",

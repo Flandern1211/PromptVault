@@ -35,6 +35,8 @@ export interface PaginationState {
   hasNext: boolean;
   isLoadingMore: boolean;
   activeFilters: PaginationFilters;
+  /** Total matches reported by the server for the applied query, once known. */
+  totalCount?: number;
 }
 
 export function createInitialPaginationState(

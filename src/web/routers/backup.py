@@ -13,7 +13,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
 from src.db.models.user import User
@@ -57,10 +57,10 @@ async def get_backups(
     start_date: str | None = None,
     end_date: str | None = None,
     kind: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
 ):
-    """Get list of all backups with optional filters."""
+    """Get list of all backups with optional filters (limit 1-200, default 50)."""
     service = _get_backup_service()
     backups = service.list_backups()
 
@@ -624,10 +624,10 @@ async def get_backup_monitoring():
 async def get_backup_audit_log(
     operation: str | None = None,
     outcome: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
 ):
-    """Get paginated backup audit log entries."""
+    """Get paginated backup audit log entries (limit 1-200, default 50)."""
     service = BackupAuditService()
     return service.get_log(
         operation=operation, outcome=outcome, limit=limit, offset=offset

@@ -1107,7 +1107,7 @@ here for auth-enabled sessions.
 </li>
 </ul>
 <!-- Load More (pagination) -->
-<div id="load-more-container" class="hidden flex justify-center p-4">
+<div id="load-more-container" class="hidden flex flex-col items-center gap-2 p-4">
 <button
 type="button"
 id="load-more-btn"
@@ -1117,8 +1117,10 @@ data-i18n="actions.loadMore"
 >
 Load More
 </button>
+<p id="load-more-error" class="hidden text-sm text-red-700 dark:text-red-300" role="alert" data-i18n="library.list.loadMoreFailed">Could not load more prompts. Try again.</p>
 </div>
-<div id="page-size-control" class="flex items-center justify-center gap-2 py-3">
+<div id="page-size-control" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 py-3">
+<p id="list-count-status" class="hidden w-full text-center text-sm text-gray-600 dark:text-gray-300" aria-live="polite"></p>
 <label for="page-size-select" class="text-sm text-gray-700 dark:text-gray-300" data-i18n="nav.perPage">Per page:</label>
 <select
 id="page-size-select"
