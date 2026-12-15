@@ -82,7 +82,7 @@ help: ## Show this help message (default target)
 check-runtime: ## Verify required runtimes are available (python3 >= 3.14, node)
 	@command -v python3 >/dev/null 2>&1 || { echo "ERROR: python3 is not installed or not in PATH."; echo "       Install Python 3.14+ and retry."; exit 1; }
 	@python3 -c "import sys; v=sys.version_info[:2]; exit(0 if v >= (3,14) else 1)" 2>/dev/null || { echo "ERROR: Python >= 3.14 is required (found $$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || echo 'unknown'))."; echo "       Upgrade Python and retry."; exit 1; }
-	@command -v node >/dev/null 2>&1 || { echo "ERROR: node is not installed or not in PATH."; echo "       Install Node.js 20+ and retry."; exit 1; }
+	@command -v node >/dev/null 2>&1 || { echo "ERROR: node is not installed or not in PATH."; echo "       Install Node.js 26+ and retry."; exit 1; }
 
 check-deps: ## Verify dependencies are installed (.venv and node_modules exist)
 	@if [ ! -d "$(VENV_DIR)" ]; then echo "ERROR: Virtual environment not found ($(VENV_DIR)/)."; echo "       Run 'make install' first."; exit 1; fi

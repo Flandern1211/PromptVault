@@ -21,7 +21,6 @@
     "profile": "Profil",
     "admin": "Administration",
     "logout": "Se déconnecter",
-    "backToMain": "Retour au menu principal",
     "skipToMainContent": "Aller au contenu principal",
     "home": "Accueil",
     "language": "Langue",
@@ -1215,10 +1214,13 @@
     "apply": "Déplacer",
     "description_one": "Déplacer {{count}} élément vers « {{category}} ».",
     "description_other": "Déplacer {{count}} éléments vers « {{category}} ».",
+    "description_many": "Déplacer {{count}} éléments vers « {{category}} ».",
     "descriptionClear_one": "Retirer la catégorie de {{count}} élément.",
     "descriptionClear_other": "Retirer la catégorie de {{count}} éléments.",
+    "descriptionClear_many": "Retirer la catégorie de {{count}} éléments.",
     "success_one": "{{count}} élément déplacé.",
     "success_other": "{{count}} éléments déplacés.",
+    "success_many": "{{count}} éléments déplacés.",
     "error": "Impossible de déplacer les éléments. Veuillez réessayer."
   },
   "organize": {

@@ -180,6 +180,15 @@ class TestSignedInPagesRenderTheShell:
         ], "Back to Main button must be gone"
         assert "PromptVault Admin" not in html
 
+    def test_no_floating_action_button_or_read_more_control(self, path, get_page):
+        """004 FR-006 and FR-015 were superseded by 012 and 014 (#239)."""
+        root, html = get_page(path)
+        assert not [n for n in root.walk() if n.get("id") == "new-prompt-fab"]
+        assert not [
+            n for n in root.walk() if {"read-more-btn", "fab"} & set(n.classes())
+        ]
+        assert "read more" not in html.lower()
+
     def test_single_mobile_drawer(self, path, get_page):
         root, _ = get_page(path)
         assert len([n for n in root.walk() if n.get("id") == "mobile-sidebar"]) == 1
@@ -268,6 +277,20 @@ def test_sign_in_pages_keep_the_minimal_frame(path, skill_api):
     assert not [n for n in root.find_all("nav") if n.get("aria-label") == "Primary"]
     shell_ids = {"new-menu-btn", "settings-menu-btn", "account-menu-btn"}
     assert not [n for n in root.walk() if n.get("id") in shell_ids]
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password"],
+)
+def test_signed_out_pages_have_no_back_to_main_button(path, skill_api):
+    """The signed-out mobile drawer offers the language picker only (012 FR-003)."""
+    response = skill_api.client.get(path, follow_redirects=False)
+    assert response.status_code == 200
+    root = parse(response.text)
+    assert not [n for n in root.walk() if n.get("data-i18n") == "nav.backToMain"]
+    assert "Back to Main" not in response.text
+    assert [n for n in root.walk() if n.get("data-i18n") == "nav.language"]
 
 
 def _ancestors(node: Node) -> Iterator[Node]:

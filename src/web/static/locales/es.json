@@ -21,7 +21,6 @@
     "profile": "Perfil",
     "admin": "Administración",
     "logout": "Cerrar sesión",
-    "backToMain": "Volver al menú principal",
     "skipToMainContent": "Saltar al contenido principal",
     "home": "Inicio",
     "language": "Idioma",
@@ -1215,10 +1214,13 @@
     "apply": "Mover",
     "description_one": "Mover {{count}} elemento a «{{category}}».",
     "description_other": "Mover {{count}} elementos a «{{category}}».",
+    "description_many": "Mover {{count}} elementos a «{{category}}».",
     "descriptionClear_one": "Quitar la categoría de {{count}} elemento.",
     "descriptionClear_other": "Quitar la categoría de {{count}} elementos.",
+    "descriptionClear_many": "Quitar la categoría de {{count}} elementos.",
     "success_one": "{{count}} elemento movido.",
     "success_other": "{{count}} elementos movidos.",
+    "success_many": "{{count}} elementos movidos.",
     "error": "No se pudieron mover los elementos. Inténtalo de nuevo."
   },
   "organize": {

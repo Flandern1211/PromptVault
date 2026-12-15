@@ -132,7 +132,7 @@ Normative keywords (MUST, MUST NOT, SHOULD, SHOULD NOT, MAY) follow RFC 2119.
 
 - **REQ-SRCH-001**: The system **MUST** support text search across prompt title, prompt body and note.
 - **REQ-SRCH-002**: The system **MUST** support filtering prompts by category.
-- **REQ-SRCH-003**: The system **MUST** support filtering prompts by tags, with the ability to express logical AND (prompts having all specified tags) and logical OR (prompts having any specified tag).
+- **REQ-SRCH-003**: The system **MUST** support filtering prompts by a single tag name: only prompts carrying a tag with exactly that name are returned. Combining several tags with logical AND or OR is not supported (see `SPEC_SEARCH` REQ-018 and KD-007).
 - **REQ-SRCH-004**: The system **MUST** support filtering by favorite status.
 - **REQ-SRCH-005**: The system **MUST** support combined search and filter criteria (e.g., text search + category + tags + favorite).
 - **REQ-SRCH-006**: The system **MUST** support pagination (offset/limit or equivalent) for search results.
@@ -459,7 +459,7 @@ The following tables define conceptual operations. They may map to HTTP endpoint
 | -------- | -------- | -------- | ------------------------------------------ |
 | query    | string   | no       | Text search string                         |
 | category | string   | no       | Category filter                            |
-| tags     | string[] | no       | Tag filters (MAY support AND/OR semantics) |
+| tag      | string   | no       | One tag name (no AND/OR combination)       |
 | favorite | boolean  | no       | Favorite-only filter                       |
 | offset   | integer  | no       | Pagination offset (default 0)              |
 | limit    | integer  | no       | Page size (system-defined maximum)         |
