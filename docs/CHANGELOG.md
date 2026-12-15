@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `make check-runtime` names the Node.js version the project needs (26+).
 
-- Test coverage for the requirements the spec audit could not verify (#239): login rate limiting, user enumeration, the 50-tag limit, import rejection, the JSON migration script, `make dev` shutdown. Defects it found are tracked as #277 to #281.
+- Test coverage for the requirements the spec audit could not verify: login rate limiting, user enumeration, the 50-tag limit, import rejection, the JSON migration script, `make dev` shutdown (#239).
 
 ### Removed
 
@@ -73,6 +73,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Search treats punctuation inside a word as a word boundary, so `code-review` finds "code review" instead of "codereview" (#242).
 
+- An import whose declared `Content-Type` is not allowed is now refused even when the file extension is allowed. An empty header, `application/octet-stream` and `application/vnd.ms-excel` still fall back to the extension (#278).
+
 - An unknown import `mode` (for example `mode=bogus`) now returns `422` with the accepted values, instead of a `500` after the upload was read (#250).
 
 - Importing a malformed JSON file (not JSON, a bare number or string, or the wrong shape) now returns `400` with a clear message and imports nothing, instead of a `500` that exposed the parser text (#279).
@@ -84,6 +86,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - Single-prompt write requests return the same `404` for a private prompt the caller cannot see and for an unknown prompt ID (#249).
+
+- Sign-in no longer reveals whether an account is locked or deactivated until the password is correct. A wrong password always gets the generic `Invalid credentials` answer, including the attempt that triggers the lock, and failures against an already locked or inactive account are not counted again (#277).
+
+- Sign-in takes the same Argon2 time for an unknown identifier as for an existing account, so response time no longer shows which accounts exist (#290).
 
 ## [1.20.0] - 2026-12-10
 
