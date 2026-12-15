@@ -128,7 +128,7 @@
       "refersTo": "button-primary",
       "description": "The single main action in a view.",
       "html": "<button class=\"ds-btn-primary\">Save prompt</button>",
-      "css": ".ds-btn-primary{background:#1d4ed8;color:#fff;font-weight:500;font-size:16px;padding:8px 16px;border:0;border-radius:6px;cursor:pointer;transition:all 200ms}.ds-btn-primary:hover{background:#1e40af;transform:scale(1.05)}.ds-btn-primary:focus-visible{outline:3px solid #4a90e2;outline-offset:2px}"
+      "css": ".ds-btn-primary{background:#1d4ed8;color:#fff;font-weight:500;font-size:16px;padding:8px 16px;border:0;border-radius:6px;cursor:pointer;transition:background-color 200ms}.ds-btn-primary:hover{background:#1e40af}.ds-btn-primary:focus-visible{outline:3px solid #4a90e2;outline-offset:2px}"
     },
     {
       "name": "Secondary Button",
@@ -136,7 +136,7 @@
       "refersTo": "button-secondary",
       "description": "Supporting actions.",
       "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
-      "css": ".ds-btn-secondary{background:#e5e7eb;color:#111827;font-weight:500;font-size:16px;padding:8px 16px;border:0;border-radius:6px;cursor:pointer;transition:all 200ms}.ds-btn-secondary:hover{background:#d1d5db;transform:scale(1.05)}.ds-btn-secondary:focus-visible{outline:3px solid #4a90e2;outline-offset:2px}"
+      "css": ".ds-btn-secondary{background:#e5e7eb;color:#111827;font-weight:500;font-size:16px;padding:8px 16px;border:0;border-radius:6px;cursor:pointer;transition:background-color 200ms}.ds-btn-secondary:hover{background:#d1d5db}.ds-btn-secondary:focus-visible{outline:3px solid #4a90e2;outline-offset:2px}"
     },
     {
       "name": "Danger Button",
@@ -144,7 +144,7 @@
       "refersTo": "button-danger",
       "description": "Destructive actions.",
       "html": "<button class=\"ds-btn-danger\">Delete</button>",
-      "css": ".ds-btn-danger{background:#ef4444;color:#fff;font-weight:500;font-size:16px;padding:8px 16px;border:0;border-radius:6px;cursor:pointer;transition:all 200ms}.ds-btn-danger:hover{background:#dc2626;transform:scale(1.05)}.ds-btn-danger:focus-visible{outline:3px solid #4a90e2;outline-offset:2px}"
+      "css": ".ds-btn-danger{background:#b91c1c;color:#fff;font-weight:500;font-size:16px;padding:8px 16px;border:0;border-radius:6px;cursor:pointer;transition:background-color 200ms}.ds-btn-danger:hover{background:#991b1b}.ds-btn-danger:focus-visible{outline:3px solid #4a90e2;outline-offset:2px}"
     },
     {
       "name": "Text Input",
@@ -167,7 +167,7 @@
       "kind": "nav",
       "description": "In-page underline tabs (outside the shell); blue when active.",
       "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-on\">Prompts</button><button class=\"ds-tab\">Skills</button></div>",
-      "css": ".ds-tabs{display:flex}.ds-tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 16px;font-size:14px;font-weight:500;color:#4b5563;cursor:pointer;transition:all 200ms}.ds-tab:hover{color:#111827;border-bottom-color:#d1d5db}.ds-tab-on{border-bottom-color:#3b82f6;color:#2563eb}.ds-tab:focus-visible{outline:3px solid #4a90e2;outline-offset:2px}"
+      "css": ".ds-tabs{display:flex}.ds-tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 16px;font-size:14px;font-weight:500;color:#4b5563;cursor:pointer;transition:background-color 200ms}.ds-tab:hover{color:#111827;border-bottom-color:#d1d5db}.ds-tab-on{border-bottom-color:#3b82f6;color:#2563eb}.ds-tab:focus-visible{outline:3px solid #4a90e2;outline-offset:2px}"
     },
     {
       "name": "Shell Bar",
@@ -237,7 +237,37 @@
       },
       {
         "name": "The Single Blue Control Rule",
-        "body": "In the shell only New is a blue fill. Every other control stays gray, and blue elsewhere in the shell is the 2px current-location underline.",
+        "body": "Reserve the filled blue control for the current view’s primary action. New is neutral on settings and admin pages and when the reading pane shows a primary action.",
+        "section": "components"
+      },
+      {
+        "name": "The Library Row Rule",
+        "body": "Hairline-separated rows with neutral category chips. The open row has an outline and blue tint; bulk selection uses a filled checkbox.",
+        "section": "components"
+      },
+      {
+        "name": "The Reading Pane Rule",
+        "body": "Split view from 1024px, full-screen detail beneath that width. The active Copy action is docked at the bottom on mobile.",
+        "section": "components"
+      },
+      {
+        "name": "The Trash Recovery Rule",
+        "body": "Settings and the mobile drawer open a dialog with deleted prompt and skill rows, neutral Restore, and a red permanent-delete control with confirmation.",
+        "section": "components"
+      },
+      {
+        "name": "The Version History Rule",
+        "body": "The pressed version sits in a timeline beside its inline comparison. Stack at widths below 1024px. Confirm a restore inline and create a new version.",
+        "section": "components"
+      },
+      {
+        "name": "The Backup Disclosure Rule",
+        "body": "Create and list are visible. Maintenance, schedule, encryption, cloud storage, and statistics are disclosed on demand.",
+        "section": "components"
+      },
+      {
+        "name": "The User List Rule",
+        "body": "The list precedes statistics and policy. At widths below 1024px rows reflow and actions wrap.",
         "section": "components"
       }
     ],

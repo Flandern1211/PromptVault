@@ -29,21 +29,21 @@
       {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
       <!-- Main Content -->
-      <main id="main-content" role="main" class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+      <main id="main-content" role="main" class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 w-full">
         <h1 class="text-3xl font-bold text-gray-900 mb-2 dark:text-gray-100" data-i18n="backup.title">
           Backup Management
         </h1>
         <!-- Page Header -->
         <div class="mb-8">
-          <p class="text-gray-700 dark:text-gray-300" data-i18n="backup.description">
+          <p class="max-w-[72ch] text-gray-700 dark:text-gray-300" data-i18n="backup.description">
             Manage your data backups with comprehensive backup and restoration capabilities
           </p>
         </div>
 
         <!-- Create Backup & Backup List -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5 sm:gap-6">
           <!-- Create Backup Section -->
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
+          <div class="min-w-0 rounded-lg border border-gray-200 bg-white p-4 sm:p-6 dark:border-gray-700 dark:bg-gray-800">
             <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="backup.createTitle">
               Create Backup
             </h2>
@@ -71,10 +71,10 @@
                   maxlength="64"
                   pattern="[A-Za-z0-9_-]*"
                   aria-describedby="backup-name-error"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
                 />
                 <p
-                  class="text-red-600 text-xs mt-1"
+                  class="max-w-[72ch] text-red-600 text-xs mt-1"
                   id="backup-name-error"
                   role="alert"
                   aria-live="assertive"
@@ -93,15 +93,15 @@
                   id="backup-create-passphrase"
                   data-i18n="[placeholder]backup.createPassphrasePlaceholder"
                   aria-describedby="backup-create-passphrase-hint backup-create-passphrase-error"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 dark:border-gray-600 text-gray-900 dark:text-gray-100"
                 />
                 <p
-                  class="text-gray-500 text-xs mt-1 dark:text-gray-400"
+                  class="max-w-[72ch] text-gray-500 text-xs mt-1 dark:text-gray-400"
                   id="backup-create-passphrase-hint"
                   data-i18n="backup.createPassphraseHint"
                 >This is never stored, so it's required for every backup you create.</p>
                 <p
-                  class="text-red-600 text-xs mt-1"
+                  class="max-w-[72ch] text-red-600 text-xs mt-1"
                   id="backup-create-passphrase-error"
                   role="alert"
                   aria-live="assertive"
@@ -117,7 +117,7 @@
                 >
                 <select
                   id="backup-create-cloud-provider"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100"
                 >
                   <option value="" data-i18n="backup.scheduleCloudProviderNone">Local only</option>
                 </select>
@@ -129,7 +129,7 @@
                     type="button"
                     aria-label="Create a new backup of your data"
                     data-i18n-aria-label="backup.createBtnAriaLabel"
-                    class="flex-1 px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                    class="min-h-11 flex-1 px-4 py-2 text-sm font-semibold bg-blue-700 hover:bg-blue-800 text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
                     onclick="createBackup()"
                     data-i18n="backup.createBtn"
                   >
@@ -139,7 +139,7 @@
                     type="button"
                     aria-label="Clear the backup form"
                     data-i18n-aria-label="backup.clearBtnAriaLabel"
-                    class="px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+                    class="min-h-11 px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
                     onclick="clearBackupForm()"
                     data-i18n="backup.clearBtn"
                   >
@@ -162,8 +162,8 @@
           </div>
 
           <!-- Backup List Section -->
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="backup.listTitle">
+          <div class="min-w-0 rounded-lg border border-gray-200 bg-white p-4 sm:p-6 dark:border-gray-700 dark:bg-gray-800">
+            <h2 class="text-xl font-bold text-gray-900 mb-2 dark:text-gray-100" data-i18n="backup.listTitle">
               Available Backups
             </h2>
 
@@ -173,12 +173,12 @@
               </div>
             </div>
 
-            <div class="mt-6 flex gap-2">
+            <div class="mt-6 flex flex-wrap gap-2">
               <button
                 type="button"
                 aria-label="Refresh the list of available backups"
                 data-i18n-aria-label="backup.refreshBtnAriaLabel"
-                class="flex-1 px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+                class="min-h-11 flex-1 px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
                 onclick="refreshBackups()"
                 data-i18n="actions.refresh"
               >
@@ -189,7 +189,7 @@
                 id="delete-all-backups-btn"
                 aria-label="Delete all backups"
                 data-i18n-aria-label="backup.deleteAllBtnAriaLabel"
-                class="px-4 py-2 text-sm font-medium hidden bg-red-100 text-red-700 hover:bg-red-200 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+                class="min-h-11 px-4 py-2 text-sm font-medium hidden bg-red-100 text-red-800 hover:bg-red-200 dark:bg-red-950 dark:text-red-200 dark:hover:bg-red-900 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
                 onclick="showDeleteAllModal()"
                 data-i18n="backup.deleteAllBtn"
               >
@@ -199,301 +199,327 @@
           </div>
         </div>
 
-        <!-- Maintenance Section -->
-        <div class="bg-white rounded-lg shadow p-6 mb-8 dark:bg-gray-800">
-          <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="backup.maintenanceTitle">
-            Maintenance
-          </h2>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <h3 class="font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="backup.cleanupTitle">
-                Cleanup Old Backups
-              </h3>
-              <div class="space-y-4">
-                <div
-                  id="cleanup-error-summary"
-                  class="validation-error-banner"
-                  role="alert"
-                  aria-live="polite"
-                  tabindex="-1"
-                ></div>
+        <div class="space-y-2">
+          <!-- Maintenance Section -->
+          <details class="group min-w-0 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+            <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/40 [&::-webkit-details-marker]:hidden">
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="backup.maintenanceTitle">Maintenance</h2>
+              <svg class="size-5 shrink-0 text-gray-600 group-open:rotate-180 dark:text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <div class="border-t border-gray-200 p-4 sm:p-6 dark:border-gray-700">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label
-                    for="cleanup-retention-days"
-                    class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
-                    data-i18n="backup.retentionDays"
-                    >Keep backups for (days):</label
-                  >
-                  <input
-                    type="number"
-                    id="cleanup-retention-days"
-                    name="retention_days"
-                    value="30"
-                    min="1"
-                    max="3650"
-                    aria-describedby="retention-days-error"
-                    class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
-                  />
+                  <h3 class="font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="backup.cleanupTitle">
+                    Cleanup Old Backups
+                  </h3>
+                  <div class="space-y-4">
+                    <div
+                      id="cleanup-error-summary"
+                      class="validation-error-banner"
+                      role="alert"
+                      aria-live="polite"
+                      tabindex="-1"
+                    ></div>
+                    <div>
+                      <label
+                        for="cleanup-retention-days"
+                        class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                        data-i18n="backup.retentionDays"
+                        >Keep backups for (days):</label
+                      >
+                      <input
+                        type="number"
+                        id="cleanup-retention-days"
+                        name="retention_days"
+                        value="30"
+                        min="1"
+                        max="3650"
+                        aria-describedby="retention-days-error"
+                        class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                      />
+                      <div
+                        class="text-red-600 text-sm mt-1"
+                        id="retention-days-error"
+                        role="alert"
+                        aria-live="assertive"
+                      ></div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Delete old backups based on retention days setting"
+                      data-i18n-aria-label="backup.cleanupBtnAriaLabel"
+                      class="min-h-11 w-full px-4 py-2 text-sm font-semibold bg-red-700 hover:bg-red-800 text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+                      onclick="cleanupBackups()"
+                      data-i18n="backup.cleanupBtn"
+                    >
+                      Cleanup
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 class="font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="backup.compressTitle">
+                    Compress Old Backups
+                  </h3>
+                  <div class="space-y-4">
+                    <div
+                      id="compress-error-summary"
+                      class="validation-error-banner"
+                      role="alert"
+                      aria-live="polite"
+                      tabindex="-1"
+                    ></div>
+                    <div>
+                      <label
+                        for="compress-days"
+                        class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                        data-i18n="backup.compressDays"
+                        >Compress backups older than (days):</label
+                      >
+                      <input
+                        type="number"
+                        id="compress-days"
+                        name="compress_days"
+                        value="7"
+                        min="1"
+                        max="365"
+                        aria-describedby="compress-days-error"
+                        class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                      />
+                      <div
+                        class="text-red-600 text-sm mt-1"
+                        id="compress-days-error"
+                        role="alert"
+                        aria-live="assertive"
+                      ></div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Compress old backups older than the specified number of days"
+                      data-i18n-aria-label="backup.compressBtnAriaLabel"
+                      class="min-h-11 w-full px-4 py-2 text-sm font-semibold bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                      onclick="compressBackups()"
+                      data-i18n="backup.compressBtn"
+                    >
+                      Compress
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hidden mt-6" id="maintenance-progress">
+                <div class="h-2 bg-gray-200 rounded overflow-hidden dark:bg-gray-700">
                   <div
-                    class="text-red-600 text-sm mt-1"
-                    id="retention-days-error"
-                    role="alert"
-                    aria-live="assertive"
+                    class="h-full bg-blue-600 transition-all duration-300"
+                    id="maintenance-progress-fill"
+                    style="width: 0%"
                   ></div>
                 </div>
-                <button
-                  type="button"
-                  aria-label="Delete old backups based on retention days setting"
-                  data-i18n-aria-label="backup.cleanupBtnAriaLabel"
-                  class="w-full px-4 py-2 text-sm font-semibold bg-amber-700 hover:bg-amber-800 text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2"
-                  onclick="cleanupBackups()"
-                  data-i18n="backup.cleanupBtn"
-                >
-                  Cleanup
-                </button>
+                <div id="maintenance-status" class="text-sm text-blue-600 mt-2"></div>
               </div>
             </div>
+          </details>
 
-            <div>
-              <h3 class="font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="backup.compressTitle">
-                Compress Old Backups
-              </h3>
-              <div class="space-y-4">
-                <div
-                  id="compress-error-summary"
-                  class="validation-error-banner"
-                  role="alert"
-                  aria-live="polite"
-                  tabindex="-1"
-                ></div>
-                <div>
-                  <label
-                    for="compress-days"
-                    class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
-                    data-i18n="backup.compressDays"
-                    >Compress backups older than (days):</label
-                  >
-                  <input
-                    type="number"
-                    id="compress-days"
-                    name="compress_days"
-                    value="7"
-                    min="1"
-                    max="365"
-                    aria-describedby="compress-days-error"
-                    class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
-                  />
-                  <div
-                    class="text-red-600 text-sm mt-1"
-                    id="compress-days-error"
-                    role="alert"
-                    aria-live="assertive"
-                  ></div>
+          <!-- Schedule Section -->
+          <details class="group min-w-0 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+            <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/40 [&::-webkit-details-marker]:hidden">
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="backup.scheduleTitle">Scheduled Backups</h2>
+              <svg class="size-5 shrink-0 text-gray-600 group-open:rotate-180 dark:text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <div class="border-t border-gray-200 p-4 sm:p-6 dark:border-gray-700">
+              <form id="schedule-form" class="space-y-4" novalidate>
+                <div class="flex items-center gap-3">
+                  <label for="schedule-enabled" class="text-sm font-medium text-gray-700 dark:text-gray-300" data-i18n="backup.scheduleEnabled">Enable scheduled backups</label>
+                  <input type="checkbox" id="schedule-enabled" class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
                 </div>
-                <button
-                  type="button"
-                  aria-label="Compress old backups older than the specified number of days"
-                  data-i18n-aria-label="backup.compressBtnAriaLabel"
-                  class="w-full px-4 py-2 text-sm font-semibold bg-cyan-700 hover:bg-cyan-800 text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-600 focus-visible:ring-offset-2"
-                  onclick="compressBackups()"
-                  data-i18n="backup.compressBtn"
-                >
-                  Compress
-                </button>
-              </div>
+                <p class="max-w-[72ch] text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-100" data-i18n="backup.scheduleEncryptionNotice">
+                  Scheduled backups are never encrypted, even if encryption is enabled below, because there is no way to prompt for a passphrase in the background. Encryption only applies to backups you create manually.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label for="schedule-frequency" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.scheduleFrequency">Frequency</label>
+                    <select id="schedule-frequency" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100">
+                      <option value="daily" data-i18n="backup.scheduleFrequencyDaily">Daily</option>
+                      <option value="weekly" data-i18n="backup.scheduleFrequencyWeekly">Weekly</option>
+                      <option value="monthly" data-i18n="backup.scheduleFrequencyMonthly">Monthly</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="schedule-hour" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.scheduleHour">Hour (UTC)</label>
+                    <input type="number" id="schedule-hour" min="0" max="23" value="2" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label for="schedule-minute" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.scheduleMinute">Minute</label>
+                    <input type="number" id="schedule-minute" min="0" max="59" value="0" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div id="schedule-day-container" class="hidden">
+                    <label for="schedule-day" id="schedule-day-label" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.scheduleDay">Day</label>
+                    <input type="number" id="schedule-day" min="0" max="31" value="0" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label for="schedule-cloud-provider" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.scheduleCloudProvider">Also upload to cloud</label>
+                    <select id="schedule-cloud-provider" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100">
+                      <option value="" data-i18n="backup.scheduleCloudProviderNone">None (local backup only)</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="schedule-last-run" class="text-sm text-gray-500 hidden dark:text-gray-400"></div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="min-h-11 px-4 py-2 text-sm font-semibold bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2" onclick="saveSchedule()" data-i18n="backup.saveScheduleBtn">
+                    Save Schedule
+                  </button>
+                </div>
+                <div id="schedule-status" class="text-sm mt-2"></div>
+              </form>
             </div>
-          </div>
+          </details>
 
-          <div class="hidden mt-6" id="maintenance-progress">
-            <div class="h-2 bg-gray-200 rounded overflow-hidden dark:bg-gray-700">
-              <div
-                class="h-full bg-blue-600 transition-all duration-300"
-                id="maintenance-progress-fill"
-                style="width: 0%"
-              ></div>
+          <!-- Encryption Section -->
+          <details class="group min-w-0 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+            <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/40 [&::-webkit-details-marker]:hidden">
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="backup.encryptionTitle">Backup Encryption</h2>
+              <svg class="size-5 shrink-0 text-gray-600 group-open:rotate-180 dark:text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <div class="border-t border-gray-200 p-4 sm:p-6 dark:border-gray-700">
+              <form id="encryption-form" class="space-y-4" novalidate>
+                <div class="flex items-center gap-3">
+                  <label for="encryption-enabled" class="text-sm font-medium text-gray-700 dark:text-gray-300" data-i18n="backup.encryptionEnabled">Enable encryption for new backups</label>
+                  <input type="checkbox" id="encryption-enabled" class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                </div>
+                <div id="encryption-passphrase-container">
+                  <label for="encryption-passphrase" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.encryptionPassphrase">Passphrase</label>
+                  <input type="password" id="encryption-passphrase" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  <p class="max-w-[72ch] text-gray-500 text-xs mt-1 dark:text-gray-400" data-i18n="backup.encryptionPassphraseHint">Sets the passphrase for new backups. It isn't stored — you'll enter it again each time you create a backup.</p>
+                </div>
+                <div id="encryption-key-rotation" class="hidden space-y-3 border-t pt-4">
+                  <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300" data-i18n="backup.encryptionKeyRotation">Key Rotation</h3>
+                  <div>
+                    <label for="encryption-old-passphrase" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.encryptionOldPassphrase">Old passphrase</label>
+                    <input type="password" id="encryption-old-passphrase" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label for="encryption-new-passphrase" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.encryptionNewPassphrase">New passphrase</label>
+                    <input type="password" id="encryption-new-passphrase" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="min-h-11 px-4 py-2 text-sm font-semibold bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 rounded-lg transition" onclick="saveEncryptionConfig()" data-i18n="actions.save">
+                    Save
+                  </button>
+                  <button type="button" id="encryption-rotate-btn" class="min-h-11 hidden px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 rounded-lg transition" onclick="rotateEncryptionKey()" data-i18n="backup.encryptionRotateBtn">
+                    Rotate Key
+                  </button>
+                </div>
+                <div id="encryption-status" class="text-sm mt-2"></div>
+                <div id="encryption-info" class="text-xs text-gray-500 mt-2 dark:text-gray-400"></div>
+              </form>
             </div>
-            <div id="maintenance-status" class="text-sm text-blue-600 mt-2"></div>
-          </div>
-        </div>
+          </details>
 
-        <!-- Schedule Section -->
-        <div class="bg-white rounded-lg shadow p-6 mb-8 dark:bg-gray-800">
-          <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="backup.scheduleTitle">
-            Scheduled Backups
-          </h2>
-          <form id="schedule-form" class="space-y-4" novalidate>
-            <div class="flex items-center gap-3">
-              <label for="schedule-enabled" class="text-sm font-medium text-gray-700 dark:text-gray-300" data-i18n="backup.scheduleEnabled">Enable scheduled backups</label>
-              <input type="checkbox" id="schedule-enabled" class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+          <!-- Cloud Storage Section -->
+          <details class="group min-w-0 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+            <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/40 [&::-webkit-details-marker]:hidden">
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="backup.cloudTitle">Cloud Storage Providers</h2>
+              <svg class="size-5 shrink-0 text-gray-600 group-open:rotate-180 dark:text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <div class="border-t border-gray-200 p-4 sm:p-6 dark:border-gray-700">
+              <div id="cloud-providers-list" class="space-y-3 mb-4">
+                <div class="text-gray-500 text-sm dark:text-gray-400" data-i18n="backup.cloudLoadingProviders">Loading providers...</div>
+              </div>
+              <div class="border-t pt-4 space-y-3">
+                <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300" data-i18n="backup.cloudAddProvider">Add Provider</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="provider-name" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderName">Name</label>
+                    <input type="text" id="provider-name" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label for="provider-endpoint" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderEndpoint">Endpoint URL (optional)</label>
+                    <input type="text" id="provider-endpoint" placeholder="http://minio:9000" class="placeholder:text-gray-600 dark:placeholder:text-gray-400 w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label for="provider-bucket" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderBucket">Bucket Name</label>
+                    <input type="text" id="provider-bucket" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label for="provider-region" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderRegion">Region (optional)</label>
+                    <input type="text" id="provider-region" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label for="provider-access-key" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderAccessKey">Access Key</label>
+                    <input type="text" id="provider-access-key" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                  <div>
+                    <label for="provider-secret-key" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderSecretKey">Secret Key</label>
+                    <input type="password" id="provider-secret-key" class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="min-h-11 px-4 py-2 text-sm font-semibold bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 rounded-lg transition" onclick="addCloudProvider()" data-i18n="backup.cloudAddProviderBtn">
+                    Add Provider
+                  </button>
+                </div>
+                <div id="cloud-status" class="text-sm mt-2"></div>
+              </div>
             </div>
-            <p class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2" data-i18n="backup.scheduleEncryptionNotice">
-              Scheduled backups are never encrypted, even if encryption is enabled below, because there is no way to prompt for a passphrase in the background. Encryption only applies to backups you create manually.
-            </p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div>
-                <label for="schedule-frequency" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.scheduleFrequency">Frequency</label>
-                <select id="schedule-frequency" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100">
-                  <option value="daily" data-i18n="backup.scheduleFrequencyDaily">Daily</option>
-                  <option value="weekly" data-i18n="backup.scheduleFrequencyWeekly">Weekly</option>
-                  <option value="monthly" data-i18n="backup.scheduleFrequencyMonthly">Monthly</option>
-                </select>
-              </div>
-              <div>
-                <label for="schedule-hour" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.scheduleHour">Hour (UTC)</label>
-                <input type="number" id="schedule-hour" min="0" max="23" value="2" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-              </div>
-              <div>
-                <label for="schedule-minute" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.scheduleMinute">Minute</label>
-                <input type="number" id="schedule-minute" min="0" max="59" value="0" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-              </div>
-              <div id="schedule-day-container" class="hidden">
-                <label for="schedule-day" id="schedule-day-label" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.scheduleDay">Day</label>
-                <input type="number" id="schedule-day" min="0" max="31" value="0" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-              </div>
-              <div>
-                <label for="schedule-cloud-provider" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.scheduleCloudProvider">Also upload to cloud</label>
-                <select id="schedule-cloud-provider" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100">
-                  <option value="" data-i18n="backup.scheduleCloudProviderNone">None (local backup only)</option>
-                </select>
-              </div>
-            </div>
-            <div id="schedule-last-run" class="text-sm text-gray-500 hidden dark:text-gray-400"></div>
-            <div class="flex gap-2">
-              <button type="button" class="px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2" onclick="saveSchedule()" data-i18n="backup.saveScheduleBtn">
-                Save Schedule
-              </button>
-            </div>
-            <div id="schedule-status" class="text-sm mt-2"></div>
-          </form>
-        </div>
+          </details>
 
-        <!-- Encryption Section -->
-        <div class="bg-white rounded-lg shadow p-6 mb-8 dark:bg-gray-800">
-          <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="backup.encryptionTitle">
-            Backup Encryption
-          </h2>
-          <form id="encryption-form" class="space-y-4" novalidate>
-            <div class="flex items-center gap-3">
-              <label for="encryption-enabled" class="text-sm font-medium text-gray-700 dark:text-gray-300" data-i18n="backup.encryptionEnabled">Enable encryption for new backups</label>
-              <input type="checkbox" id="encryption-enabled" class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-            </div>
-            <div id="encryption-passphrase-container">
-              <label for="encryption-passphrase" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.encryptionPassphrase">Passphrase</label>
-              <input type="password" id="encryption-passphrase" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-              <p class="text-gray-500 text-xs mt-1 dark:text-gray-400" data-i18n="backup.encryptionPassphraseHint">Sets the passphrase for new backups. It isn't stored — you'll enter it again each time you create a backup.</p>
-            </div>
-            <div id="encryption-key-rotation" class="hidden space-y-3 border-t pt-4">
-              <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300" data-i18n="backup.encryptionKeyRotation">Key Rotation</h3>
-              <div>
-                <label for="encryption-old-passphrase" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.encryptionOldPassphrase">Old passphrase</label>
-                <input type="password" id="encryption-old-passphrase" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+          <!-- Statistics Panel (merged Backup Statistics + Monitoring & Audit) -->
+          <details class="group min-w-0 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+            <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/40 [&::-webkit-details-marker]:hidden">
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="backup.statisticsTitle">Backup Statistics</h2>
+              <svg class="size-5 shrink-0 text-gray-600 group-open:rotate-180 dark:text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <div class="border-t border-gray-200 p-4 sm:p-6 dark:border-gray-700">
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-6">
+                <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
+                  <div class="text-2xl font-bold text-gray-900 dark:text-gray-100" id="monitoring-total-backups">-</div>
+                  <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.totalBackups">Total Backups</div>
+                </div>
+                <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
+                  <div class="text-2xl font-bold text-blue-700 dark:text-blue-300" id="monitoring-total-size">-</div>
+                  <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.totalSize">Total Size</div>
+                </div>
+                <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
+                  <div class="text-2xl font-bold text-green-700 dark:text-green-300" id="compressed-count">-</div>
+                  <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.compressedCount">Compressed</div>
+                </div>
+                <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
+                  <div class="text-2xl font-bold text-green-700 dark:text-green-300" id="monitoring-success-rate">—</div>
+                  <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.monitoringSuccessRate">Success Rate (30d)</div>
+                </div>
               </div>
-              <div>
-                <label for="encryption-new-passphrase" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.encryptionNewPassphrase">New passphrase</label>
-                <input type="password" id="encryption-new-passphrase" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
+                  <div class="text-sm font-medium text-gray-900 dark:text-gray-100" id="monitoring-last-backup">-</div>
+                  <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.monitoringLastBackup">Last Backup</div>
+                </div>
+                <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
+                  <div class="text-sm font-medium text-gray-900 dark:text-gray-100" id="newest-backup">-</div>
+                  <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.newestBackup">Newest Backup</div>
+                </div>
+                <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
+                  <div class="text-sm font-medium text-gray-900 dark:text-gray-100" id="oldest-backup">-</div>
+                  <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.oldestBackup">Oldest Backup</div>
+                </div>
               </div>
+              <div id="monitoring-quota-warning" class="mb-4"></div>
+              <h3 class="font-semibold text-gray-900 mb-3 dark:text-gray-100" data-i18n="backup.monitoringHistory">Backup History (30 days)</h3>
+              <div id="monitoring-history" class="mb-6"></div>
+              <h3 class="font-semibold text-gray-900 mb-3 dark:text-gray-100" data-i18n="backup.monitoringAuditLog">Audit Log</h3>
+              <div id="audit-log-table"></div>
             </div>
-            <div class="flex gap-2">
-              <button type="button" class="px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition" onclick="saveEncryptionConfig()" data-i18n="actions.save">
-                Save
-              </button>
-              <button type="button" id="encryption-rotate-btn" class="hidden px-4 py-2 text-sm font-medium bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition" onclick="rotateEncryptionKey()" data-i18n="backup.encryptionRotateBtn">
-                Rotate Key
-              </button>
-            </div>
-            <div id="encryption-status" class="text-sm mt-2"></div>
-            <div id="encryption-info" class="text-xs text-gray-500 mt-2 dark:text-gray-400"></div>
-          </form>
-        </div>
-
-        <!-- Cloud Storage Section -->
-        <div class="bg-white rounded-lg shadow p-6 mb-8 dark:bg-gray-800">
-          <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="backup.cloudTitle">
-            Cloud Storage Providers
-          </h2>
-          <div id="cloud-providers-list" class="space-y-3 mb-4">
-            <div class="text-gray-500 text-sm dark:text-gray-400" data-i18n="backup.cloudLoadingProviders">Loading providers...</div>
-          </div>
-          <div class="border-t pt-4 space-y-3">
-            <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300" data-i18n="backup.cloudAddProvider">Add Provider</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="provider-name" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderName">Name</label>
-                <input type="text" id="provider-name" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-              </div>
-              <div>
-                <label for="provider-endpoint" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderEndpoint">Endpoint URL (optional)</label>
-                <input type="text" id="provider-endpoint" placeholder="http://minio:9000" class="placeholder:text-gray-600 dark:placeholder:text-gray-400 w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-              </div>
-              <div>
-                <label for="provider-bucket" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderBucket">Bucket Name</label>
-                <input type="text" id="provider-bucket" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-              </div>
-              <div>
-                <label for="provider-region" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderRegion">Region (optional)</label>
-                <input type="text" id="provider-region" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-              </div>
-              <div>
-                <label for="provider-access-key" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderAccessKey">Access Key</label>
-                <input type="text" id="provider-access-key" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-              </div>
-              <div>
-                <label for="provider-secret-key" class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300" data-i18n="backup.cloudProviderSecretKey">Secret Key</label>
-                <input type="password" id="provider-secret-key" class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100" />
-              </div>
-            </div>
-            <div class="flex gap-2">
-              <button type="button" class="px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition" onclick="addCloudProvider()" data-i18n="backup.cloudAddProviderBtn">
-                Add Provider
-              </button>
-            </div>
-            <div id="cloud-status" class="text-sm mt-2"></div>
-          </div>
-        </div>
-
-        <!-- Statistics Panel (merged Backup Statistics + Monitoring & Audit) -->
-        <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-          <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="backup.statisticsTitle">
-            Backup Statistics
-          </h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
-              <div class="text-2xl font-bold text-gray-900 dark:text-gray-100" id="monitoring-total-backups">-</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.totalBackups">Total Backups</div>
-            </div>
-            <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
-              <div class="text-2xl font-bold text-blue-700 dark:text-blue-300" id="monitoring-total-size">-</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.totalSize">Total Size</div>
-            </div>
-            <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
-              <div class="text-2xl font-bold text-green-700 dark:text-green-300" id="compressed-count">-</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.compressedCount">Compressed</div>
-            </div>
-            <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
-              <div class="text-2xl font-bold text-green-700 dark:text-green-300" id="monitoring-success-rate">—</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.monitoringSuccessRate">Success Rate (30d)</div>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
-              <div class="text-sm font-medium text-gray-900 dark:text-gray-100" id="monitoring-last-backup">-</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.monitoringLastBackup">Last Backup</div>
-            </div>
-            <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
-              <div class="text-sm font-medium text-gray-900 dark:text-gray-100" id="newest-backup">-</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.newestBackup">Newest Backup</div>
-            </div>
-            <div class="text-center p-3 border-b border-gray-200 dark:border-gray-600">
-              <div class="text-sm font-medium text-gray-900 dark:text-gray-100" id="oldest-backup">-</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400" data-i18n="backup.oldestBackup">Oldest Backup</div>
-            </div>
-          </div>
-          <div id="monitoring-quota-warning" class="mb-4"></div>
-          <h3 class="font-semibold text-gray-900 mb-3 dark:text-gray-100" data-i18n="backup.monitoringHistory">Backup History (30 days)</h3>
-          <div id="monitoring-history" class="mb-6"></div>
-          <h3 class="font-semibold text-gray-900 mb-3 dark:text-gray-100" data-i18n="backup.monitoringAuditLog">Audit Log</h3>
-          <div id="audit-log-table"></div>
+          </details>
         </div>
       </main>
 
@@ -512,7 +538,7 @@
                       <div id="restore-preview-content"></div>
                       <div id="restore-preview-status" class="text-sm mt-4"></div>
                     </div>
-                    <div class="flex items-center justify-end gap-2 p-6 border-t border-gray-200 dark:border-gray-700">
+                    <div class="flex flex-wrap items-center justify-end gap-2 p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700">
                       <button type="button" class="px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 rounded-lg transition dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600" onclick="hideRestorePreview()" data-i18n="actions.cancel">Cancel</button>
                       <button type="button" id="confirm-selective-restore-btn" class="px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition" data-i18n="backup.restoreSelectedBtn">Restore Selected</button>
                     </div>
@@ -578,7 +604,7 @@
               </div>
               </div>
                 <div
-                 class="flex items-center justify-end gap-2 p-6 border-t border-gray-200 dark:border-gray-700"
+                 class="flex flex-wrap items-center justify-end gap-2 p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700"
                  >
                 <button
                  type="button"
@@ -628,7 +654,7 @@
               <div class="bg-gray-50 rounded p-3 text-sm dark:bg-gray-900" id="delete-backup-info"></div>
               </div>
                 <div
-                 class="flex items-center justify-end gap-2 p-6 border-t border-gray-200 dark:border-gray-700"
+                 class="flex flex-wrap items-center justify-end gap-2 p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700"
                  >
                 <button
                  type="button"
@@ -676,7 +702,7 @@
                         Are you sure you want to delete all backups? This action cannot be undone.
                       </p>
                     </div>
-                    <div class="flex items-center justify-end gap-2 p-6 border-t border-gray-200 dark:border-gray-700">
+                    <div class="flex flex-wrap items-center justify-end gap-2 p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700">
                       <button
                         type="button"
                         class="px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"

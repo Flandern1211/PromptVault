@@ -731,6 +731,7 @@
       "email": "E-mail",
       "role": "Rôle",
       "status": "Statut",
+      "neverSignedIn": "Jamais",
       "lastLogin": "Dernière connexion",
       "sessions": "Sessions",
       "actions": "Actions",

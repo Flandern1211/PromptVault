@@ -151,7 +151,7 @@ export function renderRows(
         <div class="flex items-center gap-2">
           <button
             data-action="save"
-            class="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
+            class="px-3 py-1 bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 rounded"
           >
             ${saveLabel}
           </button>

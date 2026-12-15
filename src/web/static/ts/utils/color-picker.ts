@@ -132,7 +132,7 @@ export class ColorPicker {
       const button = document.createElement('button');
       button.type = 'button';
       button.className =
-        'preset-color w-8 h-8 rounded-full border-2 border-gray-300 dark:border-gray-600 hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-blue-500';
+        'preset-color w-8 h-8 rounded-full border-2 border-gray-300 dark:border-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500';
       button.style.backgroundColor = color;
       button.dataset.color = color;
       button.title = color;

@@ -35,7 +35,7 @@
       <main
         id="main-content"
         role="main"
-        class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full"
+        class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 w-full"
       >
         <h1 class="text-3xl font-bold text-gray-900 mb-4 md:mb-0 dark:text-gray-100" data-i18n="admin.users.title">
           User Management
@@ -43,11 +43,11 @@
         <!-- Page Header -->
         <div class="mb-6">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-0">
-            <div class="flex flex-col sm:flex-row gap-3 md:space-x-3">
+            <div class="flex flex-wrap gap-2">
               <button
                 type="button"
                 id="add-user-btn"
-                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium transition"
+                class="min-h-11 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded font-medium transition"
                 data-i18n="admin.users.addUser"
               >
                 Add User
@@ -55,7 +55,7 @@
               <button
                 type="button"
                 id="refresh-users-btn"
-                class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded font-medium transition"
+                class="min-h-11 px-4 py-2 bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 rounded font-medium transition"
                 data-i18n="actions.refresh"
               >
                 Refresh
@@ -65,15 +65,9 @@
         </div>
 
         <!-- Filters -->
-        <div class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label
-                for="search-input"
-                class="block text-sm font-medium text-gray-700 mb-1 dark:text-gray-300 invisible"
-                aria-hidden="true"
-                >Search</label
-              >
+        <div class="rounded-lg border border-gray-200 bg-white p-3 sm:p-4 mb-4 dark:border-gray-700 dark:bg-gray-800">
+          <div class="grid grid-cols-2 md:grid-cols-3 items-end gap-2 sm:gap-4">
+            <div class="col-span-2 md:col-span-1">
               <div class="relative">
               <input
                 type="text"
@@ -83,7 +77,7 @@
                 aria-label="Search users"
                 data-i18n="[aria-label]admin.users.searchPlaceholder"
                 data-i18n-placeholder="admin.users.searchPlaceholder"
-                class="w-full pl-3 pr-10 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full pl-3 pr-10 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
               />
               <svg
                 class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none w-5 h-5 transition-colors"
@@ -112,7 +106,7 @@
               <select
                 id="role-filter"
                 name="role_filter"
-                class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
               >
                 <option value="all" data-i18n="admin.users.allRoles">All Roles</option>
                 <option value="viewer" data-i18n="admin.users.roleViewer">Viewer</option>
@@ -130,7 +124,7 @@
               <select
                 id="status-filter"
                 name="status_filter"
-                class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                class="w-full px-3 py-2 text-base border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
               >
                 <option value="all" data-i18n="admin.users.allStatuses">All Statuses</option>
                 <option value="active" data-i18n="admin.users.statusActive">Active</option>
@@ -141,57 +135,15 @@
           </div>
         </div>
 
-        <!-- Stats Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <div class="text-3xl font-bold text-gray-900 dark:text-gray-100" id="total-users">0</div>
-            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.totalUsers">
-              Total Users
-            </div>
-          </div>
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <div class="text-3xl font-bold text-green-600" id="active-users">0</div>
-            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.activeUsers">
-              Active Users
-            </div>
-          </div>
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <div class="text-3xl font-bold text-red-600" id="locked-users">0</div>
-            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.lockedUsers">
-              Locked Users
-            </div>
-          </div>
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <div class="text-3xl font-bold text-blue-600" id="admin-users">0</div>
-            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.adminUsers">Admins</div>
-          </div>
-        </div>
-
-        <!-- 2FA Enforcement Policy (User Story 4) -->
-        <div class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-          <h2
-            id="totp-2fa-policy-title"
-            class="text-lg font-bold text-gray-900 mb-1 dark:text-gray-100"
-            data-i18n="admin.users.twoFactorPolicy.title"
-          >
-            Two-Factor Authentication Policy
-          </h2>
-          <p class="text-sm text-gray-700 mb-4 dark:text-gray-300" data-i18n="admin.users.twoFactorPolicy.description">
-            Require members of a role to have two-factor authentication enabled. Non-enrolled
-            users in a required role are routed into mandatory enrollment after login.
-          </p>
-          <div id="totp-2fa-policy-card" role="group" aria-labelledby="totp-2fa-policy-title"></div>
-        </div>
-
         <!-- Users Table -->
-        <div class="bg-white rounded-lg shadow overflow-hidden dark:bg-gray-800">
+        <div class="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
           <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700" aria-label="User Management">
+            <table role="table" class="max-lg:block w-full lg:divide-y divide-gray-200 dark:divide-gray-700" aria-label="User Management" data-i18n="[aria-label]admin.users.title">
               <caption class="sr-only">
                 User Management - Complete list of all system users with their email, role, status,
                 last login, active sessions, and management options
               </caption>
-              <thead class="bg-gray-50 dark:bg-gray-900">
+              <thead role="rowgroup" class="max-lg:sr-only bg-gray-50 dark:bg-gray-900">
                 <tr>
                   <th
                     scope="col"
@@ -245,7 +197,7 @@
                   </th>
                 </tr>
               </thead>
-              <tbody id="users-table-body" class="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
+              <tbody id="users-table-body" role="rowgroup" class="max-lg:block bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
                 <tr>
                   <td colspan="7" class="px-6 py-4 text-center text-gray-700 dark:text-gray-300">
                     <div data-i18n="messages.loading">Loading...</div>
@@ -257,7 +209,7 @@
 
           <!-- Pagination -->
           <div
-            class="bg-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200 dark:bg-gray-900 dark:border-gray-700"
+            class="bg-gray-50 p-3 sm:px-6 sm:py-4 flex flex-wrap gap-2 items-center justify-between border-t border-gray-200 dark:bg-gray-900 dark:border-gray-700"
           >
             <button
               type="button"
@@ -280,6 +232,48 @@
             </button>
           </div>
         </div>
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mt-6 mb-4">
+          <div class="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+            <div class="text-xl font-bold text-gray-900 dark:text-gray-100" id="total-users">0</div>
+            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.totalUsers">
+              Total Users
+            </div>
+          </div>
+          <div class="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+            <div class="text-xl font-bold text-green-600" id="active-users">0</div>
+            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.activeUsers">
+              Active Users
+            </div>
+          </div>
+          <div class="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+            <div class="text-xl font-bold text-red-600" id="locked-users">0</div>
+            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.lockedUsers">
+              Locked Users
+            </div>
+          </div>
+          <div class="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+            <div class="text-xl font-bold text-blue-600" id="admin-users">0</div>
+            <div class="text-sm text-gray-700 mt-1 dark:text-gray-300" data-i18n="admin.users.adminUsers">Admins</div>
+          </div>
+        </div>
+
+        <!-- 2FA Enforcement Policy (User Story 4) -->
+        <div class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+          <h2
+            id="totp-2fa-policy-title"
+            class="text-lg font-bold text-gray-900 mb-1 dark:text-gray-100"
+            data-i18n="admin.users.twoFactorPolicy.title"
+          >
+            Two-Factor Authentication Policy
+          </h2>
+          <p class="max-w-[72ch] text-sm text-gray-700 mb-4 dark:text-gray-300" data-i18n="admin.users.twoFactorPolicy.description">
+            Require members of a role to have two-factor authentication enabled. Non-enrolled
+            users in a required role are routed into mandatory enrollment after login.
+          </p>
+          <div id="totp-2fa-policy-card" role="group" aria-labelledby="totp-2fa-policy-title"></div>
+        </div>
+
       </main>
 
       {{ page_footer.site_footer() }}

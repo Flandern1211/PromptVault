@@ -10,7 +10,7 @@ import { html, raw } from '@/utils/safe-html';
 import type { AdminUser, UsersResponse } from './types';
 
 export function formatDate(dateString?: string | null): string {
-  if (!dateString) return 'Never';
+  if (!dateString) return t('admin.users.neverSignedIn');
   const date = new Date(dateString);
   return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
 }
@@ -32,18 +32,21 @@ export function getTranslatedRole(role: string): string {
   return key ? t(key) : role;
 }
 
-export function getStatusClass(user: AdminUser): string {
+export function getStatusClass(user: AdminUser): keyof typeof statusKeys {
   if (user.locked_until && new Date(user.locked_until) > new Date()) {
     return 'locked';
   }
   return user.is_active ? 'active' : 'inactive';
 }
 
+const statusKeys = {
+  active: 'admin.users.statusActive',
+  inactive: 'admin.users.statusInactive',
+  locked: 'admin.users.statusLocked',
+} as const;
+
 export function getStatusText(user: AdminUser): string {
-  if (user.locked_until && new Date(user.locked_until) > new Date()) {
-    return 'Locked';
-  }
-  return user.is_active ? 'Active' : 'Inactive';
+  return t(statusKeys[getStatusClass(user)]);
 }
 
 export function updateStats(data: UsersResponse): void {
@@ -119,71 +122,97 @@ export function renderUsersTable(
           : statusClass === 'locked'
             ? 'bg-red-100 text-red-800'
             : 'bg-gray-100 text-gray-800';
+      const deleteButton =
+        user.username === 'system'
+          ? ''
+          : html`
+              <button
+                id="user-delete-${user.id}"
+                class="min-h-11 px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs font-medium focus:outline-2 focus:outline-red-500 focus:outline-offset-1"
+                data-action="delete-user"
+                data-user-id="${user.id}"
+                data-user-name="${user.username}"
+                aria-labelledby="user-delete-${user.id} user-name-${user.id}"
+                data-i18n="actions.delete"
+              >
+                ${t('actions.delete')}
+              </button>
+            `;
       return html`
-        <tr class="hover:bg-gray-50 dark:hover:bg-gray-800">
+        <tr
+          role="row"
+          class="max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-2 max-lg:gap-y-2 max-lg:p-3 hover:bg-gray-50 dark:hover:bg-gray-800"
+        >
           <td
-            class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100"
+            id="user-name-${user.id}"
+            role="cell"
+            class="max-lg:col-span-2 min-w-0 [overflow-wrap:anywhere] lg:px-3 lg:py-3 text-sm font-medium text-gray-900 dark:text-gray-100"
           >
             ${user.username}
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
+          <td
+            role="cell"
+            class="max-lg:col-span-2 min-w-0 [overflow-wrap:anywhere] lg:px-3 lg:py-3 text-sm text-gray-700 dark:text-gray-300"
+          >
             ${user.email}
           </td>
-          <td class="px-6 py-4 whitespace-nowrap">
+          <td role="cell" class="lg:px-3 lg:py-3">
             <span
               class="inline-block px-3 py-1 rounded-full text-xs font-medium ${raw(roleBadgeClass)}"
               data-i18n="${getRoleTranslationKey(user.role) ?? ''}"
               >${getTranslatedRole(user.role)}</span
             >
           </td>
-          <td class="px-6 py-4 whitespace-nowrap">
+          <td role="cell" class="lg:px-3 lg:py-3">
             <span
               class="inline-block px-3 py-1 rounded-full text-xs font-medium ${raw(
                 statusBadgeClass
               )}"
+              data-i18n="${statusKeys[statusClass]}"
               >${getStatusText(user)}</span
             >
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
-            ${formatDate(user.last_login)}
+          <td role="cell" class="min-w-0 lg:px-3 lg:py-3 text-sm text-gray-700 dark:text-gray-300">
+            <span
+              class="block text-xs text-gray-600 lg:hidden dark:text-gray-300"
+              data-i18n="admin.users.lastLogin"
+              >${t('admin.users.lastLogin')}</span
+            >
+            <span data-i18n="${user.last_login ? '' : 'admin.users.neverSignedIn'}"
+              >${formatDate(user.last_login)}</span
+            >
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
+          <td role="cell" class="min-w-0 lg:px-3 lg:py-3 text-sm text-gray-700 dark:text-gray-300">
+            <span
+              class="block text-xs text-gray-600 lg:hidden dark:text-gray-300"
+              data-i18n="admin.users.sessions"
+              >${t('admin.users.sessions')}</span
+            >
             ${user.session_count || 0}
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm">
-            <div class="flex space-x-2">
+          <td role="cell" class="max-lg:col-span-2 lg:px-3 lg:py-3 text-sm">
+            <div class="flex flex-wrap gap-2">
               <button
-                class="px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 text-xs font-medium focus:outline-2 focus:outline-blue-500 focus:outline-offset-1"
+                class="min-h-11 px-3 py-1 bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 rounded text-xs font-medium focus:outline-2 focus:outline-blue-500 focus:outline-offset-1"
+                id="user-view-${user.id}"
                 data-action="view-user"
                 data-user-id="${user.id}"
-                aria-label="View user ${user.username}"
+                aria-labelledby="user-view-${user.id} user-name-${user.id}"
                 data-i18n="actions.view"
               >
-                View
+                ${t('actions.view')}
               </button>
               <button
-                class="px-3 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 text-xs font-medium focus:outline-2 focus:outline-gray-500 focus:outline-offset-1 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                class="min-h-11 px-3 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 text-xs font-medium focus:outline-2 focus:outline-gray-500 focus:outline-offset-1 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                id="user-edit-${user.id}"
                 data-action="edit-user"
                 data-user-id="${user.id}"
-                aria-label="Edit user ${user.username}"
+                aria-labelledby="user-edit-${user.id} user-name-${user.id}"
                 data-i18n="actions.edit"
               >
-                Edit
+                ${t('actions.edit')}
               </button>
-              ${
-                user.username === 'system'
-                  ? ''
-                  : `<button
-                class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs font-medium focus:outline-2 focus:outline-red-500 focus:outline-offset-1"
-                data-action="delete-user"
-                data-user-id="${user.id}"
-                data-user-name="${user.username}"
-                aria-label="Delete user ${user.username}"
-                data-i18n="actions.delete"
-              >
-                Delete
-              </button>`
-              }
+              ${raw(deleteButton)}
             </div>
           </td>
         </tr>

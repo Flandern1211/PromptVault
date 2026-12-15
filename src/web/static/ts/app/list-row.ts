@@ -22,10 +22,10 @@ import { attachSwipeReveal } from '@/gestures';
 import { createTypeBadge } from '@/skills/skill-card';
 import { isSkillItem } from '@/skills/skill-api';
 import {
-  buildPillStyleFilled,
   buildPillStyleOutline,
   getCategoryColorMap,
   getTagColorMap,
+  resolveCssColor,
 } from './colors';
 import { selectedPromptIds, handleCheckboxChange, applyRowSelectionMode } from './bulk-actions';
 import { buildAddress, selectByPointer } from './library-selection';
@@ -124,7 +124,7 @@ function appendSnippet(target: HTMLElement, snippet: string): void {
   }
 }
 
-/** A category or tag pill, tinted with the colour the user gave it. */
+/** A category outline or a tinted tag using the assigned colour. */
 export function createPill(
   kind: 'category' | 'tag',
   name: string,
@@ -134,20 +134,18 @@ export function createPill(
   const pill = element(
     'span',
     isCategory
-      ? 'rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200'
+      ? 'rounded-full border border-gray-300 bg-gray-100 px-2 py-px dark:border-gray-600 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200'
       : 'rounded-full border border-gray-300 px-2 py-px text-gray-700 dark:border-gray-600 dark:text-gray-300',
     name
   );
   const mapped = color ?? (isCategory ? getCategoryColorMap() : getTagColorMap())[name];
-  // buildPill* return a ` style="..."` attribute string; apply the value.
-  const style = /style="([^"]*)"/.exec(
-    isCategory ? buildPillStyleFilled(mapped) : buildPillStyleOutline(mapped)
-  )?.[1];
-  if (style) pill.setAttribute('style', style);
   if (isCategory) {
+    pill.style.borderColor = resolveCssColor(mapped) ?? '';
     pill.dataset.categoryPill = 'true';
     pill.dataset.categoryName = name;
   } else {
+    const style = /style="([^"]*)"/.exec(buildPillStyleOutline(mapped))?.[1];
+    if (style) pill.setAttribute('style', style);
     pill.dataset.tagPill = 'true';
     pill.dataset.tagName = name;
   }

@@ -730,6 +730,7 @@
       "email": "Correo electrónico",
       "role": "Rol",
       "status": "Estado",
+      "neverSignedIn": "Nunca",
       "lastLogin": "Último inicio de sesión",
       "sessions": "Sesiones",
       "actions": "Acciones",

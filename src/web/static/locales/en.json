@@ -851,6 +851,7 @@
       "email": "Email",
       "role": "Role",
       "status": "Status",
+      "neverSignedIn": "Never",
       "lastLogin": "Last Login",
       "sessions": "Sessions",
       "actions": "Actions",
