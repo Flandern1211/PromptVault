@@ -87,6 +87,60 @@ export function updateLoadMoreControl(): void {
 }
 
 /**
+ * Show or hide the "Showing X of Y" line. It is only meaningful for the browse
+ * query; search mode already reports its own result count.
+ */
+function updateCountStatus(shown: number): void {
+  const status = document.getElementById('list-count-status');
+  if (!status) return;
+  const total = paginationState.totalCount;
+  if (appliedQuery?.mode !== 'browse' || total === undefined || shown === 0) {
+    hideElement(status);
+    return;
+  }
+  status.textContent =
+    shown === total
+      ? t('search.resultsCount', { count: shown })
+      : t('search.resultsCountWithTotal', { count: shown, total });
+  showElement(status);
+}
+
+function setLoadMoreError(failed: boolean): void {
+  const error = document.getElementById('load-more-error');
+  if (failed) showElement(error);
+  else hideElement(error);
+}
+
+// Watches the Load More control so the next page loads as the reader reaches the
+// end of the list. The button stays as the explicit fallback.
+let loadMoreObserver: IntersectionObserver | null = null;
+
+/**
+ * Re-announce the control's position. IntersectionObserver only reports changes,
+ * so after the list grows or is replaced a still-visible control must be observed
+ * again to continue loading.
+ */
+function rearmLoadMoreObserver(): void {
+  const container = document.getElementById('load-more-container');
+  if (!loadMoreObserver || !container) return;
+  loadMoreObserver.unobserve(container);
+  loadMoreObserver.observe(container);
+}
+
+export function initLoadMoreObserver(): void {
+  const container = document.getElementById('load-more-container');
+  if (!container || typeof IntersectionObserver === 'undefined') return;
+  loadMoreObserver?.disconnect();
+  loadMoreObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) void loadMorePrompts();
+    },
+    { rootMargin: '0px 0px 240px 0px' }
+  );
+  loadMoreObserver.observe(container);
+}
+
+/**
  * The query the list currently displays: the filter snapshot, page size and
  * endpoint captured when it was applied. Paging continues this query rather
  * than re-reading the live controls.
@@ -144,11 +198,14 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
     if (token !== requestToken) return false;
 
     paginationState.hasNext = data.has_next;
+    paginationState.totalCount = data.total_count;
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
     setListBusy(false);
+    setLoadMoreError(false);
     renderPrompts(promptCache);
     announceResultCount(data.total_count ?? Object.keys(promptCache).length);
     updateLoadMoreControl();
+    rearmLoadMoreObserver();
     if (mode === 'search') {
       updateSearchResultsInfo(promptCache, data.total_count, filters);
     } else {
@@ -217,6 +274,7 @@ export async function loadMorePrompts(): Promise<void> {
   const token = requestToken;
   const state = paginationState;
   state.isLoadingMore = true;
+  setLoadMoreError(false);
   updateLoadMoreControl();
 
   try {
@@ -226,11 +284,16 @@ export async function loadMorePrompts(): Promise<void> {
 
     state.currentPage = nextPage;
     state.hasNext = data.has_next;
+    state.totalCount = data.total_count ?? state.totalCount;
     promptCache = mergePrompts(promptCache, data.prompts || {}, 'append');
     renderPrompts(promptCache);
+    // Only on success: a failed page must not retry in a loop while the control
+    // stays on screen. The button and a re-entry into view retry instead.
+    rearmLoadMoreObserver();
   } catch (error) {
     if (token !== requestToken) return;
     reportAppIssue('loadMorePrompts', error);
+    setLoadMoreError(true);
   } finally {
     if (token === requestToken) {
       state.isLoadingMore = false;
@@ -452,6 +515,7 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   }
   const restoreFocus = rememberRowFocus(container);
   container.replaceChildren();
+  updateCountStatus(Object.keys(prompts).length);
 
   // Handle case when there are no prompts at all
   if (Object.keys(prompts).length === 0) {

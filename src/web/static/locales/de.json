@@ -1160,7 +1160,8 @@
   "library": {
     "list": {
       "label": "Prompts und Skills",
-      "hint": "↑ ↓ zum Bewegen · Eingabe zum Lesen · Esc zurück zur Liste"
+      "hint": "↑ ↓ zum Bewegen · Eingabe zum Lesen · Esc zurück zur Liste",
+      "loadMoreFailed": "Weitere Prompts konnten nicht geladen werden. Erneut versuchen."
     },
     "row": {
       "today": "Heute",

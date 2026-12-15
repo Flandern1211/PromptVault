@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The library loads the next page as you reach the end of the list, and **Load More** stays as the fallback. A **Showing X of Y** line above the page-size control reports how many prompts are loaded out of the total. If a page fails to load, a message offers a retry (#54).
+
 - **Admin → Observability** shows 24 hours of endpoint traffic, estimated p95 latency, and 4xx and 5xx counts. It flags gaps in collection and unavailable data. The application also logs slow database executions using the configurable `DB_SLOW_QUERY_THRESHOLD_MS` setting (#222).
 
 - Administrators can reset another account’s two-factor authentication from **Users** after verifying their own credentials. Server operators can recover a sole administrator with `python -m scripts.recover_account reset-2fa USERNAME`. Both paths revoke sessions and second-factor credentials, and required roles must enroll again (#50).
@@ -30,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Users can delete their own account (`DELETE /api/auth/me`) from a danger zone on the profile page. It re-authenticates with the password (plus a 2FA code when enabled), revokes all sessions, removes the user's share grants, leaves their prompts ownerless and refuses the last active admin (#234).
 
 ### Changed
+
+- `GET /api/backups` and `GET /api/backup-audit-log` cap `limit` at 200 (default 50, minimum 1) and reject a negative `offset` with `422`. Previously any `limit` was accepted, so scripts that requested more than 200 rows at once must page through the results instead (#54).
 
 - Organize now holds everything the separate Manage Categories and Manage Tags pages did that is still wanted. Each row has a **Details** disclosure for its description. **Health and tools** lists unused categories and tags, and prompts without a category or tag with an inline **Assign** control. It also exports and imports categories and tags as JSON with the same file format as before. `/manage-categories` and `/manage-tags` now redirect permanently (301) to `/organize#categories` and `/organize#tags`, and the anchors move focus to the section heading (#274).
 

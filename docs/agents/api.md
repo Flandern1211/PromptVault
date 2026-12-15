@@ -2,7 +2,7 @@
 
 ## Prompt Management
 
-- `GET /api/prompts` — List all items. `?item_type=all|prompt|skill` (default `all`); `?sort=updated|created|title` (default `updated`; `created` is newest first, `title` is A–Z); every item carries `item_type`. A skill item is a `SkillSummary` and has no `prompt` body
+- `GET /api/prompts` — List all items, paginated: `?page=` (1-indexed, default 1) and `?limit=` (default 50, max 100; values above 100 are clamped). The response carries `prompts`, `page`, `limit`, `total_pages`, `total_count`, `has_next` and `has_previous`. `?item_type=all|prompt|skill` (default `all`); `?sort=updated|created|title` (default `updated`; `created` is newest first, `title` is A–Z); every item carries `item_type`. A skill item is a `SkillSummary` and has no `prompt` body
 - `POST /api/prompts` — Create new prompt
 - `GET /api/prompts/{id}` — Get specific prompt (requires `read` access: owner, admin, any grantee, or a `legacy_public` prompt; 404 if invisible)
 - `GET /api/prompts/{id}/rendered` — `{"html": ...}`: the prompt text rendered from Markdown with the skill-instructions sanitiser, for the pane's Rendered view (same access as `GET /api/prompts/{id}`; 409 `ITEM_IS_SKILL` for a visible skill)
@@ -59,7 +59,8 @@ Full contract: [`specs/011-skill-packages/contracts/skills-api.md`](../../specs/
 ## Backup Management
 
 - `GET /backup-management` — Management page
-- `GET /api/backups` — List all backups
+- `GET /api/backups` — List all backups. `?limit=` (1–200, default 50) and `?offset=` (≥0, default 0) page the results; `total` counts every match before paging. Filters: `tag`, `kind`, `start_date`, `end_date`
+- `GET /api/backup-audit-log` — Audit entries for backup operations. `?limit=` (1–200, default 50), `?offset=` (≥0), `?operation=`, `?outcome=`
 - `POST /api/backups` — Create backup
 - `POST /api/backups/{id}/restore` — Restore backup
 - `DELETE /api/backups/{id}` — Delete backup

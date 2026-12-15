@@ -28,6 +28,7 @@ import {
   handlePromptEditorPopState,
   initLoadErrorRetry,
   loadMorePrompts,
+  initLoadMoreObserver,
   loadPrompts,
   requestPromptEditorClose,
   setPaginationPageSize,
@@ -549,6 +550,7 @@ function setupEventListeners(): void {
   loadMoreBtn?.addEventListener('click', () => {
     void loadMorePrompts();
   });
+  initLoadMoreObserver();
 
   // Page size selector (pagination)
   const pageSizeSelect = document.getElementById('page-size-select') as HTMLSelectElement | null;

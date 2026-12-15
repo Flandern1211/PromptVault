@@ -1160,7 +1160,8 @@
   "library": {
     "list": {
       "label": "Prompts and skills",
-      "hint": "↑ ↓ to move · Enter to read · Esc back to list"
+      "hint": "↑ ↓ to move · Enter to read · Esc back to list",
+      "loadMoreFailed": "Could not load more prompts. Try again."
     },
     "row": {
       "today": "Today",
