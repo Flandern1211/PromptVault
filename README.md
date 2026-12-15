@@ -188,7 +188,7 @@ For technical details, see the [007-prompt-sharing](specs/007-prompt-sharing/) s
 PromptVault stores **skills** next to your prompts. A skill is a folder of instructions and helper files that an AI agent can load for a task. It always contains a `SKILL.md` file (a short header with a name and description, then the instructions) and may include scripts, references, templates and other files, following the open Agent Skills format.
 
 - **Import** a skill from a `.zip` archive with **New ▾ → Import skill**, with an optional category and tags. The archive is read in memory only: nothing in it is ever extracted to disk or executed. Format problems are shown as warnings instead of blocking the import.
-- **Browse** skills in the prompt list (with a "Skill" badge and an All / Prompts / Skills filter): the detail view shows the rendered instructions, a file tree and a file viewer.
+- **Browse** skills in the prompt list (with a "Skill" badge and an All / Prompts / Skills filter): a skill opens in the reading pane with the rendered instructions, a file tree, a file viewer and **Copy SKILL.md**.
 - **Manage** a skill: edit its details, replace its files with a new archive, delete it, or **download** it as a standard `.zip`.
 - Skills are **full-text searchable**, tagged and categorized like prompts, and **included in database backups**.
 - Not available for skills yet: version history, sharing, placeholders, and the bulk Import/Export page (which covers prompts only).

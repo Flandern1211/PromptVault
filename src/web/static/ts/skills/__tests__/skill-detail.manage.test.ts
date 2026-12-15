@@ -32,20 +32,16 @@ vi.mock('../skill-api', async (importOriginal) => {
   };
 });
 
-const replaceDialogMock = vi.fn();
-vi.mock('../skill-import', () => ({
-  openSkillReplaceDialog: (...args: unknown[]) => replaceDialogMock(...args),
-}));
-
-const confirmMock = vi.fn();
-vi.mock('@/utils/dialogs', () => ({ confirmAsync: (...args: unknown[]) => confirmMock(...args) }));
-
 const notifyMock = vi.fn();
 vi.mock('@/utils/notifications', () => ({
   showNotification: (...args: unknown[]) => notifyMock(...args),
 }));
 
-import { openSkillDetail } from '../skill-detail';
+import { handleDialogPopState } from '@/utils/dialog-history';
+import { openSkillEditForm } from '../skill-detail';
+
+// The form gets a history entry: Back, Cancel and Save close it through popstate.
+window.addEventListener('popstate', () => handleDialogPopState());
 import type { SkillDetail } from '../skill-api';
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -67,6 +63,8 @@ function skill(overrides: Partial<SkillDetail> = {}): SkillDetail {
     created_at: null,
     updated_at: null,
     note: 'my note',
+    skill_md: '---\nname: pdf-tools\n---\n# PDF tools\n',
+    can_edit: true,
     instructions_html: '<h1>PDF tools</h1><p>Run <code>${CLAUDE_SKILL_DIR}/x.sh</code></p>',
     files: [
       { path: 'SKILL.md', size: 100, is_text: true, sha256: 'a' },
@@ -79,15 +77,7 @@ function skill(overrides: Partial<SkillDetail> = {}): SkillDetail {
 
 beforeEach(() => {
   document.body.innerHTML = '';
-  for (const mock of [
-    getSkillMock,
-    updateSkillMock,
-    deleteSkillMock,
-    getContentMock,
-    replaceDialogMock,
-    confirmMock,
-    notifyMock,
-  ]) {
+  for (const mock of [getSkillMock, updateSkillMock, deleteSkillMock, getContentMock, notifyMock]) {
     mock.mockReset();
   }
   getContentMock.mockResolvedValue({
@@ -103,9 +93,8 @@ const q = <T extends Element = HTMLElement>(selector: string): T =>
   document.querySelector(selector) as T;
 
 describe('edit details', () => {
-  async function openEdit(onChanged = vi.fn()): Promise<void> {
-    openSkillDetail(7, { initial: skill(), onChanged });
-    q('.skill-edit-btn').click();
+  async function openEdit(onSaved = vi.fn()): Promise<void> {
+    openSkillEditForm(skill(), onSaved);
     await flush();
   }
 
@@ -117,12 +106,12 @@ describe('edit details', () => {
     expect(q<HTMLTextAreaElement>('#skill-edit-note').value).toBe('my note');
   });
 
-  it('saves only metadata, updates the view and tells the list to refresh', async () => {
-    const onChanged = vi.fn();
+  it('saves only metadata and hands the updated skill back', async () => {
+    const onSaved = vi.fn();
     updateSkillMock.mockResolvedValue(
       skill({ title: 'Renamed', tags: ['a', 'b'], favorite: true })
     );
-    await openEdit(onChanged);
+    await openEdit(onSaved);
 
     q<HTMLInputElement>('#skill-edit-title').value = 'Renamed';
     q<HTMLInputElement>('#skill-edit-category').value = '';
@@ -140,9 +129,9 @@ describe('edit details', () => {
       favorite: true,
     });
     expect(notifyMock).toHaveBeenCalledWith('skills.edit.saved', 'success');
-    expect(q('.skill-title').textContent).toContain('Renamed');
-    expect(onChanged).toHaveBeenCalledTimes(1);
-    expect(document.querySelector('form')).toBeNull();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect((onSaved.mock.calls[0]?.[0] as SkillDetail).title).toBe('Renamed');
+    await vi.waitFor(() => expect(document.querySelector('form')).toBeNull());
   });
 
   it('refuses a blank title without calling the API', async () => {
@@ -165,67 +154,7 @@ describe('edit details', () => {
   it('cancels without saving', async () => {
     await openEdit();
     q<HTMLButtonElement>('form button[type="button"]').click();
-    expect(document.querySelector('form')).toBeNull();
+    await vi.waitFor(() => expect(document.querySelector('form')).toBeNull());
     expect(updateSkillMock).not.toHaveBeenCalled();
-  });
-});
-
-describe('replace files', () => {
-  it('opens the replace dialog and re-renders with the result', () => {
-    const onChanged = vi.fn();
-    openSkillDetail(7, { initial: skill(), onChanged });
-    q('.skill-replace-btn').click();
-    expect(replaceDialogMock).toHaveBeenCalledWith(7, expect.any(Function), undefined);
-
-    const done = replaceDialogMock.mock.calls[0]?.[1] as (updated: SkillDetail) => void;
-    done(skill({ title: 'after replace' }));
-    expect(q('.skill-title').textContent).toContain('after replace');
-    expect(onChanged).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('delete', () => {
-  it('moves a skill to Trash and offers one Undo', async () => {
-    confirmMock.mockResolvedValue(true);
-    deleteSkillMock.mockResolvedValue('undo-7');
-    const onChanged = vi.fn();
-    openSkillDetail(7, { initial: skill(), onChanged });
-    q('.skill-delete-btn').click();
-    await flush();
-
-    expect(confirmMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'trash.move',
-        message: 'trash.moveConfirmation',
-        confirmLabel: 'trash.move',
-      })
-    );
-    expect(deleteSkillMock).toHaveBeenCalledWith(7);
-    expect(notifyMock).toHaveBeenCalledTimes(1);
-    expect(notifyMock).toHaveBeenCalledWith('trash.moved', 'success', 12_000, {
-      label: 'trash.undo',
-      run: expect.any(Function),
-    });
-    expect(document.querySelector('.skill-detail-overlay')).toBeNull();
-    expect(onChanged).toHaveBeenCalledTimes(1);
-  });
-
-  it('does nothing when the confirmation is declined', async () => {
-    confirmMock.mockResolvedValue(false);
-    openSkillDetail(7, { initial: skill() });
-    q('.skill-delete-btn').click();
-    await flush();
-    expect(deleteSkillMock).not.toHaveBeenCalled();
-    expect(document.querySelector('.skill-detail-overlay')).not.toBeNull();
-  });
-
-  it('stays open and reports an error when deleting fails', async () => {
-    confirmMock.mockResolvedValue(true);
-    deleteSkillMock.mockRejectedValue(new Error('boom'));
-    openSkillDetail(7, { initial: skill() });
-    q('.skill-delete-btn').click();
-    await flush();
-    expect(notifyMock).toHaveBeenCalledWith('skills.delete.error', 'error');
-    expect(document.querySelector('.skill-detail-overlay')).not.toBeNull();
   });
 });

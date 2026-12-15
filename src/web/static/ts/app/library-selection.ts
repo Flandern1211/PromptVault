@@ -15,7 +15,6 @@
 
 import type {
   PromptAddress,
-  PromptViewName,
   SelectionChange,
   SelectionHistoryState,
   SelectionState,
@@ -26,7 +25,8 @@ import { announce } from '@/utils/a11y';
 import type { LibraryView } from './library-view';
 
 const REF_PATTERN = /^[1-9][0-9]{0,17}$/;
-const ADDRESS_PATTERN = /^\/(?:(favorites|shared)\/)?prompts\/([^/]*)$/;
+/** `/[favorites/|shared/]prompts/<ref>`, or `/skills/<ref>` in the Skills view. */
+const ADDRESS_PATTERN = /^\/(?:(?:(favorites|shared)\/)?prompts|(skills))\/([^/]*)$/;
 const ANNOUNCER_ID = 'keyboard-navigation-announcer';
 
 type SelectionListener = (change: SelectionChange) => void;
@@ -44,15 +44,19 @@ export function isValidRef(ref: string): boolean {
 export function parseAddress(pathname: string): PromptAddress | null {
   const match = ADDRESS_PATTERN.exec(pathname);
   if (!match) return null;
-  const view = (match[1] ?? 'library') as PromptViewName;
-  return { view, ref: match[2] ?? '' };
+  const view = (match[1] ?? match[2] ?? 'library') as LibraryView;
+  return { view, ref: match[3] ?? '' };
 }
 
-/** The address of a prompt in a view, or of the view itself when `ref` is null. */
+/**
+ * The address of an item in a view, or of the view itself when `ref` is null.
+ * Skills listed in the Library or Favorites view use that view's address, so
+ * Back returns to the list they were opened from (#155).
+ */
 export function buildAddress(view: LibraryView, ref: string | null): string {
   const viewPath = view === 'library' ? '/' : `/${view}`;
-  // Skills have no addresses, in their own view or anywhere else.
-  if (ref === null || view === 'skills') return viewPath;
+  if (ref === null) return viewPath;
+  if (view === 'skills') return `/skills/${encodeURIComponent(ref)}`;
   const prefix = view === 'library' ? '' : viewPath;
   return `${prefix}/prompts/${encodeURIComponent(ref)}`;
 }
@@ -153,26 +157,20 @@ function pushSelection(ref: string, trigger: SelectionTrigger): void {
   apply(ref, 'prompt', trigger);
 }
 
-/** Click or tap on a prompt row. */
+/** Click or tap on a row. */
 export function selectByPointer(ref: string): void {
   pushSelection(ref, 'pointer');
 }
 
-/** Enter on a prompt row: same history rule as a click, then focus the pane. */
+/** Enter on a row: same history rule as a click, then focus the pane. */
 export function activateByEnter(ref: string): void {
   pushSelection(ref, 'enter');
 }
 
-/** Up, Down, Home or End onto a prompt row. */
+/** Up, Down, Home or End onto a row. */
 export function selectByKeyboard(ref: string): void {
   replaceEntry(ref, buildAddress(selection.view, ref));
   apply(ref, 'prompt', 'keyboard');
-}
-
-/** Keyboard movement onto a skill row: a summary, with the view's own address. */
-export function selectSkillByKeyboard(ref: string): void {
-  replaceEntry(null, buildAddress(selection.view, null));
-  apply(ref, 'skill-summary', 'keyboard');
 }
 
 /** Deselect, for example after the open prompt moved to Trash. */
@@ -227,12 +225,7 @@ export function syncSelectionFromLocation(): void {
   const ref = parseAddress(window.location.pathname)?.ref ?? null;
   const trigger: SelectionTrigger = backRequested ? 'back' : 'history';
   backRequested = false;
-  if (
-    ref === selection.ref &&
-    selection.kind !== 'skill-summary' &&
-    historyVersion === historyVersionFromLocation()
-  )
-    return;
+  if (ref === selection.ref && historyVersion === historyVersionFromLocation()) return;
   apply(ref, ref === null ? null : 'prompt', trigger);
 }
 
@@ -255,13 +248,12 @@ let editorOrigin: string | null = null;
 export function pushEditorAddress(ref: string | null): void {
   cancelHistoryRetry();
   editorOrigin = window.location.pathname;
-  const returnRef = selection.kind === 'prompt' ? selection.ref : null;
-  history.pushState({ editorReturnRef: returnRef }, '', buildEditorAddress(ref));
+  history.pushState({ editorReturnRef: selection.ref }, '', buildEditorAddress(ref));
 }
 
 export function leaveEditorAddress(ref: string | null): void {
   const returnAddress = buildAddress(selection.view, ref);
-  const canPop = editorOrigin === returnAddress && selection.kind !== 'skill-summary';
+  const canPop = editorOrigin === returnAddress;
   editorOrigin = null;
   if (canPop) history.back();
   else replacePromptAddress(ref);
@@ -269,7 +261,7 @@ export function leaveEditorAddress(ref: string | null): void {
 
 export function replacePromptAddress(ref: string | null): void {
   replaceEntry(ref, buildAddress(selection.view, ref));
-  if (ref !== null || selection.kind !== 'skill-summary') syncSelectionFromLocation();
+  syncSelectionFromLocation();
 }
 
 export interface PopStateOverlays {

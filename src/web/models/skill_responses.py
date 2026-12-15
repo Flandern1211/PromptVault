@@ -50,6 +50,10 @@ class SkillDetailResponse(SkillSummary):
     """A skill with its sanitised instructions and file list."""
 
     note: str = Field("", description="Optional note")
+    skill_md: str = Field("", description="Raw SKILL.md text, frontmatter included")
+    can_edit: bool = Field(
+        True, description="Whether the caller may edit details or replace files"
+    )
     instructions_html: str = Field(
         ..., description="Server-sanitised HTML of the SKILL.md body"
     )

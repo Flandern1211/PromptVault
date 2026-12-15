@@ -85,7 +85,7 @@ describe('endpoint helpers', () => {
     apiGetMock.mockResolvedValue({});
     await getSkill(7);
     await getSkillFileContent(7, 'docs/a b.md');
-    expect(apiGetMock).toHaveBeenNthCalledWith(1, '/api/skills/7');
+    expect(apiGetMock).toHaveBeenNthCalledWith(1, '/api/skills/7', undefined);
     expect(apiGetMock).toHaveBeenNthCalledWith(
       2,
       '/api/skills/7/files/content?path=docs%2Fa%20b.md'

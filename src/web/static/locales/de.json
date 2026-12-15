@@ -1070,6 +1070,10 @@
       "confirmButton": "Löschen",
       "success": "Skill gelöscht.",
       "error": "Der Skill konnte nicht gelöscht werden."
+    },
+    "pane": {
+      "copy": "SKILL.md kopieren",
+      "download": ".zip herunterladen"
     }
   },
   "filters": {
@@ -1202,11 +1206,13 @@
       "updated": "Aktualisiert am {{date}}",
       "owner": "Eigentümer: {{name}}",
       "promptLength_one": "Prompt · {{count}} Zeichen",
-      "promptLength_other": "Prompt · {{count}} Zeichen"
-    },
-    "skill": {
-      "open": "Skill öffnen",
-      "note": "Skills öffnen sich vorerst in einer eigenen Ansicht."
+      "promptLength_other": "Prompt · {{count}} Zeichen",
+      "display": {
+        "label": "Prompt-Darstellung",
+        "raw": "Rohtext",
+        "rendered": "Formatiert",
+        "renderError": "Die formatierte Ansicht ist gerade nicht verfügbar, daher wird der Rohtext angezeigt."
+      }
     },
     "toolbar": {
       "label": "Filter",

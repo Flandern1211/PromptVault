@@ -10,9 +10,9 @@ import { buildZip } from './helpers/zip';
 
 /**
  * End-to-end smoke test for skill packages (011-skill-packages): import a
- * skill, open it, move through the file tree with the keyboard, view a file,
- * download it, and run an accessibility scan on the detail view.
- *
+ * skill, open it in the reading pane (#155), move through the file tree with
+ * the keyboard, view a file, download it, and run an accessibility scan on
+ * the pane.
  */
 
 /** SC-001: from opening the import dialog to the skill in the list, under 30 s. */
@@ -43,14 +43,17 @@ test.describe('skill packages', () => {
     });
     await page.locator('form.skill-archive-form button[type="submit"]').click();
 
-    const detail = page.locator('.skill-detail-overlay');
+    const detail = page.locator('#reading-pane .pane-skill');
     await expect(detail).toBeVisible({ timeout: IMPORT_BUDGET_MS });
     expect(Date.now() - started).toBeLessThan(IMPORT_BUDGET_MS);
-    const skillId = await detail.getAttribute('data-skill-id');
+    const skillId = await detail.getAttribute('data-id');
     expect(skillId).not.toBeNull();
 
     try {
-      await expect(detail.locator('.skill-title')).toContainText(name);
+      // The skill has its own address, and no dialog opens (#155).
+      await expect(page).toHaveURL(new RegExp(`/prompts/${skillId}$`));
+      await expect(page.locator('form.skill-archive-form')).toHaveCount(0);
+      await expect(detail.locator('.pane-title')).toContainText(name);
       await expect(detail.locator('.skill-instructions')).toContainText('${CLAUDE_SKILL_DIR}');
 
       // --- keyboard navigation of the tree --------------------------------------
@@ -83,7 +86,7 @@ test.describe('skill packages', () => {
 
       // --- accessibility of the detail view -------------------------------------
       const results = await new AxeBuilder({ page })
-        .include('.skill-detail-overlay')
+        .include('#reading-pane')
         .withTags(['wcag2a', 'wcag2aa'])
         .analyze();
       expect(results.violations).toEqual([]);
@@ -123,7 +126,7 @@ test.describe('skill packages', () => {
     const status = page.locator('.skill-archive-status');
     await expect(status).toBeVisible();
     await expect(status).not.toBeEmpty();
-    await expect(page.locator('.skill-detail-overlay')).toHaveCount(0);
+    await expect(page.locator('#reading-pane .pane-skill')).toHaveCount(0);
   });
 
   // Set E2E_SKILL_ZIP to a real skill archive (for example one made on macOS,
@@ -146,9 +149,9 @@ test.describe('skill packages', () => {
     });
     await page.locator('form.skill-archive-form button[type="submit"]').click();
 
-    const detail = page.locator('.skill-detail-overlay');
+    const detail = page.locator('#reading-pane .pane-skill');
     await expect(detail).toBeVisible({ timeout: 60_000 });
-    const skillId = await detail.getAttribute('data-skill-id');
+    const skillId = await detail.getAttribute('data-id');
     try {
       const treeItems = detail.locator('[role="tree"] [role="treeitem"]');
       const paths = await treeItems.evaluateAll((els) =>
@@ -173,6 +176,37 @@ test.describe('skill packages', () => {
         detail.locator('a.skill-download-btn').click(),
       ]);
       expect(download.suggestedFilename()).toMatch(/\.zip$/);
+    } finally {
+      await page.request.delete(`/api/skills/${skillId}`);
+    }
+  });
+
+  test('Copy SKILL.md copies the raw file, from the skill address', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Requires Chromium clipboard grants');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const name = `e2e-copy-${Date.now()}`;
+    const skillMd = `---\nname: ${name}\ndescription: Copy me.\n---\n# Copy\nUse {{topic}}.\n`;
+    const imported = await page.request.post('/api/skills/import', {
+      multipart: {
+        archive: {
+          name: `${name}.zip`,
+          mimeType: 'application/zip',
+          buffer: buildZip({ [`${name}/SKILL.md`]: skillMd }),
+        },
+      },
+    });
+    expect(imported.ok()).toBe(true);
+    const skillId = ((await imported.json()) as { skill: { id: number } }).skill.id;
+    try {
+      await page.goto(`/skills/${skillId}`, { waitUntil: 'networkidle' });
+      const detail = page.locator('#reading-pane .pane-skill');
+      await expect(detail.locator('.pane-title')).toHaveText(name);
+      await detail.locator('.skill-copy-btn').click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(skillMd);
     } finally {
       await page.request.delete(`/api/skills/${skillId}`);
     }

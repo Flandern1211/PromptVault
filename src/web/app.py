@@ -393,7 +393,7 @@ def _library_page(
     """Render one library view (``index.html``) or redirect when it is not available.
 
     All library routes (``/``, ``/favorites``, ``/shared``, ``/skills`` and the
-    prompt addresses under them) share this logic. Unauthenticated users are
+    item addresses under them) share this logic. Unauthenticated users are
     redirected to /auth/login; authenticated users and anonymous-mode visitors
     get the page with ``view`` set so the shell marks the matching link current
     and the template carries ``data-library-view``.
@@ -517,6 +517,12 @@ async def shared_page(request: Request):
 async def skills_page(request: Request):
     """Library view: skills. Same access rules as ``/``."""
     return _library_page(request, "skills")
+
+
+@app.get("/skills/{ref}", response_class=HTMLResponse)
+async def skill_page(request: Request, ref: str):
+    """Skills view with one skill open in the reading pane (#155)."""
+    return _library_page(request, "skills", selected_ref=ref)
 
 
 @app.get("/prompts/new", response_class=HTMLResponse)

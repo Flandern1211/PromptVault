@@ -1106,6 +1106,10 @@
       "confirmButton": "Delete",
       "success": "Skill deleted.",
       "error": "The skill could not be deleted."
+    },
+    "pane": {
+      "copy": "Copy SKILL.md",
+      "download": "Download .zip"
     }
   },
   "filters": {
@@ -1202,11 +1206,13 @@
       "updated": "Updated {{date}}",
       "owner": "Owner {{name}}",
       "promptLength_one": "Prompt · {{count}} character",
-      "promptLength_other": "Prompt · {{count}} characters"
-    },
-    "skill": {
-      "open": "Open skill",
-      "note": "Skills open in their own view for now."
+      "promptLength_other": "Prompt · {{count}} characters",
+      "display": {
+        "label": "Prompt display",
+        "raw": "Raw",
+        "rendered": "Rendered",
+        "renderError": "The rendered view is not available right now, so the raw text is shown."
+      }
     },
     "toolbar": {
       "label": "Filters",

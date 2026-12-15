@@ -19,7 +19,6 @@ import {
   readInitialSelection,
   selectByKeyboard,
   selectByPointer,
-  selectSkillByKeyboard,
   subscribeSelection,
   syncSelectionFromLocation,
 } from '../library-selection';
@@ -59,7 +58,9 @@ describe('addresses', () => {
     ['/prompts/', { view: 'library', ref: '' }],
     ['/', null],
     ['/favorites', null],
+    ['/skills/12', { view: 'skills', ref: '12' }],
     ['/skills/prompts/1', null],
+    ['/skills', null],
     ['/prompts/1/extra', null],
   ])('parses %s', (path, expected) => {
     expect(parseAddress(path)).toEqual(expected);
@@ -71,7 +72,8 @@ describe('addresses', () => {
     expect(buildAddress('favorites', null)).toBe('/favorites');
     expect(buildAddress('favorites', '3')).toBe('/favorites/prompts/3');
     expect(buildAddress('shared', '3')).toBe('/shared/prompts/3');
-    expect(buildAddress('skills', '3')).toBe('/skills');
+    expect(buildAddress('skills', null)).toBe('/skills');
+    expect(buildAddress('skills', '3')).toBe('/skills/3');
   });
 
   it('only accepts positive ids of up to 18 digits', () => {
@@ -114,12 +116,12 @@ describe('history rules', () => {
     expect(push).toHaveBeenCalledTimes(1);
   });
 
-  it('gives a skill the view address and a summary selection', () => {
-    start('/favorites', 'favorites');
-    selectSkillByKeyboard('9');
-    expect(window.location.pathname).toBe('/favorites');
-    expect(getSelection()).toEqual({ view: 'favorites', ref: '9', kind: 'skill-summary' });
-    expect(push).not.toHaveBeenCalled();
+  it('gives a skill in the Skills view its own address (#155)', () => {
+    start('/skills', 'skills');
+    selectByPointer('9');
+    expect(window.location.pathname).toBe('/skills/9');
+    expect(getSelection()).toEqual({ view: 'skills', ref: '9', kind: 'prompt' });
+    expect(push).toHaveBeenCalledTimes(1);
   });
 
   it('replaces with the view address when the selection is cleared', () => {

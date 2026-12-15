@@ -39,13 +39,13 @@ import { bindImportSkillTriggers, initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
 import { loadCategories, loadTags, searchState } from './prompt-filters';
 import { applyLibraryView, currentLibraryView, initLibraryViewTitle } from './library-view';
-import { getSelection, handlePopState, readInitialSelection } from './library-selection';
 import {
-  initLibraryPane,
-  openSkill,
-  reloadListAndPane,
-  wireLibraryCallbacks,
-} from './library-wiring';
+  getSelection,
+  handlePopState,
+  readInitialSelection,
+  selectByPointer,
+} from './library-selection';
+import { initLibraryPane, reloadListAndPane, wireLibraryCallbacks } from './library-wiring';
 import { loginUrl } from '@/utils/return-path';
 import { openTrashView } from './trash-view';
 import {
@@ -108,14 +108,14 @@ async function checkAdminAccess(): Promise<void> {
   }
 }
 
-/** Import dialog, then straight into the new skill. */
+/** Import dialog, then straight into the new skill in the reading pane. */
 function importSkill(): void {
   if (!guardOnlineOnly()) return;
   openSkillImportDialog((skill) => {
-    void reloadListAndPane();
+    void loadPrompts();
     void loadTags();
     void loadCategories();
-    openSkill(skill.id, skill);
+    selectByPointer(String(skill.id));
   });
 }
 

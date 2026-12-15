@@ -11,18 +11,15 @@
 
 import type { LibraryView } from '@/app/library-view';
 
-/** Views whose prompts have their own address. The Skills view has none. */
-export type PromptViewName = Exclude<LibraryView, 'skills'>;
-
-/** A prompt address: the view it was opened from and the raw last path segment. */
+/** An item address: the view it was opened from and the raw last path segment. */
 export interface PromptAddress {
-  view: PromptViewName;
+  view: LibraryView;
   /** Raw segment; only `^[1-9][0-9]{0,17}$` is ever requested from the API. */
   ref: string;
 }
 
-/** `skill-summary` is a keyboard selection on a skill row; it is never in the address. */
-export type SelectionKind = 'prompt' | 'skill-summary' | null;
+/** `prompt` is any open library item, prompt or skill (#155). */
+export type SelectionKind = 'prompt' | null;
 
 export interface SelectionState {
   view: LibraryView;
@@ -47,7 +44,7 @@ export type PaneState =
   | 'nothing-selected'
   | 'loading'
   | 'ready'
-  | 'skill-summary'
+  | 'skill'
   | 'not-found'
   | 'offline-not-found'
   | 'load-error';

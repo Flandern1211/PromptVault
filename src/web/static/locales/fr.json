@@ -1072,6 +1072,10 @@
       "confirmButton": "Supprimer",
       "success": "Skill supprimé.",
       "error": "Le skill n'a pas pu être supprimé."
+    },
+    "pane": {
+      "copy": "Copier SKILL.md",
+      "download": "Télécharger le .zip"
     }
   },
   "filters": {
@@ -1207,11 +1211,13 @@
       "owner": "Propriétaire : {{name}}",
       "promptLength_one": "Prompt · {{count}} caractère",
       "promptLength_many": "Prompt · {{count}} caractères",
-      "promptLength_other": "Prompt · {{count}} caractères"
-    },
-    "skill": {
-      "open": "Ouvrir le skill",
-      "note": "Pour l’instant, les skills s’ouvrent dans leur propre vue."
+      "promptLength_other": "Prompt · {{count}} caractères",
+      "display": {
+        "label": "Affichage du prompt",
+        "raw": "Brut",
+        "rendered": "Mis en forme",
+        "renderError": "La vue mise en forme est indisponible pour le moment : le texte brut est affiché."
+      }
     },
     "toolbar": {
       "label": "Filtres",

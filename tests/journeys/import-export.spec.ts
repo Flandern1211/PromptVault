@@ -225,18 +225,19 @@ test('imports and browses a skill through the desktop UI', async ({ page }) => {
     buffer: archive,
   });
   await page.locator('form.skill-archive-form button[type="submit"]').click();
-  const detail = page.locator('.skill-detail-overlay');
+  const detail = page.locator('#reading-pane .pane-skill');
   await expect(detail).toBeVisible();
-  await expect(detail.locator('.skill-title')).toContainText(name);
-  const skillId = await detail.getAttribute('data-skill-id');
+  await expect(detail.locator('.pane-title')).toContainText(name);
+  const skillId = await detail.getAttribute('data-id');
   expect(skillId).toBeTruthy();
   try {
     await page.goto('/skills');
     const skillCard = page.locator('.skill-item').filter({ hasText: name });
     await expect(skillCard).toBeVisible();
     await skillCard.click();
-    const browsedDetail = page.locator('.skill-detail-overlay');
-    await expect(browsedDetail.locator('.skill-title')).toContainText(name);
+    const browsedDetail = page.locator('#reading-pane .pane-skill');
+    await expect(browsedDetail.locator('.pane-title')).toContainText(name);
+    await expect(page).toHaveURL(new RegExp(`/skills/${skillId}$`));
     await browsedDetail.locator('[role="treeitem"][data-path="references"]').click();
     await browsedDetail.locator('[role="treeitem"][data-path="references/guide.md"]').click();
     await expect(browsedDetail.locator('.viewer-name')).toHaveText('references/guide.md');

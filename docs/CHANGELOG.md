@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Skills open in the reading pane, like prompts, instead of a separate dialog. Each skill has its own address (`/skills/12` in the Skills view). **Copy SKILL.md** is the main action and copies the raw file, with **Download .zip** and **Replace files** beside it; **Edit details** and **Move to Trash** sit in the **…** menu. Administrators can open, download and trash any skill; only the owner edits or replaces it. `GET /api/skills/{id}` now returns `skill_md` and `can_edit` (#155).
+
+- The reading pane has a **Raw** / **Rendered** toggle for the prompt text. Rendered shows the Markdown through the same server-side sanitiser as skill instructions (`GET /api/prompts/{id}/rendered`). Placeholders stay highlighted and fillable, Copy always copies the raw text, and the browser remembers the choice (#57).
+
 - Prompt rows and reading-pane headers show visibility. Shared-with-me rows show the owner, and the Sharing tab manages access and legacy public visibility (#154).
 
 - The reading pane has a History tab with dated snapshots, inline comparisons, and links to individual versions. Readers can browse history and editors can restore a snapshot to create a new version. The history API returns paginated results with 20 items by default (#153).

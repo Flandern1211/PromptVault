@@ -22,14 +22,15 @@ Every page of the signed-in application shows the same top bar, so navigation is
 Each row shows the title, a star if the item is a favorite, the date of the last change, the category and up to three tags. Select a row to open the prompt in the reading pane, with its full text, category, tags, version, last update and owner.
 
 - **Copy** copies the prompt. If it contains [placeholders](./placeholders.md), fill them in above the text first.
+- **Raw** and **Rendered** above the text switch between the text as written and its Markdown formatting: headings, lists, code blocks and tables. Raw is the default, and the browser remembers your choice. Placeholders stay highlighted in both, and **Copy** always copies the raw text.
 - The **…** menu holds **Edit**, **Copy with version label**, **History**, **Share** and **Move to Trash**. You only see the actions your access allows.
 - The checkbox on a row selects it for bulk actions. It does not change what the pane shows.
 
-Skills appear in the same list with a **Skill** marker. Selecting one with a click or tap opens the [skill](./skills.md) in its own view.
+Skills appear in the same list with a **Skill** marker. Selecting one opens the [skill](./skills.md) in the reading pane, like a prompt, with **Copy SKILL.md** as its main action.
 
 ## Linking to a Prompt {#linking-to-a-prompt}
 
-Every prompt has its own address, such as `/prompts/42`. Bookmark it, reload it, or send it to someone who has access; the browser's **Back** and **Forward** buttons move between the prompts you opened. A prompt opened from **Favorites** or **Shared with me** keeps that view in its address.
+Every prompt has its own address, such as `/prompts/42`. Bookmark it, reload it, or send it to someone who has access; the browser's **Back** and **Forward** buttons move between the prompts you opened. A prompt opened from **Favorites** or **Shared with me** keeps that view in its address. Skills have addresses too, such as `/skills/12` in the **Skills** view.
 
 If you open the address of a prompt that was deleted or that you cannot access, the pane says the prompt isn't available. When you are signed out, you are asked to sign in first and then returned to the prompt.
 
@@ -39,7 +40,7 @@ If you open the address of a prompt that was deleted or that you cannot access, 
 | --- | --- |
 | **↑** / **↓** | Move to the previous or next row; the pane follows |
 | **Home** / **End** | Move to the first or last loaded row |
-| **Enter** | Move into the pane, or open the selected skill |
+| **Enter** | Move into the pane |
 | **Esc** | Return from the pane to the selected row |
 | Letters | Jump to the next title starting with those letters |
 
@@ -63,7 +64,7 @@ Trash entries are eligible for automatic deletion after 30 days. **Delete perman
 
 ## Favoriting {#favoriting}
 
-Use the star in the reading pane to mark a prompt as a favorite; favorites show a star in the list. Open **Favorites** in the top bar to see just the prompts you use most. Only the prompt's owner can toggle its favorite status — favoriting is a personal marker, not a shared one. For a skill, tick the favorite box under **Edit details** in the skill view.
+Use the star in the reading pane to mark a prompt as a favorite; favorites show a star in the list. Open **Favorites** in the top bar to see just the prompts you use most. Only the prompt's owner can toggle its favorite status — favoriting is a personal marker, not a shared one. The owner of a skill uses the same star in the reading pane.
 
 ## Filtering and Browsing {#filtering-and-browsing}
 

@@ -5,6 +5,7 @@
     "/favorites",
     "/shared",
     "/skills",
+    "/skills/42",
     "/prompts/1",
     "/prompts/42",
     "/prompts/new",
@@ -56,6 +57,11 @@
     "/prompts/1\n",
     "/prompts/1\r\nSet-Cookie: a=b",
     " /prompts/1",
-    "/prompts/١"
+    "/prompts/١",
+    "/skills/0",
+    "/skills/01",
+    "/skills/42/edit",
+    "/skills/42?tab=history",
+    "/skills/abc"
   ]
 }

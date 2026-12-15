@@ -25,6 +25,7 @@ from src.db.repositories.tag_repository import TagRepository
 from src.db.repositories.version_repository import VersionRepository
 from src.db.session import get_db
 from src.services.exceptions import ShareGrantError
+from src.services.skills.markdown_renderer import render_markdown
 from src.services.trash_service import InvalidTrashTargets, TrashService
 from src.services.version_stamp import stamp_version
 from src.web.dependencies.auth import (
@@ -126,6 +127,56 @@ async def get_prompt(
         session=db,
         include_owner=auth_settings.auth_enabled,
     )
+
+
+@router.get(
+    "/{prompt_id}/rendered",
+    summary="Prompt text rendered as Markdown",
+    description="""
+    The prompt text rendered from Markdown to sanitised HTML, for the
+    rendered view of the reading pane (#57). Uses the same pipeline as skill
+    instructions: raw HTML is shown as text, then an allow-list keeps only
+    inert tags and safe link schemes.
+
+    **Access:** same as `GET /api/prompts/{id}`. A skill the caller can see
+    gets 409 `ITEM_IS_SKILL` (its instructions come with `/api/skills/{id}`).
+    """,
+    responses={
+        200: {"description": "Rendered HTML"},
+        401: {"description": "Invalid or expired access token"},
+        404: {"description": "Prompt not found or invisible to requester"},
+        409: {"description": "The item is a skill"},
+    },
+)
+async def get_rendered_prompt(
+    prompt_id: int,
+    user: User | None = Depends(get_optional_api_user),
+    db: Session = Depends(get_db),
+):
+    """Return ``{"html": ...}`` for the current text of a prompt.
+
+    Args:
+        prompt_id: Prompt ID
+        user: Authenticated user (optional)
+        db: Database session
+
+    Returns:
+        dict: ``html``, the sanitised rendering of the prompt text
+
+    Raises:
+        HTTPException: 404 if the prompt is missing or invisible to requester
+        ItemIsSkillError: 409 if the item is a visible skill
+    """
+    prompt = PromptRepository(db).get_by_id(prompt_id)
+    reject_if_skill(prompt, user, db)
+    if prompt is None or (
+        auth_settings.auth_enabled and effective_permission(prompt, user, db) is None
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Prompt with ID {prompt_id} not found",
+        )
+    return {"html": render_markdown(prompt.prompt or "")}
 
 
 # ============================================================================

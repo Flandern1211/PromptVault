@@ -7,7 +7,7 @@
 import { t } from '@/utils/i18n';
 import { createTypeahead } from '@/utils/typeahead';
 import { isWideLayout, rowElements, syncRowTabindex } from './list-row';
-import { activateByEnter, selectByKeyboard, selectSkillByKeyboard } from './library-selection';
+import { activateByEnter, selectByKeyboard } from './library-selection';
 
 export const FILTER_LIST_IDS = [
   'categories-list',
@@ -62,8 +62,7 @@ function moveToRow(container: HTMLElement, link: HTMLElement): void {
   const id = row?.dataset.id;
   // Below `lg` the pane is full screen: only Enter or a tap opens it.
   if (!id || !isWideLayout()) return;
-  if (row.dataset.itemType === 'skill') selectSkillByKeyboard(id);
-  else selectByKeyboard(id);
+  selectByKeyboard(id);
 }
 
 /** Up/Down/Home/End and Enter on a row link. Returns true when handled. */
@@ -76,8 +75,7 @@ function handleRowKey(container: HTMLElement, event: KeyboardEvent): boolean {
 
   if (event.key === 'Enter') {
     const row = link.closest<HTMLElement>('.prompt-item');
-    // A skill row is a button: Enter clicks it and opens the skill view.
-    if (!row?.dataset.id || row.dataset.itemType === 'skill') return true;
+    if (!row?.dataset.id) return true;
     event.preventDefault();
     syncRowTabindex(container, link);
     activateByEnter(row.dataset.id);

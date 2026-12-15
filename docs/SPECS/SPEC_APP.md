@@ -353,6 +353,12 @@ This section defines the **observable contracts** of the main HTTP API. It does 
 - **Auth**: Optional with the visibility rules above; a prompt the caller cannot see, or a trashed one, is `404`.
 - **Success Response (200):** one Item summary. When authentication is enabled it also carries `owner_name`.
 
+##### Get Rendered Prompt Text
+
+- **Method & Path**: `GET /api/prompts/{id}/rendered`
+- **Auth**: Same as Get Item. A skill the caller can see is `409 ITEM_IS_SKILL`.
+- **Success Response (200):** `{"html": "..."}`, the prompt text rendered from Markdown with raw HTML disabled, then sanitised with the allow-list used for skill instructions. Used by the reading pane's Rendered view (#57).
+
 ---
 
 #### 6.2.2 Create Prompt

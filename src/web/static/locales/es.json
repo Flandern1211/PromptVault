@@ -1072,6 +1072,10 @@
       "confirmButton": "Eliminar",
       "success": "Skill eliminado.",
       "error": "No se pudo eliminar el skill."
+    },
+    "pane": {
+      "copy": "Copiar SKILL.md",
+      "download": "Descargar .zip"
     }
   },
   "filters": {
@@ -1207,11 +1211,13 @@
       "owner": "Propietario: {{name}}",
       "promptLength_one": "Prompt · {{count}} carácter",
       "promptLength_many": "Prompt · {{count}} caracteres",
-      "promptLength_other": "Prompt · {{count}} caracteres"
-    },
-    "skill": {
-      "open": "Abrir skill",
-      "note": "Por ahora, los skills se abren en su propia vista."
+      "promptLength_other": "Prompt · {{count}} caracteres",
+      "display": {
+        "label": "Visualización del prompt",
+        "raw": "Sin formato",
+        "rendered": "Con formato",
+        "renderError": "La vista con formato no está disponible ahora mismo, así que se muestra el texto sin formato."
+      }
     },
     "toolbar": {
       "label": "Filtros",

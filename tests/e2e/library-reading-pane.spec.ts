@@ -414,24 +414,27 @@ test.describe('filters between 1024 and 1279 px', () => {
 });
 
 test.describe('US6: skills in the list', () => {
-  test('click opens the skill view and keeps the selection', async ({ page }) => {
+  test('click opens the skill in the pane, at its own address (#155)', async ({ page }) => {
     await openSeeded(page);
     await openPrompt(page, B);
     const skillRow = row(page, SKILL);
     await expect(skillRow.locator('.type-badge')).toBeVisible();
 
     await skillRow.locator('.row-link').click();
-    const detail = page.locator('.skill-detail-overlay');
-    await expect(detail).toBeVisible();
-    expect(path(page)).toBe(`/prompts/${ids[B]}`);
+    await expect(pane(page)).toHaveAttribute('data-pane-state', 'skill');
+    await expect(paneTitle(page)).toHaveText(SKILL);
+    await expect(pane(page).locator('.pane-skill')).toBeVisible();
+    expect(path(page)).toBe(`/prompts/${skillId}`);
+    await expect(pane(page).locator('.skill-copy-btn')).toBeVisible();
+    await expect(pane(page).locator('a.skill-download-btn')).toBeVisible();
+    await expect(pane(page).locator('.skill-instructions')).toContainText(TOKEN);
 
-    await detail.locator('.skill-close-btn').click();
-    await expect(detail).toHaveCount(0);
-    await expect(skillRow.locator('.row-link')).toBeFocused();
+    // Back returns to the prompt that was open before.
+    await page.goBack();
     await expect(paneTitle(page)).toHaveText(B);
   });
 
-  test('the keyboard shows a summary, and Enter opens the skill', async ({ page }) => {
+  test('the keyboard opens a skill like a prompt', async ({ page }) => {
     await openSeeded(page);
     const links = page.locator('#prompts-list .row-link');
     const index = await page
@@ -448,13 +451,12 @@ test.describe('US6: skills in the list', () => {
       await page.keyboard.press('ArrowDown');
     }
 
-    await expect(pane(page)).toHaveAttribute('data-pane-state', 'skill-summary');
+    await expect(pane(page)).toHaveAttribute('data-pane-state', 'skill');
     await expect(paneTitle(page)).toHaveText(SKILL);
-    await expect(page.locator('.skill-detail-overlay')).toHaveCount(0);
-    expect(path(page)).toBe('/');
+    expect(path(page)).toBe(`/prompts/${skillId}`);
 
     await page.keyboard.press('Enter');
-    await expect(page.locator('.skill-detail-overlay')).toBeVisible();
+    await expect(paneTitle(page)).toBeFocused();
   });
 
   test('skills carry the marker in the Favorites view', async ({ page }) => {
@@ -472,5 +474,36 @@ test.describe('US6: skills in the list', () => {
     const rows = page.locator('#prompts-list .prompt-item');
     await expect(rows.first()).toBeVisible();
     expect(await rows.locator('.type-badge').count()).toBe(await rows.count());
+  });
+
+  test('a skill opened from the Skills view lives at /skills/<id>', async ({ page }) => {
+    await openLibrary(page, '/skills');
+    await row(page, SKILL).locator('.row-link').click();
+    await expect(pane(page)).toHaveAttribute('data-pane-state', 'skill');
+    expect(path(page)).toBe(`/skills/${skillId}`);
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(paneTitle(page)).toHaveText(SKILL);
+  });
+});
+
+test.describe('raw and rendered prompt text (#57)', () => {
+  test('the choice renders Markdown, is remembered, and goes back to raw', async ({ page }) => {
+    await openSeeded(page);
+    await openPrompt(page, C);
+    const raw = pane(page).locator('.pane-display-raw');
+    const rendered = pane(page).locator('.pane-display-rendered');
+    await expect(raw).toHaveAttribute('aria-pressed', 'true');
+
+    await rendered.click();
+    await expect(rendered).toHaveAttribute('aria-pressed', 'true');
+    await expect(pane(page).locator('.pane-rendered p')).toHaveText('Third body.');
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(pane(page).locator('.pane-rendered p')).toHaveText('Third body.');
+
+    await pane(page).locator('.pane-display-raw').click();
+    await expect(pane(page).locator('.pane-rendered')).toHaveCount(0);
+    await expect(pane(page).locator('.pane-content')).toHaveText('Third body.');
   });
 });

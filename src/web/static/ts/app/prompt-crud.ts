@@ -358,7 +358,9 @@ function showCopyFeedback(id: PromptId, message: string): void {
   const btn = document.querySelector<HTMLButtonElement>(`.copy-btn[data-id="${id}"]`);
   const label = btn?.querySelector<HTMLElement>('[data-copy-label]') ?? btn;
   if (label) {
-    const originalText = t('actions.copy');
+    // A skill's button reads "Copy SKILL.md": its label names its own key.
+    const labelKey = label.dataset.copyLabel;
+    const originalText = labelKey ? tUnsafe(labelKey) : t('actions.copy');
     // Use translated message if it's a key, otherwise use as-is
     const translatedMessage = tUnsafe(message) !== message ? tUnsafe(message) : message;
     label.textContent = translatedMessage;
@@ -433,11 +435,12 @@ export async function editPrompt(id: PromptId): Promise<void> {
   }
 }
 
-export async function deletePrompt(id: PromptId): Promise<void> {
+/** Move a prompt, or a skill when `kind` says so or the list knows it, to Trash. */
+export async function deletePrompt(id: PromptId, kind?: 'skill'): Promise<void> {
   if (!guardOnlineOnly()) return;
 
   const cached = promptCache[id];
-  const isSkill = cached !== undefined && isSkillItem(cached);
+  const isSkill = kind === 'skill' || (cached !== undefined && isSkillItem(cached));
   const confirmed = await confirmAsync({
     title: t('trash.move'),
     message: t('trash.moveConfirmation'),

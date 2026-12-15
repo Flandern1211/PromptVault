@@ -5,15 +5,13 @@
  */
 
 /**
- * Connects the library list and the reading pane to the editor, the dialogs,
- * the skill view and the bulk actions (014-library-reading-pane).
+ * Connects the library list and the reading pane to the editor, the dialogs
+ * and the bulk actions (014-library-reading-pane).
  */
 
 import { initFiltersToolbar } from './filters-toolbar';
-import { openSkillDetail } from '@/skills/skill-detail';
-import type { SkillDetail } from '@/skills/skill-api';
 import { clearSelection, getSelection, initSelection } from './library-selection';
-import { findRowLink, handleListClick, setItemActionHandlers } from './list-row';
+import { handleListClick, setItemActionHandlers } from './list-row';
 import type { LibraryView } from './library-view';
 import { loadCategories, loadTags } from './prompt-filters';
 import {
@@ -37,6 +35,7 @@ import {
   setPaneFavorite,
   setPaneListEmpty,
   setHistoryRestoredCallback,
+  setSkillChangedCallback,
 } from './reading-pane';
 import { loadAvailableTags } from './tag-autocomplete';
 
@@ -45,35 +44,18 @@ export async function reloadListAndPane(): Promise<void> {
   await Promise.all([loadPrompts(), refreshPane()]);
 }
 
+/** Reload the list, tags and categories after a skill changed in the pane. */
 function refreshAfterSkillChange(): void {
-  void reloadListAndPane();
+  void loadPrompts();
   void loadTags();
   void loadCategories();
-}
-
-/**
- * Open a skill's detail view. The selection and the address stay as they are;
- * closing returns focus to the skill's row.
- */
-export function openSkill(id: number, initial?: SkillDetail): void {
-  openSkillDetail(id, {
-    closeOnBack: true,
-    ...(initial ? { initial } : {}),
-    onChanged: refreshAfterSkillChange,
-    onClose: () => {
-      const list = document.getElementById('prompts-list');
-      const active = document.activeElement;
-      // The view restores focus itself unless the row was re-rendered meanwhile.
-      if (list && (!active || active === document.body)) findRowLink(list, String(id))?.focus();
-    },
-  });
 }
 
 /** Wire the cross-module callbacks. Call once, before anything runs. */
 export function wireLibraryCallbacks(): void {
   setItemActionHandlers({
     onEdit: (id) => void editPrompt(id),
-    onDelete: (id) => void deletePrompt(id),
+    onDelete: (id, kind) => void deletePrompt(id, kind),
     onToggleFavorite: (prompt) => {
       const id = String(prompt.id);
       void toggleFavorite(id, Boolean(prompt.favorite), (favorite) => {
@@ -82,8 +64,8 @@ export function wireLibraryCallbacks(): void {
       });
     },
     onCopyWithVersion: (id, values) => void copyPromptWithVersion(id, values),
-    onOpenSkill: (id) => openSkill(id),
   });
+  setSkillChangedCallback(refreshAfterSkillChange);
 
   setPromptEditorRefreshCallbacks({
     loadPrompts: reloadListAndPane,

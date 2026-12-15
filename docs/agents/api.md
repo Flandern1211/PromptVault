@@ -5,6 +5,7 @@
 - `GET /api/prompts` — List all items. `?item_type=all|prompt|skill` (default `all`); every item carries `item_type`. A skill item is a `SkillSummary` and has no `prompt` body
 - `POST /api/prompts` — Create new prompt
 - `GET /api/prompts/{id}` — Get specific prompt (requires `read` access: owner, admin, any grantee, or a `legacy_public` prompt; 404 if invisible)
+- `GET /api/prompts/{id}/rendered` — `{"html": ...}`: the prompt text rendered from Markdown with the skill-instructions sanitiser, for the pane's Rendered view (same access as `GET /api/prompts/{id}`; 409 `ITEM_IS_SKILL` for a visible skill)
 - `PUT /api/prompts/{id}` — Update prompt, creates new version (requires `edit` access — owner, admin, or an edit-grantee; `favorite` and `legacy_public: true` are rejected for non-owners)
 - `DELETE /api/prompts/{id}` — Delete prompt (owner/admin only)
 - `GET /api/prompts/search` — Search with filters (default scope: owned ∪ shared-with-me ∪ legacy-public; `?filter=shared-with-me` narrows to explicit grants only; admins see all; `?item_type=` as above; a skill matches on its `SKILL.md` text only; whole words by default, `?partial=true` for substrings, `?case_sensitive=true` to match case in either mode)
@@ -15,7 +16,7 @@
 Full contract: [`specs/011-skill-packages/contracts/skills-api.md`](../../specs/011-skill-packages/contracts/skills-api.md). Errors use `{"detail": {"code", "message", "offending_entry"}}`.
 
 - `POST /api/skills/import` — Create a skill from a `.zip` (`multipart/form-data`: `archive`, optional `category`, `tags`). 201 `{skill, warnings}`; 400 with an error code for a rejected archive (nothing is stored); 413 `LIMIT_UPLOAD_SIZE`. Rate-limited, audit-logged (`skill.import` / `skill.import.rejected`)
-- `GET /api/skills/{id}` — Metadata, sanitised `instructions_html` and the file list
+- `GET /api/skills/{id}` — Metadata, sanitised `instructions_html`, the raw `skill_md` text, `can_edit` (owner only, even for admins) and the file list
 - `GET /api/skills/{id}/files/content?path=` — Text preview of one file (cut to `SKILL_TEXT_PREVIEW_BYTES`; `text` is null for binary files)
 - `GET /api/skills/{id}/files/raw?path=` — Exact bytes of one file (`attachment`, `nosniff`, `CSP: sandbox`)
 - `GET /api/skills/{id}/download` — `<skill-identifier>.zip` in the standard layout, built per request

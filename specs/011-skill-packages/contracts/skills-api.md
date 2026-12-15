@@ -57,6 +57,8 @@ Every 400 and 413 above also writes the audit event `skill.import.rejected` or `
 // SkillDetail = SkillSummary plus:
 {
   "note": "…",
+  "skill_md": "---\nname: pdf-tools\n…",  // raw SKILL.md text, frontmatter included ("Copy SKILL.md", #155)
+  "can_edit": true,                        // the caller may edit details or replace files: the owner only, even for admins (FR-025)
   "instructions_html": "<h1>…</h1>…",   // sanitised (research.md Decision 6), frontmatter removed
   "files": [ { "path": "SKILL.md", "size": 3412, "is_text": true, "sha256": "…" },
              { "path": "references/guide.pdf", "size": 1820554, "is_text": false, "sha256": "…" } ]

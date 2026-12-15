@@ -27,6 +27,7 @@ Remplacez `{id}` par l’identifiant du prompt et `{version_id}` par un identifi
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Lister / rechercher                           | `GET /api/prompts` · `GET /api/prompts/search`                                                                 |
 | Créer / lire / modifier / supprimer           | `POST /api/prompts` · `GET /api/prompts/{id}` · `PUT /api/prompts/{id}` · `DELETE /api/prompts/{id}`           |
+| Afficher le texte d’un prompt en HTML         | `GET /api/prompts/{id}/rendered`                                                                               |
 | Lire l’historique / une version               | `GET /api/prompts/{id}/versions` · `GET /api/prompts/{id}/versions/{version_id}`                               |
 | Restaurer une version                         | `POST /api/prompts/{id}/versions/{version_id}/revert`                                                          |
 | Gérer les partages d’un prompt                | `POST /api/prompts/{id}/shares` · `GET /api/prompts/{id}/shares` · `DELETE /api/prompts/{id}/shares/{user_id}` |

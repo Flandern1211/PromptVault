@@ -19,11 +19,11 @@ In the vault list, a skill shows a **Skill** badge and a short description inste
 2. Pick a `.zip` file. The `SKILL.md` can be at the top of the archive or inside one top-level folder.
 3. Optionally add a category and tags, then choose **Import**.
 
-The skill is saved in one step: if anything is wrong with the archive, nothing is stored. When the import works, the skill opens right away.
+The skill is saved in one step: if anything is wrong with the archive, nothing is stored. When the import works, the skill opens in the reading pane right away.
 
 ## Format warnings {#format-warnings}
 
-PromptVault accepts skills even when they do not follow the format exactly. You then see a notice that lists each rule that was broken, for example a missing name, a name that is not lowercase with hyphens, a description over 1,024 characters, or a `SKILL.md` placed at the top of the archive instead of inside a folder. The warnings stay on the skill's detail view. They never block an import.
+PromptVault accepts skills even when they do not follow the format exactly. You then see a notice that lists each rule that was broken, for example a missing name, a name that is not lowercase with hyphens, a description over 1,024 characters, or a `SKILL.md` placed at the top of the archive instead of inside a folder. The warnings stay with the skill in the reading pane. They never block an import.
 
 ## Limits and rejected archives {#limits-and-rejected-archives}
 
@@ -38,22 +38,24 @@ The message tells you which rule was broken and, where it applies, which entry c
 
 ## Browsing a skill {#browsing-a-skill}
 
-The detail view shows the description, the rendered instructions and the list of files as a tree. Folders come first. You can move through the tree with the arrow keys, open folders with the right arrow and choose a file with Enter.
+Select a skill in the list to open it in the reading pane, like a prompt. It has its own address, so you can bookmark it or reload it. The pane shows the description, the rendered instructions and the list of files as a tree, starting on `SKILL.md`. Folders come first. You can move through the tree with the arrow keys, open folders with the right arrow and choose a file with Enter.
+
+**Copy SKILL.md** copies the whole `SKILL.md` file, frontmatter included, ready to paste into an AI tool.
 
 Text files are shown as read-only text. Binary files show their size and a download link. Nothing in a skill is ever run or shown as a web page, and `${CLAUDE_SKILL_DIR}` or similar markers stay as plain text.
 
 ## Downloading a skill {#downloading-a-skill}
 
-**Download skill** gives you `<skill-name>.zip` with one folder inside, in the standard layout. Every file is identical to the one you imported. The archive name uses the skill identifier, so renaming the title does not change it. You can also download a single file from the viewer.
+**Download .zip**, beside **Copy SKILL.md**, gives you `<skill-name>.zip` with one folder inside, in the standard layout. Every file is identical to the one you imported. The archive name uses the skill identifier, so renaming the title does not change it. You can also download a single file from the viewer.
 
 ## Editing, replacing and deleting {#editing-replacing-and-deleting}
 
-- **Edit details** changes the title, category, tags, note and favorite. The files are not touched, and no version history is created.
-- **Replace files** uploads a new archive. The title, note, tags, category and favorite are kept; the description and identifier come from the new `SKILL.md`. If the new archive is rejected, the skill stays exactly as it was.
-- **Delete skill** moves the skill and all of its files to Trash. Choose **Undo** in the notification or restore it from **Settings → Trash**.
+- **Edit details**, in the **…** menu, changes the title, category, tags, note and favorite. The files are not touched, and no version history is created.
+- **Replace files**, beside **Copy SKILL.md**, uploads a new archive. The title, note, tags, category and favorite are kept; the description and identifier come from the new `SKILL.md`. If the new archive is rejected, the skill stays exactly as it was.
+- **Move to Trash**, in the **…** menu, moves the skill and all of its files to Trash. Choose **Undo** in the notification or restore it from **Settings → Trash**.
 
 ## Search, backups and what skills do not do {#search-backups-and-what-skills-do-not-do}
 
 Search finds a skill by its title, note and the text of its `SKILL.md`. It does not look inside scripts or other bundled files. Skills are included in full database backups and come back identical after a restore.
 
-Skills are private to the person who imported them. They have no version history, no sharing and no placeholders, and bulk prompt export does not include them: export a skill from its own view instead.
+Skills are private to the person who imported them. Administrators can open, download and move any skill to Trash, but only its owner can edit its details or replace its files. They have no version history, no sharing and no placeholders, and bulk prompt export does not include them: download a skill from the reading pane instead.

@@ -22,14 +22,15 @@ Jede Seite der angemeldeten Anwendung zeigt dieselbe obere Leiste, sodass die Na
 Jede Zeile zeigt den Titel, bei Favoriten einen Stern, das Datum der letzten Änderung, die Kategorie und bis zu drei Tags. Wählen Sie eine Zeile aus, um den Prompt im Lesebereich zu öffnen, mit vollständigem Text, Kategorie, Tags, Version, letzter Änderung und Eigentümer.
 
 - **Kopieren** kopiert den Prompt. Enthält er [Platzhalter](./placeholders.md), füllen Sie diese zuerst über dem Text aus.
+- **Rohtext** und **Formatiert** über dem Text wechseln zwischen dem Text, wie er geschrieben ist, und seiner Markdown-Formatierung: Überschriften, Listen, Codeblöcke und Tabellen. Rohtext ist die Voreinstellung, und der Browser merkt sich Ihre Wahl. Platzhalter bleiben in beiden Ansichten hervorgehoben, und **Kopieren** kopiert immer den Rohtext.
 - Das Menü **…** enthält **Bearbeiten**, das Kopieren mit Versionsangabe, **Verlauf**, **Teilen** und **In den Papierkorb verschieben**. Sie sehen nur die Aktionen, die Ihr Zugriff erlaubt.
 - Das Kontrollkästchen einer Zeile wählt sie für Sammelaktionen aus. Am Lesebereich ändert es nichts.
 
-Skills stehen in derselben Liste und tragen die Markierung **Skill**. Ein Klick oder Tippen öffnet den Skill in seiner [eigenen Ansicht](./skills.md).
+Skills stehen in derselben Liste und tragen die Markierung **Skill**. Wenn Sie einen [Skill](./skills.md) auswählen, öffnet er sich wie ein Prompt im Lesebereich, mit **SKILL.md kopieren** als Hauptaktion.
 
 ## Auf einen Prompt verlinken {#linking-to-a-prompt}
 
-Jeder Prompt hat eine eigene Adresse, zum Beispiel `/prompts/42`. Speichern Sie sie als Lesezeichen, laden Sie sie neu oder schicken Sie sie jemandem mit Zugriff; **Zurück** und **Vorwärts** im Browser wechseln zwischen den geöffneten Prompts. Ein aus **Favoriten** oder **Mit mir geteilt** geöffneter Prompt behält diese Ansicht in der Adresse.
+Jeder Prompt hat eine eigene Adresse, zum Beispiel `/prompts/42`. Speichern Sie sie als Lesezeichen, laden Sie sie neu oder schicken Sie sie jemandem mit Zugriff; **Zurück** und **Vorwärts** im Browser wechseln zwischen den geöffneten Prompts. Ein aus **Favoriten** oder **Mit mir geteilt** geöffneter Prompt behält diese Ansicht in der Adresse. Auch Skills haben eine Adresse, zum Beispiel `/skills/12` in der Ansicht **Skills**.
 
 Öffnen Sie die Adresse eines gelöschten oder für Sie nicht zugänglichen Prompts, meldet der Lesebereich, dass der Prompt nicht verfügbar ist. Sind Sie abgemeldet, melden Sie sich zuerst an und gelangen dann zum Prompt zurück.
 
@@ -39,7 +40,7 @@ Jeder Prompt hat eine eigene Adresse, zum Beispiel `/prompts/42`. Speichern Sie 
 | --- | --- |
 | **↑** / **↓** | Vorherige oder nächste Zeile; der Lesebereich folgt |
 | **Pos1** / **Ende** | Erste oder letzte geladene Zeile |
-| **Eingabe** | In den Lesebereich wechseln oder den ausgewählten Skill öffnen |
+| **Eingabe** | In den Lesebereich wechseln |
 | **Esc** | Vom Lesebereich zurück zur ausgewählten Zeile |
 | Buchstaben | Zum nächsten Titel springen, der so beginnt |
 
@@ -63,7 +64,7 @@ Nach 30 Tagen können Einträge automatisch gelöscht werden. **Endgültig lösc
 
 ## Favorisieren {#favoriting}
 
-Markieren Sie einen Prompt mit dem Stern im Lesebereich als Favorit; Favoriten zeigen in der Liste einen Stern. Öffnen Sie **Favoriten** in der oberen Leiste, um nur die von Ihnen am häufigsten genutzten Prompts zu sehen. Nur der Eigentümer des Prompts kann dessen Favoritenstatus umschalten — Favorisieren ist eine persönliche Markierung, keine geteilte. Bei einem Skill setzen Sie das Favoriten-Häkchen beim Bearbeiten der Details in der Skill-Ansicht.
+Markieren Sie einen Prompt mit dem Stern im Lesebereich als Favorit; Favoriten zeigen in der Liste einen Stern. Öffnen Sie **Favoriten** in der oberen Leiste, um nur die von Ihnen am häufigsten genutzten Prompts zu sehen. Nur der Eigentümer des Prompts kann dessen Favoritenstatus umschalten — Favorisieren ist eine persönliche Markierung, keine geteilte. Der Eigentümer eines Skills nutzt denselben Stern im Lesebereich.
 
 ## Filtern und Durchsuchen {#filtering-and-browsing}
 

@@ -19,11 +19,11 @@ En la lista de la bóveda, un skill muestra una insignia **Skill** y una descrip
 2. Selecciona un archivo `.zip`. El `SKILL.md` puede estar en la raíz del archivo o dentro de una única carpeta de primer nivel.
 3. Si quieres, añade una categoría y etiquetas, y elige **Importar**.
 
-El skill se guarda en un solo paso: si algo falla con el archivo, no se guarda nada. Cuando la importación funciona, el skill se abre de inmediato.
+El skill se guarda en un solo paso: si algo falla con el archivo, no se guarda nada. Cuando la importación funciona, el skill se abre de inmediato en el panel de lectura.
 
 ## Avisos de formato {#format-warnings}
 
-PromptVault acepta skills aunque no sigan el formato al pie de la letra. Entonces verás un aviso que enumera cada regla incumplida, por ejemplo un nombre ausente, un nombre que no está en minúsculas con guiones, una descripción de más de 1.024 caracteres o un `SKILL.md` colocado en la raíz del archivo en lugar de dentro de una carpeta. Los avisos permanecen en la vista de detalle del skill. Nunca bloquean una importación.
+PromptVault acepta skills aunque no sigan el formato al pie de la letra. Entonces verás un aviso que enumera cada regla incumplida, por ejemplo un nombre ausente, un nombre que no está en minúsculas con guiones, una descripción de más de 1.024 caracteres o un `SKILL.md` colocado en la raíz del archivo en lugar de dentro de una carpeta. Los avisos permanecen con el skill en el panel de lectura. Nunca bloquean una importación.
 
 ## Límites y archivos rechazados {#limits-and-rejected-archives}
 
@@ -38,22 +38,24 @@ El mensaje indica qué regla se incumple y, cuando corresponde, qué entrada la 
 
 ## Explorar un skill {#browsing-a-skill}
 
-La vista de detalle muestra la descripción, las instrucciones ya formateadas y la lista de archivos como un árbol. Las carpetas van primero. Puedes recorrer el árbol con las flechas, abrir una carpeta con la flecha derecha y elegir un archivo con Intro.
+Selecciona un skill en la lista para abrirlo en el panel de lectura, como un prompt. Tiene su propia dirección, así que puedes guardarlo como marcador o recargar la página. El panel muestra la descripción, las instrucciones ya formateadas y la lista de archivos como un árbol, empezando por `SKILL.md`. Las carpetas van primero. Puedes recorrer el árbol con las flechas, abrir una carpeta con la flecha derecha y elegir un archivo con Intro.
+
+**Copiar SKILL.md** copia el archivo `SKILL.md` completo, con el frontmatter incluido, listo para pegarlo en una herramienta de IA.
 
 Los archivos de texto se muestran como texto de solo lectura. Los archivos binarios muestran su tamaño y un enlace de descarga. Nada de un skill se ejecuta ni se muestra nunca como una página web, y marcadores como `${CLAUDE_SKILL_DIR}` siguen siendo texto sin formato.
 
 ## Descargar un skill {#downloading-a-skill}
 
-**Descargar skill** te da `<nombre-del-skill>.zip` con una sola carpeta dentro, en la disposición estándar. Cada archivo es idéntico al que importaste. El nombre del archivo usa el identificador del skill, así que cambiar el título no lo modifica. También puedes descargar un solo archivo desde el visor.
+**Descargar .zip**, junto a **Copiar SKILL.md**, te da `<nombre-del-skill>.zip` con una sola carpeta dentro, en la disposición estándar. Cada archivo es idéntico al que importaste. El nombre del archivo usa el identificador del skill, así que cambiar el título no lo modifica. También puedes descargar un solo archivo desde el visor.
 
 ## Editar, reemplazar y eliminar {#editing-replacing-and-deleting}
 
-- **Editar detalles** cambia el título, la categoría, las etiquetas, la nota y el favorito. Los archivos no se tocan y no se crea historial de versiones.
-- **Reemplazar archivos** sube un archivo nuevo. Se conservan el título, la nota, las etiquetas, la categoría y el favorito; la descripción y el identificador provienen del nuevo `SKILL.md`. Si el archivo nuevo se rechaza, el skill queda exactamente como estaba.
-- **Eliminar skill** mueve el skill y todos sus archivos a la papelera. Usa **Deshacer** en la notificación o restáuralo desde **Configuración → Papelera**.
+- **Editar detalles**, en el menú **…**, cambia el título, la categoría, las etiquetas, la nota y el favorito. Los archivos no se tocan y no se crea historial de versiones.
+- **Reemplazar archivos**, junto a **Copiar SKILL.md**, sube un archivo nuevo. Se conservan el título, la nota, las etiquetas, la categoría y el favorito; la descripción y el identificador provienen del nuevo `SKILL.md`. Si el archivo nuevo se rechaza, el skill queda exactamente como estaba.
+- **Mover a la papelera**, en el menú **…**, mueve el skill y todos sus archivos a la papelera. Usa **Deshacer** en la notificación o restáuralo desde **Configuración → Papelera**.
 
 ## Búsqueda, copias de seguridad y lo que los skills no hacen {#search-backups-and-what-skills-do-not-do}
 
 La búsqueda encuentra un skill por su título, su nota y el texto de su `SKILL.md`. No mira dentro de los scripts ni de otros archivos incluidos. Los skills se incluyen en las copias de seguridad completas de la base de datos y vuelven idénticos tras una restauración.
 
-Los skills son privados para quien los importó. No tienen historial de versiones, ni uso compartido, ni marcadores de posición, y la exportación masiva de prompts no los incluye: exporta un skill desde su propia vista.
+Los skills son privados para quien los importó. Los administradores pueden abrir, descargar y mover a la papelera cualquier skill, pero solo su propietario puede editar sus detalles o reemplazar sus archivos. No tienen historial de versiones, ni uso compartido, ni marcadores de posición, y la exportación masiva de prompts no los incluye: descarga un skill desde el panel de lectura.
