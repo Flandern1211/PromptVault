@@ -580,7 +580,18 @@
       "strengthStrong": "Mot de passe fort",
       "loginLink": "Se connecter"
     },
+    "temporaryPassword": {
+      "title": "Modifiez votre mot de passe temporaire",
+      "instructions": "Choisissez un nouveau mot de passe, puis reconnectez-vous pour continuer.",
+      "current": "Mot de passe temporaire",
+      "save": "Modifier le mot de passe",
+      "changed": "Mot de passe modifié. Connectez-vous avec votre nouveau mot de passe."
+    },
     "forgotPassword": {
+      "disabled": "La récupération par e-mail est désactivée sur cette instance. Contactez votre administrateur ou le support pour récupérer votre compte.",
+      "operatorGuide": "Guide de récupération pour les administrateurs",
+      "checkEmail": "Consultez votre messagerie",
+      "checkSpam": "Consultez vos courriers indésirables ou contactez votre administrateur si vous avez besoin d’aide.",
       "title": "Mot de passe oublié",
       "subtitle": "Entrez votre email pour recevoir un lien de réinitialisation",
       "email": "E-mail",

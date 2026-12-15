@@ -188,6 +188,69 @@ class TestLoginEnforcementFlow:
             "recovery_codes": confirm_response.json()["recovery_codes"],
         }
 
+    @pytest.mark.parametrize("local", [False, True])
+    def test_password_recovery_preserves_enrollment_and_codes(
+        self, auth_client: TestClient, test_db_engine, local: bool
+    ):
+        from unittest.mock import patch
+
+        from sqlalchemy.orm import Session
+
+        from src.config.auth_config import auth_settings
+        from src.db.repositories.user_repository import UserRepository
+        from src.web.routers.auth_shared import get_password_reset_service
+
+        enrolled = self._register_and_enroll(auth_client)
+        old_challenge = auth_client.post(
+            "/api/auth/login",
+            json={
+                "username_or_email": enrolled["username"],
+                "password": self.LOGIN_PASSWORD,
+            },
+        ).json()["challenge_token"]
+        new_password = "Recovered-Account123!"
+        with Session(test_db_engine) as session:
+            user = UserRepository(session).get_by_username(enrolled["username"])
+            assert user is not None
+            service = get_password_reset_service(session=session, config=auth_settings)
+            with patch.object(service, "_send_reset_email") as send:
+                service.request_password_reset(user.email)
+            token = send.call_args.kwargs["token"]
+            if local:
+                service.reset_locally(user.id, new_password, temporary=False)
+                session.commit()
+                assert not service.verify_reset_token(token)[0]
+            else:
+                changed = auth_client.post(
+                    "/api/auth/password-reset/confirm",
+                    json={
+                        "token": token,
+                        "new_password": new_password,
+                        "confirm_new_password": new_password,
+                    },
+                )
+                assert changed.status_code == 200
+
+        code = enrolled["recovery_codes"][0]
+        assert (
+            auth_client.post(
+                "/api/auth/login/2fa",
+                json={"challenge_token": old_challenge, "code": code},
+            ).status_code
+            == 410
+        )
+        fresh_challenge = auth_client.post(
+            "/api/auth/login",
+            json={"username_or_email": enrolled["username"], "password": new_password},
+        ).json()["challenge_token"]
+        assert (
+            auth_client.post(
+                "/api/auth/login/2fa",
+                json={"challenge_token": fresh_challenge, "code": code},
+            ).status_code
+            == 200
+        )
+
     def test_password_challenge_wrong_then_correct_code_then_tokens(
         self, auth_client: TestClient
     ):
@@ -681,7 +744,7 @@ class TestAdminEnforcedPolicyFlow:
         assert viewer_login.get("enrollment_required", False) is False
         assert "access_token" in viewer_login
 
-    def test_unset_policy_removes_enforcement(
+    def test_unenrolled_admin_cannot_disable_enrollment_policy(
         self, policy_client: TestClient, test_db_engine
     ):
         admin_data = _register_named(
@@ -691,21 +754,21 @@ class TestAdminEnforcedPolicyFlow:
         admin_login = self._login(policy_client, "policyadmin4")
         admin_headers = {"Authorization": f"Bearer {admin_login['access_token']}"}
 
-        policy_client.put(
+        set_policy = policy_client.put(
             "/api/admin/2fa/policy",
             json={"role": "admin", "required": True},
             headers=admin_headers,
         )
-        enforced_login = self._login(policy_client, "policyadmin4")
-        assert enforced_login["enrollment_required"] is True
+        assert set_policy.status_code == 200
+        assert self._login(policy_client, "policyadmin4")["enrollment_required"] is True
 
-        policy_client.put(
+        disable_policy = policy_client.put(
             "/api/admin/2fa/policy",
             json={"role": "admin", "required": False},
             headers=admin_headers,
         )
-        unenforced_login = self._login(policy_client, "policyadmin4")
-        assert unenforced_login.get("enrollment_required", False) is False
+        assert disable_policy.status_code == 403
+        assert self._login(policy_client, "policyadmin4")["enrollment_required"] is True
 
     def test_non_enrolled_required_role_blocked_from_protected_endpoints(
         self, policy_client: TestClient, test_db_engine

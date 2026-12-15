@@ -170,6 +170,7 @@ class TokenResponse(BaseModel):
         ...,
         description="User information",
     )
+    password_change_required: bool = False
     enrollment_required: bool = Field(
         default=False,
         description=(

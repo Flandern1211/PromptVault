@@ -578,7 +578,18 @@
       "strengthStrong": "Starkes Passwort",
       "loginLink": "Anmelden"
     },
+    "temporaryPassword": {
+      "title": "Ändern Sie Ihr temporäres Passwort",
+      "instructions": "Wählen Sie ein neues Passwort und melden Sie sich erneut an.",
+      "current": "Temporäres Passwort",
+      "save": "Passwort ändern",
+      "changed": "Passwort geändert. Melden Sie sich mit Ihrem neuen Passwort an."
+    },
     "forgotPassword": {
+      "disabled": "Die Wiederherstellung per E-Mail ist für diese Instanz deaktiviert. Wenden Sie sich an Ihre Administration oder den Support, um Ihr Konto wiederherzustellen.",
+      "operatorGuide": "Anleitung zur Kontowiederherstellung",
+      "checkEmail": "Prüfen Sie Ihr Postfach",
+      "checkSpam": "Prüfen Sie Ihren Spam-Ordner oder wenden Sie sich bei Bedarf an Ihre Administration.",
       "title": "Passwort vergessen",
       "subtitle": "Geben Sie Ihre E-Mail ein, um einen Link zum Zurücksetzen zu erhalten",
       "email": "E-Mail",

@@ -83,7 +83,7 @@
 
       <!-- Login Card -->
       <div class="p-8 max-w-md w-full">
-        <form id="login-form" class="space-y-4" novalidate>
+        <form id="login-form" method="post" class="space-y-4" novalidate>
           <div
             id="login-error-summary"
             class="validation-error-banner"
@@ -185,6 +185,7 @@
           <div class="border-t pt-4 mt-4">
             <button
               type="submit"
+              disabled
               class="w-full px-4 py-3 text-base font-semibold bg-blue-800 text-white rounded-lg hover:bg-blue-900 transition focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
               data-i18n="auth.login.loginButton"
             >
@@ -227,9 +228,29 @@
           </p>
         </div>
 
+        <form id="temporary-password-form" method="post" class="hidden space-y-4">
+          <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100" data-i18n="auth.temporaryPassword.title">Change your temporary password</h2>
+          <p class="text-sm text-gray-700 dark:text-gray-300" data-i18n="auth.temporaryPassword.instructions">Choose a new password, then sign in again to continue.</p>
+          <div>
+            <label for="temporary-password-current" class="block text-sm font-medium dark:text-gray-100" data-i18n="auth.temporaryPassword.current">Temporary password</label>
+            <input id="temporary-password-current" type="password" required maxlength="128" autocomplete="current-password" class="w-full rounded-md border px-3 py-2 dark:bg-gray-800 dark:text-gray-100" />
+          </div>
+          <div>
+            <label for="temporary-password-new" class="block text-sm font-medium dark:text-gray-100" data-i18n="auth.resetPassword.password">New password</label>
+            <input id="temporary-password-new" type="password" required maxlength="128" autocomplete="new-password" class="w-full rounded-md border px-3 py-2 dark:bg-gray-800 dark:text-gray-100" />
+          </div>
+          <div>
+            <label for="temporary-password-confirm" class="block text-sm font-medium dark:text-gray-100" data-i18n="auth.resetPassword.confirmPassword">Confirm password</label>
+            <input id="temporary-password-confirm" type="password" required maxlength="128" autocomplete="new-password" class="w-full rounded-md border px-3 py-2 dark:bg-gray-800 dark:text-gray-100" />
+          </div>
+          <p id="temporary-password-error" role="alert" class="text-sm text-red-700 dark:text-red-300"></p>
+          <button type="submit" class="w-full rounded-lg bg-blue-800 px-4 py-3 font-semibold text-white focus-visible:ring-2 focus-visible:ring-blue-500" data-i18n="auth.temporaryPassword.save">Change password</button>
+        </form>
+        <p id="temporary-password-status" role="status" class="hidden mt-4 text-sm text-gray-700 dark:text-gray-300" data-i18n="auth.temporaryPassword.changed">Password changed. Sign in with your new password.</p>
+
         <!-- 2FA Challenge Step (hidden by default; shown after password success
              when the account has 2FA enabled) -->
-        <form id="totp-challenge-form" class="hidden space-y-4" novalidate>
+        <form id="totp-challenge-form" method="post" class="hidden space-y-4" novalidate>
           <h2
             class="text-lg font-semibold text-gray-900 dark:text-gray-100"
             data-i18n="auth.login.twoFactorTitle"

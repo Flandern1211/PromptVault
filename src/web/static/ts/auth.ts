@@ -374,6 +374,61 @@ function storeAuthTokens(accessToken: string, refreshToken: string, rememberMe: 
   secondaryStorage.removeItem('refresh_token');
 }
 
+function showTemporaryPasswordForm(accessToken: string): void {
+  const form = document.querySelector<HTMLFormElement>('#temporary-password-form');
+  const error = document.getElementById('temporary-password-error');
+  const button = form?.querySelector('button');
+  if (!form || !error || !button) return;
+
+  clearStoredTokens();
+  pendingChallengeToken = null;
+  (document.getElementById('login-form') as HTMLFormElement | null)?.reset();
+  (document.getElementById('totp-challenge-form') as HTMLFormElement | null)?.reset();
+  hideElement(document.getElementById('login-form'));
+  hideElement(document.getElementById('totp-challenge-form'));
+  hideElement(document.getElementById('temporary-password-status'));
+  showElement(form);
+  document.getElementById('temporary-password-current')?.focus();
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    error.textContent = '';
+    button.disabled = true;
+    try {
+      const response = await fetch(`${API_BASE}/change-password`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          old_password: getInputValue('temporary-password-current'),
+          new_password: getInputValue('temporary-password-new'),
+          confirm_new_password: getInputValue('temporary-password-confirm'),
+        }),
+      });
+      if (!response.ok) {
+        const data = (await response.json()) as { detail?: string; details?: string[] };
+        error.textContent =
+          data.detail || data.details?.join(' ') || t('messages.error') || 'An error occurred';
+        return;
+      }
+
+      form.reset();
+      form.onsubmit = null;
+      hideElement(form);
+      resetToPasswordStep();
+      showElement(document.getElementById('temporary-password-status'));
+      document.getElementById('username-or-email')?.focus();
+    } catch (error_) {
+      reportError('auth', 'temporary-password', error_);
+      error.textContent = t('messages.error') || 'An error occurred';
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
 async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
   event.preventDefault();
   setChallengeError('');
@@ -411,10 +466,15 @@ async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
       access_token?: string;
       refresh_token?: string;
       user?: { theme?: string };
+      password_change_required?: boolean;
       detail?: string;
     };
 
     if (response.ok && data.access_token && data.refresh_token) {
+      if (data.password_change_required) {
+        showTemporaryPasswordForm(data.access_token);
+        return;
+      }
       storeAuthTokens(data.access_token, data.refresh_token, pendingRememberMe);
       if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
       showNotification(t('auth.login.twoFactorSuccess') || 'Login successful!', 'success');
@@ -520,6 +580,7 @@ async function handleLoginSubmit(event: Event): Promise<void> {
       access_token?: string;
       refresh_token?: string;
       user?: { theme?: string };
+      password_change_required?: boolean;
       challenge_token?: string;
       enrollment_required?: boolean;
       detail?: string;
@@ -534,6 +595,10 @@ async function handleLoginSubmit(event: Event): Promise<void> {
     if (response.ok) {
       if (!data.access_token || !data.refresh_token) {
         showNotification(t('messages.error') || 'An error occurred', 'error');
+        return;
+      }
+      if (data.password_change_required) {
+        showTemporaryPasswordForm(data.access_token);
         return;
       }
       storeAuthTokens(data.access_token, data.refresh_token, rememberMe);
@@ -736,6 +801,7 @@ function setupLoginForm(): void {
 
   setupPasswordToggle('toggle-password', 'password');
   form.addEventListener('submit', handleLoginSubmit);
+  form.querySelector('button[type=submit]')?.removeAttribute('disabled');
   setupTwoFactorChallengeForm();
 
   // Live validation (T-ACC025): required fields.

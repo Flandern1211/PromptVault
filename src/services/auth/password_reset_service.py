@@ -57,12 +57,18 @@ References:
 import hashlib
 import logging
 import secrets
+import smtplib
+import ssl
 from datetime import UTC, datetime, timedelta
+from email.headerregistry import Address
+from email.message import EmailMessage
 
 from src.config.auth_config import AuthConfig
 from src.db.repositories.password_reset_token_repository import (
     PasswordResetTokenRepository,
 )
+from src.db.repositories.session_repository import SessionRepository
+from src.db.repositories.totp_repository import TotpRepository
 from src.db.repositories.user_repository import UserRepository
 from src.services.auth.password_service import PasswordService
 from src.services.exceptions import (
@@ -174,10 +180,14 @@ class PasswordResetService:
                 context={"email": email, "ip_address": ip_address},
             )
 
+        self.user_repository.lock_for_password_recovery(user.id)
+
         # Check rate limiting (max 3 requests per hour)
         recent_count = self.token_repository.count_recent_tokens(
             user_id=user.id,
-            minutes=self.config.rate_limit_password_reset_window_seconds // 60,
+            window=timedelta(
+                seconds=self.config.rate_limit_password_reset_window_seconds
+            ),
         )
 
         if recent_count >= self.config.rate_limit_password_reset_attempts:
@@ -239,8 +249,9 @@ class PasswordResetService:
             },
         )
 
-        # Send reset email (currently stubbed)
-        self._send_reset_email(email=email, token=plain_token, username=user.username)
+        recipient, username = user.email, user.username
+        self.token_repository.session.commit()
+        self._send_reset_email(email=recipient, token=plain_token, username=username)
 
     def verify_reset_token(self, token: str) -> tuple[bool, str]:
         """Verify password reset token validity.
@@ -330,9 +341,7 @@ class PasswordResetService:
             return True, user.id
 
         except Exception as e:
-            logger.error(
-                f"Error verifying password reset token: {str(e)}", exc_info=True
-            )
+            logger.error("Error verifying password reset token (%s)", type(e).__name__)
             return False, "An error occurred while verifying the token"
 
     def reset_password(self, token: str, new_password: str) -> bool:
@@ -429,16 +438,11 @@ class PasswordResetService:
         # Hash the new password
         password_hash = self.password_service.hash_password(new_password)
 
-        # Update user's password
-        self.user_repository.update_password_hash(
-            user_id=user.id, password_hash=password_hash
-        )
+        self.user_repository.lock_for_password_recovery(user.id)
+        if not self.token_repository.mark_token_used(token_record.id):
+            raise TokenAlreadyUsedError(context={"token_id": token_record.id})
 
-        # Mark this token as used
-        self.token_repository.mark_token_used(token_record.id)
-
-        # Invalidate all other unused tokens for this user
-        invalidated_count = self.token_repository.invalidate_user_tokens(user.id)
+        invalidated_count = self._apply_reset(user.id, password_hash)
 
         logger.info(
             f"Password reset successful for user {user.id}",
@@ -514,86 +518,65 @@ class PasswordResetService:
         """
         return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
+    def _apply_reset(
+        self, user_id: str, password_hash: str, *, temporary: bool = False
+    ) -> int:
+        self.user_repository.update_password_hash(
+            user_id, password_hash, temporary=temporary
+        )
+        self.user_repository.unlock_account(user_id)
+        session = self.token_repository.session
+        SessionRepository(session).revoke_all_user_sessions(user_id)
+        TotpRepository(session).delete_user_login_challenges(user_id)
+        return self.token_repository.invalidate_user_tokens(user_id)
+
+    def reset_locally(self, user_id: str, password: str, *, temporary: bool) -> None:
+        """Apply an operator reset in the caller's transaction."""
+        valid, errors = self.password_service.validate_password_policy(password)
+        if not valid:
+            raise PasswordPolicyError(
+                "Password does not meet policy requirements", errors=errors
+            )
+        password_hash = self.password_service.hash_password(password)
+        self.user_repository.lock_for_password_recovery(user_id)
+        self._apply_reset(user_id, password_hash, temporary=temporary)
+
     def _send_reset_email(self, email: str, token: str, username: str) -> None:
-        """Send password reset email to user.
+        if not self.config.password_reset_email_enabled:
+            return
 
-        TODO: Implement actual SMTP email sending
-        Currently this is a stub that logs the email content for testing.
+        try:
+            message = EmailMessage()
+            message["Subject"] = "Reset your PromptVault password"
+            message["From"] = Address(
+                display_name=self.config.email_from_name,
+                addr_spec=self.config.email_from_address,
+            )
+            message["To"] = Address(addr_spec=email)
+            message.set_content(
+                f"Hello {username},\n\n"
+                f"Reset your PromptVault password: {self.config.get_password_reset_url(token)}\n\n"
+                "If you did not request a reset, you can ignore this message.\n"
+            )
 
-        Args:
-            email: Recipient email address
-            token: Password reset token (plain text)
-            username: User's username for personalization
-
-        Future Implementation:
-            This method should:
-            1. Connect to SMTP server using config.smtp_config_dict
-            2. Create HTML and plain text email templates
-            3. Include reset URL with token
-            4. Send email asynchronously if possible
-            5. Handle email sending errors gracefully
-            6. Log email sending events
-
-        Example SMTP Integration:
-            >>> import smtplib
-            >>> from email.mime.text import MIMEText
-            >>> from email.mime.multipart import MIMEMultipart
-            >>>
-            >>> msg = MIMEMultipart('alternative')
-            >>> msg['Subject'] = 'Password Reset Request'
-            >>> msg['From'] = self.config.email_from_address
-            >>> msg['To'] = email
-            >>>
-            >>> reset_url = self.config.get_password_reset_url(token)
-            >>> html_body = f"Click here to reset: <a href='{reset_url}'>{reset_url}</a>"
-            >>> msg.attach(MIMEText(html_body, 'html'))
-            >>>
-            >>> with smtplib.SMTP(self.config.smtp_host, self.config.smtp_port) as server:
-            ...     server.starttls()
-            ...     server.login(self.config.smtp_username, self.config.smtp_password)
-            ...     server.send_message(msg)
-        """
-        # SECURITY: never log the reset URL or token. It is a bearer credential:
-        # anyone who can read the logs could reset the account's password.
-        logger.info(
-            "Password reset email (STUB - not actually sent)",
-            extra={
-                "recipient": email,
-                "username": username,
-                "expires_in_seconds": self.config.password_reset_token_expire_seconds,
-            },
-        )
-
-        # Log the email details in a human-readable format for testing
-        logger.debug(
-            f"\n{'='*80}\n"
-            f"PASSWORD RESET EMAIL (Development Mode)\n"
-            f"{'='*80}\n"
-            f"To: {email}\n"
-            f"From: {self.config.email_from_name} <{self.config.email_from_address}>\n"
-            f"Subject: Password Reset Request\n"
-            f"{'-'*80}\n"
-            f"Hello {username},\n"
-            f"\n"
-            f"You requested a password reset for your PromptVault account.\n"
-            f"\n"
-            f"Click the link below to reset your password:\n"
-            f"[reset link intentionally not logged]\n"
-            f"\n"
-            f"This link will expire in {self.config.password_reset_token_expire_seconds // 60} minutes.\n"
-            f"\n"
-            f"If you didn't request this reset, please ignore this email.\n"
-            f"\n"
-            f"Best regards,\n"
-            f"The PromptVault Team\n"
-            f"{'='*80}\n"
-        )
-
-        # TODO: Implement actual SMTP email sending
-        # When implementing:
-        # 1. Use self.config.smtp_config_dict for connection settings
-        # 2. Create proper HTML and plain text templates
-        # 3. Handle SMTP errors and log them
-        # 4. Consider using an async email queue for production
-        # 5. Add email rate limiting if needed
-        # 6. Track email delivery status
+            context = ssl.create_default_context()
+            host, port = self.config.smtp_host, self.config.smtp_port
+            if self.config.smtp_use_tls:
+                connection = smtplib.SMTP(host, port, timeout=5)
+            else:
+                connection = smtplib.SMTP_SSL(host, port, timeout=5, context=context)
+            try:
+                if self.config.smtp_use_tls:
+                    connection.starttls(context=context)
+                if self.config.smtp_username:
+                    connection.login(
+                        self.config.smtp_username,
+                        self.config.smtp_password.get_secret_value(),
+                    )
+                connection.send_message(message)
+            finally:
+                connection.close()
+        except (OSError, ValueError, smtplib.SMTPException) as exc:
+            logger.warning(
+                "Password reset email delivery failed (%s)", type(exc).__name__
+            )

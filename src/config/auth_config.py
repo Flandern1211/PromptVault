@@ -65,8 +65,9 @@ Example:
 """
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -290,18 +291,17 @@ class AuthConfig(BaseSettings):
     )
 
     # Email Configuration
+    password_reset_email_enabled: bool = False
     smtp_host: str = Field(
         default="smtp.example.com", description="SMTP server hostname"
     )
     smtp_port: int = Field(default=587, gt=0, le=65535, description="SMTP server port")
     smtp_use_tls: bool = Field(
-        default=True, description="Enable TLS encryption for SMTP connection"
+        default=True, description="Use STARTTLS; false selects implicit TLS"
     )
-    smtp_username: str = Field(
-        default="noreply@example.com", description="SMTP authentication username"
-    )
-    smtp_password: str = Field(
-        default="changeme", description="SMTP authentication password"
+    smtp_username: str = Field(default="", description="SMTP authentication username")
+    smtp_password: SecretStr = Field(
+        default=SecretStr(""), description="SMTP authentication password"
     )
     email_from_address: str = Field(
         default="noreply@example.com", description="Email sender address"
@@ -333,6 +333,7 @@ class AuthConfig(BaseSettings):
         case_sensitive=False,  # Allow case-insensitive env var matching
         extra="ignore",  # Ignore extra environment variables
         frozen=True,  # Make config immutable after initialization
+        hide_input_in_errors=True,
         validate_assignment=True,  # Validate on assignment attempts
     )
 
@@ -397,7 +398,7 @@ class AuthConfig(BaseSettings):
             raise ValueError("Redis URL must start with redis:// or rediss://")
         return v
 
-    @field_validator("email_from_address", "smtp_username")
+    @field_validator("email_from_address")
     @classmethod
     def validate_email(cls, v: str) -> str:
         """Validate email address format (basic validation).
@@ -412,7 +413,7 @@ class AuthConfig(BaseSettings):
             ValueError: If email format is invalid
         """
         if "@" not in v or "." not in v.split("@")[1]:
-            raise ValueError(f"Invalid email address format: {v}")
+            raise ValueError("Invalid sender email address")
         return v.lower()
 
     @field_validator("app_base_url")
@@ -433,6 +434,24 @@ class AuthConfig(BaseSettings):
             raise ValueError("APP_BASE_URL must start with http:// or https://")
         # Remove trailing slash for consistency
         return v.rstrip("/")
+
+    @model_validator(mode="after")
+    def validate_password_reset_email(self) -> "AuthConfig":
+        if self.password_reset_email_enabled:
+            url = urlsplit(self.app_base_url)
+            if (
+                url.scheme != "https"
+                or not url.hostname
+                or url.username is not None
+                or "?" in self.app_base_url
+                or "#" in self.app_base_url
+            ):
+                raise ValueError("Password reset email requires an HTTPS APP_BASE_URL")
+            if bool(self.smtp_username) != bool(self.smtp_password.get_secret_value()):
+                raise ValueError(
+                    "Set both SMTP_USERNAME and SMTP_PASSWORD, or leave both empty"
+                )
+        return self
 
     # Helper Properties
 
@@ -601,7 +620,7 @@ class AuthConfig(BaseSettings):
         Returns:
             Complete password reset URL
         """
-        return f"{self.app_base_url}/auth/reset-password?token={token}"
+        return f"{self.app_base_url}/auth/reset-password#token={token}"
 
     def get_email_verification_url(self, token: str) -> str:
         """Generate email verification URL with token.

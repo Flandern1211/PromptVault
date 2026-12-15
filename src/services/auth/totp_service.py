@@ -33,6 +33,7 @@ from jwt.exceptions import InvalidTokenError as JWTInvalidTokenError
 
 from src.db.models.user import User
 from src.db.repositories.totp_repository import TotpRepository
+from src.db.repositories.user_repository import UserRepository
 from src.services.auth.jwt_service import JWTService
 from src.services.auth.lockout_service import LockoutService
 from src.services.auth.password_service import PasswordService
@@ -440,6 +441,7 @@ class TotpService:
         challenge_id = claims["jti"]
         user_id = claims["sub"]
 
+        UserRepository(self.totp_repository.session).lock_for_password_recovery(user_id)
         challenge = self.totp_repository.get_valid_challenge(challenge_id)
         if challenge is None:
             raise TotpChallengeExpiredError(context={"challenge_id": challenge_id})

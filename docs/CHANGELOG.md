@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Password recovery supports opt-in encrypted SMTP and an interactive operator command for instances without email. Both recovery methods preserve existing 2FA and revoke prior sessions. Temporary passwords must be changed before accessing the app (#39).
+
 - Backup settings expand on demand, and the admin user list keeps role, status, and actions readable on phones. Primary actions, category chips, and notices follow the Quiet Archive design system (#157).
 
 - Scheduled backups are recorded as `full` instead of taking the schedule frequency (`daily`, `weekly`, `monthly`) as their kind, and a data migration corrects existing rows. Every backup is a full backup that restores on its own; the user guide no longer promises incremental backups, which the application never created, and `create_backup` rejects any other kind (#243).

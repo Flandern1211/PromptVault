@@ -235,7 +235,19 @@ class UserRepository(BaseRepository[User]):
             user.is_active = True
             self.session.flush()
 
-    def update_password_hash(self, user_id: str, password_hash: str) -> None:
+    def lock_for_password_recovery(self, user_id: str) -> None:
+        """Serialize password and recovery token writes for this account."""
+        self.session.query(User).filter_by(id=user_id).update(
+            {
+                User.password_changed_at: User.password_changed_at,
+                User.updated_at: User.updated_at,
+            },
+            synchronize_session=False,
+        )
+
+    def update_password_hash(
+        self, user_id: str, password_hash: str, *, temporary: bool = False
+    ) -> None:
         """Update user's password hash and password_changed_at timestamp.
 
         Args:
@@ -246,6 +258,7 @@ class UserRepository(BaseRepository[User]):
         if user:
             user.password_hash = password_hash
             user.password_changed_at = datetime.now(UTC)
+            user.must_change_password = temporary
             self.session.flush()
 
     def get_active_users(self, skip: int = 0, limit: int | None = None) -> list[User]:

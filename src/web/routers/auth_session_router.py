@@ -180,6 +180,7 @@ def login(
             expires_in=result["expires_in"],
             user=user_response,
             enrollment_required=result.get("enrollment_required", False),
+            password_change_required=result.get("password_change_required", False),
         )
 
         # Set HTTP-only cookies for web clients
@@ -350,6 +351,7 @@ def exchange_2fa_challenge(
             token_type="Bearer",
             expires_in=result["expires_in"],
             user=user_response,
+            password_change_required=result.get("password_change_required", False),
         )
 
         json_response = JSONResponse(content=response.model_dump(mode="json"))
@@ -534,6 +536,7 @@ def refresh(
             token_type="Bearer",
             expires_in=result["expires_in"],
             user=user_response,
+            password_change_required=result.get("password_change_required", False),
         )
 
         # Set HTTP-only cookies with new tokens
