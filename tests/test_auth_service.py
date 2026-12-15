@@ -538,7 +538,8 @@ class TestLogin:
         mock_password_service.verify_password.return_value = False
 
         # Act & Assert
-        with pytest.raises(AccountLockedError) as exc_info:
+        # SEC-AUTH-010: locked by this attempt, but not announced to the caller
+        with pytest.raises(InvalidCredentialsError):
             auth_service.login(
                 username_or_email="testuser",
                 password="wrongpassword",
@@ -546,7 +547,6 @@ class TestLogin:
                 user_agent="Mozilla/5.0",
             )
 
-        assert "locked after" in str(exc_info.value)
         mock_user_repository.lock_account.assert_called_once()
 
     def test_account_locked_cannot_login(
@@ -1484,7 +1484,7 @@ class TestSecurityFeatures:
         mock_password_service.verify_password.return_value = False
 
         # Act & Assert
-        with pytest.raises(AccountLockedError):
+        with pytest.raises(InvalidCredentialsError):
             auth_service.login(
                 username_or_email="testuser",
                 password="wrong",

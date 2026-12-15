@@ -125,6 +125,7 @@ from src.services.auth.totp_policy_service import TotpPolicyService
 from src.services.auth.totp_service import TotpChallengeResult, TotpService
 from src.services.exceptions import (
     AccountInactiveError,
+    AccountLockedError,
     EmailAlreadyExistsError,
     InvalidCredentialsError,
     InvalidTokenError,
@@ -358,19 +359,40 @@ class AuthService:
                 context={"identifier": username_or_email},
             )
 
-        # Check account lockout status (unlocking if the lock has expired)
-        self.lockout_service.enforce_account_lockout(user)
-
-        # Check if account is active
-        if not user.is_active:
-            raise AccountInactiveError(
+        # SEC-AUTH-010: a caller who has not proved the password must get the
+        # same answer as for an unknown account, so the lock and deactivation
+        # states are only revealed after a correct password. Wrong passwords
+        # against a locked or inactive account are not counted again.
+        try:
+            self.lockout_service.enforce_account_lockout(user)
+            state_error: Exception | None = None
+        except AccountLockedError as e:
+            state_error = e
+        if state_error is None and not user.is_active:
+            state_error = AccountInactiveError(
                 f"Account is not active: {user.id}",
                 context={"user_id": user.id},
             )
 
+        if state_error is not None:
+            if not self.password_service.verify_password(password, user.password_hash):
+                raise InvalidCredentialsError(
+                    f"Wrong password for a {type(state_error).__name__} account",
+                    context={"user_id": user.id},
+                ) from state_error
+            raise state_error
+
         # Verify password, handling failed-attempt tracking and lockout
         verified_hash = user.password_hash
-        self.lockout_service.verify_login_password(user, password)
+        try:
+            self.lockout_service.verify_login_password(user, password)
+        except AccountLockedError as e:
+            # The failing attempt itself locked the account (audit trail keeps
+            # the reason); the caller still sees a plain credentials failure.
+            raise InvalidCredentialsError(
+                "Invalid password; account locked by this attempt",
+                context=e.context,
+            ) from e
 
         # A reset may have committed while Argon2 verified the old password.
         self.user_repo.lock_for_account_recovery(user.id)
