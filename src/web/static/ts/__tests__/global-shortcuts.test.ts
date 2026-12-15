@@ -31,6 +31,7 @@ function libraryActions() {
     promptTitle: () => null,
     showVersionHistory: vi.fn(),
     showNewPromptForm: vi.fn(),
+    saveEditor: vi.fn(),
     requestPromptEditorClose: vi.fn(),
     isConfirmingDiscard: () => false,
     isEditorOpen: () => false,

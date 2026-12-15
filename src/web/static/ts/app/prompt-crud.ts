@@ -504,22 +504,17 @@ export { restoreListItem };
 
 /** Toggles of one item run in order, so a fast double click cannot reorder them. */
 const favoriteQueues = new Map<string, Promise<unknown>>();
-/**
- * Per item, whether a click is waiting behind the request in flight. That
- * waiting click computes its value only once the request has stored its
- * result, so it never asks for a value the server already holds.
- */
-const favoriteQueued = new Set<string>();
+/** How many clicks for an item have not settled yet, including the running one. */
+const favoriteQueued = new Map<string, number>();
 /** The last value the server stored for an item, when its answer said so. */
 const favoriteStored = new Map<string, boolean>();
-/**
- * The flag each click started from, recorded when the click is made. The
- * star and the row show the new value at once, so a click waiting in the
- * queue reads this instead of what is on screen, and a failed request that
- * puts the old value back cannot steer the next click into asking for the
- * value the server already holds.
- */
-const favoriteAsked = new Map<string, boolean>();
+
+export interface FavoriteIntent {
+  /** The flag shown when the click happened, before optimistic painting. */
+  before: boolean;
+  /** The explicit value this click asked the server to store. */
+  target: boolean;
+}
 
 /** One id per item: the star, the row and the pane may each pass a number or its string form. */
 function favoriteKey(id: PromptId, kind: 'prompt' | 'skill'): string {
@@ -547,20 +542,17 @@ function shownFavorite(id: PromptId, kind: 'prompt' | 'skill'): boolean | undefi
 export async function setFavorite(
   id: PromptId,
   kind: 'prompt' | 'skill',
-  apply: (favorite: boolean) => void
+  apply: (favorite: boolean) => void,
+  intent?: FavoriteIntent
 ): Promise<boolean | null> {
   const key = favoriteKey(id, kind);
   const previous = favoriteQueues.get(key);
-  if (previous) favoriteQueued.add(key);
-  // The click is answered by the flag its star showed when it was made, not
-  // by what is on screen when its turn comes: the star and the row already
-  // show the new value, and a failed request may have put the old one back.
-  const asked = shownFavorite(id, kind) ?? favoriteStored.get(key) ?? false;
+  favoriteQueued.set(key, (favoriteQueued.get(key) ?? 0) + 1);
+  // Capture each click before it enters the queue. Optimistic callers pass the
+  // pre-paint snapshot; legacy callers can still derive it from what is shown.
+  const before = intent?.before ?? shownFavorite(id, kind) ?? favoriteStored.get(key) ?? false;
+  const target = intent?.target ?? !before;
   const run = (previous ?? Promise.resolve()).then(async (): Promise<boolean | null> => {
-    const before = favoriteAsked.get(key) ?? asked;
-    const target = !before;
-    favoriteAsked.delete(key);
-    favoriteQueued.delete(key);
     apply(target);
     try {
       const response =
@@ -579,23 +571,22 @@ export async function setFavorite(
       reportAppIssue('setFavorite', error, { promptId: id });
       showNotification(t('messages.error'), 'error');
       reportIfGone(error, id);
-      favoriteAsked.delete(key);
       // A click already waiting behind this one still decides the final value.
-      if (favoriteQueued.has(key)) return null;
+      if ((favoriteQueued.get(key) ?? 0) > 1) return null;
       // Put back what was on screen before this click.
       apply(before);
       return before;
     }
   });
   favoriteQueues.set(key, run);
-  // The click ran against this flag; a click waiting behind it starts there.
-  favoriteAsked.set(key, asked);
   try {
     return await run;
   } finally {
+    const pending = Math.max(0, (favoriteQueued.get(key) ?? 1) - 1);
+    if (pending === 0) favoriteQueued.delete(key);
+    else favoriteQueued.set(key, pending);
     if (favoriteQueues.get(key) === run) {
       favoriteQueues.delete(key);
-      favoriteQueued.delete(key);
     }
   }
 }

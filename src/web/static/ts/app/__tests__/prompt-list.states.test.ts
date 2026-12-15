@@ -20,6 +20,7 @@ const apiGet = vi.fn();
 vi.mock('@/utils/api', () => ({ apiGet: (...args: unknown[]) => apiGet(...args) }));
 
 import { searchState } from '../prompt-filters';
+import { selectedPromptIds } from '../bulk-actions';
 import {
   loadMorePrompts,
   loadPrompts,
@@ -63,6 +64,7 @@ async function load(ids: number[]): Promise<void> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  selectedPromptIds.clear();
   Object.assign(searchState, {
     searchTerm: '',
     category: 'all',
@@ -79,6 +81,17 @@ beforeEach(() => {
       <h2 id="search-empty-title"></h2><p id="search-empty-filters"></p>
     </div>
     <ul id="prompts-list"></ul>`;
+});
+
+describe('bulk selection after a refresh', () => {
+  it('drops ids that the refreshed query no longer contains', async () => {
+    await load([1, 2]);
+    selectedPromptIds.add(1).add(2);
+
+    await load([2]);
+
+    expect([...selectedPromptIds]).toEqual([2]);
+  });
 });
 
 describe('date bands on daylight-saving days', () => {

@@ -134,6 +134,10 @@ function showNothingSelected(): void {
 
 /** The same state for unknown, forbidden, trashed and malformed references. */
 function showNotFound(offline = false): void {
+  if (offline && currentItem && !isSkillItem(currentItem)) {
+    showOfflineSummary(currentItem as PromptSummary);
+    return;
+  }
   currentItem = null;
   show(
     offline ? 'offline-not-found' : 'not-found',
@@ -413,6 +417,15 @@ export function syncPaneSummary(id: string, summary: ItemResponse): void {
   if (!currentItem || String(currentItem.id) !== id) return;
   const merged = { ...currentItem } as Record<string, unknown>;
   for (const [key, value] of Object.entries(summary)) {
+    // List responses deliberately omit the body. A summary must not erase the
+    // full prompt already loaded in the pane.
+    if (
+      key === 'prompt' &&
+      value === null &&
+      'prompt' in currentItem &&
+      typeof currentItem.prompt === 'string'
+    )
+      continue;
     if (value !== undefined) merged[key] = value;
   }
   currentItem = merged as unknown as ItemResponse;

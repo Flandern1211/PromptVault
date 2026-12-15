@@ -156,6 +156,15 @@ export function clearSelection(): void {
   updateBulkActionsUI();
 }
 
+/** Drop selections for rows a refreshed query no longer contains. */
+export function pruneSelection(availableIds: Iterable<number | string>): void {
+  const available = new Set(Array.from(availableIds, Number));
+  for (const id of selectedPromptIds) {
+    if (!available.has(id)) selectedPromptIds.delete(id);
+  }
+  updateBulkActionsUI();
+}
+
 function showBulkDeleteConfirmation(event: Event): void {
   if (selectedPromptIds.size === 0) return;
 

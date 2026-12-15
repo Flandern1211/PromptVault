@@ -502,6 +502,31 @@ describe('setFavorite', () => {
     ]);
   });
 
+  it('keeps each queued click baseline and target after optimistic painting', async () => {
+    promptCache['1'] = makePrompt({ favorite: false });
+    const apply = painter('1');
+    const resolvers: Array<(value: { favorite: boolean }) => void> = [];
+    apiFetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => resolvers.push(resolve as (value: { favorite: boolean }) => void))
+    );
+
+    const first = setFavorite('1', 'prompt', apply, { before: false, target: true });
+    apply(true);
+    const second = setFavorite('1', 'prompt', apply, { before: true, target: false });
+    await vi.waitFor(() => expect(resolvers).toHaveLength(1));
+    resolvers[0]?.({ favorite: true });
+    expect(await first).toBe(true);
+    await vi.waitFor(() => expect(resolvers).toHaveLength(2));
+    resolvers[1]?.({ favorite: false });
+    expect(await second).toBe(false);
+
+    expect(apiFetchMock.mock.calls.map((call) => (call[1] as { body: string }).body)).toEqual([
+      JSON.stringify({ favorite: true }),
+      JSON.stringify({ favorite: false }),
+    ]);
+  });
+
   it('a click queued behind a failed one keeps its own value', async () => {
     promptCache['1'] = makePrompt({ favorite: false });
     const apply = painter('1');
@@ -519,9 +544,9 @@ describe('setFavorite', () => {
     const first = setFavorite('1', 'prompt', apply);
     const second = setFavorite('1', 'prompt', apply);
 
-    // The failed click puts the flag back; the click waiting behind it still
-    // asks for what it was clicked with, not for the flag put back.
-    expect(await first).toBe(false);
+    // The failed click has no authoritative value; the click waiting behind it
+    // still asks for what it was clicked with, not for the flag put back.
+    expect(await first).toBeNull();
     await vi.waitFor(() => expect(resolvers).toHaveLength(1));
     resolvers[0]?.resolve({ favorite: true });
     expect(await second).toBe(true);

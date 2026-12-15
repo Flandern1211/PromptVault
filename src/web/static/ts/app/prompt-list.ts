@@ -36,7 +36,7 @@ import { createListRow, findRowLink, icon, markOpenRow } from './list-row';
 import { dateGroup, dateGroupLabel, type DateGroup } from './dates';
 import { currentLibraryView, viewBaseFilter } from './library-view';
 import { getSelection, isValidRef, subscribeSelection } from './library-selection';
-import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
+import { selectedPromptIds, pruneSelection, updateBulkActionsUI } from './bulk-actions';
 import { syncFiltersToolbar } from './filters-toolbar';
 
 export let promptCache: Record<string, ItemResponse> = {};
@@ -160,6 +160,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
     paginationState.hasNext = data.has_next;
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
     promptOrder = orderOfPage(data, promptCache);
+    pruneSelection(Object.keys(promptCache));
     setListBusy(false);
     // Rows decide whether there is more to load; the control follows them.
     updateLoadMoreControl();
@@ -558,111 +559,6 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
         container.appendChild(band);
       }
       band.appendChild(buildRow(id, prompt));
-    }
-  } else {
-    for (const [id, prompt] of entries) container.appendChild(buildRow(id, prompt));
-  }
-
-  flattenDateBands(container);
-  applyPromptColorStyles();
-  markOpenRow(container, getSelection());
-  initializePromptsListKeyboardNavigation(container);
-  restoreFocus();
-  listRenderedCallback?.(false);
-}
-
-/**
-export function renderPrompts(prompts: Record<string, ItemResponse>): void {
-  const container = document.getElementById('prompts-list') as HTMLElement | null;
-  const searchResultsInfo = document.getElementById('search-results-info');
-  const promptsEmptyState = document.getElementById('prompts-empty-state');
-  const searchEmptyState = document.getElementById('search-empty-state');
-
-  if (!container) {
-    return;
-  }
-  const restoreFocus = rememberRowFocus(container);
-  container.replaceChildren();
-
-  // Handle case when there are no prompts at all
-  if (Object.keys(prompts).length === 0) {
-    // Determine if this is a search/filter result or truly no prompts
-    const applied = paginationState.activeFilters;
-    const query = applied.searchTerm;
-    const filtered = hasUserFilters(applied) || applied.caseSensitive || applied.partial;
-
-    if (filtered) {
-      const title = document.getElementById('search-empty-title');
-      if (title) {
-        setTranslatedText(
-          title,
-          query
-            ? 'emptyStates.noSearchResults.titleWithQuery'
-            : 'emptyStates.noSearchResults.title',
-          { query }
-        );
-      }
-      const cause = document.getElementById('search-empty-filters');
-      if (cause) cause.textContent = describeActiveFilters(applied).join(', ');
-      showElement(searchEmptyState);
-      hideElement(promptsEmptyState);
-      hideElement(container);
-    } else {
-      // Show prompts empty state
-      showElement(promptsEmptyState);
-      hideElement(searchEmptyState);
-      hideElement(container);
-    }
-
-    if (searchResultsInfo) {
-      hideElement(searchResultsInfo);
-    }
-    listRenderedCallback?.(!filtered);
-    return;
-  }
-
-  // Hide empty states and show prompts container
-  hideElement(promptsEmptyState);
-  hideElement(searchEmptyState);
-  toggleElement(container, true);
-
-  // Search results arrive in relevance order: grouping them by date would
-  // both hide that order and repeat group headings. Only the browse view,
-  // which is presented newest-first, gets the Today / Yesterday / Older bands.
-  const known = new Set(Object.keys(prompts));
-  const orderedIds = [...promptOrder.filter((id) => known.has(id))];
-  const seen = new Set(orderedIds);
-  orderedIds.push(...Object.keys(prompts).filter((id) => !seen.has(id)));
-  const entries = orderedIds.map((id) => [id, prompts[id]!] as const);
-  if (appliedQuery?.mode === 'browse') {
-    entries.sort(([, left], [, right]) => compareByRecency(left, right));
-  }
-
-  if (appliedQuery?.mode === 'browse') {
-    // One label per band, in the newest-first order of the entries, even if a
-    // server page interleaves timestamps.
-    const now = new Date();
-    const bands = new Map<DateGroup, string[]>();
-    for (const [id, prompt] of entries) {
-      // The server sorts by updated_at (undated last); the band follows it.
-      const group = dateGroup(prompt.updated_at, now);
-      const band = bands.get(group) ?? [];
-      band.push(id);
-      bands.set(group, band);
-    }
-    // Newest band first; an unreadable date goes last, under its own label,
-    // wherever the server happened to sort it.
-    const bandOrder: DateGroup[] = ['today', 'yesterday', 'week', 'month', 'older', 'undated'];
-    const sortedBands = [...bands].sort(
-      (left, right) => bandOrder.indexOf(left[0]) - bandOrder.indexOf(right[0])
-    );
-    for (const [group, ids] of sortedBands) {
-      // Each band is one block: its heading, then its rows.
-      const band = document.createElement('div');
-      band.className = 'prompt-group contents';
-      appendGroupLabel(band, group);
-      for (const id of ids) band.appendChild(buildRow(id, prompts[id]!));
-      container.appendChild(band);
     }
   } else {
     for (const [id, prompt] of entries) container.appendChild(buildRow(id, prompt));

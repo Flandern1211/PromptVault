@@ -99,6 +99,7 @@ function toggleItemFavorite(
   next: boolean
 ): Promise<boolean | null> {
   const id = String(item.id);
+  const before = Boolean(item.favorite);
   // The star follows the click before the request leaves.
   const paint = (favorite: boolean): void => {
     item.favorite = favorite;
@@ -107,7 +108,7 @@ function toggleItemFavorite(
     updateListItem(id, { favorite });
   };
   paint(next);
-  return setFavorite(id, kind, paint).then((stored) => {
+  return setFavorite(id, kind, paint, { before, target: next }).then((stored) => {
     if (stored === null) return null;
     // A queued double click can leave the server's value a step away from
     // what the rows show; one redraw settles both.

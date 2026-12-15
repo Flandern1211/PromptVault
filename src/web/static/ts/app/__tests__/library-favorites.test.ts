@@ -125,6 +125,11 @@ describe('favouriting from the list', () => {
     const pr = handlers()?.onToggleFavorite(promptCache['1']);
     await pr;
 
+    expect(apiFetchMock).toHaveBeenCalledWith('/api/prompts/1/favorite', {
+      method: 'PUT',
+      body: JSON.stringify({ favorite: false }),
+    });
+
     // The clicked row is rebuilt on its own; the rest of the list is kept.
     expect(renderedIds()).toEqual(['1', '2']);
     // The row that was not clicked is still the same element, so its focus,

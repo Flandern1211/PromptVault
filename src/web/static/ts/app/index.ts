@@ -169,6 +169,10 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
     promptTitle: rowTitle,
     showVersionHistory: (id, title) => showVersionHistoryModal(id, title),
     showNewPromptForm,
+    saveEditor: () => {
+      const form = document.getElementById('prompt-form');
+      if (form instanceof HTMLFormElement) form.requestSubmit();
+    },
     requestPromptEditorClose: () => requestPromptEditorClose(),
     isConfirmingDiscard: isConfirmingPromptDiscard,
     isEditorOpen: isEditorPanelOpen,

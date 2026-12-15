@@ -20,6 +20,7 @@ export interface LibraryShortcutActions {
   promptTitle: (id: string) => string | null;
   showVersionHistory: (id: number, title: string) => void;
   showNewPromptForm: () => void;
+  saveEditor: () => void;
   requestPromptEditorClose: () => void;
   isConfirmingDiscard: () => boolean;
   isEditorOpen: () => boolean;
@@ -51,6 +52,16 @@ function focusSearchShortcut({ event, actions }: ShortcutContext): boolean {
     (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k';
   if (!isSlash && !isCmdK) return false;
   actions.focusSearch();
+  return true;
+}
+
+/** Ctrl/Cmd+S: submit the open prompt editor. */
+function saveEditorShortcut({ event, actions }: ShortcutContext): boolean {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 's') {
+    return false;
+  }
+  if (!actions.isEditorOpen()) return false;
+  actions.saveEditor();
   return true;
 }
 
@@ -105,6 +116,12 @@ export function runLibraryShortcut(event: KeyboardEvent, actions: LibraryShortcu
   // Another handler already took this press.
   if (event.defaultPrevented) return false;
   if (actions.isConfirmingDiscard()) return false;
+  // Save is the one non-Escape shortcut the modal editor owns.
+  if (saveEditorShortcut({ event, actions })) {
+    event.preventDefault();
+    event.stopPropagation();
+    return true;
+  }
   // The editor is modal: only Escape may reach the shortcut layer.
   if (actions.isEditorOpen() && event.key !== 'Escape') return false;
   for (const shortcut of SHORTCUTS) {

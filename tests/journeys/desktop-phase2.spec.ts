@@ -20,7 +20,7 @@ test('desktop library density, reader and editor use the phase 2 layout', async 
   await expect(page.locator('#prompt-content')).toHaveCSS('font-family', /Outfit/);
   await page.locator('#prompt-title').fill(title);
   await page.locator('#prompt-content').fill('A readable desktop prompt with {{topic}}.');
-  await page.locator('#prompt-form').getByRole('button', { name: 'Save', exact: true }).click();
+  await page.keyboard.press('Control+s');
 
   const row = page.locator(`.prompt-item[data-nav-label="${title}"]`);
   await expect(row).toBeVisible();
