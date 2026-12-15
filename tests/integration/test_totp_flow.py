@@ -72,6 +72,19 @@ def auth_client(test_db_engine, temp_data_dir: str, monkeypatch):
         session_module.SessionLocal = original_session_local
 
 
+@pytest.fixture
+def recovery_audit(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> pytest.LogCaptureFixture:
+    """Capture audit events even if another test initialized app logging."""
+    import logging
+
+    audit = logging.getLogger("promptvault.audit")
+    monkeypatch.setattr(audit, "propagate", True)
+    caplog.set_level(logging.INFO, logger=audit.name)
+    return caplog
+
+
 def _register(client: TestClient) -> dict:
     response = client.post(
         "/api/auth/register",
@@ -256,11 +269,10 @@ class TestLoginEnforcementFlow:
         self,
         policy_client: TestClient,
         test_db_engine,
-        caplog,
+        recovery_audit,
         monkeypatch,
         required: bool,
     ):
-        import logging
         import smtplib
         from datetime import UTC, datetime, timedelta
         from unittest.mock import Mock
@@ -270,7 +282,6 @@ class TestLoginEnforcementFlow:
         from src.db.models.user import User
         from src.services.auth.jwt_service import JWTService
 
-        caplog.set_level(logging.INFO, logger="promptvault.audit")
         client = policy_client
         actor = _register_named(client, "recoveryadmin", "recoveryadmin@example.com")
         _promote_to_admin(test_db_engine, actor["user"]["id"])
@@ -402,7 +413,7 @@ class TestLoginEnforcementFlow:
         )
         event = next(
             record
-            for record in caplog.records
+            for record in recovery_audit.records
             if getattr(record, "action", None) == "2fa.admin_reset"
             and record.status == "success"
         )
@@ -416,11 +427,9 @@ class TestLoginEnforcementFlow:
         policy_client: TestClient,
         test_db_engine,
         monkeypatch,
-        caplog,
+        recovery_audit,
         temporary_password: bool,
     ):
-        import logging
-
         from scripts import recover_account
 
         client = policy_client
@@ -469,7 +478,6 @@ class TestLoginEnforcementFlow:
             assert recover_account.main() == 0
 
         monkeypatch.setattr(sys, "argv", ["recover_account", "reset-2fa", "soleadmin"])
-        caplog.set_level(logging.INFO, logger="promptvault.audit")
         assert recover_account.main() == 0
 
         assert client.get("/api/auth/me", headers=headers).status_code == 401
@@ -522,7 +530,7 @@ class TestLoginEnforcementFlow:
         assert replacement["secret"] != pending["secret"]
         event = next(
             record
-            for record in caplog.records
+            for record in recovery_audit.records
             if getattr(record, "action", None) == "2fa.operator_reset"
         )
         assert event.resource_id == actor["user"]["id"]
