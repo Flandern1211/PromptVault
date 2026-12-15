@@ -177,15 +177,21 @@ class TestImportRejectsBadFiles:
         assert response.status_code == 200
         assert _titles(api, editor) == ["Existing", "Imported"]
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason="#278: the declared MIME type is overridden by the extension",
-    )
     def test_a_disallowed_declared_mime_type_is_refused(self, api, editor):
         response = _import(api, editor, "ok.csv", CSV, "application/x-msdownload")
 
         assert response.status_code in (400, 422)
         assert _titles(api, editor) == ["Existing"]
+
+    @pytest.mark.parametrize(
+        "declared", ["application/octet-stream", "application/vnd.ms-excel", ""]
+    )
+    def test_a_generic_or_empty_declared_mime_type_falls_back_to_the_extension(
+        self, api, editor, declared
+    ):
+        response = _import(api, editor, "ok.csv", CSV, declared)
+
+        assert response.status_code == 200
 
     @pytest.mark.parametrize(
         "body",
