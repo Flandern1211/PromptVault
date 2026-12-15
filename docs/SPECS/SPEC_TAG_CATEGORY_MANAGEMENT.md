@@ -1,9 +1,9 @@
 ---
 id: spec-tag-category-management
 title: Tag and Category Management
-version: 1.3.0
+version: 1.4.0
 date_created: 2026-01-21
-last_updated: 2026-12-09
+last_updated: 2026-12-15
 owner: medenor
 tags: [taxonomy, functional, process, api]
 status: published
@@ -23,22 +23,19 @@ preserving existing compatibility interfaces.
 ### 2.1 Purpose
 
 Provide a centralized, consistent, and safe management layer for Tags and Categories with CRUD,
-bulk operations, analytics, orphan detection, and suggestions derived from prompt content.
+bulk tag updates, orphan detection, and suggestions derived from prompt content.
 
 ### 2.2 In Scope
 
 - Tag and Category management operations (create, rename, merge, delete).
-- Bulk operations (bulk delete, bulk tag application/removal).
-- Usage analytics (counts, most/least used, co-occurrence summaries).
+- Bulk Tag application/removal across prompts.
 - Orphan detection and cleanup guidance.
-- Find-and-replace across prompts.
 - Import/export of Tag and Category definitions.
 - Suggestion generation from prompt content.
 - Live Tag autocomplete during prompt create/edit.
 - Compatibility with existing list endpoints.
 - Save-all updates for management tables.
 - Orphan assignment by name or ID.
-- Persisted custom Category ordering (reorder operation).
 - Role-based access and prompt-ownership rules for the operations above.
 
 ### 2.3 Out of Scope
@@ -47,8 +44,10 @@ bulk operations, analytics, orphan detection, and suggestions derived from promp
 - External machine learning services.
 - Changes to prompt creation/editing data models beyond Tag/Category management.
 - Full hierarchical taxonomy enforcement (optional future feature).
-- Drag-and-drop Category ordering in the user interface (deferred). The reorder operation itself is
-  in scope (REQ-017), but no list response is ordered by it.
+- Custom Category ordering, bulk delete by identifier, find-and-replace, and usage analytics
+  (withdrawn in 1.4.0; see REQ-006, REQ-008, REQ-009, REQ-010 and REQ-017).
+- A Tag hierarchy interface. The `parent_tag_id` field is still stored, validated and exchanged by
+  import/export, but no screen edits it.
 
 ### 2.4 Assumptions
 
@@ -128,7 +127,7 @@ Not applicable. Any transition not listed MUST be considered invalid.
   update all associated prompts within a single logical operation.
 
 - **REQ-006 — Bulk Delete**  
-  The system **MUST** support bulk deletion of Tags and Categories with explicit confirmation.
+  Withdrawn in 1.4.0. The operation was removed together with the separate management pages (#274).
 
 - **REQ-007 — Orphan Detection**  
   The system **MUST** identify unused Tags, unused Categories, prompts without Categories, and prompts without Tags.
@@ -136,23 +135,22 @@ Not applicable. Any transition not listed MUST be considered invalid.
   caller's own prompts, except for administrators and anonymous mode, which see all prompts.
 
 - **REQ-008 — Usage Analytics**  
-  The system **MUST** provide usage counts for Tags and Categories and expose most/least used
-  summaries.
+  Withdrawn in 1.4.0. The operation was removed together with the separate management pages (#274).
 
 - **REQ-008a — Trashed Prompts and Usage**  
   Prompts in the trash **MUST NOT** count toward Tag or Category usage (usage counts, unused
-  detection, analytics and co-occurrence), consistent with feature specification 013 (FR-002).
+  detection), consistent with feature specification 013 (FR-002).
   - A Tag or Category used only by trashed prompts is therefore reported as unused and MAY be
     deleted without the force override; the trashed prompts lose that reference.
-  - Rename, merge, find-and-replace and delete **MUST** still apply to trashed prompts, so that
+  - Rename, merge and delete **MUST** still apply to trashed prompts, so that
     restoring a prompt returns the Category and Tags that still exist at restore time (a merged
     Tag or Category returns as its merge target), consistent with 013 (FR-005).
 
 - **REQ-009 — Tag Co-Occurrence Summary**  
-  The system **MUST** provide a summary of Tag co-occurrence across prompts.
+  Withdrawn in 1.4.0. The operation was removed together with the separate management pages (#274).
 
 - **REQ-010 — Find and Replace**  
-  The system **MUST** support find-and-replace for Tag and Category names across prompts.
+  Withdrawn in 1.4.0. The operation was removed together with the separate management pages (#274).
 
 - **REQ-011 — Bulk Tag Update**  
   The system **MUST** support adding and removing Tags across multiple prompts in a single
@@ -193,11 +191,7 @@ Not applicable. Any transition not listed MUST be considered invalid.
   The system **MUST** preserve referential integrity in prompt history when Tags or Categories are merged or deleted by updating historical references as needed.
 
 - **REQ-017 — Category Reorder**  
-  The system **MUST** allow setting the custom order of Categories from an ordered list of Category
-  identifiers. Each listed Category receives a `sort_order` equal to its 1-based position in the
-  list. Categories not listed keep their current `sort_order`. The stored value is returned in
-  Category management and export responses; it does not change the order of any list response
-  (NFR-003).
+  Withdrawn in 1.4.0. The operation was removed together with the separate management pages (#274).
 
 - **REQ-018 — Orphan Assignment**  
   The system **MUST** allow assigning prompts without a Category to a Category given by name, with
@@ -219,9 +213,8 @@ Not applicable. Any transition not listed MUST be considered invalid.
   - **Any authenticated role (viewer, editor, admin)**: list Categories and Tags (compatibility and
     management lists), request Tag suggestions, and apply bulk Tag updates to prompts the caller
     owns (administrators: any prompt).
-  - **Editor and admin only**: every other operation, namely create, update, delete, merge, bulk
-    delete, find-and-replace, reorder, import, export, undo, analytics, unused/orphan reports and
-    orphan assignment, for both Tags and Categories.
+  - **Editor and admin only**: every other operation, namely create, update, delete, merge,
+    import, export, undo, unused/orphan reports and orphan assignment, for both Tags and Categories.
   - A viewer **MUST** receive ERR-FORBIDDEN for an editor/admin operation.
   - Viewers MAY create prompts and own them, so they create Tags indirectly: by creating a prompt
     with Tags, or by a bulk Tag update on their own prompts. They cannot create, rename, merge or
@@ -239,7 +232,7 @@ Not applicable. Any transition not listed MUST be considered invalid.
   The system **MUST NOT** change Compatibility Endpoints or their response shapes.
 
 - **NFR-002 — Transactionality**  
-  The system **MUST** execute rename, merge, bulk, and find-and-replace operations atomically.
+  The system **MUST** execute rename, merge and bulk Tag update operations atomically.
 
 - **NFR-003 — Deterministic Output**  
   The system **MUST** return deterministic ordering for list responses when no explicit order
@@ -354,30 +347,6 @@ When authentication is disabled, every operation is open. Category and Tag ident
 | Auth Required | yes (editor or admin) |
 | Description   | Merges multiple Categories into a target. |
 
-#### Operation: Bulk Delete Categories
-
-| Field         | Description                                    |
-| ------------- | ---------------------------------------------- |
-| Identifier    | POST /api/categories/bulk-delete               |
-| Auth Required | yes (editor or admin) |
-| Description   | Deletes multiple Categories with confirmation. |
-
-#### Operation: Find & Replace Category
-
-| Field         | Description                              |
-| ------------- | ---------------------------------------- |
-| Identifier    | POST /api/categories/find-replace        |
-| Auth Required | yes (editor or admin) |
-| Description   | Replaces a Category name across prompts. |
-
-#### Operation: Reorder Categories
-
-| Field         | Description                                   |
-| ------------- | --------------------------------------------- |
-| Identifier    | POST /api/categories/reorder                  |
-| Auth Required | yes (editor or admin) |
-| Description   | Sets the custom order of Categories (REQ-017). Request: `ordered_ids` (integers). Each listed Category gets `sort_order` equal to its 1-based position; unlisted Categories are unchanged. Unknown identifier: ERR-NOT-FOUND. Duplicate identifiers: ERR-VALIDATION. Returns the number of Categories updated. Not exposed in the UI. |
-
 #### Operation: Category Orphans
 
 | Field         | Description                         |
@@ -409,14 +378,6 @@ When authentication is disabled, every operation is open. Category and Tag ident
 | Identifier    | GET /api/categories/unused                       |
 | Auth Required | yes (editor or admin) |
 | Description   | Returns Categories with zero associated prompts outside the trash. |
-
-#### Operation: Category Analytics
-
-| Field         | Description                   |
-| ------------- | ----------------------------- |
-| Identifier    | GET /api/categories/analytics |
-| Auth Required | yes (editor or admin) |
-| Description   | Returns usage summaries.      |
 
 #### Operation: Category Import/Export
 
@@ -474,22 +435,6 @@ When authentication is disabled, every operation is open. Category and Tag ident
 | Auth Required | yes (editor or admin) |
 | Description   | Merges multiple Tags into a target. |
 
-#### Operation: Bulk Delete Tags
-
-| Field         | Description                              |
-| ------------- | ---------------------------------------- |
-| Identifier    | POST /api/tags/bulk-delete               |
-| Auth Required | yes (editor or admin) |
-| Description   | Deletes multiple Tags with confirmation. |
-
-#### Operation: Find & Replace Tag
-
-| Field         | Description                         |
-| ------------- | ----------------------------------- |
-| Identifier    | POST /api/tags/find-replace         |
-| Auth Required | yes (editor or admin) |
-| Description   | Replaces a Tag name across prompts. |
-
 #### Operation: Tag Orphans
 
 | Field         | Description           |
@@ -513,14 +458,6 @@ When authentication is disabled, every operation is open. Category and Tag ident
 | Identifier    | GET /api/tags/orphan-prompts/details                    |
 | Auth Required | yes (editor or admin) |
 | Description   | Returns prompt IDs and titles for prompts without Tags (same scope as above). |
-
-#### Operation: Tag Analytics
-
-| Field         | Description                                |
-| ------------- | ------------------------------------------ |
-| Identifier    | GET /api/tags/analytics                    |
-| Auth Required | yes (editor or admin) |
-| Description   | Returns usage summaries and co-occurrence. |
 
 #### Operation: Tag Suggestions
 
@@ -603,39 +540,6 @@ Constraints identical to CategoryCreateRequest.
 | source_ids | array[integer] | yes      | all must exist; cannot include target_id | Categories to merge        |
 | confirm    | boolean        | yes      | must be true                             | Confirmation flag          |
 
-#### CategoryBulkDeleteRequest
-
-```json
-{
-  "ids": [0],
-  "confirm": true
-}
-```
-
-#### CategoryFindReplaceRequest
-
-```json
-{
-  "find": "string",
-  "replace": "string",
-  "confirm": true
-}
-```
-
-#### CategoryReorderRequest
-
-```json
-{
-  "ordered_ids": [0]
-}
-```
-
-| Field       | Type           | Required | Constraints                                                       | Description                                     |
-| ----------- | -------------- | -------- | ----------------------------------------------------------------- | ----------------------------------------------- |
-| ordered_ids | array[integer] | yes      | non-empty; unique; every identifier must exist (partial lists OK) | Category identifiers in the desired order       |
-
-**Note:** The operation is implemented but not exposed in the UI.
-
 #### CategoryAssignOrphansRequest
 
 ```json
@@ -682,25 +586,6 @@ Constraints mirror CategoryCreateRequest except `sort_order`.
 {
   "target_id": 0,
   "source_ids": [0],
-  "confirm": true
-}
-```
-
-#### TagBulkDeleteRequest
-
-```json
-{
-  "ids": [0],
-  "confirm": true
-}
-```
-
-#### TagFindReplaceRequest
-
-```json
-{
-  "find": "string",
-  "replace": "string",
   "confirm": true
 }
 ```
@@ -829,10 +714,10 @@ Constraints mirror CategoryCreateRequest except `sort_order`.
 | AC-TCM-001 | Compatibility endpoints unchanged                | REQ-001, NFR-001, INV-005 | TEST-REQ-001 |
 | AC-TCM-002 | CRUD operations for Tags and Categories          | REQ-002, REQ-003          | TEST-REQ-001 |
 | AC-TCM-003 | Rename/merge update all prompts atomically       | REQ-004, REQ-005, NFR-002 | TEST-REQ-001 |
-| AC-TCM-004 | Bulk delete requires confirmation                | REQ-006, ERR-005          | TEST-REQ-002 |
+| AC-TCM-004 | Withdrawn in 1.4.0 | — | — |
 | AC-TCM-005 | Orphan detection available                       | REQ-007                   | TEST-REQ-001 |
-| AC-TCM-006 | Usage analytics available                        | REQ-008, REQ-009          | TEST-REQ-001 |
-| AC-TCM-007 | Find-and-replace applied system-wide             | REQ-010                   | TEST-REQ-001 |
+| AC-TCM-006 | Withdrawn in 1.4.0 | — | — |
+| AC-TCM-007 | Withdrawn in 1.4.0 | — | — |
 | AC-TCM-008 | Bulk tag update works across prompts             | REQ-011                   | TEST-REQ-001 |
 | AC-TCM-009 | Import/export validates and persists definitions | REQ-012                   | TEST-REQ-001 |
 | AC-TCM-010 | Suggestions returned for content                 | REQ-013                   | TEST-REQ-001 |
@@ -840,7 +725,7 @@ Constraints mirror CategoryCreateRequest except `sort_order`.
 | AC-TCM-012 | Search and filter supported                      | REQ-015                   | TEST-REQ-001 |
 | AC-TCM-013 | Prompt history stays consistent after merge/delete | REQ-016                 | TEST-REQ-001 |
 | AC-TCM-014 | Auth and authorization enforced                  | SEC-001, SEC-002          | TEST-REQ-002 |
-| AC-TCM-015 | Category ordering persisted                      | REQ-017                   | TEST-REQ-001 |
+| AC-TCM-015 | Withdrawn in 1.4.0 | — | — |
 | AC-TCM-016 | Orphan prompts assigned to a Category            | REQ-018                   | TEST-REQ-001 |
 | AC-TCM-017 | Trashed prompts excluded from usage              | REQ-007, REQ-008a         | TEST-REQ-001 |
 
@@ -869,9 +754,7 @@ NOTE: Examples are illustrative only.
 
 - Case-insensitive conflicts: creating "AI" when "ai" exists MUST fail with ERR-CONFLICT.
 - Merge with target in sources MUST fail with ERR-VALIDATION.
-- Bulk delete without confirmation MUST fail with ERR-PRECONDITION.
 - Tag suggestions with empty content and no prompt_id MUST fail with ERR-VALIDATION.
-- Reorder request with an unknown ID MUST fail with ERR-NOT-FOUND; with duplicated IDs it MUST fail with ERR-VALIDATION. A list that omits existing Categories is valid and leaves them unchanged.
 - Assigning orphan prompts when any listed prompt is not modifiable by the caller MUST fail with ERR-FORBIDDEN and change nothing.
 - A Tag used only by trashed prompts is reported as unused and MAY be deleted without the force override.
 - A viewer calling any editor/admin operation (for example POST /api/tags) MUST fail with ERR-FORBIDDEN.
@@ -888,6 +771,11 @@ NOTE: Examples are illustrative only.
 
 ### Revision history
 
+- **1.4.0** (2026-12-15): Retired the separate tag and category management pages in favor of
+  Organize (#274). Withdrew REQ-006, REQ-008, REQ-009, REQ-010 and REQ-017 and their operations
+  (bulk delete, find-and-replace, reorder, analytics) and marked the matching AC rows withdrawn. Import,
+  export, unused/orphan reports and orphan assignment remain, with `/manage-categories` and
+  `/manage-tags` redirecting to Organize.
 - **1.3.0** (2026-12-09): Aligned with the shipped behavior. Compatibility Endpoints require
   authentication; role rules apply to every operation (SEC-001, SEC-002); added REQ-008a, REQ-017
   and REQ-018 and AC-TCM-015 to AC-TCM-017; documented orphan assignment and the implemented
@@ -907,12 +795,12 @@ NOTE: Examples are illustrative only.
 | REQ-003        | AC-TCM-002 | TEST-REQ-001 | POST/PUT/DELETE /api/tags                                                                                    |
 | REQ-004        | AC-TCM-003 | TEST-REQ-003 | PUT /api/categories/{id}, PUT /api/tags/{id}                                                                 |
 | REQ-005        | AC-TCM-003 | TEST-REQ-003 | POST /api/categories/merge, POST /api/tags/merge                                                             |
-| REQ-006        | AC-TCM-004 | TEST-REQ-002 | POST /api/\*/bulk-delete                                                                                     |
+| REQ-006        | —          | —            | Withdrawn in 1.4.0 |
 | REQ-007        | AC-TCM-005 | TEST-REQ-001 | GET /api/categories/orphans, GET /api/categories/unused, GET /api/tags/orphans, GET /api/tags/orphan-prompts |
-| REQ-008        | AC-TCM-006 | TEST-REQ-001 | GET /api/\*/analytics                                                                                        |
-| REQ-008a       | AC-TCM-017 | TEST-REQ-001 | GET /api/\*/manage, GET /api/\*/analytics, orphan and unused reports                                         |
-| REQ-009        | AC-TCM-006 | TEST-REQ-001 | GET /api/tags/analytics                                                                                      |
-| REQ-010        | AC-TCM-007 | TEST-REQ-001 | POST /api/\*/find-replace                                                                                    |
+| REQ-008        | —          | —            | Withdrawn in 1.4.0 |
+| REQ-008a       | AC-TCM-017 | TEST-REQ-001 | GET /api/\*/manage, orphan and unused reports                                         |
+| REQ-009        | —          | —            | Withdrawn in 1.4.0 |
+| REQ-010        | —          | —            | Withdrawn in 1.4.0 |
 | REQ-011        | AC-TCM-008 | TEST-REQ-001 | POST /api/tags/bulk-update                                                                                   |
 | REQ-012        | AC-TCM-009 | TEST-REQ-001 | POST /api/_/import, GET /api/_/export                                                                        |
 | REQ-013        | AC-TCM-010 | TEST-REQ-001 | POST /api/tags/suggest                                                                                       |
@@ -923,7 +811,7 @@ NOTE: Examples are illustrative only.
 | REQ-014c       | AC-TCM-011 | TEST-REQ-001 | POST /api/\*/undo (depth limit)                                                                              |
 | REQ-015        | AC-TCM-012 | TEST-REQ-001 | GET /api/\*/manage                                                                                           |
 | REQ-016        | AC-TCM-013 | TEST-REQ-001 | Merge/delete operations                                                                                      |
-| REQ-017        | AC-TCM-015 | TEST-REQ-001 | POST /api/categories/reorder                                                                                 |
+| REQ-017        | —          | —            | Withdrawn in 1.4.0 |
 | REQ-018        | AC-TCM-016 | TEST-REQ-001 | POST /api/categories/assign-orphans                                                                          |
 | SEC-001        | AC-TCM-014 | TEST-REQ-002 | All interfaces, including the Compatibility Endpoints                                                        |
 | SEC-002        | AC-TCM-014 | TEST-REQ-002 | All interfaces (role per section 7.1)                                                                        |

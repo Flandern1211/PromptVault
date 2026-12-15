@@ -544,8 +544,7 @@ Pour chaque problème trouvé, noter:
 | `/auth/register`     | [ ]     | [ ]       | [ ]  |        |
 | `/backup-management` | [ ]     | [ ]       | [ ]  |        |
 | `/import-export`     | [ ]     | [ ]       | [ ]  |        |
-| `/manage-categories` | [ ]     | [ ]       | [ ]  |        |
-| `/manage-tags`       | [ ]     | [ ]       | [ ]  |        |
+| `/organize`          | [ ]     | [ ]       | [ ]  |        |
 | `/admin/users`       | [ ]     | [ ]       | [ ]  |        |
 | `/admin/sessions`    | [ ]     | [ ]       | [ ]  |        |
 | `/profile`           | [ ]     | [ ]       | [ ]  |        |

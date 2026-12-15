@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Users can delete their own account (`DELETE /api/auth/me`) from a danger zone on the profile page. It re-authenticates with the password (plus a 2FA code when enabled), revokes all sessions, removes the user's share grants, leaves their prompts ownerless and refuses the last active admin (#234).
 
+### Changed
+
+- Organize now holds everything the separate Manage Categories and Manage Tags pages did that is still wanted. Each row has a **Details** disclosure for its description. **Health and tools** lists unused categories and tags, and prompts without a category or tag with an inline **Assign** control. It also exports and imports categories and tags as JSON with the same file format as before. `/manage-categories` and `/manage-tags` now redirect permanently (301) to `/organize#categories` and `/organize#tags`, and the anchors move focus to the section heading (#274).
+
+### Removed
+
+- The tag hierarchy screen, category ordering, analytics, bulk delete by ID and find-and-replace have no screen any more. The API routes `POST /api/categories/bulk-delete`, `/find-replace` and `/reorder`, `POST /api/tags/bulk-delete` and `/find-replace`, and `GET /api/categories/analytics` and `/api/tags/analytics` are removed; scripts that call them will get 404 or 405. The `sort_order`, `parent_tag_id` and `description` fields stay in the database and in import/export, so existing data and export files keep working (#274).
+
 ### Fixed
 
 - Backup settings expand on demand, and the admin user list keeps role, status, and actions readable on phones. Primary actions, category chips, and notices follow the Quiet Archive design system (#157).

@@ -9,23 +9,25 @@ Contrairement aux catégories, un prompt peut porter plusieurs tags à la fois, 
 
 ## Créer et attribuer des tags {#creating-and-assigning-tags}
 
-Un tag possède un nom, une description facultative, une couleur facultative, et peut éventuellement avoir un tag parent, permettant de construire une hiérarchie simple de tags (un tag ne peut pas être son propre parent, et les cycles sont rejetés). Les tags sont attribués à un prompt lors de sa création ou de sa modification ; saisir un nom de tag qui n'existe pas encore le crée.
+Un tag possède un nom, une description facultative et une couleur facultative. Les tags sont attribués à un prompt lors de sa création ou de sa modification ; saisir un nom de tag qui n'existe pas encore le crée. Pour ajouter ou modifier la description d'un tag, ouvrez **Paramètres**, puis **Organiser**, et choisissez **Détails** sur la ligne du tag.
 
 ## Filtrer par tag {#filtering-by-tag}
 
 La grille principale des prompts peut être filtrée par tag pour réduire l'affichage aux prompts portant cette étiquette.
 
-## Maintenance groupée des tags {#bulk-tag-maintenance}
+## Organiser les tags {#organizing-tags}
 
-La page Étiquettes (**Paramètres**, puis **Organiser**, puis **Étiquettes**) propose plusieurs opérations groupées pour garder votre liste de tags bien rangée :
+La section Tags de **Paramètres**, puis **Organiser**, garde votre liste de tags bien rangée :
 
-- **Fusion** — regrouper un ou plusieurs tags sources dans un seul tag cible, en réattribuant tous les prompts qui portaient un tag source.
-- **Suppression groupée** — retirer plusieurs tags à la fois ; supprimer un tag encore utilisé sur des prompts nécessite une confirmation explicite « forcée ».
-- **Rechercher-remplacer** — renommer un tag partout à la fois, en le fusionnant avec le remplaçant s'il existe déjà sous ce nom.
-- **Nettoyage des orphelins** — lister les tags sans aucun prompt associé (tags inutilisés) et les prompts sans aucun tag associé (prompts non étiquetés), pour nettoyer les deux côtés.
+- **Renommer** et changer la couleur d'un tag depuis sa ligne.
+- **Fusionner** — sélectionnez un ou plusieurs tags et choisissez **Fusionner dans…** pour les regrouper dans un seul tag cible, en réattribuant tous les prompts qui portaient l'un d'eux.
+- **Supprimer** — retirer un tag ; une confirmation est demandée car il est retiré de tous les prompts qui le portent.
+- **Annuler** — annule la dernière modification de la liste, y compris une fusion ou une suppression.
 
-La fusion, la suppression groupée et le rechercher-remplacer peuvent tous être annulés immédiatement après leur exécution.
+## Santé {#health}
 
-## Statistiques des tags {#tag-analytics}
+Sous **Santé et outils**, ouvrez **Santé** pour voir les tags sans prompt (tags inutilisés) et les prompts sans tag. Saisissez un ou plusieurs tags, séparés par des virgules, sur la ligne d'un prompt et choisissez **Assigner** pour l'étiqueter sans quitter la page.
 
-Une vue de statistiques des tags montre vos tags les plus et les moins utilisés, ainsi que les paires de tags qui apparaissent le plus souvent ensemble sur le même prompt, utile pour repérer des tags redondants ou trop spécifiques.
+## Import et export {#import-and-export}
+
+Sous **Santé et outils**, ouvrez **Import et export** pour télécharger vos tags dans un fichier JSON, ou importer un fichier exporté précédemment.
