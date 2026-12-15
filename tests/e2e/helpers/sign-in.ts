@@ -9,8 +9,6 @@ export const SHELL_PAGES: readonly string[] = [
   '/shared',
   '/skills',
   '/organize',
-  '/manage-categories',
-  '/manage-tags',
   '/import-export',
   '/backup-management',
   '/auth/profile',

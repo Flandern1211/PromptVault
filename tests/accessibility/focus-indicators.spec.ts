@@ -12,7 +12,7 @@ if (!baseURL) {
 }
 
 const PUBLIC_ROUTES = ['/auth/login', '/auth/register'];
-const USER_ROUTES = ['/auth/profile', '/import-export', '/manage-categories', '/manage-tags'];
+const USER_ROUTES = ['/auth/profile', '/import-export', '/organize'];
 const ADMIN_ROUTES = ['/backup-management', '/admin/users', '/admin/sessions'];
 
 async function assertVisibleFocusIndicator(page) {

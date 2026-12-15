@@ -27,10 +27,10 @@ from src.web.dependencies import bypass
 from src.web.routers import pages
 from tests.integration.test_shell_markup import Node, parse
 
-REGULAR_PAGES = ["/", "/manage-tags", "/import-export", "/auth/profile"]
+REGULAR_PAGES = ["/", "/organize", "/import-export", "/auth/profile"]
 ADMIN_PAGES = ["/admin/users", "/admin/sessions"]
 # Pages that render without a session when authentication is disabled.
-ANONYMOUS_PAGES = ["/", "/favorites", "/skills", "/manage-categories", "/manage-tags"]
+ANONYMOUS_PAGES = ["/", "/favorites", "/skills", "/organize"]
 LANGUAGE_CODES = ["en", "fr", "es", "de"]
 
 

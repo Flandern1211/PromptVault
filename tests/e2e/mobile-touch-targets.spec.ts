@@ -43,7 +43,7 @@ test.describe('Mobile touch target sizing (SC-002)', () => {
   });
 
   test('compact bar controls are >= 44px high on pages outside the library', async ({ page }) => {
-    await page.goto('/manage-tags', { waitUntil: 'networkidle' });
+    await page.goto('/organize', { waitUntil: 'networkidle' });
 
     for (const selector of ['#mobile-menu-toggle', '#new-menu-btn']) {
       const box = await page.locator(selector).boundingBox();

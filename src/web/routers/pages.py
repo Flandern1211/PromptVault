@@ -335,28 +335,16 @@ async def organize_page(
     )
 
 
-@router.get("/manage-categories", response_class=HTMLResponse)
-async def manage_categories_page(
-    request: Request, user: User | None = Depends(get_editor_or_admin_or_bypass)
-):
-    """Serve the category management page (editors and admins, or auth disabled)."""
-    return templates.TemplateResponse(
-        request,
-        "manage_categories.html",
-        shell_context(section="settings", item="organize"),
-    )
+@router.get("/manage-categories", include_in_schema=False)
+async def manage_categories_redirect() -> RedirectResponse:
+    """Old category management page: now a section of Organize (permanent)."""
+    return RedirectResponse("/organize#categories", status_code=301)
 
 
-@router.get("/manage-tags", response_class=HTMLResponse)
-async def manage_tags_page(
-    request: Request, user: User | None = Depends(get_editor_or_admin_or_bypass)
-):
-    """Serve the tag management page (editors and admins, or auth disabled)."""
-    return templates.TemplateResponse(
-        request,
-        "manage_tags.html",
-        shell_context(section="settings", item="organize"),
-    )
+@router.get("/manage-tags", include_in_schema=False)
+async def manage_tags_redirect() -> RedirectResponse:
+    """Old tag management page: now a section of Organize (permanent)."""
+    return RedirectResponse("/organize#tags", status_code=301)
 
 
 # ============================================================================

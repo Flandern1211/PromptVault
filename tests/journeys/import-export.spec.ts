@@ -58,14 +58,8 @@ async function createPrompt(
 }
 
 async function createCategory(page: import('@playwright/test').Page, name: string): Promise<void> {
-  await page.goto('/manage-categories');
-  await page.locator('#category-create-name').fill(name);
-  await page.locator('#category-create-form button[type="submit"]').click();
-  await expect(
-    page.locator('tbody tr', {
-      has: page.locator(`input[data-field="name"][value="${name}"]`),
-    })
-  ).toHaveCount(1);
+  const response = await page.request.post('/api/categories', { data: { name } });
+  expect(response.status()).toBeLessThan(300);
 }
 
 async function activePromptData(page: import('@playwright/test').Page): Promise<PromptData[]> {

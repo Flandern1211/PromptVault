@@ -76,7 +76,7 @@ test.describe('Mobile navigation drawer', () => {
   });
 
   test('the unified drawer works on pages outside the library', async ({ page }) => {
-    await page.goto('/manage-tags', { waitUntil: 'networkidle' });
+    await page.goto('/organize', { waitUntil: 'networkidle' });
 
     const toggle = page.locator('#mobile-menu-toggle');
     await toggle.click();

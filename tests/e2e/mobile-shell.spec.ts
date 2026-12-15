@@ -76,7 +76,7 @@ test.describe('Compact bar (below 768 px)', () => {
   test('pages without a library view keep New and the menu button but no search toggle', async ({
     page,
   }) => {
-    await openPage(page, '/manage-tags');
+    await openPage(page, '/organize');
 
     await expect(page.locator('#mobile-search-toggle')).toHaveCount(0);
     await expect(page.locator('#new-menu-btn')).toBeVisible();
@@ -126,7 +126,7 @@ test.describe('Drawer content', () => {
   });
 
   test('marks the current page in the drawer', async ({ page }) => {
-    await openPage(page, '/manage-tags');
+    await openPage(page, '/organize');
     await openDrawer(page);
 
     const current = page.locator('#mobile-sidebar [aria-current="page"]');
@@ -387,7 +387,7 @@ test.describe('Filters panel (library views)', () => {
 });
 
 test.describe('Focus is never hidden behind a sticky or fixed bar', () => {
-  const PAGES = ['/', '/skills', '/manage-categories', '/import-export', '/admin/users'];
+  const PAGES = ['/', '/skills', '/organize', '/import-export', '/admin/users'];
 
   for (const path of PAGES) {
     test(`on ${path} every focused control is the top element at its position`, async ({
@@ -431,7 +431,7 @@ test.describe('Bar from 768 px up', () => {
   // The brand name and the Settings and Account labels hide below 1280 px (labels stay in the accessible name).
   const COMPACT_WIDTHS = [768, 900, 1023, 1024, 1180];
   const LOCALES = ['en', 'fr', 'es', 'de'];
-  const PAGES = ['/', '/manage-tags', '/admin/users'];
+  const PAGES = ['/', '/organize', '/admin/users'];
 
   async function useLocale(page: Page, locale: string): Promise<void> {
     await page.addInitScript((lng) => {

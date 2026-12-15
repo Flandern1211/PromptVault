@@ -248,11 +248,24 @@ def test_editor_cannot_recategorize_somebody_elses_prompt(api, editor, admin):
     assert assign([foreign], admin).status_code == 200
 
 
-@pytest.mark.parametrize("page", ["/manage-tags", "/manage-categories", "/organize"])
-def test_management_pages_are_for_editors_and_admins(api, viewer, editor, page):
-    assert api.client.get(page).status_code == 401
-    assert api.client.get(page, headers=viewer).status_code == 403
-    assert api.client.get(page, headers=editor).status_code == 200
+def test_organize_page_is_for_editors_and_admins(api, viewer, editor):
+    assert api.client.get("/organize").status_code == 401
+    assert api.client.get("/organize", headers=viewer).status_code == 403
+    assert api.client.get("/organize", headers=editor).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("old", "target"),
+    [
+        ("/manage-categories", "/organize#categories"),
+        ("/manage-tags", "/organize#tags"),
+    ],
+)
+def test_old_management_pages_redirect_permanently(api, old, target):
+    response = api.client.get(old, follow_redirects=False)
+
+    assert response.status_code == 301
+    assert response.headers["location"] == target
 
 
 def _create(api: SkillApi, headers: dict):

@@ -37,8 +37,7 @@
           "src/web/templates/admin/users.html",
           "src/web/templates/backup_management.html",
           "src/web/templates/import_export.html",
-          "src/web/templates/manage_categories.html",
-          "src/web/templates/manage_tags.html"
+          "src/web/templates/organize.html"
         ],
         "createdAt": "2026-12-15T12:16:06.496Z",
         "reason": "Agent: raw Jinja scan reports every heading at the 16px browser default. In the rendered app these five templates load compiled Tailwind and use 30px page headings above 14–16px text."

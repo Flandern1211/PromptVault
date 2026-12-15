@@ -23,8 +23,7 @@ const ROUTES = process.env.ACCESSIBILITY_PAGES?.split(',')
   '/auth/forgot-password',
   '/auth/reset-password?token=test',
   '/auth/profile',
-  '/manage-categories',
-  '/manage-tags',
+  '/organize',
   '/admin/users',
   '/admin/sessions',
 ];
@@ -59,7 +58,7 @@ function getRouteAccessLevel(route: string): AccessLevel {
   if (pathname.startsWith('/admin/')) {
     return 'admin';
   }
-  if (pathname === '/auth/profile' || pathname.startsWith('/manage-')) {
+  if (pathname === '/auth/profile' || pathname === '/organize') {
     return 'user';
   }
   return 'public';
