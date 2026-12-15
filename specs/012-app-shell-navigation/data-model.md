@@ -53,4 +53,4 @@ State rules:
 1. Exactly one `header[role="banner"]` per signed-in page, containing the shared shell.
 2. At most one primary item has `aria-current="page"`; the Settings trigger is marked only when `section` is set.
 3. Desktop navigation and drawer are never both exposed to assistive technology (the inactive one is `hidden`/`inert`, per FR-028).
-4. No signed-in page contains `data-i18n="nav.backToMain"` (FR-003). The four signed-out pages still do, in their mobile drawer.
+4. No page contains `data-i18n="nav.backToMain"` (FR-003), signed in or out.

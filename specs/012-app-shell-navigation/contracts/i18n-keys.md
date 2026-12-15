@@ -40,7 +40,7 @@ All keys must exist in `en`, `fr`, `es` and `de` (`src/web/static/locales/*.json
 
 ## Removed (when no template or script uses them)
 
-`nav.showFavorites`, `nav.showAll`, `nav.more` and `sharing.shared_with_me` were removed from all four locales. `nav.backToMain` was **not** removed: the signed-out pages still use it in their mobile drawer (spec.md Known deviations). Each removal is verified with a repository-wide search first, and removed from all four locales together so parity holds.
+`nav.showFavorites`, `nav.showAll`, `nav.more` and `sharing.shared_with_me` were removed from all four locales. `nav.backToMain` was removed in a later change, once the signed-out mobile drawer stopped using it (spec.md Known deviations). Each removal is verified with a repository-wide search first, and removed from all four locales together so parity holds.
 
 ## Document titles of the four views
 

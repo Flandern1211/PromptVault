@@ -33,6 +33,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Organize now holds everything the separate Manage Categories and Manage Tags pages did that is still wanted. Each row has a **Details** disclosure for its description. **Health and tools** lists unused categories and tags, and prompts without a category or tag with an inline **Assign** control. It also exports and imports categories and tags as JSON with the same file format as before. `/manage-categories` and `/manage-tags` now redirect permanently (301) to `/organize#categories` and `/organize#tags`, and the anchors move focus to the section heading (#274).
 
+- The signed-out pages (sign-in, register, forgot and reset password) no longer show a "Back to Main" button in their mobile menu, which led back to sign-in. The menu offers the language picker only.
+
+- The French and Spanish translations define the plural form for large counts (`_many`) of the "Move to category" dialog, and a test now checks that every plural key resolves in all four languages.
+
+- `make check-runtime` names the Node.js version the project needs (26+).
+
+- Test coverage for the requirements the spec audit could not verify (#239): login rate limiting, user enumeration, the 50-tag limit, import rejection, the JSON migration script, `make dev` shutdown. Defects it found are tracked as #277 to #281.
+
 ### Removed
 
 - The tag hierarchy screen, category ordering, analytics, bulk delete by ID and find-and-replace have no screen any more. The API routes `POST /api/categories/bulk-delete`, `/find-replace` and `/reorder`, `POST /api/tags/bulk-delete` and `/find-replace`, and `GET /api/categories/analytics` and `/api/tags/analytics` are removed; scripts that call them will get 404 or 405. The `sort_order`, `parent_tag_id` and `description` fields stay in the database and in import/export, so existing data and export files keep working (#274).

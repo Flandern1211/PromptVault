@@ -47,7 +47,7 @@ Access rules do not change (profile requires a signed-in user; admin pages requi
 
 ## Routes that do not render the shell
 
-`/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password` keep their minimal frame (spec clarification, FR-001). Their "Back to login" style links are not "Back to main menu" links and stay. Their mobile drawer still renders a "Back to Main" button (`nav.backToMain`, going to `/`), which looks like a leftover (spec.md Known deviations).
+`/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password` keep their minimal frame (spec clarification, FR-001). Their "Back to login" style links are not "Back to main menu" links and stay. Their mobile drawer offers the language picker only; the old "Back to Main" button is gone (spec.md Known deviations).
 
 ## Contract tests (`tests/integration/`)
 
