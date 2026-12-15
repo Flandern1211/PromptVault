@@ -251,8 +251,7 @@ class TestCurrentLocation:
     @pytest.mark.parametrize(
         ("item", "href"),
         [
-            ("categories", "/manage-categories"),
-            ("tags", "/manage-tags"),
+            ("organize", "/organize"),
             ("import-export", "/import-export"),
             ("backups", "/backup-management"),
             ("profile", "/auth/profile"),
@@ -323,8 +322,7 @@ class TestSettingsMenu:
     def test_entries_and_order(self) -> None:
         menu = only(render_shell(view="library").find_all("ul", id="settings-menu"))
         assert [a.get("href") for a in menu.find_all("a")] == [
-            "/manage-categories",
-            "/manage-tags",
+            "/organize",
             "/?open=trash",
             "/import-export",
             "/backup-management",
@@ -350,7 +348,7 @@ class TestSettingsMenu:
         assert docs.get("aria-label") == "Documentation (opens the documentation site)"
         assert docs.get("data-i18n") == "[aria-label]nav.documentationExternal"
 
-    def test_organize_group_precedes_categories_and_tags(self) -> None:
+    def test_organize_group_label_is_present(self) -> None:
         menu = only(render_shell(view="library").find_all("ul", id="settings-menu"))
         label = [n for n in menu.walk() if n.get("data-i18n") == "nav.organize"]
         assert len(label) == 1

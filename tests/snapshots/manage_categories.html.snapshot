@@ -150,21 +150,12 @@ data-i18n="[aria-label]accessibility.labels.settingsMenu"
 <li class="px-3 pb-1 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.organize">Organize</li>
 <li>
 <a
-href="/manage-categories"
+href="/organize"
 class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
 data-requires-online
 aria-current="page"
 >
-<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-folder"></use></svg><span data-i18n="nav.categories">Categories</span><span class="ml-auto inline-flex shrink-0" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
-</a>
-</li>
-<li>
-<a
-href="/manage-tags"
-class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
-data-requires-online
->
-<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-tag"></use></svg><span data-i18n="nav.tags">Tags</span>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-folder"></use></svg><span data-i18n="nav.organizeTaxonomy">Categories &amp; tags</span><span class="ml-auto inline-flex shrink-0" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
 </a>
 </li>
 <li>
@@ -366,21 +357,12 @@ class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left t
 <ul>
 <li>
 <a
-href="/manage-categories"
+href="/organize"
 class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 data-requires-online
 aria-current="page"
 >
-<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-folder"></use></svg><span data-i18n="nav.categories">Categories</span><span class="ml-auto inline-flex shrink-0" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
-</a>
-</li>
-<li>
-<a
-href="/manage-tags"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
-data-requires-online
->
-<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-tag"></use></svg><span data-i18n="nav.tags">Tags</span>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-folder"></use></svg><span data-i18n="nav.organizeTaxonomy">Categories &amp; tags</span><span class="ml-auto inline-flex shrink-0" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
 </a>
 </li>
 <li>
@@ -1049,6 +1031,9 @@ Unused categories
 </p>
 <ul
 id="category-unused-list"
+tabindex="0"
+aria-label="Unused categories"
+data-i18n="[aria-label]categories.unusedTitle"
 class="text-sm text-gray-700 space-y-1 max-h-48 overflow-y-auto dark:text-gray-300"
 ></ul>
 </div>
@@ -1072,6 +1057,9 @@ Prompt details
 </h4>
 <ul
 id="category-orphans-details"
+tabindex="0"
+aria-label="Prompt details"
+data-i18n="[aria-label]management.promptDetails"
 class="text-sm text-gray-700 space-y-1 max-h-48 overflow-y-auto dark:text-gray-300"
 ></ul>
 </div>

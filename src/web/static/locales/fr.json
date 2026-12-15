@@ -39,7 +39,8 @@
     "settings": "Paramètres",
     "organize": "Organiser",
     "adminSections": "Administration",
-    "documentationExternal": "Documentation (ouvre le site de documentation)"
+    "documentationExternal": "Documentation (ouvre le site de documentation)",
+    "organizeTaxonomy": "Catégories et tags"
   },
   "actions": {
     "add": "Ajouter",
@@ -1250,5 +1251,38 @@
     "success_one": "{{count}} élément déplacé.",
     "success_other": "{{count}} éléments déplacés.",
     "error": "Impossible de déplacer les éléments. Veuillez réessayer."
+  },
+  "organize": {
+    "title": "Organiser",
+    "description": "Renommez, recolorez et fusionnez vos catégories et tags. Sélectionnez des lignes, puis utilisez Fusionner dans…",
+    "advancedTitle": "Outils avancés",
+    "advancedDesc": "Hiérarchie, rechercher et remplacer, orphelins, statistiques et import/export JSON.",
+    "merge": "Fusionner dans…",
+    "rename": "Renommer",
+    "renameRow": "Renommer {{name}}",
+    "deleteRow": "Supprimer {{name}}",
+    "recolor": "Couleur de {{name}}",
+    "selectRow": "Sélectionner {{name}}",
+    "selected": "{{count}} sélectionné(s)",
+    "usage": "{{count}} prompts",
+    "newName": "Nouveau nom",
+    "newNameFor": "Nouveau nom pour {{name}}",
+    "mergeTarget": "Fusionner dans (celui qui reste)",
+    "mergeSummary": "{{sources}} sera fusionné dans {{target}} puis supprimé. Vous pouvez annuler.",
+    "mergeNothing": "Sélectionnez au moins un élément autre que la cible.",
+    "merged": "Fusionné. Vous pouvez annuler.",
+    "renamed": "Renommé en {{name}}.",
+    "recolored": "Couleur de {{name}} mise à jour.",
+    "deleted": "{{name}} supprimé.",
+    "deleteConfirm": "Supprimer {{name}} ? Il est retiré de {{count}} prompts. Vous pouvez annuler.",
+    "undone": "Dernière modification annulée.",
+    "nothingToUndo": "Rien à annuler.",
+    "empty": "Rien pour le moment.",
+    "loadFailed": "Échec du chargement de la liste.",
+    "saveFailed": "La modification n’a pas pu être enregistrée.",
+    "edit": "Modifier",
+    "editCategories": "Modifier les catégories",
+    "editTags": "Modifier les tags",
+    "close": "Fermer"
   }
 }

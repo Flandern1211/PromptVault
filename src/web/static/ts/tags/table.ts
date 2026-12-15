@@ -141,7 +141,6 @@ export function renderRows(
   for (const item of items) {
     const row = document.createElement('tr');
     row.className = 'border-b border-gray-100 tag-item';
-    row.setAttribute('role', 'option');
     row.dataset.id = String(item.id);
     row.id = `data-tag-id-${item.id}`;
 

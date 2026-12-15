@@ -82,7 +82,7 @@ test.describe('Mobile navigation drawer', () => {
     await toggle.click();
     const drawer = page.locator('#mobile-sidebar');
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole('link', { name: 'Tags' })).toHaveAttribute(
+    await expect(drawer.getByRole('link', { name: 'Categories & tags' })).toHaveAttribute(
       'aria-current',
       'page'
     );
@@ -108,8 +108,8 @@ test.describe('Mobile navigation drawer', () => {
   test('following a drawer link loads the new page with the drawer closed', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.locator('#mobile-menu-toggle').click();
-    await page.locator('#mobile-sidebar').getByRole('link', { name: 'Categories' }).click();
-    await page.waitForURL('**/manage-categories');
+    await page.locator('#mobile-sidebar').getByRole('link', { name: 'Categories & tags' }).click();
+    await page.waitForURL('**/organize');
 
     await expect(page.locator('#mobile-sidebar')).toHaveAttribute('inert', '');
     await expect(page.locator('#mobile-menu-toggle')).toHaveAttribute('aria-expanded', 'false');

@@ -110,9 +110,8 @@ test.describe('Drawer content', () => {
     const drawer = page.locator('#mobile-sidebar');
     const hrefs = await hrefsOf(page, '#mobile-sidebar a');
     expect(hrefs.slice(0, 4)).toEqual(['/', '/favorites', '/shared', '/skills']);
-    expect(hrefs.slice(4, 10)).toEqual([
-      '/manage-categories',
-      '/manage-tags',
+    expect(hrefs.slice(4, 9)).toEqual([
+      '/organize',
       '/?open=trash',
       '/import-export',
       '/backup-management',
@@ -132,7 +131,7 @@ test.describe('Drawer content', () => {
 
     const current = page.locator('#mobile-sidebar [aria-current="page"]');
     await expect(current).toHaveCount(1);
-    await expect(current).toHaveAttribute('href', '/manage-tags');
+    await expect(current).toHaveAttribute('href', '/organize');
   });
 
   test('on admin pages the drawer also lists the Admin sections', async ({ page }) => {

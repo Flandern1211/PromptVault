@@ -39,7 +39,8 @@
     "settings": "Settings",
     "organize": "Organize",
     "adminSections": "Admin",
-    "documentationExternal": "Documentation (opens the documentation site)"
+    "documentationExternal": "Documentation (opens the documentation site)",
+    "organizeTaxonomy": "Categories & tags"
   },
   "actions": {
     "add": "Add",
@@ -1245,5 +1246,38 @@
     "success_one": "Moved {{count}} item.",
     "success_other": "Moved {{count}} items.",
     "error": "Could not move the items. Please try again."
+  },
+  "organize": {
+    "title": "Organize",
+    "description": "Rename, recolour and merge your categories and tags. Select rows, then use Merge into…",
+    "advancedTitle": "Advanced tools",
+    "advancedDesc": "Hierarchy, find and replace, orphans, analytics and JSON import and export.",
+    "merge": "Merge into…",
+    "rename": "Rename",
+    "renameRow": "Rename {{name}}",
+    "deleteRow": "Delete {{name}}",
+    "recolor": "Colour of {{name}}",
+    "selectRow": "Select {{name}}",
+    "selected": "{{count}} selected",
+    "usage": "{{count}} prompts",
+    "newName": "New name",
+    "newNameFor": "New name for {{name}}",
+    "mergeTarget": "Merge into (the one that remains)",
+    "mergeSummary": "{{sources}} will be merged into {{target}} and removed. You can undo this.",
+    "mergeNothing": "Select at least one item other than the target.",
+    "merged": "Merged. You can undo this.",
+    "renamed": "Renamed to {{name}}.",
+    "recolored": "Colour of {{name}} updated.",
+    "deleted": "{{name}} deleted.",
+    "deleteConfirm": "Delete {{name}}? It is removed from {{count}} prompts. You can undo this.",
+    "undone": "Last change undone.",
+    "nothingToUndo": "Nothing to undo.",
+    "empty": "Nothing here yet.",
+    "loadFailed": "Failed to load the list.",
+    "saveFailed": "The change could not be saved.",
+    "edit": "Edit",
+    "editCategories": "Edit categories",
+    "editTags": "Edit tags",
+    "close": "Close"
   }
 }

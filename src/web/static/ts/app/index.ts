@@ -35,6 +35,7 @@ import {
 import { isConfirmingPromptDiscard } from './prompt-editor-guard';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
+import { initSidebarOrganize } from './sidebar-organize';
 import { bindImportSkillTriggers, initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
 import { loadCategories, loadTags, readSortFromUrl, searchState } from './prompt-filters';
@@ -340,6 +341,7 @@ function setupEventListeners(): void {
 
   // Collapsible Filters panel for narrow screens (spec 012) — see filters-panel.ts
   initFiltersPanel();
+  initSidebarOrganize();
 
   // Keep the prompt editor's fields visible above the on-screen keyboard (FR-005)
   initKeyboardSafeScroll(['#prompt-title', '#prompt-content']);

@@ -40,6 +40,7 @@ const LIBRARY_VIEWS = [
 ];
 
 const SETTINGS_PAGES = [
+  { path: '/organize', item: 'organize' },
   { path: '/manage-categories', item: 'categories' },
   { path: '/manage-tags', item: 'tags' },
   { path: '/import-export', item: 'import-export' },
