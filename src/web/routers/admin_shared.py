@@ -45,6 +45,7 @@ def _user_to_detail_response(user: User, session_count: int) -> UserDetailRespon
         last_login=user.last_login,
         failed_login_attempts=user.failed_login_attempts or 0,
         locked_until=user.locked_until,
+        deletion_requested_at=user.deletion_requested_at,
         password_changed_at=user.password_changed_at,
         session_count=session_count,
     )

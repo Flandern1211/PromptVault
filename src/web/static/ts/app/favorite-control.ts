@@ -37,16 +37,19 @@ type FavoriteLabel = (favorite: boolean) => string;
 const PANE_LABEL: FavoriteLabel = (favorite) =>
   t(favorite ? 'actions.removeFavorite' : 'actions.addFavorite');
 
+/** Each star keeps the label grammar of the surface that created it. */
+const favoriteLabels = new WeakMap<HTMLElement, FavoriteLabel>();
+
 /** Reflect the stored favourite flag on every star of one item. */
 export function setFavoriteEverywhere(
   id: PromptId,
   favorite: boolean,
   describe: FavoriteLabel = PANE_LABEL
 ): void {
-  const label = describe(favorite);
   for (const control of document.querySelectorAll<HTMLElement>(
     `.favorite-btn[data-id="${promptIdKey(id)}"]`
   )) {
+    const label = (favoriteLabels.get(control) ?? describe)(favorite);
     control.dataset.favorite = String(favorite);
     control.setAttribute('aria-pressed', String(favorite));
     control.setAttribute('aria-label', label);
@@ -72,10 +75,11 @@ export function createFavoriteControl(
   control.append(icon(STAR_PATH, 'h-5 w-5'));
   control.dataset.favorite = String(favorite);
   control.setAttribute('aria-pressed', String(favorite));
+  favoriteLabels.set(control, describe);
   // This star exists now, so the label goes on it directly; the document-wide
   // update is for the stars that were already on screen.
   control.setAttribute('aria-label', describe(favorite));
-  setFavoriteEverywhere(id, favorite, describe);
+  setFavoriteEverywhere(id, favorite);
   control.addEventListener('click', () => {
     const wanted = !isFavoriteShown(control);
     // The star follows the click at once; the answer puts back the stored

@@ -99,6 +99,18 @@ describe('theme toggle', () => {
     expect(button.dataset.theme).toBe('dark');
   });
 
+  it('follows the shared bootstrap when authentication applies the account theme', () => {
+    const button = mount();
+    initThemeToggle();
+    setDark(true);
+    window.dispatchEvent(new CustomEvent('promptvault:theme-changed'));
+    expect(button.dataset.theme).toBe('dark');
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.querySelector('[data-theme-icon="dark"]')?.classList.contains('hidden')).toBe(
+      false
+    );
+  });
+
   it('refreshes the tooltip after a language change', () => {
     const button = mount();
     initThemeToggle();

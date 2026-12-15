@@ -14,6 +14,11 @@
       'dark',
       preference === 'dark' || (preference === 'system' && system.matches)
     );
+    window.dispatchEvent(
+      new CustomEvent('promptvault:theme-changed', {
+        detail: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light' },
+      })
+    );
   }
 
   window.setPromptVaultTheme = (value) => {

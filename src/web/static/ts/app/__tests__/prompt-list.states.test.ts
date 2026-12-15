@@ -98,6 +98,24 @@ describe('bulk selection after a refresh', () => {
   });
 });
 
+describe('browse rendering', () => {
+  it('keeps the server order without a second renderer or client comparator', async () => {
+    apiGet.mockResolvedValueOnce({
+      prompts: {
+        '1': { ...item(1), updated_at: '2026-01-01T00:00:00Z' },
+        '2': { ...item(2), updated_at: '2026-02-01T00:00:00Z' },
+      },
+      order: ['1', '2'],
+      has_next: false,
+      total_count: 2,
+    });
+
+    await loadPrompts();
+
+    expect(listRowIds()).toEqual(['1', '2']);
+  });
+});
+
 describe('date bands on daylight-saving days', () => {
   // A spring-forward day is 23 hours long; a fixed 86 400 000 ms window would
   // push its first hour a band too far back.

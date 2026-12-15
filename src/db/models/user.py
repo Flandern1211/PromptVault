@@ -43,6 +43,7 @@ class User(Base):
         last_login: Timestamp of last successful login
         failed_login_attempts: Counter for failed login attempts
         locked_until: Account lockout expiration timestamp
+        deletion_requested_at: Account deletion request timestamp
         password_changed_at: Timestamp of last password change
         created_at: Timestamp when user was created
         updated_at: Timestamp when user was last updated
@@ -77,6 +78,9 @@ class User(Base):
     )
     failed_login_attempts: Mapped[int | None] = mapped_column(default=0)
     locked_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     password_changed_at: Mapped[datetime | None] = mapped_column(

@@ -120,6 +120,7 @@ function setEditorSaveStateLabel(key: TranslationKey, state?: string): void {
   const label = document.getElementById('editor-save-state');
   if (!label) return;
   label.textContent = t(key);
+  label.dataset.i18n = key;
   label.dataset.state = state ?? key;
 }
 

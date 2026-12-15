@@ -48,6 +48,7 @@ import { promptCache } from '../prompt-list';
 import { endPromptEditorSession, startPromptEditorSession } from '../prompt-editor-guard';
 import { setSelectedTags } from '../tag-autocomplete';
 import { APIRequestError } from '@/utils/api';
+import { updateStaticTranslations } from '@/utils/i18n';
 import type { PromptResponse } from '@/types/api/responses';
 
 function makeCallbacks(): PromptEditorRefreshCallbacks {
@@ -136,6 +137,21 @@ describe('editor save state', () => {
     title.value = 'Changed';
     syncEditorSaveState();
     expect(label.dataset.state).toBe('dirty');
+  });
+
+  it('keeps the dirty state translated after a language refresh', () => {
+    const form = document.getElementById('prompt-form') as HTMLFormElement;
+    const title = form.querySelector<HTMLInputElement>('input[name="title"]')!;
+    title.value = 'Changed';
+    syncEditorSaveState();
+    const label = document.getElementById('editor-save-state')!;
+    expect(label.dataset.state).toBe('dirty');
+    expect(label.dataset.i18n).toBe('prompt.editorDirty');
+
+    updateStaticTranslations();
+    expect(label.dataset.state).toBe('dirty');
+    expect(label.dataset.i18n).toBe('prompt.editorDirty');
+    expect(label.textContent).toBe('prompt.editorDirty');
   });
 
   it('tracks tag chips and their removal through the hidden field', () => {

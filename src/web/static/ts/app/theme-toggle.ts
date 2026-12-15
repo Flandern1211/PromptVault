@@ -55,6 +55,7 @@ export function initThemeToggle(): void {
     button.addEventListener('click', toggleTheme);
   }
   window.addEventListener('storage', syncThemeToggle);
+  window.addEventListener('promptvault:theme-changed', syncThemeToggle);
   if (typeof window.matchMedia === 'function') {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeToggle);
   }

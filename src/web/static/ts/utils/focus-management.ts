@@ -221,9 +221,12 @@ const FOCUSABLE_SELECTOR = [
 /** False for elements a layout engine would not paint (hidden, inert, display: none). */
 export function isElementVisible(element: HTMLElement): boolean {
   if (element.closest('[hidden], [inert]')) return false;
+  // A layout box can still exist for visibility:hidden content, so inspect the
+  // computed style before asking the layout engine for rectangles.
+  const style = window.getComputedStyle(element);
+  if (style.display === 'none' || style.visibility === 'hidden') return false;
   if (element.getClientRects().length > 0) return true;
   // jsdom has no layout, so fall back to the styles that hide an element.
-  const style = window.getComputedStyle(element);
   return style.display !== 'none' && style.visibility !== 'hidden';
 }
 
