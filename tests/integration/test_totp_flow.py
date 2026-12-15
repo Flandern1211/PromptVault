@@ -73,16 +73,15 @@ def auth_client(test_db_engine, temp_data_dir: str, monkeypatch):
 
 
 @pytest.fixture
-def recovery_audit(
-    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
-) -> pytest.LogCaptureFixture:
-    """Capture audit events even if another test initialized app logging."""
-    import logging
+def recovery_audit(monkeypatch: pytest.MonkeyPatch):
+    """Observe audit events independently of the configured log handlers."""
+    from unittest.mock import Mock
 
-    audit = logging.getLogger("promptvault.audit")
-    monkeypatch.setattr(audit, "propagate", True)
-    caplog.set_level(logging.INFO, logger=audit.name)
-    return caplog
+    from src.services.logging_service import logging_service
+
+    audit = Mock(wraps=logging_service.log_audit_event)
+    monkeypatch.setattr(logging_service, "log_audit_event", audit)
+    return audit
 
 
 def _register(client: TestClient) -> dict:
@@ -291,15 +290,22 @@ class TestLoginEnforcementFlow:
         monkeypatch.setattr(
             auth_config_module,
             "auth_settings",
-            auth_settings.model_copy(update={"password_reset_email_enabled": True}),
+            auth_settings.model_copy(
+                update={
+                    "password_reset_email_enabled": True,
+                    "app_base_url": "https://promptvault.example.com",
+                }
+            ),
         )
         password = self.LOGIN_PASSWORD
 
         def login(username):
-            return client.post(
+            response = client.post(
                 "/api/auth/login",
                 json={"username_or_email": username, "password": password},
-            ).json()
+            )
+            assert response.status_code == 200, response.text
+            return response.json()
 
         def bearer(token):
             return {"Authorization": f"Bearer {token}"}
@@ -412,14 +418,15 @@ class TestLoginEnforcementFlow:
             == 401
         )
         event = next(
-            record
-            for record in recovery_audit.records
-            if getattr(record, "action", None) == "2fa.admin_reset"
-            and record.status == "success"
+            call.kwargs
+            for call in recovery_audit.call_args_list
+            if call.kwargs["action"] == "2fa.admin_reset"
+            and call.kwargs.get("status", "success") == "success"
         )
-        assert event.actor == actor["user"]["id"]
-        assert event.resource_id == target_id
-        assert password not in event.getMessage()
+        assert event["actor"] == actor["user"]["id"]
+        assert event["resource_id"] == target_id
+        assert password not in str(event)
+        assert confirmation["recovery_codes"][0] not in str(event)
 
     @pytest.mark.parametrize("temporary_password", [False, True])
     def test_operator_recovers_sole_administrator(
@@ -529,12 +536,12 @@ class TestLoginEnforcementFlow:
         replacement = client.post("/api/auth/2fa/enroll", headers=fresh_headers).json()
         assert replacement["secret"] != pending["secret"]
         event = next(
-            record
-            for record in recovery_audit.records
-            if getattr(record, "action", None) == "2fa.operator_reset"
+            call.kwargs
+            for call in recovery_audit.call_args_list
+            if call.kwargs["action"] == "2fa.operator_reset"
         )
-        assert event.resource_id == actor["user"]["id"]
-        assert isinstance(event.operator_uid, int)
+        assert event["resource_id"] == actor["user"]["id"]
+        assert isinstance(event["operator_uid"], int)
 
     def test_password_challenge_wrong_then_correct_code_then_tokens(
         self, auth_client: TestClient
