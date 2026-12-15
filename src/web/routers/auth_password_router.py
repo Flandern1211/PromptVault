@@ -243,8 +243,11 @@ def _deliver_reset(email: str, ip_address: str, config: AuthConfig) -> None:
         "by source and submitted address."
     ),
 )
-@limiter.limit(password_reset_limit, key_func=_reset_address_key)
-@limiter.limit(password_reset_limit, key_func=_reset_source_key)
+@limiter.limit(
+    password_reset_limit,
+    key_func=_reset_source_key,
+    additional_key_funcs=(_reset_address_key,),
+)
 def request_password_reset(
     request: Request,
     background_tasks: BackgroundTasks,

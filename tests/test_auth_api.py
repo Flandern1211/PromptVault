@@ -1324,42 +1324,55 @@ class TestPasswordResetService:
         assert retry_after is not None
         assert retry_after > 0
 
-    def test_request_password_reset_invalidates_old_tokens(
-        self, password_reset_service, test_user_for_reset, test_db_session: Session
+    def test_failed_delivery_preserves_earlier_link(
+        self, password_reset_service, test_user_for_reset, monkeypatch
     ):
-        """Test that requesting new token invalidates existing tokens."""
-        from src.db.repositories.password_reset_token_repository import (
-            PasswordResetTokenRepository,
-        )
+        import smtplib
 
         email = test_user_for_reset.email
-        token_repo = PasswordResetTokenRepository(test_db_session)
-
-        # Create first token
-        token1 = _request_password_reset_and_capture_token(
+        token = _request_password_reset_and_capture_token(
             password_reset_service, email=email, ip_address="192.168.1.1"
         )
-        test_db_session.commit()
-
-        # Verify first token exists and is valid
-        hashed_token1 = password_reset_service._hash_token(token1)
-        token_record1 = token_repo.get_by_token(hashed_token1)
-        assert token_record1 is not None
-        assert not token_record1.is_used
-
-        # Create second token
-        password_reset_service.request_password_reset(
-            email=email, ip_address="192.168.1.2"
+        password_reset_service.config = password_reset_service.config.model_copy(
+            update={
+                "password_reset_email_enabled": True,
+                "app_base_url": "https://vault.example.com",
+            }
         )
-        test_db_session.commit()
+        relay = Mock(side_effect=smtplib.SMTPConnectError(421, b"Unavailable"))
+        monkeypatch.setattr(smtplib, "SMTP", relay)
+        password_reset_service.request_password_reset(email, "192.168.1.2")
+        relay.assert_called_once()
+        assert password_reset_service.verify_reset_token(token)[0]
 
-        # Refresh token_record1 from database
-        test_db_session.expire(token_record1)
-        test_db_session.refresh(token_record1)
+    def test_request_rechecks_email_after_locking_user(
+        self, password_reset_service, test_user_for_reset, monkeypatch
+    ):
+        from src.services.exceptions import UserNotFoundError
 
-        # First token should now be invalidated
-        assert token_record1.is_used is True
-        assert token_record1.used_at is not None
+        email = test_user_for_reset.email
+        repository = password_reset_service.user_repository
+        lock = repository.lock_for_password_recovery
+
+        def change_email_before_lock(user_id):
+            repository.session.query(type(test_user_for_reset)).filter_by(
+                id=user_id
+            ).update({"email": "new-address@example.com"}, synchronize_session=False)
+            lock(user_id)
+
+        monkeypatch.setattr(
+            repository, "lock_for_password_recovery", change_email_before_lock
+        )
+        with patch.object(password_reset_service, "_send_reset_email") as send:
+            with pytest.raises(UserNotFoundError):
+                password_reset_service.request_password_reset(email)
+            send.assert_not_called()
+        assert (
+            password_reset_service.token_repository.count_recent_tokens(
+                test_user_for_reset.id
+            )
+            == 0
+        )
 
     # ========================================================================
     # TOKEN VALIDATION TESTS
@@ -2295,3 +2308,35 @@ def test_concurrent_email_reset_submissions_only_one_can_change_password(tmp_pat
             )
     finally:
         engine.dispose()
+
+
+def test_profile_email_change_invalidates_links_sent_to_the_former_address(
+    auth_client, auth_headers, test_user_credentials
+):
+    from src.config.auth_config import AuthConfig
+    from src.db import session as db_session
+    from src.web.routers.auth_shared import get_password_reset_service
+
+    with db_session.SessionLocal() as session:
+        service = get_password_reset_service(session=session, config=AuthConfig())
+        token = _request_password_reset_and_capture_token(
+            service, email=test_user_credentials["email"], ip_address="127.0.0.1"
+        )
+
+    changed = auth_client.patch(
+        "/api/auth/me",
+        headers=auth_headers,
+        json={"email": "new-recipient@example.com"},
+    )
+    assert changed.status_code == 200
+    assert (
+        auth_client.post(
+            "/api/auth/password-reset/confirm",
+            json={
+                "token": token,
+                "new_password": "New-Recovery-Password123!",
+                "confirm_new_password": "New-Recovery-Password123!",
+            },
+        ).status_code
+        == 401
+    )

@@ -13,7 +13,7 @@ Security Features:
     - Single-use tokens (marked as used after password reset)
     - Time-limited tokens (default 1 hour expiration, configurable)
     - Rate limiting (max 3 reset requests per hour per email)
-    - Token invalidation (all existing tokens invalidated when new one generated)
+    - Token invalidation (all existing tokens invalidated after recovery)
     - Comprehensive token validation (expiration, usage, user existence)
     - IP address tracking for security audit trails
 
@@ -138,7 +138,7 @@ class PasswordResetService:
 
         Security Features:
             - Rate limiting (max 3 requests per hour per user)
-            - Token invalidation (all existing tokens invalidated)
+            - Earlier links remain usable until recovery succeeds
             - 256-bit cryptographically secure random token
             - SHA-256 hashing before storage
             - Time-limited validity (1 hour default)
@@ -162,7 +162,7 @@ class PasswordResetService:
             ...     email="user@example.com",
             ...     ip_address="192.168.1.1"
             ... )
-            >>> # Token sent via email (logged in development)
+            >>> # Delivery is attempted after the token is committed
         """
         # Look up user by email
         user = self.user_repository.get_by_email(email)
@@ -181,6 +181,9 @@ class PasswordResetService:
             )
 
         self.user_repository.lock_for_password_recovery(user.id)
+        self.user_repository.session.refresh(user, attribute_names=["email"])
+        if user.email != email:
+            raise UserNotFoundError("Recovery address changed")
 
         # Check rate limiting (max 3 requests per hour)
         recent_count = self.token_repository.count_recent_tokens(
@@ -210,13 +213,6 @@ class PasswordResetService:
                     "attempts": recent_count,
                     "max_attempts": self.config.rate_limit_password_reset_attempts,
                 },
-            )
-
-        # Invalidate all existing unused tokens for this user
-        invalidated_count = self.token_repository.invalidate_user_tokens(user.id)
-        if invalidated_count > 0:
-            logger.info(
-                f"Invalidated {invalidated_count} existing reset tokens for user {user.id}"
             )
 
         # Generate cryptographically secure 256-bit token

@@ -160,6 +160,12 @@ jobs:
       - name: Run end-to-end browser suite
         run: make e2e
 
+      - name: Run password recovery with email enabled
+        env:
+          E2E_PASSWORD_RESET_EMAIL_ENABLED: '1'
+          E2E_ARGS: tests/journeys/password-recovery.spec.ts
+        run: make e2e
+
       - name: Upload Playwright report and failure artifacts
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

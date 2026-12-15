@@ -110,6 +110,9 @@ from sqlalchemy.orm import Session
 
 from src.config.auth_config import AuthConfig
 from src.db.models.user import User
+from src.db.repositories.password_reset_token_repository import (
+    PasswordResetTokenRepository,
+)
 from src.db.repositories.session_repository import SessionRepository
 from src.db.repositories.totp_repository import TotpRepository
 from src.db.repositories.user_repository import UserRepository
@@ -781,8 +784,8 @@ class AuthService:
         if not user:
             raise UserNotFoundError(f"User not found: {user_id}")
 
-        # Update email if provided and different
-        if email is not None and email != user.email:
+        email_changed = email is not None and email != user.email
+        if email_changed and email is not None:
             # Check uniqueness
             if self.user_repo.email_exists(email):
                 raise EmailAlreadyExistsError(f"Email '{email}' is already in use")
@@ -799,6 +802,10 @@ class AuthService:
         # Update timestamp
         user.updated_at = datetime.now(UTC)
         self.db.flush()
+        if email_changed:
+            # The user write locks the account before retiring links sent to
+            # its former address, in the same order as password recovery.
+            PasswordResetTokenRepository(self.db).invalidate_user_tokens(user.id)
         self.db.commit()
         self.db.refresh(user)
 

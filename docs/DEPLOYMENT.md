@@ -1455,7 +1455,8 @@ or the Compose `.env` file:
 Recreate the service to apply the environment. Confirm delivery with a test
 account and configure the relay for the declared sender. PromptVault commits the
 token then makes one delivery attempt with an SMTP socket timeout. If delivery
-fails, check the relay and application logs, then request a fresh link. The
+fails, check the relay and application logs, then request a fresh link. Earlier
+links stay usable until they expire or a password reset succeeds. The
 confirmation page is the same for every valid request and cannot confirm
 delivery. Disable request-body capture for the authentication endpoints in any
 reverse proxy, tracing service, or request logger. The credential in a reset link
