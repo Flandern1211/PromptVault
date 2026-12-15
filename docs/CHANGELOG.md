@@ -75,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An unknown import `mode` (for example `mode=bogus`) now returns `422` with the accepted values, instead of a `500` after the upload was read (#250).
 
+- Importing a malformed JSON file (not JSON, a bare number or string, or the wrong shape) now returns `400` with a clear message and imports nothing, instead of a `500` that exposed the parser text (#279).
+
 - Bulk delete no longer takes a backup first. Moving prompts to Trash is reversible, so the step is gone, and the response no longer carries `backup_id` (#236).
 
 - Clearing the **Semantic version** field of a prompt now removes its version label. Leaving the field out of an update still keeps it, and earlier version history is unchanged (#235).

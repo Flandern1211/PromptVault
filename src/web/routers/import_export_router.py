@@ -27,6 +27,7 @@ runtime are honored.
 import json
 import os
 from datetime import datetime
+from typing import cast
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
@@ -52,6 +53,14 @@ from src.web.validators import (
 router = APIRouter(tags=["Legacy"])
 
 SKILLS_EXCLUDED_HEADER = "X-Skills-Excluded"
+
+INVALID_IMPORT_FILE_MESSAGE = (
+    "The file is not a valid JSON, CSV or Markdown import file."
+)
+
+
+class InvalidImportFileError(Exception):
+    """The uploaded file cannot be read as a prompt import."""
 
 
 def _count_skills(visible_to_user_id: str | None) -> int:
@@ -87,21 +96,36 @@ def _parse_import_file(temp_file_path: str, filename: str) -> list[dict]:
     if filename.endswith((".md", ".markdown")):
         return import_export_service.import_from_markdown(temp_file_path)
     if filename.endswith(".json"):
-        imported_prompts: list[dict] = []
+        return _parse_json_prompts(temp_file_path)
+    return []
+
+
+def _parse_json_prompts(temp_file_path: str) -> list[dict]:
+    """Read a JSON import file, raising ``InvalidImportFileError`` if it is malformed."""
+    try:
         with open(temp_file_path, encoding="utf-8") as f:
             data = json.load(f)
-            if "prompts" in data:
-                for _, prompt_info in data["prompts"].items():
-                    imported_prompts.append(prompt_info["data"])
-            else:
-                if isinstance(data, list):
-                    imported_prompts = data
-                elif isinstance(data, dict):
-                    imported_prompts = [data]
-                else:
-                    raise ValueError("Invalid JSON format: expected array or object")
-        return imported_prompts
-    return []
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise InvalidImportFileError from exc
+
+    if isinstance(data, dict) and "prompts" in data:
+        envelope = data["prompts"]
+        if not isinstance(envelope, dict):
+            raise InvalidImportFileError
+        records = [
+            info.get("data") if isinstance(info, dict) else None
+            for info in envelope.values()
+        ]
+    elif isinstance(data, list):
+        records = data
+    elif isinstance(data, dict):
+        records = [data]
+    else:
+        raise InvalidImportFileError
+
+    if not all(isinstance(record, dict) for record in records):
+        raise InvalidImportFileError
+    return cast(list[dict], records)
 
 
 def _filter_valid_prompts(imported_prompts: list[dict]) -> list[dict]:
@@ -287,7 +311,17 @@ async def import_prompts(
         with open(temp_file_path, "wb") as buffer:
             buffer.write(content)
 
-        imported_prompts = _parse_import_file(temp_file_path, file.filename)
+        try:
+            imported_prompts = _parse_import_file(temp_file_path, file.filename)
+        except InvalidImportFileError:
+            record_validation_event(
+                endpoint="/api/import",
+                success=False,
+                errors=[INVALID_IMPORT_FILE_MESSAGE],
+            )
+            return JSONResponse(
+                status_code=400, content={"error": INVALID_IMPORT_FILE_MESSAGE}
+            )
 
         if validated_params.validate_data:
             imported_prompts = _filter_valid_prompts(imported_prompts)

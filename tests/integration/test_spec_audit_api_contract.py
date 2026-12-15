@@ -187,15 +187,25 @@ class TestImportRejectsBadFiles:
         assert response.status_code in (400, 422)
         assert _titles(api, editor) == ["Existing"]
 
-    @pytest.mark.xfail(
-        strict=True, reason="#279: malformed JSON surfaces as a 500 with parser text"
+    @pytest.mark.parametrize(
+        "body",
+        [
+            b"not json",
+            b"5",
+            b'"text"',
+            b"[1, 2]",
+            b'{"prompts": 5}',
+            b'{"prompts": {"1": 5}}',
+            b"\xff\xfe\x00",
+        ],
     )
-    @pytest.mark.parametrize("body", [b"not json", b"5", b'"text"'])
-    def test_malformed_json_is_a_400_or_422(self, api, editor, body):
+    def test_malformed_json_is_a_400(self, api, editor, body):
         response = _import(api, editor, "bad.json", body, "application/json")
 
-        assert response.status_code in (400, 422)
-        assert "Expecting value" not in json.dumps(response.json())
+        assert response.status_code == 400
+        error = response.json()["error"]
+        assert "JSON, CSV or Markdown" in error
+        assert "Expecting value" not in error
         assert _titles(api, editor) == ["Existing"]
 
 
