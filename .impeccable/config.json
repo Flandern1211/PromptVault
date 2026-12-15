@@ -1,21 +1,42 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": ["htmlcov/**"],
+    "ignoreFiles": [
+      "htmlcov/**"
+    ],
     "ignoreValues": [
       {
         "rule": "nested-cards",
         "value": "*",
-        "files": ["specs/014-library-reading-pane/mockup/library-reading-pane.html"],
+        "files": [
+          "specs/014-library-reading-pane/mockup/library-reading-pane.html"
+        ],
         "createdAt": "2026-12-08T11:32:27.628Z",
         "reason": "assistant triage: the outer cards are presentation frames of a mockup board around product screenshots; inside the product the pane cards sit directly on the page"
       },
       {
         "rule": "flat-type-hierarchy",
         "value": "*",
-        "files": ["specs/014-library-reading-pane/mockup/library-reading-pane.html"],
+        "files": [
+          "specs/014-library-reading-pane/mockup/library-reading-pane.html"
+        ],
         "createdAt": "2026-12-08T11:32:27.648Z",
         "reason": "assistant triage: mockup board mixes captions and cropped frames at reduced scale; the product pane keeps 24px title over 16px body (1.5x)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "sfmono-regular",
+        "createdAt": "2026-12-15T07:22:09.984Z",
+        "reason": "Agent: docs/.impeccable/design-full.md specifies browser monospace for code and skill contents. SFMono-Regular is a platform fallback in that stack."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/web/templates/index.html"
+        ],
+        "createdAt": "2026-12-15T07:22:10.004Z",
+        "reason": "Agent: the raw Jinja template scan reports unstyled 16px headings. The compiled Tailwind stylesheet makes text-2xl headings 24px against 16px body text, a 1.5:1 ratio."
       }
     ]
   }
