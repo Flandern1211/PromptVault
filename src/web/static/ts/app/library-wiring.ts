@@ -101,9 +101,10 @@ function toggleItemFavorite(
   next: boolean
 ): Promise<boolean | null> {
   const id = String(item.id);
-  const version = (favoriteVersions.get(id) ?? 0) + 1;
-  favoriteVersions.set(id, version);
-  const isLatest = (): boolean => favoriteVersions.get(id) === version;
+  const versionKey = `${kind}:${id}`;
+  const version = (favoriteVersions.get(versionKey) ?? 0) + 1;
+  favoriteVersions.set(versionKey, version);
+  const isLatest = (): boolean => favoriteVersions.get(versionKey) === version;
   const before = Boolean(item.favorite);
   // The star follows the click before the request leaves. An older queued
   // response must not paint over a newer click's optimistic state.
