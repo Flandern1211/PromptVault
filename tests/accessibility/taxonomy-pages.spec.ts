@@ -32,7 +32,7 @@ async function seed(page) {
   }
 }
 
-const PAGES = ['/organize', '/manage-categories', '/manage-tags'];
+const PAGES = ['/organize'];
 const VIEWPORTS = [
   { name: '1280 px', width: 1280, height: 900 },
   { name: '390 px', width: 390, height: 844 },

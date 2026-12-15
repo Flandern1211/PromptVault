@@ -9,23 +9,25 @@ Anders als Kategorien kann ein Prompt gleichzeitig mehrere Tags tragen, was Tags
 
 ## Tags erstellen und zuweisen {#creating-and-assigning-tags}
 
-Ein Tag hat einen Namen, eine optionale Beschreibung, eine optionale Farbe und kann optional einen übergeordneten Tag haben, wodurch sich eine einfache Tag-Hierarchie aufbauen lässt (ein Tag kann nicht sein eigener übergeordneter Tag sein, und Zyklen werden abgelehnt). Tags werden einem Prompt beim Erstellen oder Bearbeiten zugewiesen; die Eingabe eines noch nicht existierenden Tag-Namens erstellt ihn.
+Ein Tag hat einen Namen, eine optionale Beschreibung und eine optionale Farbe. Tags werden einem Prompt beim Erstellen oder Bearbeiten zugewiesen; die Eingabe eines noch nicht existierenden Tag-Namens erstellt ihn. Um die Beschreibung eines Tags hinzuzufügen oder zu ändern, öffnen Sie **Einstellungen**, dann **Organisieren**, und wählen Sie in der Zeile des Tags **Details**.
 
 ## Nach Tag filtern {#filtering-by-tag}
 
 Das Haupt-Prompt-Raster kann nach Tag gefiltert werden, um die Ansicht auf Prompts mit dieser Markierung einzugrenzen.
 
-## Massen-Tag-Pflege {#bulk-tag-maintenance}
+## Tags organisieren {#organizing-tags}
 
-Die Seite Tags (**Einstellungen**, dann **Organisieren**, dann **Tags**) bietet mehrere Massenoperationen, um Ihre Tag-Liste übersichtlich zu halten:
+Der Bereich Tags unter **Einstellungen**, dann **Organisieren**, hält Ihre Tag-Liste übersichtlich:
 
-- **Zusammenführen** — eine oder mehrere Quell-Tags in einen einzigen Ziel-Tag zusammenfassen und alle Prompts, die einen Quell-Tag hatten, neu zuweisen.
-- **Massenlöschung** — mehrere Tags gleichzeitig entfernen; das Löschen eines noch auf Prompts verwendeten Tags erfordert eine explizite „erzwungene" Bestätigung.
-- **Suchen und Ersetzen** — einen Tag überall gleichzeitig umbenennen, wobei er mit dem Ersatz-Tag zusammengeführt wird, falls dieser bereits unter diesem Namen existiert.
-- **Bereinigung verwaister Einträge** — Tags ohne zugeordnete Prompts (ungenutzte Tags) und Prompts ohne zugeordnete Tags (nicht getaggte Prompts) auflisten, um beide Seiten zu bereinigen.
+- **Umbenennen** und die Farbe eines Tags in seiner Zeile ändern.
+- **Zusammenführen** — wählen Sie einen oder mehrere Tags aus und wählen Sie **Zusammenführen mit…**, um sie in einem einzigen Ziel-Tag zusammenzufassen und alle Prompts neu zuzuweisen, die einen davon hatten.
+- **Löschen** — einen Tag entfernen; es wird um Bestätigung gebeten, da er von allen Prompts entfernt wird, die ihn tragen.
+- **Rückgängig** — macht die letzte Änderung in der Liste rückgängig, auch ein Zusammenführen oder Löschen.
 
-Zusammenführen, Massenlöschung und Suchen-und-Ersetzen können alle unmittelbar nach ihrer Ausführung rückgängig gemacht werden.
+## Zustand {#health}
 
-## Tag-Analyse {#tag-analytics}
+Öffnen Sie unter **Zustand und Werkzeuge** den Bereich **Zustand**, um Tags ohne Prompts (ungenutzte Tags) und Prompts ohne Tag zu sehen. Geben Sie in der Zeile eines Prompts einen oder mehrere Tags, durch Kommas getrennt, ein und wählen Sie **Zuweisen**, um ihn zu taggen, ohne die Seite zu verlassen.
 
-Eine Tag-Analyseansicht zeigt Ihre am häufigsten und am seltensten verwendeten Tags sowie die Tag-Paare, die am häufigsten gemeinsam auf demselben Prompt auftreten — nützlich, um redundante oder zu eng gefasste Tags zu erkennen.
+## Import und Export {#import-and-export}
+
+Öffnen Sie unter **Zustand und Werkzeuge** den Bereich **Import und Export**, um Ihre Tags als JSON-Datei herunterzuladen oder eine zuvor exportierte Datei zu importieren.

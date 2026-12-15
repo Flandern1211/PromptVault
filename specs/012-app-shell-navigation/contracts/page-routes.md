@@ -34,8 +34,7 @@ No prompt, category or tag data is rendered for a request that is redirected.
 
 | Route | `shell_section` | `shell_item` |
 |---|---|---|
-| `/manage-categories` | `settings` | `categories` |
-| `/manage-tags` | `settings` | `tags` |
+| `/organize` | `settings` | `organize` |
 | `/import-export` | `settings` | `import-export` |
 | `/backup-management` | `settings` | `backups` |
 | `/auth/profile` | `settings` | `profile` |

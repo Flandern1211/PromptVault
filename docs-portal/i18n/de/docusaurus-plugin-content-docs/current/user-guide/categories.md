@@ -9,7 +9,7 @@ Kategorien geben jedem Prompt eine einzelne übergeordnete Gruppierung — nütz
 
 ## Erstellen und Bearbeiten {#creating-and-editing}
 
-Eine Kategorie hat einen Namen, eine optionale Beschreibung, eine optionale Farbe (zur schnellen visuellen Erkennung im Raster) und eine Sortierreihenfolge, die ihre Position in Kategorielisten bestimmt. Namen müssen eindeutig sein; das Umbenennen einer Kategorie ist nur eine Bearbeitung, keine neue Kategorie.
+Eine Kategorie hat einen Namen, eine optionale Beschreibung und eine optionale Farbe (zur schnellen visuellen Erkennung im Raster). Namen müssen eindeutig sein; das Umbenennen einer Kategorie ist nur eine Bearbeitung, keine neue Kategorie. Um eine Beschreibung hinzuzufügen oder zu ändern, wählen Sie in der Zeile der Kategorie **Details**.
 
 ## Einem Prompt eine Kategorie zuweisen {#assigning-a-category-to-a-prompt}
 
@@ -21,4 +21,6 @@ Das Haupt-Prompt-Raster kann jeweils auf eine einzelne Kategorie gefiltert werde
 
 ## Löschen, Zusammenführen und Bereinigung {#deleting-merging-and-cleanup}
 
-Das Löschen einer Kategorie, die noch Prompts zugewiesen ist, erfordert eine explizite „erzwungene" Bestätigung, da dies die Kategorie von allen betroffenen Prompts entfernt. Kategorien können auch **zusammengeführt** werden — dabei werden eine oder mehrere Quellkategorien in eine einzige Zielkategorie zusammengefasst und alle betroffenen Prompts neu zugewiesen — oder überall gleichzeitig über **Suchen und Ersetzen** umbenannt werden. Beide Aktionen sowie das Löschen können unmittelbar danach rückgängig gemacht werden, falls Sie Ihre Meinung ändern.
+Das Löschen einer Kategorie, die noch Prompts zugewiesen ist, verlangt zuerst eine Bestätigung, da dies die Kategorie von allen betroffenen Prompts entfernt. Kategorien können auch **zusammengeführt** werden — wählen Sie eine oder mehrere aus und wählen Sie **Zusammenführen mit…**, um sie in einer einzigen Zielkategorie zusammenzufassen und alle betroffenen Prompts neu zuzuweisen. Zusammenführen und Löschen können unmittelbar danach mit **Rückgängig** zurückgenommen werden, falls Sie Ihre Meinung ändern.
+
+Unter **Zustand und Werkzeuge** listet **Zustand** Kategorien auf, die kein Prompt verwendet, sowie Prompts ohne Kategorie, und lässt Sie direkt für jeden Prompt eine Kategorie wählen. **Import und Export** lädt Ihre Kategorien als JSON herunter oder importiert eine zuvor exportierte Datei.

@@ -27,8 +27,7 @@ SNAPSHOT_DIR = Path(__file__).parent / "snapshots"
 # Each entry: snapshot filename -> (route, requires_auth)
 ROUTES: dict[str, tuple] = {
     "index.html.snapshot": ("/", True),
-    "manage_tags.html.snapshot": ("/manage-tags", True),
-    "manage_categories.html.snapshot": ("/manage-categories", True),
+    "organize.html.snapshot": ("/organize", True),
     "backup_management.html.snapshot": ("/backup-management", False),
 }
 

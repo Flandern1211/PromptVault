@@ -26,11 +26,9 @@ from src.web.dependencies.auth import (
 from src.web.dependencies.undo import get_undo_service
 from src.web.models.auth_responses import MessageResponse
 from src.web.models.tag_category_requests import (
-    BulkDeleteRequest,
     BulkTagUpdateRequest,
     MergeRequest,
     TagCreateRequest,
-    TagFindReplaceRequest,
     TagImportRequest,
     TagSuggestRequest,
     TagUpdateRequest,
@@ -356,119 +354,6 @@ async def merge_tags(
     return BulkActionResponse(success=True, affected=merged)
 
 
-@router.post(
-    "/tags/bulk-delete",
-    response_model=BulkActionResponse,
-    summary="Bulk delete tags",
-)
-async def bulk_delete_tags(
-    payload: BulkDeleteRequest,
-    user: User | None = Depends(get_editor_or_admin_or_bypass),
-    db: Session = Depends(get_db),
-    undo_service: UndoService = Depends(get_undo_service),
-):
-    if not payload.confirm:
-        raise HTTPException(
-            status_code=status.HTTP_412_PRECONDITION_FAILED,
-            detail="Confirmation required",
-        )
-    tag_repo = TagRepository(db)
-    blocked: list[int] = []
-
-    for tag_id in payload.ids:
-        usage_count = tag_repo.count_usage(tag_id)
-        if usage_count > 0 and not payload.force:
-            blocked.append(tag_id)
-
-    if blocked:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Tags in use: {blocked}",
-        )
-
-    # Collect prompt_ids for all tags BEFORE clearing associations
-    delete_payloads = []
-    for tag_id in payload.ids:
-        tag = tag_repo.get_by_id(tag_id)
-        if tag:
-            prompt_ids = tag_repo.get_prompt_ids(tag_id)
-            delete_payloads.append(
-                {"tag": _tag_snapshot(tag), "prompt_ids": prompt_ids}
-            )
-
-    # THEN clear tag-prompt associations if force=true
-    if payload.force:
-        tag_repo.clear_associations(payload.ids)
-
-    deleted = tag_repo.delete_many(payload.ids)
-    db.commit()
-    if delete_payloads:
-        undo_service.push(
-            user_id=user.id if user else None,
-            entity_type="tag",
-            operation="bulk-delete",
-            payload={"items": delete_payloads},
-        )
-        db.commit()
-    return BulkActionResponse(success=True, affected=deleted)
-
-
-@router.post(
-    "/tags/find-replace",
-    response_model=BulkActionResponse,
-    summary="Find and replace a tag name across prompts",
-)
-async def find_replace_tags(
-    payload: TagFindReplaceRequest,
-    user: User | None = Depends(get_editor_or_admin_or_bypass),
-    db: Session = Depends(get_db),
-    undo_service: UndoService = Depends(get_undo_service),
-):
-    if not payload.confirm:
-        raise HTTPException(
-            status_code=status.HTTP_412_PRECONDITION_FAILED,
-            detail="Confirmation required",
-        )
-
-    tag_repo = TagRepository(db)
-    find_tag = tag_repo.get_by_name_case_insensitive(payload.find)
-    if not find_tag:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Tag not found"
-        )
-
-    replace_tag = tag_repo.get_by_name_case_insensitive(payload.replace)
-    if not replace_tag:
-        replace_tag = tag_repo.create(name=payload.replace)
-
-    if find_tag.id != replace_tag.id:
-        prompt_ids = [prompt.id for prompt in find_tag.prompts]
-        # Track which prompts already have the replace tag before merge
-        replace_prompt_ids = {prompt.id for prompt in replace_tag.prompts}
-        prompts_gaining_target = [
-            pid for pid in prompt_ids if pid not in replace_prompt_ids
-        ]
-        tag_repo.merge_tags(find_tag.id, replace_tag.id)
-        undo_service.push(
-            user_id=user.id if user else None,
-            entity_type="tag",
-            operation="find-replace",
-            payload={
-                "target_id": replace_tag.id,
-                "sources": [
-                    {
-                        "tag": _tag_snapshot(find_tag),
-                        "prompt_ids": prompt_ids,
-                        "prompts_gaining_target": prompts_gaining_target,
-                    }
-                ],
-            },
-        )
-
-    db.commit()
-    return BulkActionResponse(success=True, affected=1)
-
-
 @router.get(
     "/tags/orphans",
     response_model=TagListResponse,
@@ -513,44 +398,6 @@ async def tag_orphan_prompts_details(
     return OrphanPromptDetailsResponse(items=items, count=len(items))
 
 
-@router.get(
-    "/tags/analytics",
-    summary="Tag usage analytics",
-)
-async def tag_analytics(
-    user: User | None = Depends(get_editor_or_admin_or_bypass),
-    db: Session = Depends(get_db),
-):
-    tag_repo = TagRepository(db)
-    results = tag_repo.list_all_with_counts()
-    total = len(results)
-    used = len([1 for _, count in results if (count or 0) > 0])
-    unused = total - used
-    top = [
-        {"id": tag.id, "name": tag.name, "count": count or 0}
-        for tag, count in sorted(
-            results, key=lambda item: (item[1] or 0), reverse=True
-        )[:10]
-    ]
-    bottom = [
-        {"id": tag.id, "name": tag.name, "count": count or 0}
-        for tag, count in sorted(results, key=lambda item: (item[1] or 0))[:10]
-    ]
-    try:
-        co_occurrence = tag_repo.co_occurrence()
-    except Exception:
-        logger.warning("Failed to compute tag co-occurrence", exc_info=True)
-        co_occurrence = []
-    return {
-        "total": total,
-        "used": used,
-        "unused": unused,
-        "top": top,
-        "bottom": bottom,
-        "co_occurrence": co_occurrence,
-    }
-
-
 @router.post(
     "/tags/undo",
     response_model=BulkActionResponse,
@@ -575,7 +422,7 @@ async def undo_tag_operation(
         db.commit()
         return BulkActionResponse(success=True, affected=1)
 
-    if op["operation"] in {"delete", "merge", "find-replace"}:
+    if op["operation"] in {"delete", "merge"}:
         sources = op["payload"].get("sources")
         if not sources and "tag" in op["payload"]:
             sources = [op["payload"]]
@@ -605,25 +452,6 @@ async def undo_tag_operation(
                         and prompt.id in prompts_gaining_target_set
                     ):
                         prompt.tags.remove(target_tag)
-            affected += 1
-        db.commit()
-        return BulkActionResponse(success=True, affected=affected)
-
-    if op["operation"] == "bulk-delete":
-        affected = 0
-        for item in op["payload"].get("items", []):
-            tag_data = item["tag"]
-            existing = tag_repo.get_by_name_case_insensitive(tag_data["name"])
-            if existing:
-                tag = existing
-            else:
-                tag = tag_repo.create(**tag_data)
-            prompt_ids = item.get("prompt_ids", [])
-            if prompt_ids:
-                prompts = prompt_repo.get_by_ids(prompt_ids)
-                for prompt in prompts:
-                    if tag not in prompt.tags:
-                        prompt.tags.append(tag)
             affected += 1
         db.commit()
         return BulkActionResponse(success=True, affected=affected)

@@ -39,17 +39,17 @@ test('creates and applies categories and tags, searches prompt bodies, and refle
   const cards = page.locator('.prompt-item');
   const matchingCard = cards.filter({ hasText: matchingTitle });
   const otherCard = cards.filter({ hasText: otherTitle });
-  const tagRow = (name: string) =>
-    page.locator('tbody tr', { has: page.locator(`input[data-field="name"][value="${name}"]`) });
+  const tagRow = (name: string) => page.locator('#organize-tags li', { hasText: name });
 
-  await page.goto('/manage-categories');
-  await page.locator('#category-create-name').fill(category);
-  await page.locator('#category-create-form button[type="submit"]').click();
-  await expect(page.locator(`input[data-field="name"][value="${category}"]`)).toBeVisible();
+  await page.goto('/organize');
+  const categoryForm = page.locator('#organize-categories form').first();
+  await categoryForm.getByLabel('New name').fill(category);
+  await categoryForm.getByRole('button', { name: 'Create' }).click();
+  await expect(page.locator('#organize-categories li', { hasText: category })).toBeVisible();
 
-  await page.goto('/manage-tags');
-  await page.locator('#tag-create-name').fill(tag);
-  await page.locator('#tag-create-form button[type="submit"]').click();
+  const tagForm = page.locator('#organize-tags form').first();
+  await tagForm.getByLabel('New name').fill(tag);
+  await tagForm.getByRole('button', { name: 'Create' }).click();
   await expect(tagRow(tag)).toBeVisible();
 
   await page.goto('/');
@@ -80,9 +80,13 @@ test('creates and applies categories and tags, searches prompt bodies, and refle
   await expect(page.getByText(`No results for “${missing}”`)).toBeVisible();
   await expect(cards).toHaveCount(0);
 
-  await page.goto('/manage-tags');
-  await tagRow(tag).locator('[data-field="name"]').fill(renamedTag);
-  await tagRow(tag).locator('[data-action="save"]').click();
+  await page.goto('/organize');
+  await tagRow(tag)
+    .getByRole('button', { name: `Rename ${tag}` })
+    .click();
+  const renameDialog = page.getByRole('dialog');
+  await renameDialog.getByLabel(`New name for ${tag}`).fill(renamedTag);
+  await renameDialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(tagRow(renamedTag)).toBeVisible();
   await page.goto('/');
   await expect(matchingCard.locator('[data-tag-pill]')).toHaveText(renamedTag);

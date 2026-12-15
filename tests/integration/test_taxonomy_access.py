@@ -26,12 +26,9 @@ MANAGE = {
     ("put", "/api/tags/{tag_id}"),
     ("delete", "/api/tags/{tag_id}"),
     ("post", "/api/tags/merge"),
-    ("post", "/api/tags/bulk-delete"),
-    ("post", "/api/tags/find-replace"),
     ("post", "/api/tags/undo"),
     ("post", "/api/tags/import"),
     ("get", "/api/tags/export"),
-    ("get", "/api/tags/analytics"),
     ("get", "/api/tags/orphans"),
     ("get", "/api/tags/orphan-prompts"),
     ("get", "/api/tags/orphan-prompts/details"),
@@ -39,14 +36,10 @@ MANAGE = {
     ("put", "/api/categories/{category_id}"),
     ("delete", "/api/categories/{category_id}"),
     ("post", "/api/categories/merge"),
-    ("post", "/api/categories/bulk-delete"),
-    ("post", "/api/categories/find-replace"),
-    ("post", "/api/categories/reorder"),
     ("post", "/api/categories/assign-orphans"),
     ("post", "/api/categories/undo"),
     ("post", "/api/categories/import"),
     ("get", "/api/categories/export"),
-    ("get", "/api/categories/analytics"),
     ("get", "/api/categories/orphans"),
     ("get", "/api/categories/orphans/details"),
     ("get", "/api/categories/unused"),
@@ -57,8 +50,6 @@ BODIES = {
     "/api/tags": {"name": "intruder"},
     "/api/tags/{tag_id}": {"name": "intruder"},
     "/api/tags/merge": {"source_ids": [1], "target_id": 2, "confirm": True},
-    "/api/tags/bulk-delete": {"ids": [1], "force": True, "confirm": True},
-    "/api/tags/find-replace": {"find": "a", "replace": "b", "confirm": True},
     "/api/tags/import": {"items": [{"name": "intruder"}], "confirm": True},
     "/api/tags/bulk-update": {"prompt_ids": [1], "add": ["x"], "confirm": True},
     "/api/categories/assign-prompts": {"prompt_ids": [1], "category": None},
@@ -66,9 +57,6 @@ BODIES = {
     "/api/categories": {"name": "intruder"},
     "/api/categories/{category_id}": {"name": "intruder"},
     "/api/categories/merge": {"source_ids": [1], "target_id": 2, "confirm": True},
-    "/api/categories/bulk-delete": {"ids": [1], "force": True, "confirm": True},
-    "/api/categories/find-replace": {"find": "a", "replace": "b", "confirm": True},
-    "/api/categories/reorder": {"items": [{"id": 1, "sort_order": 1}]},
     "/api/categories/assign-orphans": {
         "prompt_ids": [1],
         "category": "intruder",
@@ -248,11 +236,24 @@ def test_editor_cannot_recategorize_somebody_elses_prompt(api, editor, admin):
     assert assign([foreign], admin).status_code == 200
 
 
-@pytest.mark.parametrize("page", ["/manage-tags", "/manage-categories", "/organize"])
-def test_management_pages_are_for_editors_and_admins(api, viewer, editor, page):
-    assert api.client.get(page).status_code == 401
-    assert api.client.get(page, headers=viewer).status_code == 403
-    assert api.client.get(page, headers=editor).status_code == 200
+def test_organize_page_is_for_editors_and_admins(api, viewer, editor):
+    assert api.client.get("/organize").status_code == 401
+    assert api.client.get("/organize", headers=viewer).status_code == 403
+    assert api.client.get("/organize", headers=editor).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("old", "target"),
+    [
+        ("/manage-categories", "/organize#categories"),
+        ("/manage-tags", "/organize#tags"),
+    ],
+)
+def test_old_management_pages_redirect_permanently(api, old, target):
+    response = api.client.get(old, follow_redirects=False)
+
+    assert response.status_code == 301
+    assert response.headers["location"] == target
 
 
 def _create(api: SkillApi, headers: dict):

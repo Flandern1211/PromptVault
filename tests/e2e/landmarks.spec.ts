@@ -4,8 +4,7 @@ import { test } from './fixtures/auth';
 test.describe('Landmark Regions & ARIA Labels Verification', () => {
   const testPages = [
     { url: '/', name: 'Home Page' },
-    { url: '/manage-categories', name: 'Manage Categories' },
-    { url: '/manage-tags', name: 'Manage Tags' },
+    { url: '/organize', name: 'Organize' },
     { url: '/backup-management', name: 'Backup Management' },
     { url: '/import-export', name: 'Import/Export' },
     { url: '/auth/profile', name: 'Profile' },

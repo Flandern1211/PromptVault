@@ -41,8 +41,6 @@ const LIBRARY_VIEWS = [
 
 const SETTINGS_PAGES = [
   { path: '/organize', item: 'organize' },
-  { path: '/manage-categories', item: 'categories' },
-  { path: '/manage-tags', item: 'tags' },
   { path: '/import-export', item: 'import-export' },
   { path: '/backup-management', item: 'backups' },
   { path: '/auth/profile', item: 'profile' },
@@ -65,8 +63,7 @@ const EXPECTED_HREFS = [
   '/favorites',
   '/shared',
   '/skills',
-  '/manage-categories',
-  '/manage-tags',
+  '/organize',
   '/import-export',
   '/backup-management',
   '/auth/profile',
@@ -583,7 +580,7 @@ test.describe('@regression-a11y App shell navigation', () => {
     test('the Admin sections nav only exists on admin pages', async ({
       authenticatedPage: page,
     }) => {
-      await gotoShellPage(page, '/manage-tags');
+      await gotoShellPage(page, '/organize');
       await expect(page.locator('nav[aria-label="Admin sections"]')).toHaveCount(0);
     });
 

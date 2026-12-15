@@ -100,3 +100,92 @@ test('edits tags from the sidebar dialog', async ({ page }) => {
   await list.getByRole('button', { name: 'Close', exact: true }).last().click();
   await expect(page.locator(`#tags-list [data-tag="${renamed}"]`)).toBeVisible();
 });
+
+test('the old manage pages redirect to their Organize sections and focus the heading', async ({
+  page,
+}) => {
+  for (const [old, kind] of [
+    ['/manage-categories', 'categories'],
+    ['/manage-tags', 'tags'],
+  ] as const) {
+    await page.goto(old);
+    await expect(page).toHaveURL(new RegExp(`/organize#${kind}$`));
+    await expect(page.locator(`#organize-${kind}-title`)).toBeFocused();
+  }
+});
+
+test('saves a description from the row details and keeps it after a reload', async ({ page }) => {
+  const name = `desc-${randomUUID().slice(0, 8)}`;
+  await create(page, 'categories', name);
+
+  await page.goto('/organize');
+  await row(page, 'categories', name)
+    .getByRole('button', { name: `Details of ${name}`, exact: true })
+    .click();
+  const field = page.getByLabel(`Description of ${name}`);
+  await field.fill('Used for release notes');
+  await field.locator('xpath=ancestor::form').getByRole('button', { name: 'Save' }).click();
+
+  await page.reload();
+  await row(page, 'categories', name)
+    .getByRole('button', { name: `Details of ${name}`, exact: true })
+    .click();
+  await expect(page.getByLabel(`Description of ${name}`)).toHaveValue('Used for release notes');
+});
+
+test('lists an unused tag in Health and exports it from Tools', async ({ page }) => {
+  const name = `unused-${randomUUID().slice(0, 8)}`;
+  await create(page, 'tags', name);
+
+  await page.goto('/organize');
+  await page.locator('#organize-health > summary').click();
+  await expect(page.locator('#organize-health-tags')).toContainText(name);
+
+  await page.locator('#organize-tools > summary').click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#organize-tools-tags').getByRole('button', { name: 'Export JSON' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('tags.json');
+});
+
+test('imports a category from a JSON file through Tools', async ({ page }) => {
+  const name = `imported-${randomUUID().slice(0, 8)}`;
+  await page.goto('/organize');
+  await page.locator('#organize-tools > summary').click();
+  await page
+    .locator('#organize-tools-categories')
+    .getByLabel('JSON file to import')
+    .setInputFiles({
+      name: 'categories.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ items: [{ name }] })),
+    });
+  await page
+    .locator('#organize-tools-categories')
+    .getByRole('button', { name: 'Import', exact: true })
+    .click();
+  await expect(row(page, 'categories', name)).toBeVisible();
+});
+
+test('assigns a category to a prompt that has none from Health', async ({ page }) => {
+  const id = randomUUID().slice(0, 8);
+  const category = `assign-${id}`;
+  const title = `Uncategorised ${id}`;
+  await create(page, 'categories', category);
+  const created = await page.request.post('/api/prompts', {
+    form: { title, prompt: 'Body text' },
+  });
+  expect(created.status()).toBe(201);
+  const { prompt_id: promptId } = (await created.json()) as { prompt_id: number };
+
+  await page.goto('/organize');
+  await page.locator('#organize-health > summary').click();
+  const item = page.locator('#organize-health-categories li', { hasText: title });
+  await item.getByLabel(`Category for ${title}`).selectOption(category);
+  await item.getByRole('button', { name: 'Assign' }).click();
+  await expect(item).toHaveCount(0);
+
+  const prompt = await (await page.request.get(`/api/prompts/${promptId}`)).json();
+  expect(prompt.category).toBe(category);
+});

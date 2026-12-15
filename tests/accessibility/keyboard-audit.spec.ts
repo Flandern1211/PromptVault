@@ -19,8 +19,7 @@
  * - Login page (/auth/login)
  * - Backup management (/backup-management)
  * - Import/Export (/import-export)
- * - Manage categories (/manage-categories)
- * - Manage tags (/manage-tags)
+ * - Organize (/organize)
  * - Admin users (/admin/users)
  * - Profile page (/auth/profile)
  */
@@ -124,8 +123,7 @@ publicRoutes.forEach(({ path, name }) => {
 const protectedRoutes = [
   { path: '/backup-management', name: 'Backup Management', roles: ['admin'] },
   { path: '/import-export', name: 'Import/Export', roles: ['user'] },
-  { path: '/manage-categories', name: 'Manage Categories', roles: ['user'] },
-  { path: '/manage-tags', name: 'Manage Tags', roles: ['user'] },
+  { path: '/organize', name: 'Organize', roles: ['user'] },
   { path: '/auth/profile', name: 'Profile', roles: ['user'] },
   { path: '/admin/users', name: 'Admin Users', roles: ['admin'] },
 ];
@@ -264,8 +262,7 @@ test.describe('@regression-a11y @a11y-keyboard Focus Visibility - Home and Login
 
 authenticatedUserTest.describe('@a11y-keyboard Focus Visibility - Authenticated Routes', () => {
   const protectedFocusRoutes = [
-    { path: '/manage-categories', name: 'Categories' },
-    { path: '/manage-tags', name: 'Tags' },
+    { path: '/organize', name: 'Organize' },
     { path: '/auth/profile', name: 'Profile' },
   ];
 
@@ -324,7 +321,7 @@ authenticatedUserTest.describe('@a11y-keyboard Focus Visibility - Authenticated 
 
 authenticatedUserTest.describe('@a11y-keyboard Keyboard Events - Enter Key', () => {
   authenticatedUserTest.beforeEach(async ({ authenticatedPage }) => {
-    await authenticatedPage.goto(`${baseURL}/manage-categories`, { waitUntil: 'networkidle' });
+    await authenticatedPage.goto(`${baseURL}/organize`, { waitUntil: 'networkidle' });
   });
 
   authenticatedUserTest(
@@ -350,7 +347,7 @@ authenticatedUserTest.describe('@a11y-keyboard Keyboard Events - Enter Key', () 
 
 authenticatedUserTest.describe('@a11y-keyboard Keyboard Events - Space Key', () => {
   authenticatedUserTest.beforeEach(async ({ authenticatedPage }) => {
-    await authenticatedPage.goto(`${baseURL}/manage-categories`, { waitUntil: 'networkidle' });
+    await authenticatedPage.goto(`${baseURL}/organize`, { waitUntil: 'networkidle' });
   });
 
   authenticatedUserTest('Space key should toggle checkboxes', async ({ authenticatedPage }) => {
@@ -398,7 +395,7 @@ authenticatedAdminTest.describe('@a11y-keyboard Keyboard Events - Escape Key', (
 
 authenticatedUserTest.describe('@a11y-keyboard Keyboard Events - Arrow Keys', () => {
   authenticatedUserTest.beforeEach(async ({ authenticatedPage }) => {
-    await authenticatedPage.goto(`${baseURL}/manage-categories`, { waitUntil: 'networkidle' });
+    await authenticatedPage.goto(`${baseURL}/organize`, { waitUntil: 'networkidle' });
   });
 
   authenticatedUserTest(
@@ -534,7 +531,7 @@ protectedRoutes.forEach(({ path, name, roles }) => {
 
 authenticatedUserTest.describe('@a11y-keyboard Roving Tabindex Pattern - Category List', () => {
   authenticatedUserTest.beforeEach(async ({ authenticatedPage }) => {
-    await authenticatedPage.goto(`${baseURL}/manage-categories`, { waitUntil: 'networkidle' });
+    await authenticatedPage.goto(`${baseURL}/organize`, { waitUntil: 'networkidle' });
   });
 
   authenticatedUserTest(
@@ -616,7 +613,7 @@ authenticatedUserTest.describe('@a11y-keyboard Roving Tabindex Pattern - Categor
 
 authenticatedUserTest.describe('@a11y-keyboard Roving Tabindex Pattern - Tag List', () => {
   authenticatedUserTest.beforeEach(async ({ authenticatedPage }) => {
-    await authenticatedPage.goto(`${baseURL}/manage-tags`, { waitUntil: 'networkidle' });
+    await authenticatedPage.goto(`${baseURL}/organize`, { waitUntil: 'networkidle' });
   });
 
   authenticatedUserTest(
@@ -670,7 +667,7 @@ authenticatedUserTest.describe('@a11y-keyboard Roving Tabindex Pattern - Tag Lis
 
 authenticatedUserTest.describe('@a11y-keyboard Workflow - Create Item (Keyboard Only)', () => {
   authenticatedUserTest.beforeEach(async ({ authenticatedPage }) => {
-    await authenticatedPage.goto(`${baseURL}/manage-categories`, { waitUntil: 'networkidle' });
+    await authenticatedPage.goto(`${baseURL}/organize`, { waitUntil: 'networkidle' });
   });
 
   authenticatedUserTest(
@@ -710,7 +707,7 @@ authenticatedUserTest.describe(
   '@a11y-keyboard Workflow - Search and Filter (Keyboard Only)',
   () => {
     authenticatedUserTest.beforeEach(async ({ authenticatedPage }) => {
-      await authenticatedPage.goto(`${baseURL}/manage-categories`, { waitUntil: 'networkidle' });
+      await authenticatedPage.goto(`${baseURL}/organize`, { waitUntil: 'networkidle' });
     });
 
     authenticatedUserTest(
@@ -838,7 +835,7 @@ authenticatedUserTest.describe('@a11y-keyboard Tab Order Consistency Cross-Page'
   authenticatedUserTest(
     'should maintain tab order consistency across authenticated routes',
     async ({ authenticatedPage }) => {
-      const routes = ['/manage-categories', '/manage-tags', '/auth/profile'];
+      const routes = ['/organize', '/auth/profile'];
 
       for (const route of routes) {
         await authenticatedPage.goto(`${baseURL}${route}`, { waitUntil: 'networkidle' });
@@ -882,7 +879,7 @@ authenticatedAdminTest.describe('@a11y-keyboard Admin Pages - Tab Order', () => 
 
 authenticatedUserTest.describe('@a11y-keyboard Edge Cases', () => {
   authenticatedUserTest('should not focus hidden elements', async ({ authenticatedPage }) => {
-    await authenticatedPage.goto(`${baseURL}/manage-categories`, { waitUntil: 'networkidle' });
+    await authenticatedPage.goto(`${baseURL}/organize`, { waitUntil: 'networkidle' });
 
     const tabOrder = await extractTabOrder(authenticatedPage);
 
@@ -901,7 +898,7 @@ authenticatedUserTest.describe('@a11y-keyboard Edge Cases', () => {
   authenticatedUserTest(
     'should support Tab from body to first focusable',
     async ({ authenticatedPage }) => {
-      await authenticatedPage.goto(`${baseURL}/manage-categories`, { waitUntil: 'networkidle' });
+      await authenticatedPage.goto(`${baseURL}/organize`, { waitUntil: 'networkidle' });
 
       // Focus should start in body
       let focused = await authenticatedPage.evaluate(() => document.activeElement?.tagName);

@@ -184,26 +184,6 @@ class CategoryRepository(BaseRepository[Category]):
             synchronize_session=False,
         )
 
-    def bulk_clear_from_prompts(self, category_ids: list[int]) -> None:
-        """Unset category_id on all prompts referencing any of these categories."""
-        from src.db.models import Prompt
-
-        self.session.query(Prompt).filter(Prompt.category_id.in_(category_ids)).update(
-            {Prompt.category_id: None},
-            synchronize_session=False,
-        )
-
-    def bulk_clear_from_prompt_versions(self, category_ids: list[int]) -> None:
-        """Unset category_id on historical prompt versions referencing any of these categories."""
-        from src.db.models import PromptVersion
-
-        self.session.query(PromptVersion).filter(
-            PromptVersion.category_id.in_(category_ids)
-        ).update(
-            {PromptVersion.category_id: None},
-            synchronize_session=False,
-        )
-
     def get_orphan_prompt_ids(self, owner_id: str | None = None) -> list[int]:
         """Return IDs of prompts with no category assigned.
 

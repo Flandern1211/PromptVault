@@ -9,23 +9,25 @@ A diferencia de las categorías, un prompt puede llevar varias etiquetas a la ve
 
 ## Crear y asignar etiquetas {#creating-and-assigning-tags}
 
-Una etiqueta tiene un nombre, una descripción opcional, un color opcional y, opcionalmente, una etiqueta padre, lo que permite construir una jerarquía simple de etiquetas (una etiqueta no puede ser su propio padre, y los ciclos se rechazan). Las etiquetas se asignan a un prompt al crearlo o editarlo; escribir el nombre de una etiqueta que aún no existe la crea.
+Una etiqueta tiene un nombre, una descripción opcional y un color opcional. Las etiquetas se asignan a un prompt al crearlo o editarlo; escribir el nombre de una etiqueta que aún no existe la crea. Para añadir o cambiar la descripción de una etiqueta, abre **Ajustes**, luego **Organizar**, y elige **Detalles** en la fila de la etiqueta.
 
 ## Filtrar por etiqueta {#filtering-by-tag}
 
 La cuadrícula principal de prompts puede filtrarse por etiqueta para reducir la vista a los prompts que llevan esa marca.
 
-## Mantenimiento masivo de etiquetas {#bulk-tag-maintenance}
+## Organizar etiquetas {#organizing-tags}
 
-La página Etiquetas (**Ajustes**, luego **Organizar** y luego **Etiquetas**) ofrece varias operaciones masivas para mantener ordenada tu lista de etiquetas:
+La sección Etiquetas de **Ajustes**, luego **Organizar**, mantiene ordenada tu lista de etiquetas:
 
-- **Fusionar** — combinar una o varias etiquetas de origen en una sola etiqueta de destino, reasignando todos los prompts que tenían una etiqueta de origen.
-- **Eliminación masiva** — eliminar varias etiquetas a la vez; eliminar una etiqueta todavía en uso en prompts requiere una confirmación explícita "forzada".
-- **Buscar y reemplazar** — renombrar una etiqueta en todas partes a la vez, fusionándola con el reemplazo si ya existe uno con ese nombre.
-- **Limpieza de huérfanas** — listar etiquetas sin ningún prompt asociado (etiquetas sin uso) y prompts sin ninguna etiqueta asociada (prompts sin etiquetar), para limpiar ambos lados.
+- **Renombrar** y cambiar el color de una etiqueta desde su fila.
+- **Fusionar** — selecciona una o varias etiquetas y elige **Fusionar en…** para combinarlas en una sola etiqueta de destino, reasignando todos los prompts que tenían alguna de ellas.
+- **Eliminar** — quitar una etiqueta; se pide confirmación porque se elimina de todos los prompts que la tienen.
+- **Deshacer** — revierte el último cambio hecho en la lista, incluida una fusión o una eliminación.
 
-Fusionar, la eliminación masiva y buscar-y-reemplazar pueden deshacerse inmediatamente después de ejecutarse.
+## Salud {#health}
 
-## Analítica de etiquetas {#tag-analytics}
+En **Salud y herramientas**, abre **Salud** para ver las etiquetas sin prompts (etiquetas sin uso) y los prompts sin etiqueta. Escribe una o varias etiquetas, separadas por comas, en la fila de un prompt y elige **Asignar** para etiquetarlo sin salir de la página.
 
-Una vista de analítica de etiquetas muestra tus etiquetas más y menos usadas, y qué pares de etiquetas aparecen con más frecuencia juntos en el mismo prompt, útil para detectar etiquetas redundantes o demasiado específicas.
+## Importar y exportar {#import-and-export}
+
+En **Salud y herramientas**, abre **Importar y exportar** para descargar tus etiquetas en un archivo JSON o para importar un archivo exportado antes.

@@ -24,6 +24,7 @@
 A new git worktree starts without the files git ignores. Set it up before running tests, and don't search the code for the cause of these errors:
 
 - **`ModuleNotFoundError: No module named 'sqlalchemy'`**: there is no `.venv`. Run `make install-backend` (needs Python 3.14+). Call tools as `.venv/bin/python -m pytest`, not the system `python3`.
+- **`SyntaxError: multiple exception types must be parenthesized`** (or other syntax errors in `src/`): `.venv` was built on the wrong Python. `make install-backend` uses whichever `python3` is first on `PATH`, which can be newer than 3.14 (for example 3.15). Check with `.venv/bin/python --version`, then recreate it with `rm -rf .venv && python3.14 -m venv .venv && make install-backend`.
 - **`JWT private key not found at .../secrets/jwt/private_key.pem`**: the `secrets/` directory is gitignored, so each worktree has none. Many tests then fail or error (auth, backup router, shell markup). Run `.venv/bin/python scripts/generate_jwt_keys.py` once. It creates throwaway local keys and nothing to commit. Never commit `secrets/`.
 - **`node_modules` missing** (frontend work only): run `make install-frontend`.
 

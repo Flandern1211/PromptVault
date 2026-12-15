@@ -23,6 +23,7 @@ export interface OrganizeItem {
   id: number;
   name: string;
   color?: string | null;
+  description?: string | null;
   usage_count: number;
 }
 
@@ -78,10 +79,16 @@ export interface OrganizerHandle {
 export function mountOrganizer(
   root: HTMLElement,
   kind: OrganizeKind,
-  options: { onChange?: () => void; onCount?: (count: number) => void } = {}
+  options: {
+    onChange?: () => void;
+    onCount?: (count: number) => void;
+    /** Show the per-row details disclosure (description). */
+    withDetails?: boolean;
+  } = {}
 ): OrganizerHandle {
   let items: OrganizeItem[] = [];
   const selected = new Set<number>();
+  const expanded = new Set<number>();
   let changed = false;
   const idPrefix = `organize-${kind}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -182,10 +189,74 @@ export function mountOrganizer(
         void deleteItem(item);
       });
 
-      li.append(check, color, name, usage, rename, del);
+      li.append(check, color, name, usage);
+      if (options.withDetails) li.appendChild(buildDetailsToggle(item, li));
+      li.append(rename, del);
+      if (options.withDetails && expanded.has(item.id)) li.appendChild(buildDetailsPanel(item));
       list.appendChild(li);
     }
     updateToolbar();
+  }
+
+  function buildDetailsToggle(item: OrganizeItem, row: HTMLElement): HTMLButtonElement {
+    const toggle = el('button', BTN_SECONDARY, tUnsafe('organize.details'));
+    toggle.type = 'button';
+    toggle.setAttribute('aria-label', tUnsafe('organize.detailsRow', { name: item.name }));
+    toggle.setAttribute('aria-expanded', String(expanded.has(item.id)));
+    toggle.setAttribute('aria-controls', `${idPrefix}-details-${item.id}`);
+    toggle.addEventListener('click', () => {
+      const existing = row.querySelector(`#${idPrefix}-details-${item.id}`);
+      if (existing) {
+        existing.remove();
+        expanded.delete(item.id);
+        toggle.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      expanded.add(item.id);
+      toggle.setAttribute('aria-expanded', 'true');
+      row.appendChild(buildDetailsPanel(item));
+      row.querySelector<HTMLTextAreaElement>(`#${idPrefix}-description-${item.id}`)?.focus();
+    });
+    return toggle;
+  }
+
+  function buildDetailsPanel(item: OrganizeItem): HTMLElement {
+    const panel = el('form', 'basis-full space-y-2 pb-2');
+    panel.id = `${idPrefix}-details-${item.id}`;
+    const label = el(
+      'label',
+      'block text-sm font-medium text-gray-700 dark:text-gray-300',
+      tUnsafe('organize.descriptionFor', { name: item.name })
+    );
+    const input = el('textarea', INPUT);
+    input.id = `${idPrefix}-description-${item.id}`;
+    input.rows = 2;
+    input.maxLength = 500;
+    input.value = item.description ?? '';
+    label.htmlFor = input.id;
+    const save = el('button', BTN_SECONDARY, tUnsafe('actions.save'));
+    save.type = 'submit';
+    panel.append(label, input, save);
+    panel.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void saveDescription(item, input.value.trim());
+    });
+    return panel;
+  }
+
+  async function saveDescription(item: OrganizeItem, value: string): Promise<void> {
+    try {
+      await apiFetch(`${BASE[kind]}/${item.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ description: value }),
+      });
+      touched();
+      showNotification(tUnsafe('organize.descriptionSaved', { name: item.name }), 'success');
+      announceToScreenReader(tUnsafe('organize.descriptionSaved', { name: item.name }), 'polite');
+      await reload();
+    } catch (error) {
+      fail(error, tUnsafe('organize.saveFailed'));
+    }
   }
 
   async function reload(): Promise<void> {

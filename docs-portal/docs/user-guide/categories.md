@@ -9,7 +9,7 @@ Categories give each prompt a single top-level grouping — useful for broad buc
 
 ## Creating and Editing {#creating-and-editing}
 
-A category has a name, an optional description, an optional color (for quick visual identification in the grid), and a sort order controlling where it appears in category lists. Names must be unique; renaming a category is just an edit, not a new category.
+A category has a name, an optional description and an optional color (for quick visual identification in the grid). Names must be unique; renaming a category is just an edit, not a new category. To add or change a description, choose **Details** on the category's row.
 
 ## Assigning a Category to a Prompt {#assigning-a-category-to-a-prompt}
 
@@ -21,4 +21,6 @@ The main prompt grid can be filtered to a single category at a time, narrowing t
 
 ## Deleting, Merging, and Cleanup {#deleting-merging-and-cleanup}
 
-Deleting a category that's still assigned to prompts requires an explicit "force" confirmation, since doing so removes the category from every prompt that had it. Categories can also be **merged** — folding one or more source categories into a single target category, reassigning every affected prompt — or renamed everywhere at once via **find-and-replace**. Both actions, along with delete, can be undone immediately afterward if you change your mind.
+Deleting a category that's still assigned to prompts asks for confirmation first, since doing so removes the category from every prompt that had it. Categories can also be **merged** — select one or more and choose **Merge into…** to fold them into a single target category, reassigning every affected prompt. Merges and deletes can be undone with **Undo** immediately afterward if you change your mind.
+
+Under **Health and tools**, **Health** lists categories no prompt uses and prompts with no category, and lets you pick a category for each prompt in place. **Import and export** downloads your categories as JSON or imports a file you exported earlier.

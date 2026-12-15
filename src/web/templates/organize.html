@@ -43,16 +43,16 @@
         </p>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <section class="bg-white rounded-lg shadow p-6 dark:bg-gray-800" aria-labelledby="organize-categories-title">
-            <h2 id="organize-categories-title" class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100">
+          <section id="categories" class="bg-white rounded-lg shadow p-6 dark:bg-gray-800" aria-labelledby="organize-categories-title">
+            <h2 id="organize-categories-title" tabindex="-1" class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100">
               <span data-i18n="categories.listTitle">Categories</span>
               (<span id="organize-categories-count">0</span>)
             </h2>
             <div id="organize-categories"></div>
           </section>
 
-          <section class="bg-white rounded-lg shadow p-6 dark:bg-gray-800" aria-labelledby="organize-tags-title">
-            <h2 id="organize-tags-title" class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100">
+          <section id="tags" class="bg-white rounded-lg shadow p-6 dark:bg-gray-800" aria-labelledby="organize-tags-title">
+            <h2 id="organize-tags-title" tabindex="-1" class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100">
               <span data-i18n="tags.listTitle">Tags</span>
               (<span id="organize-tags-count">0</span>)
             </h2>
@@ -60,17 +60,52 @@
           </section>
         </div>
 
-        <section class="bg-white rounded-lg shadow p-6 mt-6 dark:bg-gray-800" aria-labelledby="organize-advanced-title">
-          <h2 id="organize-advanced-title" class="text-lg font-semibold text-gray-900 mb-2 dark:text-gray-100" data-i18n="organize.advancedTitle">
-            Advanced tools
+        <section class="bg-white rounded-lg shadow p-6 mt-6 dark:bg-gray-800" aria-labelledby="organize-extras-title">
+          <h2 id="organize-extras-title" class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="organize.extrasTitle">
+            Health and tools
           </h2>
-          <p class="text-sm text-gray-700 mb-3 dark:text-gray-300" data-i18n="organize.advancedDesc">
-            Hierarchy, find and replace, orphans, analytics and JSON import and export.
-          </p>
-          <ul class="flex flex-wrap gap-4 text-sm">
-            <li><a class="text-blue-700 underline dark:text-blue-300" href="/manage-categories" data-i18n="categories.manage">Manage Categories</a></li>
-            <li><a class="text-blue-700 underline dark:text-blue-300" href="/manage-tags" data-i18n="tags.manage">Manage Tags</a></li>
-          </ul>
+
+          <details id="organize-health" class="border border-gray-300 rounded-lg mb-3 dark:border-gray-600">
+            <summary class="cursor-pointer px-4 py-3 text-sm font-medium text-gray-900 dark:text-gray-100 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-blue-700" data-i18n="organize.healthTitle">
+              Health
+            </summary>
+            <div class="px-4 pb-4 space-y-4">
+              <p class="text-sm text-gray-700 dark:text-gray-300" data-i18n="organize.healthDesc">
+                Items no prompt uses, and prompts that still need a category or a tag.
+              </p>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-900 mb-2 dark:text-gray-100" data-i18n="categories.listTitle">Categories</h3>
+                  <div id="organize-health-categories"></div>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-900 mb-2 dark:text-gray-100" data-i18n="tags.listTitle">Tags</h3>
+                  <div id="organize-health-tags"></div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details id="organize-tools" class="border border-gray-300 rounded-lg dark:border-gray-600">
+            <summary class="cursor-pointer px-4 py-3 text-sm font-medium text-gray-900 dark:text-gray-100 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-blue-700" data-i18n="organize.toolsTitle">
+              Import and export
+            </summary>
+            <div class="px-4 pb-4 space-y-4">
+              <p class="text-sm text-gray-700 dark:text-gray-300" data-i18n="organize.toolsDesc">
+                Download your categories or tags as JSON, or import a file you exported earlier.
+              </p>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-900 mb-2 dark:text-gray-100" data-i18n="categories.listTitle">Categories</h3>
+                  <div id="organize-tools-categories"></div>
+                </div>
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-900 mb-2 dark:text-gray-100" data-i18n="tags.listTitle">Tags</h3>
+                  <div id="organize-tools-tags"></div>
+                </div>
+              </div>
+            </div>
+          </details>
         </section>
       </main>
 
