@@ -161,6 +161,31 @@ test('imports a category from a JSON file through Tools', async ({ page }) => {
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify({ items: [{ name }] })),
     });
-  await page.locator('#organize-tools-categories').getByRole('button', { name: 'Import' }).click();
+  await page
+    .locator('#organize-tools-categories')
+    .getByRole('button', { name: 'Import', exact: true })
+    .click();
   await expect(row(page, 'categories', name)).toBeVisible();
+});
+
+test('assigns a category to a prompt that has none from Health', async ({ page }) => {
+  const id = randomUUID().slice(0, 8);
+  const category = `assign-${id}`;
+  const title = `Uncategorised ${id}`;
+  await create(page, 'categories', category);
+  const created = await page.request.post('/api/prompts', {
+    form: { title, prompt: 'Body text' },
+  });
+  expect(created.status()).toBe(201);
+  const { prompt_id: promptId } = (await created.json()) as { prompt_id: number };
+
+  await page.goto('/organize');
+  await page.locator('#organize-health > summary').click();
+  const item = page.locator('#organize-health-categories li', { hasText: title });
+  await item.getByLabel(`Category for ${title}`).selectOption(category);
+  await item.getByRole('button', { name: 'Assign' }).click();
+  await expect(item).toHaveCount(0);
+
+  const prompt = await (await page.request.get(`/api/prompts/${promptId}`)).json();
+  expect(prompt.category).toBe(category);
 });
