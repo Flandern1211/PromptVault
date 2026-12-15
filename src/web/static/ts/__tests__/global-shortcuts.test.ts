@@ -35,6 +35,7 @@ function libraryActions() {
     requestPromptEditorClose: vi.fn(),
     isConfirmingDiscard: () => false,
     isEditorOpen: () => false,
+    hasOpenModal: () => false,
     notifySelectPromptFirst: vi.fn(),
   };
 }

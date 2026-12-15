@@ -29,19 +29,11 @@ export function initLibraryDensity(): void {
   if (!button) return;
   const sync = (): void => {
     const compact = root.dataset.density === 'compact';
+    const label = t('library.density.compact');
     button.setAttribute('aria-pressed', String(compact));
-    button.setAttribute(
-      'aria-label',
-      t(compact ? 'library.density.comfortable' : 'library.density.compact')
-    );
-    button.title = button.getAttribute('aria-label') ?? '';
-    button
-      .querySelector('[data-density-label]')
-      ?.replaceChildren(
-        document.createTextNode(
-          t(compact ? 'library.density.comfortable' : 'library.density.compact')
-        )
-      );
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.querySelector('[data-density-label]')?.replaceChildren(document.createTextNode(label));
   };
   sync();
   document.addEventListener('translations-updated', sync);

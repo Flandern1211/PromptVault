@@ -24,6 +24,7 @@ function actions(overrides: Partial<LibraryShortcutActions> = {}): LibraryShortc
     requestPromptEditorClose: vi.fn(),
     isConfirmingDiscard: () => false,
     isEditorOpen: () => false,
+    hasOpenModal: () => false,
     notifySelectPromptFirst: vi.fn(),
     ...overrides,
   };
@@ -106,6 +107,15 @@ describe('library keyboard shortcuts', () => {
       )
     ).toBe(true);
     expect(meta.saveEditor).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks Ctrl/Cmd+S while another modal is open', () => {
+    const context = actions({ isEditorOpen: () => true, hasOpenModal: () => true });
+    const event = press({ key: 's', code: 'KeyS', ctrlKey: true });
+
+    expect(runLibraryShortcut(event, context)).toBe(true);
+    expect(context.saveEditor).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
   });
 
   it('does not save when the editor is closed', () => {

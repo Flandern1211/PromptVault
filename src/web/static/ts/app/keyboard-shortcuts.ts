@@ -24,6 +24,7 @@ export interface LibraryShortcutActions {
   requestPromptEditorClose: () => void;
   isConfirmingDiscard: () => boolean;
   isEditorOpen: () => boolean;
+  hasOpenModal: () => boolean;
   notifySelectPromptFirst: () => void;
 }
 
@@ -61,6 +62,7 @@ function saveEditorShortcut({ event, actions }: ShortcutContext): boolean {
     return false;
   }
   if (!actions.isEditorOpen()) return false;
+  if (actions.hasOpenModal()) return true;
   actions.saveEditor();
   return true;
 }

@@ -158,8 +158,12 @@ describe('favouriting from the list', () => {
     const first = handlers()?.onToggleFavorite(showing) as Promise<unknown>;
     const second = handlers()?.onToggleFavorite(showing) as Promise<unknown>;
     await vi.waitFor(() => expect(queued).toHaveBeenCalledTimes(1));
+    // The second click has already painted favourite=true. The first request's
+    // older response must not replace that optimistic state.
+    expect(showing.favorite).toBe(true);
     resolvers[0]?.({ favorite: false });
     await first;
+    expect(showing.favorite).toBe(true);
     expect(renderedIds()).toEqual(['2']);
     expect(promptCache['1']).toBeUndefined();
     await vi.waitFor(() => expect(queued).toHaveBeenCalledTimes(2));

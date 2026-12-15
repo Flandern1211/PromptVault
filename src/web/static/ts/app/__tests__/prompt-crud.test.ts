@@ -464,14 +464,15 @@ describe('setFavorite', () => {
     ]);
   });
 
-  it('puts the stored flag back when the request fails', async () => {
-    promptCache['1'] = makePrompt({ favorite: true });
-    const apply = painter('1');
+  it('puts the shown flag back when the first request fails', async () => {
+    promptCache['3'] = makePrompt({ id: 3, favorite: true });
+    const apply = vi.fn();
     apiFetchMock.mockRejectedValueOnce(new Error('failed'));
 
-    expect(await setFavorite('1', 'prompt', apply)).toBe(true);
+    expect(await setFavorite('3', 'prompt', apply)).toBe(true);
 
-    // The click asked for false; the flag it started from comes back.
+    // The click asked for false; with no earlier server answer, the flag it
+    // started from comes back.
     expect(apply.mock.calls).toEqual([[false], [true]]);
     expect(callbacks.onItemGone).not.toHaveBeenCalled();
   });
@@ -554,6 +555,20 @@ describe('setFavorite', () => {
       method: 'PUT',
       body: JSON.stringify({ favorite: true }),
     });
+  });
+
+  it('rolls a final failure back to the last server-confirmed value', async () => {
+    promptCache['1'] = makePrompt({ favorite: false });
+    const apply = painter('1');
+    apiFetchMock.mockResolvedValueOnce({ favorite: true });
+    expect(await setFavorite('1', 'prompt', apply, { before: false, target: true })).toBe(true);
+
+    // The next click starts from an optimistic value that the server never
+    // confirmed. Its failure must restore the last confirmed true value.
+    apply(false);
+    apiFetchMock.mockRejectedValueOnce(new Error('failed'));
+    expect(await setFavorite('1', 'prompt', apply, { before: false, target: true })).toBe(true);
+    expect(apply).toHaveBeenLastCalledWith(true);
   });
 
   it('reports a prompt that is gone', async () => {

@@ -39,7 +39,8 @@ describe('library density', () => {
     button.click();
     expect(root.dataset.density).toBe('compact');
     expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(button.getAttribute('aria-label')).toBe('library.density.comfortable');
+    expect(button.getAttribute('aria-label')).toBe('library.density.compact');
+    expect(button.textContent).toContain('library.density.compact');
     button.click();
     expect(root.dataset.density).toBe('comfortable');
   });
@@ -53,8 +54,8 @@ describe('library density', () => {
     const { button } = render();
     button.click();
     document.dispatchEvent(new Event('translations-updated'));
-    expect(button.getAttribute('aria-label')).toBe('library.density.comfortable');
-    expect(button.textContent).toContain('library.density.comfortable');
+    expect(button.getAttribute('aria-label')).toBe('library.density.compact');
+    expect(button.textContent).toContain('library.density.compact');
   });
 
   it('still toggles when storage is unavailable', () => {

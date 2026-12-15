@@ -1065,10 +1065,11 @@ data-i18n="nav.clearFilters"
 <span data-i18n="library.toolbar.sortedBy">Sorted by</span>
 <strong class="font-medium text-ink-2" data-i18n="library.toolbar.sortedByUpdated">Last updated</strong>
 </p>
+<div class="ml-auto flex items-center gap-2">
 <button
 type="button"
 id="library-density-toggle"
-class="ml-auto hidden h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink-2 hover:bg-raised focus-ring lg:inline-flex"
+class="hidden h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink-2 hover:bg-raised focus-ring lg:inline-flex"
 aria-pressed="false"
 aria-label="Compact view"
 data-i18n="[aria-label]library.density.compact"
@@ -1086,6 +1087,7 @@ class="item-type-filter h-8 rounded-control border border-line bg-surface px-2 t
 <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
 <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
 </select>
+</div>
 </div>
 </div>
 </div>

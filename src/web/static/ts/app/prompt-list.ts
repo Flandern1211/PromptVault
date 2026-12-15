@@ -165,6 +165,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
     // Rows decide whether there is more to load; the control follows them.
     updateLoadMoreControl();
     renderPrompts(promptCache);
+    updateBulkActionsUI();
     announceResultCount(data.total_count ?? Object.keys(promptCache).length);
     updateLoadMoreControl();
     if (mode === 'search') {

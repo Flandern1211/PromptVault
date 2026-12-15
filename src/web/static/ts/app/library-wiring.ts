@@ -93,15 +93,22 @@ function openShareModal(prompt: PromptResponse): void {
  * metadata; prompts use their favourite endpoint. Both go through one queue
  * per item, so a quick second click cannot overtake the first.
  */
+const favoriteVersions = new Map<string, number>();
+
 function toggleItemFavorite(
   kind: 'prompt' | 'skill',
   item: ItemResponse,
   next: boolean
 ): Promise<boolean | null> {
   const id = String(item.id);
+  const version = (favoriteVersions.get(id) ?? 0) + 1;
+  favoriteVersions.set(id, version);
+  const isLatest = (): boolean => favoriteVersions.get(id) === version;
   const before = Boolean(item.favorite);
-  // The star follows the click before the request leaves.
+  // The star follows the click before the request leaves. An older queued
+  // response must not paint over a newer click's optimistic state.
   const paint = (favorite: boolean): void => {
+    if (!isLatest()) return;
     item.favorite = favorite;
     if (kind === 'skill') setPaneSkillFavorite(id, favorite);
     else setPaneFavorite(id, favorite);
@@ -109,10 +116,7 @@ function toggleItemFavorite(
   };
   paint(next);
   return setFavorite(id, kind, paint, { before, target: next }).then((stored) => {
-    if (stored === null) return null;
-    // A queued double click can leave the server's value a step away from
-    // what the rows show; one redraw settles both.
-    if (item.favorite !== stored) paint(stored);
+    if (stored === null || !isLatest()) return stored;
     // Taken out of the Favorites view while the first click was in flight,
     // then favourited again: put the row back. Only a view that filters on
     // the flag does this; elsewhere a missing row is the page's own doing.

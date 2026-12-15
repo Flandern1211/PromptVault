@@ -573,9 +573,11 @@ export async function setFavorite(
       reportIfGone(error, id);
       // A click already waiting behind this one still decides the final value.
       if ((favoriteQueued.get(key) ?? 0) > 1) return null;
-      // Put back what was on screen before this click.
-      apply(before);
-      return before;
+      // Roll back to the last value the server confirmed, not an older
+      // optimistic value that a queued click may already have replaced.
+      const rollback = favoriteStored.get(key) ?? before;
+      apply(rollback);
+      return rollback;
     }
   });
   favoriteQueues.set(key, run);

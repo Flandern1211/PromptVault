@@ -176,6 +176,14 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
     requestPromptEditorClose: () => requestPromptEditorClose(),
     isConfirmingDiscard: isConfirmingPromptDiscard,
     isEditorOpen: isEditorPanelOpen,
+    hasOpenModal: () =>
+      Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"], dialog[open]')).some(
+        (modal) =>
+          modal.id !== 'prompt-editor' &&
+          !modal.classList.contains('hidden') &&
+          modal.getClientRects().length > 0 &&
+          window.getComputedStyle(modal).visibility !== 'hidden'
+      ),
     notifySelectPromptFirst: () => showNotification(t('messages.selectPromptFirst'), 'info'),
   });
 }

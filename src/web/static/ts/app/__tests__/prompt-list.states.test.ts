@@ -80,6 +80,7 @@ beforeEach(() => {
     <div id="search-empty-state" class="hidden">
       <h2 id="search-empty-title"></h2><p id="search-empty-filters"></p>
     </div>
+    <input type="checkbox" id="select-all-checkbox" />
     <ul id="prompts-list"></ul>`;
 });
 
@@ -91,6 +92,9 @@ describe('bulk selection after a refresh', () => {
     await load([2]);
 
     expect([...selectedPromptIds]).toEqual([2]);
+    expect(
+      (document.getElementById('select-all-checkbox') as HTMLInputElement | null)?.checked
+    ).toBe(true);
   });
 });
 

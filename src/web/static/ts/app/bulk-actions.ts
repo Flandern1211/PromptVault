@@ -162,7 +162,6 @@ export function pruneSelection(availableIds: Iterable<number | string>): void {
   for (const id of selectedPromptIds) {
     if (!available.has(id)) selectedPromptIds.delete(id);
   }
-  updateBulkActionsUI();
 }
 
 function showBulkDeleteConfirmation(event: Event): void {

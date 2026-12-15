@@ -201,27 +201,29 @@
                     <span data-i18n="library.toolbar.sortedBy">Sorted by</span>
                     <strong class="font-medium text-ink-2" data-i18n="library.toolbar.sortedByUpdated">Last updated</strong>
                   </p>
-                  <button
-                    type="button"
-                    id="library-density-toggle"
-                    class="ml-auto hidden h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink-2 hover:bg-raised focus-ring lg:inline-flex"
-                    aria-pressed="false"
-                    aria-label="Compact view"
-                    data-i18n="[aria-label]library.density.compact"
-                  >
-                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-                    <span data-density-label data-i18n="library.density.compact">Compact</span>
-                  </button>
-                  <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 lg:max-xl:hidden">
-                    <label for="item-type-filter" class="text-xs text-ink-2" data-i18n="filters.itemType.label">Type</label>
-                    <select
-                      id="item-type-filter"
-                      class="item-type-filter h-8 rounded-control border border-line bg-surface px-2 text-xs text-ink focus-ring"
+                  <div class="ml-auto flex items-center gap-2">
+                    <button
+                      type="button"
+                      id="library-density-toggle"
+                      class="hidden h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink-2 hover:bg-raised focus-ring lg:inline-flex"
+                      aria-pressed="false"
+                      aria-label="Compact view"
+                      data-i18n="[aria-label]library.density.compact"
                     >
-                      <option value="all" selected data-i18n="filters.itemType.all">All</option>
-                      <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
-                      <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
-                    </select>
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                      <span data-density-label data-i18n="library.density.compact">Compact view</span>
+                    </button>
+                    <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 lg:max-xl:hidden">
+                      <label for="item-type-filter" class="text-xs text-ink-2" data-i18n="filters.itemType.label">Type</label>
+                      <select
+                        id="item-type-filter"
+                        class="item-type-filter h-8 rounded-control border border-line bg-surface px-2 text-xs text-ink focus-ring"
+                      >
+                        <option value="all" selected data-i18n="filters.itemType.all">All</option>
+                        <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
+                        <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
               </div>
