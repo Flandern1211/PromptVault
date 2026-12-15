@@ -5,15 +5,25 @@
 """Authentication password router.
 
 Split out from the original ``auth.py`` god-file. Contains the change-password
-and password-reset endpoints. Route paths, methods, status codes, tags, and
-behavior are unchanged.
+and password-reset endpoints.
 """
 
+import hashlib
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from sqlalchemy.orm import Session
 
+from src.config.auth_config import AuthConfig
+from src.db import session as db_session
 from src.db.models.user import User
 from src.db.session import get_db
 from src.services.auth.auth_service import AuthService
@@ -30,6 +40,7 @@ from src.services.exceptions import (
 )
 from src.services.logging_service import logging_service
 from src.web.dependencies.auth import (
+    get_auth_config,
     get_client_ip,
     get_current_active_user,
 )
@@ -151,7 +162,7 @@ def change_password(
 
         return MessageResponse(
             message="Password changed successfully",
-            detail="Your password has been updated. All sessions remain active.",
+            detail="Your password has been updated.",
         )
 
     except (InvalidCredentialsError, AccountLockedError) as e:
@@ -180,9 +191,7 @@ def change_password(
         ) from e
 
     except Exception as e:
-        logger.error(
-            f"Unexpected error during password change: {str(e)}", exc_info=True
-        )
+        logger.error("Unexpected error during password change (%s)", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred while changing password. Please try again.",
@@ -194,121 +203,70 @@ def change_password(
 # ============================================================================
 
 
+def _reset_source_key(request: Request) -> str:
+    return f"reset-source:{request.client.host if request.client else 'unknown'}"
+
+
+def _reset_address_key(request: Request) -> str:
+    return request.state.password_reset_address_key
+
+
+def _reset_request_data(
+    request: Request, request_data: PasswordResetRequestRequest
+) -> PasswordResetRequestRequest:
+    address = request_data.email.casefold()
+    request.state.password_reset_address_key = (
+        "reset-address:" + hashlib.sha256(address.encode()).hexdigest()
+    )
+    return request_data
+
+
+def _deliver_reset(email: str, ip_address: str, config: AuthConfig) -> None:
+    try:
+        with db_session.SessionLocal() as session:
+            service = get_password_reset_service(session=session, config=config)
+            service.request_password_reset(email=email, ip_address=ip_address)
+    except UserNotFoundError, RateLimitExceededError:
+        return
+    except Exception as exc:
+        logger.error("Password reset request failed (%s)", type(exc).__name__)
+
+
 @router.post(
     "/password-reset/request",
     response_model=PasswordResetRequestResponse,
     status_code=status.HTTP_200_OK,
     summary="Request password reset",
-    description="""
-    Request password reset email for account.
-
-    This endpoint:
-    - Validates email address format
-    - Checks if user exists (timing-safe)
-    - Generates 256-bit secure token
-    - Hashes token with SHA-256 before storage
-    - Invalidates previous reset tokens
-    - Sends reset email with token link
-    - Enforces rate limiting (3 requests per hour)
-
-    Password Reset Flow:
-    1. User requests reset with email
-    2. System generates secure token
-    3. Email sent with reset link containing token
-    4. User clicks link and enters new password
-    5. Token is validated and marked as used
-    6. Password is updated and user can login
-
-    Token Properties:
-    - 256-bit cryptographically secure random token
-    - Single-use (marked as used after password reset)
-    - Time-limited (1 hour expiration, configurable)
-    - Hashed before storage (SHA-256)
-    - Previous tokens invalidated on new request
-
-    Rate Limiting:
-    - Maximum 3 requests per hour per email
-    - Prevents abuse and email bombing
-    - Returns same success message even if rate limited
-    - Implements timing-safe responses
-
-    Security Notes:
-    - Always returns success message (prevents user enumeration)
-    - Email is partially masked in response (a***@example.com)
-    - Timing-safe responses prevent information leakage
-    - IP address tracked for abuse monitoring
-    - Token cannot be retrieved after generation
-    """,
-    responses={
-        200: {
-            "description": "Password reset email sent (or rate limited)",
-            "model": PasswordResetRequestResponse,
-        },
-        429: {
-            "description": "Rate limit exceeded (returned as 200 for security)",
-        },
-    },
+    description=(
+        "Request a reset link when email recovery is enabled. Account lookup and "
+        "delivery happen after an account-neutral response. Requests are limited "
+        "by source and submitted address."
+    ),
 )
-@limiter.limit(password_reset_limit)
+@limiter.limit(
+    password_reset_limit,
+    key_func=_reset_source_key,
+    additional_key_funcs=(_reset_address_key,),
+)
 def request_password_reset(
     request: Request,
-    request_data: PasswordResetRequestRequest,
+    background_tasks: BackgroundTasks,
+    response: Response,
+    request_data: PasswordResetRequestRequest = Depends(_reset_request_data),
     ip_address: str = Depends(get_client_ip),
-    password_reset_service: PasswordResetService = Depends(get_password_reset_service),
-    session: Session = Depends(get_db),
-) -> Response:
-    """Request password reset email.
-
-    Args:
-        request: FastAPI request object (for rate limiting)
-        request_data: Email address for password reset
-        ip_address: Client IP address (injected)
-        password_reset_service: Password reset service instance (injected)
-
-    Returns:
-        PasswordResetRequestResponse: Success message with masked email
-    """
-    from fastapi.responses import JSONResponse
-
-    def build_response(masked_email: str) -> JSONResponse:
-        payload = PasswordResetRequestResponse(
-            message="If an account exists with this email, a password reset link has been sent.",
-            email=masked_email,
-        )
-        return JSONResponse(content=payload.model_dump(mode="json"))
-
-    # Every outcome (account found or not, rate limited, error) answers with the
-    # same message and the same masking of the *submitted* address, so the
-    # response never reveals whether an account exists.
+    config: AuthConfig = Depends(get_auth_config),
+) -> PasswordResetRequestResponse:
+    """Acknowledge every valid request before looking up the account."""
     masked_email = _mask_email(request_data.email)
-
-    try:
-        password_reset_service.request_password_reset(
-            email=request_data.email,
-            ip_address=ip_address,
+    logger.info("Password reset requested for %s", masked_email)
+    if config.auth_enabled and config.password_reset_email_enabled:
+        background_tasks.add_task(
+            _deliver_reset, request_data.email, ip_address, config
         )
-
-        logger.info(
-            f"Password reset requested for email: {masked_email} from {ip_address}"
-        )
-
-        # Commit the session to persist the password reset token
-        session.commit()
-
-    except UserNotFoundError:
-        logger.info(f"Password reset requested for non-existent email: {masked_email}")
-
-    except RateLimitExceededError:
-        logger.warning(
-            f"Password reset rate limit exceeded for: {masked_email} from {ip_address}"
-        )
-
-    except Exception as e:
-        logger.error(
-            f"Unexpected error during password reset request: {str(e)}", exc_info=True
-        )
-
-    return build_response(masked_email)
+    return PasswordResetRequestResponse(
+        message="If an account exists with this email, a password reset link has been sent.",
+        email=masked_email,
+    )
 
 
 @router.post(
@@ -418,7 +376,7 @@ def confirm_password_reset(
         ) from e
 
     except Exception as e:
-        logger.error(f"Unexpected error during password reset: {str(e)}", exc_info=True)
+        logger.error("Unexpected error during password reset (%s)", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An unexpected error occurred during password reset. Please try again.",

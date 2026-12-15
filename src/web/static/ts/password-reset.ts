@@ -299,7 +299,10 @@ async function handleForgotPasswordSubmit(event: Event): Promise<void> {
 
     if (response.ok) {
       hideElement(form);
+      hideElement(document.getElementById('forgot-password-instructions'));
+      hideElement(document.getElementById('rate-limit-message'));
       showElement(document.getElementById('success-message'));
+      document.getElementById('success-message')?.focus();
     } else if (response.status === 429) {
       showElement(document.getElementById('rate-limit-message'));
     } else {
@@ -388,11 +391,15 @@ async function handleResetPasswordSubmit(event: Event, token: string): Promise<v
     const data = (await response.json()) as Record<string, string>;
 
     if (response.ok) {
-      hideElement(form?.parentElement ?? null);
+      form?.reset();
+      hideElement(form);
       showElement(document.getElementById('success-message'));
-    } else if (response.status === 400 || response.status === 404) {
-      hideElement(form?.parentElement ?? null);
+      document.getElementById('success-message')?.focus();
+    } else if (response.status === 401) {
+      form?.reset();
+      hideElement(form);
       showElement(document.getElementById('token-error-message'));
+      document.getElementById('token-error-message')?.focus();
     } else {
       addFieldError(
         validationErrors,
@@ -424,6 +431,7 @@ function setupForgotPasswordForm(): void {
   if (!form) return;
 
   form.addEventListener('submit', handleForgotPasswordSubmit);
+  form.querySelector('button[type=submit]')?.removeAttribute('disabled');
 
   // Live validation (T-ACC025): required email.
   attachRequiredLiveValidation(
@@ -437,18 +445,14 @@ function setupResetPasswordForm(): void {
   const form = document.getElementById('reset-password-form') as HTMLFormElement | null;
   if (!form) return;
 
-  const urlParams = new URLSearchParams(window.location.search);
+  const urlParams = new URLSearchParams(window.location.hash.slice(1));
   const token = urlParams.get('token');
+  if (token) window.history.replaceState(null, '', window.location.pathname);
 
   if (!token) {
     hideElement(form);
     showElement(document.getElementById('token-error-message'));
     return;
-  }
-
-  const tokenInput = document.getElementById('reset-token') as HTMLInputElement | null;
-  if (tokenInput) {
-    tokenInput.value = token;
   }
 
   setupPasswordToggle('toggle-password', 'password');
@@ -464,6 +468,7 @@ function setupResetPasswordForm(): void {
   form.addEventListener('submit', (event) => {
     void handleResetPasswordSubmit(event, token);
   });
+  form.querySelector('button[type=submit]')?.removeAttribute('disabled');
 
   // Live validation (T-ACC025): required fields + confirmation match.
   attachRequiredLiveValidation(

@@ -440,6 +440,7 @@ class TotpService:
         challenge_id = claims["jti"]
         user_id = claims["sub"]
 
+        self.totp_repository.lock_user_for_challenge_exchange(user_id)
         challenge = self.totp_repository.get_valid_challenge(challenge_id)
         if challenge is None:
             raise TotpChallengeExpiredError(context={"challenge_id": challenge_id})

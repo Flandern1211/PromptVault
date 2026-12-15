@@ -580,7 +580,18 @@
       "strengthStrong": "Contraseña fuerte",
       "loginLink": "Iniciar sesión"
     },
+    "temporaryPassword": {
+      "title": "Cambia tu contraseña temporal",
+      "instructions": "Elige una nueva contraseña y vuelve a iniciar sesión para continuar.",
+      "current": "Contraseña temporal",
+      "save": "Cambiar contraseña",
+      "changed": "Contraseña cambiada. Inicia sesión con tu nueva contraseña."
+    },
     "forgotPassword": {
+      "disabled": "La recuperación por correo está desactivada en esta instancia. Contacta con el administrador o con el equipo de soporte para recuperar tu cuenta.",
+      "operatorGuide": "Guía de recuperación para administradores",
+      "checkEmail": "Revisa tu correo electrónico",
+      "checkSpam": "Revisa la carpeta de correo no deseado o contacta con tu administrador si necesitas ayuda.",
       "title": "Olvidé mi contraseña",
       "subtitle": "Ingrese su correo electrónico para recibir un enlace de restablecimiento",
       "email": "Correo electrónico",

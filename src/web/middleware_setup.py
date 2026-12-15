@@ -266,6 +266,8 @@ def configure_middleware(app: FastAPI, record_validation_event) -> None:
         error_messages = []
         sanitized_errors = []
 
+        path = request.url.path.removeprefix(request.scope.get("root_path") or "")
+        auth_request = path.startswith("/api/auth/")
         for error in errors:
             field = " -> ".join(str(loc) for loc in error["loc"] if loc != "body")
             message = error["msg"]
@@ -275,7 +277,11 @@ def configure_middleware(app: FastAPI, record_validation_event) -> None:
                 "type": error.get("type"),
                 "loc": error.get("loc"),
                 "msg": error.get("msg"),
-                "input": str(error.get("input"))[:100] if error.get("input") else None,
+                "input": (
+                    str(error.get("input"))[:100]
+                    if not auth_request and error.get("input")
+                    else None
+                ),
             }
             sanitized_errors.append(sanitized_error)
 

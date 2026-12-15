@@ -80,8 +80,6 @@ class LockoutService:
             else:
                 # Lock period expired, unlock account
                 self.user_repo.unlock_account(user.id)
-                self.db.commit()
-                self.db.refresh(user)
 
     def verify_login_password(self, user: User, password: str) -> None:
         """Verify the supplied password, tracking failures and lockout.

@@ -85,6 +85,17 @@ def _run(probe: socket.socket) -> int:
                 "ACCESSIBILITY_BASE_URL": BASE_URL,
             }
         )
+        # Exercise the enabled recovery view without connecting to a real relay.
+        if os.environ.get("E2E_PASSWORD_RESET_EMAIL_ENABLED") == "1":
+            env.update(
+                {
+                    "E2E_PASSWORD_RESET_EMAIL_ENABLED": "1",
+                    "PASSWORD_RESET_EMAIL_ENABLED": "true",
+                    "APP_BASE_URL": "https://promptvault.example.invalid",
+                    "SMTP_HOST": "127.0.0.1",
+                    "SMTP_PORT": "1",
+                }
+            )
         env["ACCESSIBILITY_ADMIN_USERNAME"] = env["TEST_ADMIN_USERNAME"]
         env["ACCESSIBILITY_ADMIN_PASSWORD"] = env["TEST_ADMIN_PASSWORD"]
         subprocess.run(

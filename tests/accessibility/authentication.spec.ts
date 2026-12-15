@@ -900,18 +900,19 @@ test.describe('@regression-a11y Forgot Password Page Accessibility Tests', () =>
         .locator('input[type="email"], input#email, input[name="email"]')
         .first();
 
-      const emailCount = await emailInput.count();
-      expect(emailCount).toBeGreaterThan(0); // Forgot password page should have email input;
-
-      if (emailCount > 0) {
-        const accessibleName = await checkAccessibleName(emailInput);
-        expect(accessibleName.hasAccessibleName).toBe(true); // Email input should have accessible name;
+      if (await emailInput.count()) {
+        expect((await checkAccessibleName(emailInput)).hasAccessibleName).toBe(true);
+      } else {
+        await expect(page.getByRole('link', { name: 'Operator recovery guide' })).toBeVisible();
       }
     });
 
     test('submit button should have clear label', async ({ page }) => {
       const submitButton = page.locator('button[type="submit"]').first();
-      expect(await submitButton.count()).toBeGreaterThan(0); // Should have submit button
+      if (!(await submitButton.count())) {
+        await expect(page.getByRole('link', { name: 'Back to sign in' })).toBeVisible();
+        return;
+      }
 
       const accessibleName = await checkAccessibleName(submitButton);
       expect(accessibleName.hasAccessibleName).toBe(true); // Submit button should have accessible name;
@@ -1075,7 +1076,7 @@ test.describe('@regression-a11y Reset Password Page Accessibility Tests', () => 
     // Navigate to reset password page (usually requires token in URL)
     // This test will skip if the page doesn't exist
     const response = await page
-      .goto(`${baseURL}/auth/reset-password?token=test`, {
+      .goto(`${baseURL}/auth/reset-password#token=test`, {
         waitUntil: 'networkidle',
         timeout: 5000,
       })

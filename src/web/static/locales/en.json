@@ -631,14 +631,25 @@
       "strengthMedium": "Medium password",
       "strengthStrong": "Strong password"
     },
+    "temporaryPassword": {
+      "title": "Change your temporary password",
+      "instructions": "Choose a new password, then sign in again to continue.",
+      "current": "Temporary password",
+      "save": "Change password",
+      "changed": "Password changed. Sign in with your new password."
+    },
     "forgotPassword": {
+      "disabled": "Email recovery is disabled for this instance. Contact your administrator or support team to recover your account.",
+      "operatorGuide": "Operator recovery guide",
+      "checkEmail": "Check your email",
+      "checkSpam": "Check your spam folder or contact your administrator if you need help.",
       "title": "Forgot Password",
       "subtitle": "Enter your email to receive a password reset link",
       "email": "Email",
       "emailPlaceholder": "Enter your email address",
       "emailInvalid": "Invalid email address",
       "sendButton": "Send Reset Link",
-      "backToLogin": "Back to Login",
+      "backToLogin": "Back to sign in",
       "successMessage": "If an account exists with this email, you will receive a password reset link shortly.",
       "rateLimitMessage": "Too many requests. Please wait before trying again."
     },

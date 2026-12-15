@@ -102,6 +102,7 @@ def admin_headers(api_client):
     jwt_service = JWTService(auth_settings)
     token = jwt_service.generate_access_token(
         user_id="scheduler-admin-id",
+        family_id="scheduler-admin-family",
         username="scheduleradmin",
         email="scheduler-admin@example.com",
         role="admin",

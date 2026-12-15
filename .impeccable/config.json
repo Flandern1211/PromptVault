@@ -48,6 +48,27 @@
         "files": ["src/web/templates/backup_management.html"],
         "createdAt": "2026-12-15T12:16:13.454Z",
         "reason": "Agent: removing the schedule encryption notice border in a scratch copy removes this finding. The flagged paragraph is a single warning about scheduled backups being unencrypted, with the full border required by the design guide for notices. It is not a nested card."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": ["src/web/templates/auth/login.html"],
+        "createdAt": "2026-12-15T16:19:49.257Z",
+        "reason": "Agent verification: Chromium computes a 36px page title from compiled Tailwind. The source-only scan reports 16px because it does not resolve the template's stylesheet."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": ["src/web/templates/auth/reset_password.html"],
+        "createdAt": "2026-12-15T16:19:49.278Z",
+        "reason": "Agent verification: Chromium computes a 36px page title against 16px body copy. The source-only scan cannot resolve the compiled Tailwind stylesheet."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": ["src/web/templates/auth/forgot_password.html"],
+        "createdAt": "2026-12-15T16:19:49.299Z",
+        "reason": "Agent verification: Compiled Tailwind gives the page a 36px title plus an 18px confirmation heading over 14px copy. The source-only scan reports all heading roles as 16px."
       }
     ]
   }

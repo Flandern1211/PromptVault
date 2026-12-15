@@ -54,7 +54,6 @@ _TOTP_ENROLLMENT_EXEMPT_PATHS = frozenset(
         "/api/auth/logout",
         "/api/auth/2fa/enroll",
         "/api/auth/2fa/verify",
-        "/api/admin/2fa/policy",
         "/auth/profile",
         "/profile",
     }
@@ -219,7 +218,7 @@ def _resolve_active_user(session: Session, claims: dict) -> User:
     from src.db.repositories.session_repository import SessionRepository
 
     if not SessionRepository(session).has_live_session(
-        user_id, claims.get("family_id")
+        user_id, claims.get("family_id"), issued_at=claims.get("iat")
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -349,24 +348,20 @@ def get_current_user(
     return user
 
 
-def _is_enrollment_exempt_path(request: Request) -> bool:
-    """Whether the request targets a path reachable before 2FA enrollment.
-
-    Normalises the path first so a trailing slash or a deployment under a
-    ``root_path`` prefix cannot lock a required-role user out of enrollment.
-    """
+def _auth_path(request: Request) -> str:
+    """Normalize the path for sign-in requirement exemptions."""
     path = request.url.path
     root_path = request.scope.get("root_path") or ""
     if root_path and path.startswith(root_path):
         path = path[len(root_path) :]
     path = path.rstrip("/") or "/"
-    return path in _TOTP_ENROLLMENT_EXEMPT_PATHS
+    return path
 
 
 def enforce_totp_enrollment_policy(
     user: User, request: Request, session: Session
 ) -> None:
-    """Raise 403 if the user's role requires 2FA and they have not enrolled.
+    """Enforce temporary password change and required 2FA enrollment.
 
     Called by every authenticated dependency, strict and bypass variants
     alike, so the admin-mandated policy cannot be skipped by using a
@@ -376,7 +371,23 @@ def enforce_totp_enrollment_policy(
     Raises:
         HTTPException: 403 when enrollment is required by policy but missing.
     """
-    if user.totp_enabled or _is_enrollment_exempt_path(request):
+    path = _auth_path(request)
+    if user.must_change_password and path not in {
+        "/api/auth/change-password",
+        "/api/auth/logout",
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Change your temporary password before accessing this resource.",
+            headers={"X-Password-Change-Required": "true"},
+        )
+
+    if (
+        user.totp_enabled
+        or path in _TOTP_ENROLLMENT_EXEMPT_PATHS
+        or (path == "/api/admin/2fa/policy" and request.method == "GET")
+        or (user.must_change_password and path == "/api/auth/change-password")
+    ):
         return
 
     # Several dependencies can run for one request (bypass variants wrap the

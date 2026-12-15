@@ -966,7 +966,7 @@ docker inspect promptvault-web --format '{{range .Config.Env}}{{println .}}{{end
 
 Select a separate `.env.production` on every production command. Compose forwards the application settings from that file, including authentication, email, rate limits, and cloud backup credentials. Compose supplies the database and Redis URLs, data directory, and JWT key paths. Exported shell variables take precedence over the selected file.
 
-Create `.env.production` if it does not exist. Git already ignores it. Add the values below and preserve your existing production settings, including `POSTGRES_PASSWORD`. If you send password reset emails, set `APP_BASE_URL` to the public application URL.
+Create `.env.production` if it does not exist. Git already ignores it. Add the values below and preserve your existing production settings, including `POSTGRES_PASSWORD`. For password-reset email settings, see [Password recovery](#password-recovery).
 
 ```dotenv
 ENVIRONMENT=production
@@ -1431,3 +1431,54 @@ Before deploying to production:
 - [Performance Tuning](phase9_test_infrastructure.md#performance-tests) - Optimize database queries
 - [Backup Strategy](phase8_backup_system_integration.md) - Configure automated backups
 - [API Documentation](API.md) - Complete API reference
+
+## Password recovery
+
+Email recovery is disabled by default. Users can always find **Forgot password?**
+on the sign-in page. When email is disabled, that page directs them to their
+administrator or support team.
+
+To enable email recovery, set these values in the deployed service environment
+or the Compose `.env` file:
+
+| Setting                                 | Value                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `PASSWORD_RESET_EMAIL_ENABLED`          | `true`                                                                                           |
+| `APP_BASE_URL`                          | The externally reachable HTTPS URL of this instance, such as `https://prompts.example.org`       |
+| `SMTP_HOST`                             | The relay hostname on its TLS certificate                                                        |
+| `SMTP_PORT`                             | Typically `587` for STARTTLS or `465` for implicit TLS                                           |
+| `SMTP_USE_TLS`                          | `true` for STARTTLS, `false` for implicit TLS. Both verify the relay's certificate.              |
+| `SMTP_USERNAME`, `SMTP_PASSWORD`        | Relay credentials. Leave both empty for a trusted relay that permits unauthenticated submission. |
+| `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` | Sender accepted by the relay and optional display name                                           |
+| `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS`   | Link lifetime, 3600 seconds by default                                                           |
+
+Recreate the service to apply the environment. Confirm delivery with a test
+account and configure the relay for the declared sender. PromptVault commits the
+token then makes one delivery attempt with an SMTP socket timeout. If delivery
+fails, check the relay and application logs, then request a fresh link. Earlier
+links stay usable until they expire or a password reset succeeds. The
+confirmation page is the same for every valid request and cannot confirm
+delivery. Disable request-body capture for the authentication endpoints in any
+reverse proxy, tracing service, or request logger. The credential in a reset link
+is carried in the URL fragment, which browsers omit from HTTP requests.
+
+### Offline password recovery
+
+Run the command as an authorized server operator using the deployed app and its
+database configuration. In Compose, from the deployment directory:
+
+```bash
+docker compose exec web python -m scripts.recover_account reset-password USERNAME
+```
+
+For a native installation, run `python -m scripts.recover_account reset-password
+USERNAME` from the application directory with the deployed environment loaded.
+The command prompts twice with hidden input. Verify the account owner's identity
+and share a temporary password privately. The user must change it before
+accessing the app and then sign in again. If their role requires 2FA enrollment,
+sign-in guides them through enrollment after the password change. Use
+`--permanent` when recovering your own account, including the sole administrator.
+
+Both recovery methods revoke existing sessions and invalidate earlier reset
+links. The account's enrolled second factor remains required. Operator resets
+record the account ID and operator process UID in the audit log.

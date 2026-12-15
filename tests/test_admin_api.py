@@ -203,6 +203,7 @@ def admin_auth_headers(admin_user: dict[str, Any]) -> dict[str, str]:
     # Generate access token for admin user
     access_token = jwt_service.generate_access_token(
         user_id=admin_user["id"],
+        family_id="test-family",
         username=admin_user["username"],
         email=admin_user["email"],
         role=admin_user["role"],
@@ -279,6 +280,7 @@ def editor_auth_headers(editor_user: dict[str, Any]) -> dict[str, str]:
 
     access_token = jwt_service.generate_access_token(
         user_id=editor_user["id"],
+        family_id="editor-test-family",
         username=editor_user["username"],
         email=editor_user["email"],
         role=editor_user["role"],
@@ -355,6 +357,7 @@ def viewer_auth_headers(viewer_user: dict[str, Any]) -> dict[str, str]:
 
     access_token = jwt_service.generate_access_token(
         user_id=viewer_user["id"],
+        family_id="viewer-test-family",
         username=viewer_user["username"],
         email=viewer_user["email"],
         role=viewer_user["role"],
