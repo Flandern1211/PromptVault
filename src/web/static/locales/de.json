@@ -39,7 +39,8 @@
     "settings": "Einstellungen",
     "organize": "Organisieren",
     "adminSections": "Verwaltung",
-    "documentationExternal": "Dokumentation (öffnet die Dokumentationsseite)"
+    "documentationExternal": "Dokumentation (öffnet die Dokumentationsseite)",
+    "organizeTaxonomy": "Kategorien und Tags"
   },
   "actions": {
     "add": "Hinzufügen",
@@ -1245,5 +1246,38 @@
     "success_one": "{{count}} Element verschoben.",
     "success_other": "{{count}} Elemente verschoben.",
     "error": "Die Elemente konnten nicht verschoben werden. Bitte erneut versuchen."
+  },
+  "organize": {
+    "title": "Organisieren",
+    "description": "Benennen Sie Kategorien und Tags um, ändern Sie Farben und führen Sie sie zusammen. Zeilen auswählen, dann Zusammenführen mit… verwenden.",
+    "advancedTitle": "Erweiterte Werkzeuge",
+    "advancedDesc": "Hierarchie, Suchen und Ersetzen, verwaiste Einträge, Analysen sowie JSON-Import und -Export.",
+    "merge": "Zusammenführen mit…",
+    "rename": "Umbenennen",
+    "renameRow": "{{name}} umbenennen",
+    "deleteRow": "{{name}} löschen",
+    "recolor": "Farbe von {{name}}",
+    "selectRow": "{{name}} auswählen",
+    "selected": "{{count}} ausgewählt",
+    "usage": "{{count}} Prompts",
+    "newName": "Neuer Name",
+    "newNameFor": "Neuer Name für {{name}}",
+    "mergeTarget": "Zusammenführen mit (bleibt bestehen)",
+    "mergeSummary": "{{sources}} wird mit {{target}} zusammengeführt und entfernt. Sie können das rückgängig machen.",
+    "mergeNothing": "Wählen Sie mindestens ein Element außer dem Ziel aus.",
+    "merged": "Zusammengeführt. Sie können das rückgängig machen.",
+    "renamed": "Umbenannt in {{name}}.",
+    "recolored": "Farbe von {{name}} aktualisiert.",
+    "deleted": "{{name}} gelöscht.",
+    "deleteConfirm": "{{name}} löschen? Es wird aus {{count}} Prompts entfernt. Sie können das rückgängig machen.",
+    "undone": "Letzte Änderung rückgängig gemacht.",
+    "nothingToUndo": "Nichts rückgängig zu machen.",
+    "empty": "Noch nichts vorhanden.",
+    "loadFailed": "Die Liste konnte nicht geladen werden.",
+    "saveFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "edit": "Bearbeiten",
+    "editCategories": "Kategorien bearbeiten",
+    "editTags": "Tags bearbeiten",
+    "close": "Schließen"
   }
 }

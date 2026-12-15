@@ -323,6 +323,18 @@ async def profile_page_alias(
 # ============================================================================
 
 
+@router.get("/organize", response_class=HTMLResponse)
+async def organize_page(
+    request: Request, user: User | None = Depends(get_editor_or_admin_or_bypass)
+):
+    """Serve the Organize page: categories and tags in one place (editors and admins)."""
+    return templates.TemplateResponse(
+        request,
+        "organize.html",
+        shell_context(section="settings", item="organize"),
+    )
+
+
 @router.get("/manage-categories", response_class=HTMLResponse)
 async def manage_categories_page(
     request: Request, user: User | None = Depends(get_editor_or_admin_or_bypass)
@@ -331,7 +343,7 @@ async def manage_categories_page(
     return templates.TemplateResponse(
         request,
         "manage_categories.html",
-        shell_context(section="settings", item="categories"),
+        shell_context(section="settings", item="organize"),
     )
 
 
@@ -343,7 +355,7 @@ async def manage_tags_page(
     return templates.TemplateResponse(
         request,
         "manage_tags.html",
-        shell_context(section="settings", item="tags"),
+        shell_context(section="settings", item="organize"),
     )
 
 
@@ -366,13 +378,10 @@ async def import_export_page(request: Request):
     favorite_prompts = sum(
         1 for p in prompts.values() if p.get("data", {}).get("favorite", False)
     )
-    unique_categories = len(
-        set(p.get("data", {}).get("category", "No category") for p in prompts.values())
-    )
-    all_tags = set()
-    for p in prompts.values():
-        all_tags.update(p.get("data", {}).get("tags", []))
-    unique_tags = len(all_tags)
+    # Same source as the sidebar and the Organize page: the managed lists, not
+    # the values that happen to be in use.
+    unique_categories = len(data_service.get_categories())
+    unique_tags = len(data_service.get_tags())
 
     return templates.TemplateResponse(
         request,

@@ -39,6 +39,7 @@ VOID_TAGS = {
 }
 
 SETTINGS_PAGES = [
+    "/organize",
     "/manage-categories",
     "/manage-tags",
     "/import-export",
@@ -239,8 +240,9 @@ def test_admin_sections_band_only_on_admin_pages(path, get_page):
 @pytest.mark.parametrize(
     ("path", "item", "section_current"),
     [
-        ("/manage-categories", "/manage-categories", True),
-        ("/manage-tags", "/manage-tags", True),
+        ("/organize", "/organize", True),
+        ("/manage-categories", "/organize", True),
+        ("/manage-tags", "/organize", True),
         ("/import-export", "/import-export", True),
         ("/backup-management", "/backup-management", True),
         ("/auth/profile", "/auth/profile", True),

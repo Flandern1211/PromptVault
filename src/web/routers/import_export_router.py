@@ -363,17 +363,11 @@ async def get_import_export_stats(
 
         total_prompts = len(prompts)
         favorite_prompts = 0
-        unique_categories = set()
-        all_tags = set()
 
         for prompt_info in prompts.values():
             prompt_data = prompt_info["data"] if "data" in prompt_info else prompt_info
             if prompt_data.get("favorite", False):
                 favorite_prompts += 1
-            unique_categories.add(prompt_data.get("category", "No category"))
-            prompt_tags = prompt_data.get("tags", [])
-            if isinstance(prompt_tags, list):
-                all_tags.update(prompt_tags)
 
         with get_db_session() as session:
             # The count feeds the Replace warning, which only admins can act on
@@ -383,16 +377,19 @@ async def get_import_export_stats(
                 else 0
             )
         skill_count = _count_skills(scope)
+        # Same lists as the sidebar and the Organize page, so counts agree.
+        managed_categories = data_service.get_categories()
+        managed_tags = data_service.get_tags()
 
         return JSONResponse(
             content={
                 "total_prompts": total_prompts,
                 "skill_count": skill_count,
                 "favorite_prompts": favorite_prompts,
-                "total_categories": len(unique_categories),
-                "total_tags": len(all_tags),
-                "categories": list(unique_categories),
-                "tags": list(all_tags),
+                "total_categories": len(managed_categories),
+                "total_tags": len(managed_tags),
+                "categories": managed_categories,
+                "tags": managed_tags,
                 "active_shares_count": active_shares_count,
             }
         )

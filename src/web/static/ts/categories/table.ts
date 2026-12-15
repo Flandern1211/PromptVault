@@ -99,7 +99,6 @@ export function renderRows(
   for (const item of items) {
     const row = document.createElement('tr');
     row.className = 'border-b border-gray-100 category-item';
-    row.setAttribute('role', 'option');
     row.dataset.id = String(item.id);
 
     // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)

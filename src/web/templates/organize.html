@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+     License, v. 2.0. If a copy of the MPL was not distributed with this
+     file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<html lang="en">
+  <head>
+    {% import "macros/scripts.html" as scripts %}
+    {% import "macros/app_shell.html" as app_shell %}
+    {% import "macros/page_footer.html" as page_footer %}
+    <meta charset="UTF-8" />
+    <script src="/static/theme.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <meta
+      name="description"
+      content="Organize - Rename, recolour and merge categories and tags in one place."
+    />
+    <title>PromptVault - Organize</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon.png" />
+    <link rel="manifest" href="/static/manifest.json" />
+    <link rel="apple-touch-icon" href="/static/images/icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-title" content="PromptVault" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#3B82F6" />
+    {{ scripts.load_css('app', true) }}
+    <script src="https://unpkg.com/i18next@23.7.6/i18next.min.js"></script>
+    <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
+    <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
+  </head>
+  <body class="bg-gray-50 min-h-screen dark:bg-gray-900">
+    <div class="min-h-screen flex flex-col">
+
+      {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
+
+      <main
+        id="main-content"
+        role="main"
+        class="flex-1 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full"
+      >
+        <h1 class="text-3xl font-bold text-gray-900 mb-2 dark:text-gray-100" data-i18n="organize.title">Organize</h1>
+        <p class="text-gray-700 dark:text-gray-300 mb-6" data-i18n="organize.description">
+          Rename, recolour and merge your categories and tags. Select rows, then use Merge into…
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <section class="bg-white rounded-lg shadow p-6 dark:bg-gray-800" aria-labelledby="organize-categories-title">
+            <h2 id="organize-categories-title" class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100">
+              <span data-i18n="categories.listTitle">Categories</span>
+              (<span id="organize-categories-count">0</span>)
+            </h2>
+            <div id="organize-categories"></div>
+          </section>
+
+          <section class="bg-white rounded-lg shadow p-6 dark:bg-gray-800" aria-labelledby="organize-tags-title">
+            <h2 id="organize-tags-title" class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100">
+              <span data-i18n="tags.listTitle">Tags</span>
+              (<span id="organize-tags-count">0</span>)
+            </h2>
+            <div id="organize-tags"></div>
+          </section>
+        </div>
+
+        <section class="bg-white rounded-lg shadow p-6 mt-6 dark:bg-gray-800" aria-labelledby="organize-advanced-title">
+          <h2 id="organize-advanced-title" class="text-lg font-semibold text-gray-900 mb-2 dark:text-gray-100" data-i18n="organize.advancedTitle">
+            Advanced tools
+          </h2>
+          <p class="text-sm text-gray-700 mb-3 dark:text-gray-300" data-i18n="organize.advancedDesc">
+            Hierarchy, find and replace, orphans, analytics and JSON import and export.
+          </p>
+          <ul class="flex flex-wrap gap-4 text-sm">
+            <li><a class="text-blue-700 underline dark:text-blue-300" href="/manage-categories" data-i18n="categories.manage">Manage Categories</a></li>
+            <li><a class="text-blue-700 underline dark:text-blue-300" href="/manage-tags" data-i18n="tags.manage">Manage Tags</a></li>
+          </ul>
+        </section>
+      </main>
+
+      {{ page_footer.site_footer() }}
+    </div>
+
+    <script>window.__AUTH_ENABLED__ = {{ 'true' if auth_enabled else 'false' }};</script>
+    {{ scripts.load_scripts('organize', true) }}
+  </body>
+</html>

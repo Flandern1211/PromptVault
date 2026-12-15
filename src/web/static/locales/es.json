@@ -39,7 +39,8 @@
     "settings": "Ajustes",
     "organize": "Organizar",
     "adminSections": "Administración",
-    "documentationExternal": "Documentación (abre el sitio de documentación)"
+    "documentationExternal": "Documentación (abre el sitio de documentación)",
+    "organizeTaxonomy": "Categorías y etiquetas"
   },
   "actions": {
     "add": "Añadir",
@@ -1250,5 +1251,38 @@
     "success_one": "{{count}} elemento movido.",
     "success_other": "{{count}} elementos movidos.",
     "error": "No se pudieron mover los elementos. Inténtalo de nuevo."
+  },
+  "organize": {
+    "title": "Organizar",
+    "description": "Renombra, cambia el color y fusiona tus categorías y etiquetas. Selecciona filas y usa Fusionar en…",
+    "advancedTitle": "Herramientas avanzadas",
+    "advancedDesc": "Jerarquía, buscar y reemplazar, huérfanos, analíticas e importación y exportación JSON.",
+    "merge": "Fusionar en…",
+    "rename": "Renombrar",
+    "renameRow": "Renombrar {{name}}",
+    "deleteRow": "Eliminar {{name}}",
+    "recolor": "Color de {{name}}",
+    "selectRow": "Seleccionar {{name}}",
+    "selected": "{{count}} seleccionado(s)",
+    "usage": "{{count}} prompts",
+    "newName": "Nuevo nombre",
+    "newNameFor": "Nuevo nombre para {{name}}",
+    "mergeTarget": "Fusionar en (el que permanece)",
+    "mergeSummary": "{{sources}} se fusionará en {{target}} y se eliminará. Puedes deshacerlo.",
+    "mergeNothing": "Selecciona al menos un elemento distinto del destino.",
+    "merged": "Fusionado. Puedes deshacerlo.",
+    "renamed": "Renombrado a {{name}}.",
+    "recolored": "Color de {{name}} actualizado.",
+    "deleted": "{{name}} eliminado.",
+    "deleteConfirm": "¿Eliminar {{name}}? Se quita de {{count}} prompts. Puedes deshacerlo.",
+    "undone": "Último cambio deshecho.",
+    "nothingToUndo": "Nada que deshacer.",
+    "empty": "Todavía no hay nada.",
+    "loadFailed": "No se pudo cargar la lista.",
+    "saveFailed": "No se pudo guardar el cambio.",
+    "edit": "Editar",
+    "editCategories": "Editar categorías",
+    "editTags": "Editar etiquetas",
+    "close": "Cerrar"
   }
 }

@@ -248,7 +248,7 @@ def test_editor_cannot_recategorize_somebody_elses_prompt(api, editor, admin):
     assert assign([foreign], admin).status_code == 200
 
 
-@pytest.mark.parametrize("page", ["/manage-tags", "/manage-categories"])
+@pytest.mark.parametrize("page", ["/manage-tags", "/manage-categories", "/organize"])
 def test_management_pages_are_for_editors_and_admins(api, viewer, editor, page):
     assert api.client.get(page).status_code == 401
     assert api.client.get(page, headers=viewer).status_code == 403
