@@ -122,35 +122,6 @@ def test_category_delete_force_clears_prompts(api_client, api_auth_headers):
     assert prompt["category"] == ""
 
 
-def test_category_find_replace_updates_prompts(api_client, api_auth_headers):
-    _create_prompt(
-        api_client, api_auth_headers, title="Old category", category="Legacy"
-    )
-
-    replace = api_client.post(
-        "/api/categories/find-replace",
-        headers=api_auth_headers,
-        json={"find": "Legacy", "replace": "Modern", "confirm": True},
-    )
-    assert replace.status_code == 200
-
-    categories = api_client.get(
-        "/api/categories/manage", headers=api_auth_headers
-    ).json()["items"]
-    names = [item["name"] for item in categories]
-    assert "Modern" in names
-    assert "Legacy" not in names
-
-    results = api_client.get(
-        "/api/prompts/search",
-        params={"category": "Modern"},
-        headers=api_auth_headers,
-    )
-    assert results.status_code == 200
-    prompts = results.json()["prompts"].values()
-    assert any(prompt["category"] == "Modern" for prompt in prompts)
-
-
 def test_category_orphans_returns_prompt_ids(api_client, api_auth_headers):
     prompt_id = _create_prompt(api_client, api_auth_headers, title="No category")
 
@@ -174,33 +145,6 @@ def test_category_orphan_assign(api_client, api_auth_headers):
         f"/api/prompts/{prompt_id}", headers=api_auth_headers
     ).json()
     assert prompt["category"] == "Assigned"
-
-
-def test_category_reorder_updates_sort_order(api_client, api_auth_headers):
-    cat_a = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "OrderA"},
-    ).json()
-    cat_b = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "OrderB"},
-    ).json()
-
-    reorder = api_client.post(
-        "/api/categories/reorder",
-        headers=api_auth_headers,
-        json={"ordered_ids": [cat_b["id"], cat_a["id"]]},
-    )
-    assert reorder.status_code == 200
-
-    listing = api_client.get("/api/categories/manage", headers=api_auth_headers).json()[
-        "items"
-    ]
-    by_id = {item["id"]: item for item in listing}
-    assert by_id[cat_b["id"]]["sort_order"] == 1
-    assert by_id[cat_a["id"]]["sort_order"] == 2
 
 
 def test_tag_merge_requires_confirm(api_client, api_auth_headers):
@@ -305,20 +249,6 @@ def test_tag_import_export_roundtrip(api_client, api_auth_headers):
     listing = api_client.get("/api/tags/manage", headers=api_auth_headers)
     names = [item["name"] for item in listing.json()["items"]]
     assert "imported" in names
-
-
-def test_tag_analytics_includes_cooccurrence(api_client, api_auth_headers):
-    _create_prompt(api_client, api_auth_headers, title="Pair one", tags="alpha, beta")
-    _create_prompt(api_client, api_auth_headers, title="Pair two", tags="alpha, beta")
-
-    analytics = api_client.get("/api/tags/analytics", headers=api_auth_headers)
-    assert analytics.status_code == 200
-    payload = analytics.json()
-    pairs = payload.get("co_occurrence", [])
-    assert any(
-        pair["tag_a"] == "alpha" and pair["tag_b"] == "beta" and pair["count"] >= 2
-        for pair in pairs
-    )
 
 
 def test_category_create_invalid_color(api_client, api_auth_headers):
@@ -531,15 +461,6 @@ def test_create_tag_duplicate_name_409(api_client, api_auth_headers):
         json={"name": "duptag"},
     )
     assert response.status_code == 409
-
-
-def test_find_replace_category_target_not_found_404(api_client, api_auth_headers):
-    response = api_client.post(
-        "/api/categories/find-replace",
-        headers=api_auth_headers,
-        json={"find": "NonExistent", "replace": "NewCat", "confirm": True},
-    )
-    assert response.status_code == 404
 
 
 def test_delete_tag_without_confirm_412(api_client, api_auth_headers):
@@ -805,45 +726,6 @@ def test_undo_empty_history_tag(api_client, api_auth_headers):
 # ============================================================================
 
 
-def test_category_analytics_calculation(api_client, api_auth_headers):
-    api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "Analytics1"},
-    )
-    api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "Analytics2"},
-    )
-    _create_prompt(
-        api_client, api_auth_headers, title="Analytics test", category="Analytics1"
-    )
-
-    response = api_client.get("/api/categories/analytics", headers=api_auth_headers)
-    assert response.status_code == 200
-    data = response.json()
-    assert "total" in data
-    assert "used" in data
-    assert "unused" in data
-    assert "top" in data
-    assert "bottom" in data
-    assert data["total"] >= 2
-
-
-def test_tag_analytics_cooccurrence(api_client, api_auth_headers):
-    _create_prompt(api_client, api_auth_headers, title="Cooccur 1", tags="alpha, beta")
-    _create_prompt(api_client, api_auth_headers, title="Cooccur 2", tags="alpha, beta")
-    _create_prompt(api_client, api_auth_headers, title="Cooccur 3", tags="alpha, gamma")
-
-    response = api_client.get("/api/tags/analytics", headers=api_auth_headers)
-    assert response.status_code == 200
-    data = response.json()
-    assert "co_occurrence" in data
-    pairs = data["co_occurrence"]
-    assert len(pairs) >= 2
-
-
 def test_category_unused_filtering(api_client, api_auth_headers):
     api_client.post(
         "/api/categories",
@@ -908,136 +790,6 @@ def test_tag_orphan_details_pagination(api_client, api_auth_headers):
 # ============================================================================
 # Bulk Operations
 # ============================================================================
-
-
-def test_bulk_delete_categories_mixed_scenarios(api_client, api_auth_headers):
-    cat1 = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "BulkDel1"},
-    ).json()
-    cat2 = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "BulkDel2"},
-    ).json()
-    _create_prompt(
-        api_client, api_auth_headers, title="Bulk del test", category="BulkDel1"
-    )
-
-    response = api_client.post(
-        "/api/categories/bulk-delete",
-        headers=api_auth_headers,
-        json={"ids": [cat1["id"], cat2["id"]], "confirm": True},
-    )
-    assert response.status_code == 422
-
-
-@pytest.mark.usefixtures("enforce_sqlite_foreign_keys")
-def test_bulk_delete_category_used_only_by_trashed_prompt(api_client, api_auth_headers):
-    category = api_client.post(
-        "/api/categories", headers=api_auth_headers, json={"name": "Trashed only"}
-    ).json()
-    prompt_id = _create_prompt(
-        api_client, api_auth_headers, title="Trashed prompt", category="Trashed only"
-    )
-    assert (
-        api_client.delete(
-            f"/api/prompts/{prompt_id}", headers=api_auth_headers
-        ).status_code
-        == 200
-    )
-
-    response = api_client.post(
-        "/api/categories/bulk-delete",
-        headers=api_auth_headers,
-        json={"ids": [category["id"]], "confirm": True},
-    )
-    assert response.status_code == 200
-    assert response.json()["affected"] == 1
-    assert (
-        api_client.post(
-            f"/api/trash/{prompt_id}/restore", headers=api_auth_headers
-        ).status_code
-        == 200
-    )
-    prompt = api_client.get(f"/api/prompts/{prompt_id}", headers=api_auth_headers)
-    assert prompt.status_code == 200
-    assert prompt.json()["category"] == ""
-
-    undo = api_client.post("/api/categories/undo", headers=api_auth_headers)
-    assert undo.status_code == 200
-    prompt = api_client.get(f"/api/prompts/{prompt_id}", headers=api_auth_headers)
-    assert prompt.json()["category"] == "Trashed only"
-
-
-def test_bulk_delete_tags_mixed_scenarios(api_client, api_auth_headers):
-    tag1 = api_client.post(
-        "/api/tags",
-        headers=api_auth_headers,
-        json={"name": "BulkDelTag1"},
-    ).json()
-    tag2 = api_client.post(
-        "/api/tags",
-        headers=api_auth_headers,
-        json={"name": "BulkDelTag2"},
-    ).json()
-    _create_prompt(
-        api_client, api_auth_headers, title="Bulk del tag test", tags="BulkDelTag1"
-    )
-
-    response = api_client.post(
-        "/api/tags/bulk-delete",
-        headers=api_auth_headers,
-        json={"ids": [tag1["id"], tag2["id"]], "confirm": True},
-    )
-    assert response.status_code == 422
-
-
-def test_bulk_delete_categories_with_force(api_client, api_auth_headers):
-    cat1 = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "ForceDel1"},
-    ).json()
-    cat2 = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "ForceDel2"},
-    ).json()
-    _create_prompt(
-        api_client, api_auth_headers, title="Force del test", category="ForceDel1"
-    )
-
-    response = api_client.post(
-        "/api/categories/bulk-delete",
-        headers=api_auth_headers,
-        json={"ids": [cat1["id"], cat2["id"]], "confirm": True, "force": True},
-    )
-    assert response.status_code == 200
-
-
-def test_bulk_delete_tags_with_force(api_client, api_auth_headers):
-    tag1 = api_client.post(
-        "/api/tags",
-        headers=api_auth_headers,
-        json={"name": "ForceDelTag1"},
-    ).json()
-    tag2 = api_client.post(
-        "/api/tags",
-        headers=api_auth_headers,
-        json={"name": "ForceDelTag2"},
-    ).json()
-    _create_prompt(
-        api_client, api_auth_headers, title="Force del tag test", tags="ForceDelTag1"
-    )
-
-    response = api_client.post(
-        "/api/tags/bulk-delete",
-        headers=api_auth_headers,
-        json={"ids": [tag1["id"], tag2["id"]], "confirm": True, "force": True},
-    )
-    assert response.status_code == 200
 
 
 def test_merge_categories_with_prompts(api_client, api_auth_headers):
@@ -1363,146 +1115,9 @@ def test_tag_hierarchy_move_subtree(api_client, api_auth_headers):
 # ============================================================================
 
 
-def test_reorder_categories_all_ids(api_client, api_auth_headers):
-    cat1 = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "ReorderAll1"},
-    ).json()
-    cat2 = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "ReorderAll2"},
-    ).json()
-    cat3 = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "ReorderAll3"},
-    ).json()
-
-    response = api_client.post(
-        "/api/categories/reorder",
-        headers=api_auth_headers,
-        json={"ordered_ids": [cat3["id"], cat1["id"], cat2["id"]]},
-    )
-    assert response.status_code == 200
-
-
-def test_reorder_categories_partial_ids(api_client, api_auth_headers):
-    api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "ReorderPartial1"},
-    ).json()
-    cat2 = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "ReorderPartial2"},
-    ).json()
-
-    response = api_client.post(
-        "/api/categories/reorder",
-        headers=api_auth_headers,
-        json={"ordered_ids": [cat2["id"]]},
-    )
-    assert response.status_code == 200
-
-
-def test_reorder_categories_invalid_id_404(api_client, api_auth_headers):
-    response = api_client.post(
-        "/api/categories/reorder",
-        headers=api_auth_headers,
-        json={"ordered_ids": [999999]},
-    )
-    assert response.status_code == 404
-
-
 # ============================================================================
 # Find/Replace
 # ============================================================================
-
-
-def test_find_replace_categories_partial_match(api_client, api_auth_headers):
-    api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "FindReplace"},
-    )
-
-    response = api_client.post(
-        "/api/categories/find-replace",
-        headers=api_auth_headers,
-        json={"find": "FindReplace", "replace": "Replaced", "confirm": True},
-    )
-    assert response.status_code == 200
-
-
-def test_find_replace_tags_partial_match(api_client, api_auth_headers):
-    api_client.post(
-        "/api/tags",
-        headers=api_auth_headers,
-        json={"name": "FindReplaceTag"},
-    )
-
-    response = api_client.post(
-        "/api/tags/find-replace",
-        headers=api_auth_headers,
-        json={"find": "FindReplaceTag", "replace": "ReplacedTag", "confirm": True},
-    )
-    assert response.status_code == 200
-
-
-def test_find_replace_creates_missing_target(api_client, api_auth_headers):
-    api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "FindOld"},
-    )
-
-    response = api_client.post(
-        "/api/categories/find-replace",
-        headers=api_auth_headers,
-        json={"find": "FindOld", "replace": "FindNew", "confirm": True},
-    )
-    assert response.status_code == 200
-
-    listing = api_client.get("/api/categories/manage", headers=api_auth_headers).json()[
-        "items"
-    ]
-    names = [item["name"] for item in listing]
-    assert "FindNew" in names
-
-
-def test_find_replace_category_updates_all_prompts(api_client, api_auth_headers):
-    _create_prompt(api_client, api_auth_headers, title="Replace 1", category="OldCat")
-    _create_prompt(api_client, api_auth_headers, title="Replace 2", category="OldCat")
-
-    response = api_client.post(
-        "/api/categories/find-replace",
-        headers=api_auth_headers,
-        json={"find": "OldCat", "replace": "NewCat", "confirm": True},
-    )
-    assert response.status_code == 200
-
-    results = api_client.get(
-        "/api/prompts/search",
-        params={"category": "NewCat"},
-        headers=api_auth_headers,
-    )
-    prompts = list(results.json()["prompts"].values())
-    assert len(prompts) >= 2
-
-
-def test_find_replace_tag_updates_all_prompts(api_client, api_auth_headers):
-    _create_prompt(api_client, api_auth_headers, title="Tag replace 1", tags="OldTag")
-    _create_prompt(api_client, api_auth_headers, title="Tag replace 2", tags="OldTag")
-
-    response = api_client.post(
-        "/api/tags/find-replace",
-        headers=api_auth_headers,
-        json={"find": "OldTag", "replace": "NewTag", "confirm": True},
-    )
-    assert response.status_code == 200
 
 
 # ============================================================================
@@ -1654,36 +1269,6 @@ def test_merge_tags_source_not_found_404(api_client, api_auth_headers):
     assert response.status_code == 404
 
 
-def test_bulk_delete_categories_without_confirm_412(api_client, api_auth_headers):
-    cat = api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "BulkNoConfirm"},
-    ).json()
-
-    response = api_client.post(
-        "/api/categories/bulk-delete",
-        headers=api_auth_headers,
-        json={"ids": [cat["id"]]},
-    )
-    assert response.status_code == 412
-
-
-def test_bulk_delete_tags_without_confirm_412(api_client, api_auth_headers):
-    tag = api_client.post(
-        "/api/tags",
-        headers=api_auth_headers,
-        json={"name": "BulkTagNoConfirm"},
-    ).json()
-
-    response = api_client.post(
-        "/api/tags/bulk-delete",
-        headers=api_auth_headers,
-        json={"ids": [tag["id"]]},
-    )
-    assert response.status_code == 412
-
-
 def test_bulk_tag_update_without_confirm_412(api_client, api_auth_headers):
     prompt_id = _create_prompt(api_client, api_auth_headers, title="Bulk no confirm")
 
@@ -1751,36 +1336,6 @@ def test_update_tag_name_conflict_409(api_client, api_auth_headers):
         json={"name": "ExistingTag"},
     )
     assert response.status_code == 409
-
-
-def test_find_replace_categories_without_confirm_412(api_client, api_auth_headers):
-    api_client.post(
-        "/api/categories",
-        headers=api_auth_headers,
-        json={"name": "FindNoConfirm"},
-    )
-
-    response = api_client.post(
-        "/api/categories/find-replace",
-        headers=api_auth_headers,
-        json={"find": "FindNoConfirm", "replace": "Replaced"},
-    )
-    assert response.status_code == 412
-
-
-def test_find_replace_tags_without_confirm_412(api_client, api_auth_headers):
-    api_client.post(
-        "/api/tags",
-        headers=api_auth_headers,
-        json={"name": "FindTagNoConfirm"},
-    )
-
-    response = api_client.post(
-        "/api/tags/find-replace",
-        headers=api_auth_headers,
-        json={"find": "FindTagNoConfirm", "replace": "ReplacedTag"},
-    )
-    assert response.status_code == 412
 
 
 def test_suggest_tags_nonexistent_prompt_404(api_client, api_auth_headers):

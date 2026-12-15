@@ -27,14 +27,11 @@ from src.web.dependencies.undo import get_undo_service
 from src.web.models.auth_responses import MessageResponse
 from src.web.models.tag_category_requests import (
     BulkCategoryRequest,
-    BulkDeleteRequest,
     CategoryAssignOrphansRequest,
     CategoryCreateRequest,
-    CategoryFindReplaceRequest,
     CategoryImportRequest,
     CategoryUpdateRequest,
     MergeRequest,
-    ReorderRequest,
 )
 from src.web.models.tag_category_responses import (
     BulkActionResponse,
@@ -294,143 +291,6 @@ async def merge_categories(
     return BulkActionResponse(success=True, affected=merged)
 
 
-@router.post(
-    "/categories/bulk-delete",
-    response_model=BulkActionResponse,
-    summary="Bulk delete categories",
-)
-async def bulk_delete_categories(
-    payload: BulkDeleteRequest,
-    user: User | None = Depends(get_editor_or_admin_or_bypass),
-    db: Session = Depends(get_db),
-    undo_service: UndoService = Depends(get_undo_service),
-):
-    if not payload.confirm:
-        raise HTTPException(
-            status_code=status.HTTP_412_PRECONDITION_FAILED,
-            detail="Confirmation required",
-        )
-    category_repo = CategoryRepository(db)
-    blocked: list[int] = []
-
-    for category_id in payload.ids:
-        usage_count = category_repo.count_usage(category_id)
-        if usage_count > 0 and not payload.force:
-            blocked.append(category_id)
-
-    if blocked:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Categories in use: {blocked}",
-        )
-
-    # Collect prompt_ids BEFORE clearing category assignments
-    delete_payloads = []
-    for category_id in payload.ids:
-        category = category_repo.get_by_id(category_id)
-        if category:
-            prompt_ids = category_repo.get_prompt_ids(category_id)
-            delete_payloads.append(
-                {"category": _category_snapshot(category), "prompt_ids": prompt_ids}
-            )
-
-    # Even unused categories can still be referenced by trashed items and versions.
-    category_repo.bulk_clear_from_prompts(payload.ids)
-    category_repo.bulk_clear_from_prompt_versions(payload.ids)
-
-    deleted = category_repo.delete_many(payload.ids)
-    if delete_payloads:
-        undo_service.push(
-            user_id=user.id if user else None,
-            entity_type="category",
-            operation="bulk-delete",
-            payload={"items": delete_payloads},
-        )
-    db.commit()
-    return BulkActionResponse(success=True, affected=deleted)
-
-
-@router.post(
-    "/categories/find-replace",
-    response_model=BulkActionResponse,
-    summary="Find and replace a category name across prompts",
-)
-async def find_replace_categories(
-    payload: CategoryFindReplaceRequest,
-    user: User | None = Depends(get_editor_or_admin_or_bypass),
-    db: Session = Depends(get_db),
-    undo_service: UndoService = Depends(get_undo_service),
-):
-    if not payload.confirm:
-        raise HTTPException(
-            status_code=status.HTTP_412_PRECONDITION_FAILED,
-            detail="Confirmation required",
-        )
-
-    category_repo = CategoryRepository(db)
-    find_category = category_repo.get_by_name_case_insensitive(payload.find)
-    if not find_category:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
-        )
-
-    replace_category = category_repo.get_by_name_case_insensitive(payload.replace)
-    if not replace_category:
-        replace_category = category_repo.create(name=payload.replace)
-
-    if find_category.id != replace_category.id:
-        prompt_ids = category_repo.get_prompt_ids(find_category.id)
-        category_repo.merge_categories([find_category.id], replace_category.id)
-        undo_service.push(
-            user_id=user.id if user else None,
-            entity_type="category",
-            operation="find-replace",
-            payload={
-                "target_id": replace_category.id,
-                "sources": [
-                    {
-                        "category": _category_snapshot(find_category),
-                        "prompt_ids": prompt_ids,
-                    }
-                ],
-            },
-        )
-
-    db.commit()
-    return BulkActionResponse(success=True, affected=1)
-
-
-@router.post(
-    "/categories/reorder",
-    response_model=BulkActionResponse,
-    summary="Reorder categories",
-)
-async def reorder_categories(
-    payload: ReorderRequest,
-    user: User | None = Depends(get_editor_or_admin_or_bypass),
-    db: Session = Depends(get_db),
-):
-    category_repo = CategoryRepository(db)
-    categories = category_repo.get_all()
-    category_ids = {category.id for category in categories}
-    missing = [
-        category_id
-        for category_id in payload.ordered_ids
-        if category_id not in category_ids
-    ]
-    if missing:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Categories not found: {missing}",
-        )
-
-    for order, category_id in enumerate(payload.ordered_ids, start=1):
-        category_repo.update(category_id, sort_order=order)
-
-    db.commit()
-    return BulkActionResponse(success=True, affected=len(payload.ordered_ids))
-
-
 @router.get(
     "/categories/orphans",
     response_model=OrphanPromptsResponse,
@@ -568,38 +428,6 @@ async def assign_prompts_category(
     return BulkActionResponse(success=True, affected=len(prompts))
 
 
-@router.get(
-    "/categories/analytics",
-    summary="Category usage analytics",
-)
-async def category_analytics(
-    user: User | None = Depends(get_editor_or_admin_or_bypass),
-    db: Session = Depends(get_db),
-):
-    category_repo = CategoryRepository(db)
-    results = category_repo.list_all_with_counts()
-    total = len(results)
-    used = len([1 for _, count in results if (count or 0) > 0])
-    unused = total - used
-    top = [
-        {"id": category.id, "name": category.name, "count": count or 0}
-        for category, count in sorted(
-            results, key=lambda item: (item[1] or 0), reverse=True
-        )[:10]
-    ]
-    bottom = [
-        {"id": category.id, "name": category.name, "count": count or 0}
-        for category, count in sorted(results, key=lambda item: (item[1] or 0))[:10]
-    ]
-    return {
-        "total": total,
-        "used": used,
-        "unused": unused,
-        "top": top,
-        "bottom": bottom,
-    }
-
-
 @router.post(
     "/categories/undo",
     response_model=BulkActionResponse,
@@ -623,7 +451,7 @@ async def undo_category_operation(
         db.commit()
         return BulkActionResponse(success=True, affected=1)
 
-    if op["operation"] in {"delete", "merge", "find-replace"}:
+    if op["operation"] in {"delete", "merge"}:
         sources = op["payload"].get("sources")
         if not sources and "category" in op["payload"]:
             sources = [op["payload"]]
@@ -636,22 +464,6 @@ async def undo_category_operation(
             else:
                 category = category_repo.create(**category_data)
             prompt_ids = source.get("prompt_ids", [])
-            if prompt_ids:
-                category_repo.restore_prompts_category(prompt_ids, category.id)
-            affected += 1
-        db.commit()
-        return BulkActionResponse(success=True, affected=affected)
-
-    if op["operation"] == "bulk-delete":
-        affected = 0
-        for item in op["payload"].get("items", []):
-            category_data = item["category"]
-            existing = category_repo.get_by_name_case_insensitive(category_data["name"])
-            if existing:
-                category = existing
-            else:
-                category = category_repo.create(**category_data)
-            prompt_ids = item.get("prompt_ids", [])
             if prompt_ids:
                 category_repo.restore_prompts_category(prompt_ids, category.id)
             affected += 1
