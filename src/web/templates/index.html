@@ -25,7 +25,7 @@
     <meta name="apple-mobile-web-app-title" content="PromptVault" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#5E6AD2" />
+    <meta name="theme-color" content="#1D4ED8" />
     {{ scripts.load_css('app', true) }}
     <style>
       @keyframes spin {
@@ -124,7 +124,7 @@
       {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
       <div class="flex flex-1 min-h-0">
-        {{ index_sidebar.desktop_sidebar(categories, tags, auth_enabled, library_view) }}
+        {{ index_sidebar.desktop_sidebar(categories, tags, auth_enabled, library_view, category_counts=category_counts | default({}), tag_counts=tag_counts | default({})) }}
 
         {{ index_mobile_drawer.search_overlay() }}
 
@@ -134,12 +134,12 @@
             {{ index_mobile_drawer.filters_panel(categories, tags) }}
           </div>
 
-          <div id="library-layout" class="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-3rem)] lg:flex-none lg:flex-row lg:overflow-hidden">
+          <div id="library-layout" class="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-4rem)] lg:flex-none lg:flex-row lg:overflow-hidden">
             <div id="library-list-column" class="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas lg:w-full">
               <!-- List header -->
               <div id="library-list-header" class="border-b border-line px-4 pb-3 pt-4 sm:px-6 lg:px-7">
                 <div id="library-list-title" class="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <h1 id="library-view-title" class="text-xl font-semibold tracking-[-0.025em] text-ink">
+                  <h1 id="library-view-title" class="text-2xl font-semibold tracking-[-0.02em] text-ink">
                     <span data-i18n="views.{{ library_view }}.title">{{ view_titles[library_view] }}</span>
                   </h1>
                   <!-- Result count: filled by the client (views.resultCount) after each search or filter change; announced politely, focus does not move -->

@@ -4,8 +4,8 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-/* Linear-style UI refresh: Inter for UI, IBM Plex Mono for prompt text. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+/* FLA-21 design tokens: Outfit for UI, JetBrains Mono for diff/code, Noto Sans SC fallback for Chinese. */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 /* Tailwind CSS v4 */
 @import 'tailwindcss';
@@ -23,74 +23,93 @@
    `.dark` class swaps them further down. Utilities pick them up as
    `bg-canvas`, `text-ink-2`, `border-line`, `ring-accent`, ... */
 @theme {
-  --color-canvas: #fcfcfc;
+  --color-canvas: #f7f8fa;
   --color-surface: #ffffff;
-  --color-sidebar: #f9f9fa;
-  --color-raised: #f5f5f6;
-  --color-hover: #f4f4f5;
-  --color-active: #efeff1;
-  --color-ink: #28282c;
-  --color-ink-2: #50525c;
-  --color-muted-ink: #64666f;
-  --color-faint: #b4b6be;
-  --color-line: #e9e9ec;
-  --color-line-strong: #dcdce0;
-  --color-accent: #5e6ad2;
-  --color-accent-hover: #515cc4;
-  --color-accent-soft: rgb(94 106 210 / 0.12);
-  --color-danger: #b8403a;
-  --color-danger-hover: #a33630;
-  --color-danger-soft: rgb(184 64 58 / 0.08);
-  --color-warning: #90591f;
-  --color-warning-soft: rgb(144 89 31 / 0.1);
-  --color-success: #3a7654;
-  --color-success-soft: rgb(58 118 84 / 0.1);
+  --color-sidebar: #f7f8fa;
+  --color-raised: #f1f3f5;
+  --color-hover: #f1f3f5;
+  --color-active: #e9ecef;
+  --color-ink: #111827;
+  --color-ink-2: #374151;
+  --color-muted-ink: #6b7280;
+  --color-faint: #9ca3af;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+  --color-accent-soft: #eff6ff;
+  --color-accent-tint: #dbeafe;
+  --color-focus: #4a90e2;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
+  --color-danger-soft: #fef2f2;
+  --color-warning: #b45309;
+  --color-warning-soft: #fffbeb;
+  --color-success: #047857;
+  --color-success-soft: #ecfdf5;
 
-  --font-sans:
-    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
-    sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: Outfit, 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:
+    'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas,
+    monospace;
 
   --radius-control: 6px;
   --radius-card: 8px;
   --radius-panel: 12px;
-  --radius-popover: 16px;
+  --radius-popover: 12px;
 
-  --shadow-popover: 0 8px 24px rgb(20 20 25 / 0.12), 0 1px 3px rgb(20 20 25 / 0.08);
-  --shadow-panel: -8px 0 32px rgb(20 20 25 / 0.08), -1px 0 0 rgb(20 20 25 / 0.03);
-  --shadow-raised: 0 1px 2px rgb(20 20 25 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --shadow-popover: 0 8px 24px -8px rgb(16 24 40 / 0.18), 0 2px 6px rgb(16 24 40 / 0.08);
+  --shadow-panel: 0 24px 64px -16px rgb(16 24 40 / 0.28), 0 4px 12px rgb(16 24 40 / 0.1);
+  --shadow-modal: 0 24px 64px -16px rgb(16 24 40 / 0.28), 0 4px 12px rgb(16 24 40 / 0.1);
+  --shadow-raised: 0 1px 2px rgb(16 24 40 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --shadow-toast: 0 8px 24px rgb(16 24 40 / 0.16);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Dark token values. Same names as the @theme block above, so every token
-   utility and the `.focus-ring` helpers switch with the class. */
+   utility and the `.focus-ring` helpers switch with the class. Not an
+   inversion: the dark palette is designed separately. */
 .dark {
-  --color-canvas: #0c0c0d;
-  --color-surface: #151516;
-  --color-sidebar: #101011;
-  --color-raised: #1b1b1e;
-  --color-hover: #1a1a1d;
-  --color-active: #222225;
-  --color-ink: #f4f4f5;
-  --color-ink-2: #b7b8c0;
-  --color-muted-ink: #8f919c;
-  --color-faint: #555760;
-  --color-line: #242427;
-  --color-line-strong: #333338;
-  --color-accent: #7b86e8;
-  --color-accent-hover: #8c96ee;
-  --color-accent-soft: rgb(123 134 232 / 0.15);
-  --color-danger: #e77b73;
-  --color-danger-hover: #ef948d;
-  --color-danger-soft: rgb(231 123 115 / 0.1);
-  --color-warning: #d7a04e;
-  --color-warning-soft: rgb(215 160 78 / 0.12);
-  --color-success: #71b58a;
-  --color-success-soft: rgb(113 181 138 / 0.12);
+  --color-canvas: #0b0f14;
+  --color-surface: #11161d;
+  --color-sidebar: #11161d;
+  --color-raised: #171d25;
+  --color-hover: #1e252f;
+  --color-active: #1e252f;
+  --color-ink: #e5e7eb;
+  --color-ink-2: #c7cdd4;
+  --color-muted-ink: #94a3b8;
+  --color-faint: #64748b;
+  --color-line: #232b36;
+  --color-line-strong: #374151;
+  --color-accent: #93b4ff;
+  --color-accent-hover: #a8c3ff;
+  --color-accent-soft: #152238;
+  --color-accent-tint: #1b2e4d;
+  --color-focus: #93b4ff;
+  --color-danger: #f87171;
+  --color-danger-hover: #fca5a5;
+  --color-danger-soft: #2a1618;
+  --color-warning: #fbbf24;
+  --color-warning-soft: #2b2210;
+  --color-success: #34d399;
+  --color-success-soft: #0f2a22;
+  --color-accent-solid: #2563eb;
+  --color-accent-solid-hover: #1d4ed8;
+  --color-ink-solid: #e5e7eb;
+  --color-ink-solid-hover: #ffffff;
+  --color-danger-solid: #b91c1c;
+  --color-danger-solid-hover: #991b1b;
+  --color-warning-solid: #b45309;
+  --color-warning-solid-hover: #92400e;
+  --color-success-solid: #047857;
+  --color-success-solid-hover: #065f46;
   --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
-  --shadow-panel: -8px 0 32px rgb(0 0 0 / 0.36), -1px 0 0 rgb(255 255 255 / 0.03);
+  --shadow-panel: 0 24px 64px -16px rgb(0 0 0 / 0.5), 0 4px 12px rgb(0 0 0 / 0.4);
+  --shadow-modal: 0 24px 64px -16px rgb(0 0 0 / 0.5), 0 4px 12px rgb(0 0 0 / 0.4);
   --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --shadow-toast: 0 8px 24px rgb(0 0 0 / 0.4);
 }
 
 /* Theme configuration */
@@ -187,16 +206,16 @@
    danger, warning or success background. They hold their colour in both
    themes, because `text-white` cannot adapt. Colours match the light tokens. */
 @theme {
-  --color-accent-solid: #5e6ad2;
-  --color-accent-solid-hover: #515cc4;
-  --color-ink-solid: #28282c;
-  --color-ink-solid-hover: #3c3e45;
-  --color-danger-solid: #b8403a;
-  --color-danger-solid-hover: #a33630;
-  --color-warning-solid: #90591f;
-  --color-warning-solid-hover: #7a4b1a;
-  --color-success-solid: #3a7654;
-  --color-success-solid-hover: #316347;
+  --color-accent-solid: #1d4ed8;
+  --color-accent-solid-hover: #1e40af;
+  --color-ink-solid: #111827;
+  --color-ink-solid-hover: #374151;
+  --color-danger-solid: #b91c1c;
+  --color-danger-solid-hover: #991b1b;
+  --color-warning-solid: #b45309;
+  --color-warning-solid-hover: #92400e;
+  --color-success-solid: #047857;
+  --color-success-solid-hover: #065f46;
 }
 
 /* Base element resets */
@@ -228,7 +247,7 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
   }
 
@@ -264,7 +283,7 @@
   textarea,
   select {
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 16px;
     line-height: 1.5;
   }
 
@@ -319,7 +338,7 @@
   [role='checkbox']:focus-visible,
   [role='radio']:focus-visible,
   [role='option']:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
@@ -330,7 +349,7 @@
   select:focus,
   textarea:focus,
   [tabindex]:focus {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
@@ -359,7 +378,7 @@
   .pv-lib select:focus,
   .pv-lib textarea:focus,
   .pv-lib [tabindex]:focus {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 
@@ -426,7 +445,7 @@
 
   /* Focus ring utility classes for keyboard accessibility */
   .focus-ring {
-    @apply focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-accent focus-visible:outline-offset-2;
+    @apply focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-focus focus-visible:outline-offset-2;
   }
 
   /* Off-screen anchor that parks focus on the full-width library rows while
@@ -442,15 +461,16 @@
   }
 
   .pv-nav-item {
+    position: relative;
     display: flex;
-    min-height: 30px;
+    min-height: 32px;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
     border-radius: 6px;
-    padding: 0 8px;
+    padding: 0 10px;
     color: var(--color-ink-2);
     font-size: 13px;
-    font-weight: 450;
+    font-weight: 500;
   }
 
   .pv-nav-item svg {
@@ -466,18 +486,29 @@
   }
 
   .pv-nav-item.active {
-    background: var(--color-active);
-    color: var(--color-ink);
-    font-weight: 550;
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+
+  .pv-nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 7px;
+    bottom: 7px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--color-accent);
   }
 
   .pv-filter-item {
     display: flex;
     min-height: 30px;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     border-radius: 6px;
-    padding: 0 8px;
+    padding: 0 10px;
     color: var(--color-ink-2);
     font-size: 13px;
     font-weight: 450;
@@ -491,7 +522,7 @@
   .pv-filter-item.active {
     background: var(--color-active);
     color: var(--color-ink);
-    font-weight: 550;
+    font-weight: 600;
   }
 
   .prompt-item .row-action {
@@ -1400,6 +1431,170 @@
   }
 }
 
+/* FLA-21 auth pages: unified 400px card on the paper canvas. */
+@layer components {
+  .auth-page {
+    display: flex;
+    min-height: calc(100dvh - 4rem);
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: var(--color-canvas);
+    padding: 32px 16px 24px;
+  }
+
+  .auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-ink);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  .auth-brand:hover {
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .auth-brand img {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--color-line-strong);
+  }
+
+  .auth-card {
+    display: flex;
+    width: 400px;
+    max-width: 100%;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  }
+
+  .auth-card h1 {
+    margin: 0;
+    color: var(--color-ink);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .auth-card .auth-sub {
+    margin-top: 2px;
+    color: var(--color-muted-ink);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .auth-card label {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .auth-card input:not([type='checkbox']):not([type='hidden']),
+  .auth-card select {
+    min-height: 36px;
+    border-color: var(--color-line-strong);
+  }
+
+  .auth-card input:not([type='checkbox']):not([type='hidden']):focus-visible,
+  .auth-card select:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--color-focus) 45%, transparent);
+    outline-offset: 1px;
+    border-color: var(--color-accent);
+  }
+
+  .auth-card .auth-primary {
+    display: inline-flex;
+    min-height: 36px;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    background: var(--color-accent-solid);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 150ms;
+  }
+
+  .auth-card .auth-primary:hover {
+    background: var(--color-accent-solid-hover);
+  }
+
+  .auth-card .auth-link {
+    color: var(--color-accent);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .auth-card .auth-divider {
+    height: 1px;
+    background: var(--color-line);
+  }
+
+  .auth-card .auth-foot {
+    text-align: center;
+    color: var(--color-muted-ink);
+    font-size: 13px;
+  }
+
+  .auth-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-control);
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  .auth-policy {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-canvas);
+    padding: 12px;
+  }
+
+  .auth-page .auth-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-muted-ink);
+    font-size: 12.5px;
+  }
+
+  /* Command palette (FLA-21 §7.6) */
+  .command-palette-panel {
+    width: 640px;
+    max-width: calc(100vw - 32px);
+    max-height: 80vh;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-modal);
+  }
+
+  .command-palette-option[aria-selected='true'] {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+}
+
 /* Linear-style library side panels (UI refresh). The reading pane and the
    editor are edge-attached overlays so the list keeps its position. */
 @media (min-width: 64rem) {
@@ -1409,7 +1604,7 @@
 
   body[data-pane-open] #reading-pane {
     position: fixed;
-    inset: 3rem 0 0 auto;
+    inset: 4rem 0 0 auto;
     z-index: 35;
     width: 600px;
     border-left: 1px solid var(--color-line-strong);

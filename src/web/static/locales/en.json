@@ -795,6 +795,9 @@
       "unknownDevice": "Unknown Device",
       "unknownBrowser": "Unknown Browser",
       "unknownOS": "Unknown OS"
+    },
+    "note": {
+      "selfHosted": "Self-hosted · Your data stays on your own server."
     }
   },
   "admin": {
@@ -1208,5 +1211,25 @@
       "older": "Older",
       "undated": "No date"
     }
+  },
+  "commandPalette": {
+    "title": "Command palette",
+    "open": "Open command palette",
+    "placeholder": "Search prompts, skills, tags…",
+    "searchResults": "Search results",
+    "groups": {
+      "recent": "Recent",
+      "actions": "Actions",
+      "prompts": "Prompts",
+      "skills": "Skills",
+      "categories": "Categories",
+      "tags": "Tags",
+      "search": "Search"
+    },
+    "empty": "No results for “{{query}}”",
+    "emptyHint": "Check the spelling, or turn on partial matching in Filters.",
+    "create": "Create a prompt titled “{{query}}”",
+    "searchAll": "Search all for “{{query}}”",
+    "hint": "↑ ↓ to move · Enter to open · Esc to close"
   }
 }

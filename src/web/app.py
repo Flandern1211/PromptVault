@@ -376,6 +376,25 @@ async def log_frontend_error(entry: FrontendLogEntry, request: Request):
 MAX_SELECTED_REF_LENGTH = 64
 
 
+def _taxonomy_counts(prompts: dict[str, Any]) -> tuple[dict[str, int], dict[str, int]]:
+    """Count visible prompts per category and per tag for the sidebar rail."""
+    category_counts: dict[str, int] = {}
+    tag_counts: dict[str, int] = {}
+    for prompt in prompts.values():
+        data = (
+            prompt.get("data", {})
+            if isinstance(prompt, dict)
+            else getattr(prompt, "data", {})
+        )
+        category = data.get("category") if isinstance(data, dict) else None
+        if category:
+            category_counts[category] = category_counts.get(category, 0) + 1
+        tags = data.get("tags") if isinstance(data, dict) else None
+        for tag in tags or []:
+            tag_counts[tag] = tag_counts.get(tag, 0) + 1
+    return category_counts, tag_counts
+
+
 def _login_redirect_url(path: str) -> str:
     """The sign-in address, carrying ``path`` as ``next`` when it is allowed."""
     if path != "/" and is_safe_return_path(path):
@@ -425,6 +444,7 @@ def _library_page(
         categories = data_service.get_categories()
         tags = data_service.get_tags()
 
+        category_counts, tag_counts = _taxonomy_counts(prompts)
         return templates.TemplateResponse(
             request,
             "index.html",
@@ -432,6 +452,8 @@ def _library_page(
                 "prompts": prompts,
                 "categories": categories,
                 "tags": tags,
+                "category_counts": category_counts,
+                "tag_counts": tag_counts,
                 **shell_context(view=view),
                 "library_view": view,
                 "selected_ref": ref,
@@ -471,6 +493,7 @@ def _library_page(
     categories = data_service.get_categories()
     tags = data_service.get_tags()
 
+    category_counts, tag_counts = _taxonomy_counts(prompts)
     return templates.TemplateResponse(
         request,
         "index.html",
@@ -478,6 +501,8 @@ def _library_page(
             "prompts": prompts,
             "categories": categories,
             "tags": tags,
+            "category_counts": category_counts,
+            "tag_counts": tag_counts,
             **shell_context(view=view),
             "library_view": view,
             "selected_ref": ref,

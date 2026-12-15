@@ -431,7 +431,7 @@ test.describe('Focus is never hidden behind a sticky or fixed bar', () => {
 test.describe('Bar from 768 px up', () => {
   // The brand name and the Settings and Account labels hide below 1280 px (labels stay in the accessible name).
   const COMPACT_WIDTHS = [768, 900, 1023, 1024, 1180];
-  const LOCALES = ['en', 'fr', 'es', 'de'];
+  const LOCALES = ['en', 'fr', 'es', 'de', 'zh-CN'];
   const PAGES = ['/', '/manage-tags', '/admin/users'];
 
   async function useLocale(page: Page, locale: string): Promise<void> {

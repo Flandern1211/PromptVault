@@ -673,6 +673,9 @@
       "unknownDevice": "Unbekanntes Gerät",
       "unknownBrowser": "Unbekannter Browser",
       "unknownOS": "Unbekanntes Betriebssystem"
+    },
+    "note": {
+      "selfHosted": "Selbst gehostet · Deine Daten bleiben auf deinem eigenen Server."
     }
   },
   "admin": {
@@ -1208,5 +1211,25 @@
       "older": "Ältere",
       "undated": "Kein Datum"
     }
+  },
+  "commandPalette": {
+    "title": "Befehlspalette",
+    "open": "Befehlspalette öffnen",
+    "placeholder": "Prompts, Skills, Tags durchsuchen…",
+    "searchResults": "Suchergebnisse",
+    "groups": {
+      "recent": "Zuletzt verwendet",
+      "actions": "Aktionen",
+      "prompts": "Prompts",
+      "skills": "Skills",
+      "categories": "Kategorien",
+      "tags": "Tags",
+      "search": "Suche"
+    },
+    "empty": "Keine Treffer für „{{query}}“",
+    "emptyHint": "Prüfe die Schreibweise oder aktiviere die Teilübereinstimmung in den Filtern.",
+    "create": "Prompt mit dem Titel „{{query}}“ erstellen",
+    "searchAll": "Überall nach „{{query}}“ suchen",
+    "hint": "↑ ↓ zum Bewegen · Enter zum Öffnen · Esc zum Schließen"
   }
 }

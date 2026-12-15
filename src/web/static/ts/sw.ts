@@ -80,7 +80,7 @@ function isNavigationRequest(request: Request): boolean {
 // the user never actually switched to while online (e.g. they only ever used
 // the browser-detected default) silently fails to switch offline. Keep in
 // sync with `supportedLngs` in utils/i18n.ts.
-const SUPPORTED_LOCALES = ['en', 'fr', 'es', 'de'];
+const SUPPORTED_LOCALES = ['en', 'fr', 'es', 'de', 'zh-CN'];
 
 // A page that registers this Service Worker for the first time is never
 // controlled by it (SW spec) — none of that page's own fetches (its own HTML,

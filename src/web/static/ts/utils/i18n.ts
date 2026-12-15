@@ -83,7 +83,7 @@ export function updateStaticTranslations(): void {
   });
 
   // Keep the declared page language in step with the active one (FR-034).
-  const language = i18next.language?.split('-')[0];
+  const language = i18next.language;
   if (language) {
     document.documentElement.lang = language;
   }
@@ -102,7 +102,7 @@ export function initI18n(callback: InitCallback): void {
     .init(
       {
         fallbackLng: 'en',
-        supportedLngs: ['en', 'fr', 'es', 'de'],
+        supportedLngs: ['en', 'fr', 'es', 'de', 'zh-CN'],
         debug: false,
         backend: {
           loadPath: '/static/locales/{{lng}}.json',

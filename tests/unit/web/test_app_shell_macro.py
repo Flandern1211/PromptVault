@@ -285,6 +285,7 @@ class TestThemeToggleAndBreadcrumb:
         button = only(root.find_all("button", id="theme-toggle"))
         assert button.get("aria-pressed") == "false"
         assert button.get("title") == "Dark theme"
+        assert button.get("aria-label") == "Light theme"
         only(button.find_all("span", data_theme_icon="light"))
         only(button.find_all("span", data_theme_icon="dark"))
 
@@ -419,7 +420,13 @@ class TestAccountMenu:
         group = only(menu.find_all("div", role="group"))
         assert group.get("data-i18n") == "[aria-label]accessibility.labels.language"
         options = group.find_all("button")
-        assert [b.get("data-lang") for b in options] == ["en", "fr", "es", "de"]
+        assert [b.get("data-lang") for b in options] == [
+            "en",
+            "fr",
+            "es",
+            "de",
+            "zh-CN",
+        ]
         assert all(
             b.get("aria-pressed") == "false" and b.get("type") == "button"
             for b in options
@@ -463,6 +470,7 @@ class TestAuthDisabled:
             "fr",
             "es",
             "de",
+            "zh-CN",
         ]
 
 
@@ -588,6 +596,7 @@ class TestDrawer:
             "fr",
             "es",
             "de",
+            "zh-CN",
         ]
         assert only(drawer.find_all("button", id="logout-btn-mobile"))
 

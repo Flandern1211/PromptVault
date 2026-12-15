@@ -17,6 +17,8 @@
 import { reportError } from '@/telemetry';
 import { initDropdown } from '@/utils/dropdown';
 import { changeLanguage, getCurrentLanguage } from '@/utils/i18n';
+import { initCommandPalette, refreshCommandPaletteTranslations } from '@/command-palette';
+import { initThemeToggle } from '@/app/theme-toggle';
 
 /** Trigger and menu ids of the shell disclosure menus. */
 export const SHELL_MENUS = [
@@ -60,9 +62,9 @@ function handleOnlineOnlyClick(event: MouseEvent): void {
   window.__requireOnlineNav(href);
 }
 
-/** Base language code (`fr` for `fr-CH`) of the active i18next language, if any. */
+/** Active i18next language code (`en`, `zh-CN`) for the pressed button and `documentElement.lang`. */
 function activeLanguage(): string | undefined {
-  return getCurrentLanguage()?.split('-')[0] || undefined;
+  return getCurrentLanguage() || undefined;
 }
 
 /**
@@ -115,8 +117,13 @@ export function initShellMenu(): void {
   if (!languageHandlersInstalled) {
     document.addEventListener('click', handleLanguageClick);
     // Re-sync after every translation refresh (late i18n init, other language controls).
-    document.addEventListener('translations-updated', () => markLanguage(activeLanguage(), false));
+    document.addEventListener('translations-updated', () => {
+      markLanguage(activeLanguage(), false);
+      refreshCommandPaletteTranslations();
+    });
     languageHandlersInstalled = true;
   }
+  initThemeToggle();
+  initCommandPalette();
   markLanguage(activeLanguage(), false);
 }

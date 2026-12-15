@@ -186,6 +186,21 @@ class TestSignedInPagesRenderTheShell:
         root, _ = get_page(path)
         assert len([n for n in root.walk() if n.get("id") == "mobile-sidebar"]) == 1
 
+    def test_command_palette_dialog_is_rendered_once(self, path, get_page):
+        root, _ = get_page(path)
+        dialogs = [n for n in root.walk() if n.get("id") == "command-palette"]
+        assert len(dialogs) == 1
+        dialog = dialogs[0]
+        assert dialog.get("role") == "dialog"
+        assert (
+            len([n for n in dialog.walk() if n.get("id") == "command-palette-input"])
+            == 1
+        )
+        assert (
+            len([n for n in dialog.walk() if n.get("id") == "command-palette-results"])
+            == 1
+        )
+
     def test_banner_controls_are_new_primary_settings_account(self, path, get_page):
         root, _ = get_page(path)
         banner = root.find_all("header", role="banner")[0]
@@ -207,6 +222,7 @@ class TestSignedInPagesRenderTheShell:
             "account-menu-btn",
             "theme-toggle",
             "search-input-clear",
+            "command-palette-trigger",
             "mobile-menu-toggle",
             "mobile-search-toggle",
         }
@@ -267,7 +283,10 @@ def test_current_location_is_marked(path, item, section_current, get_page):
     assert marked, f"{path} has no link to itself marked aria-current=page"
 
 
-@pytest.mark.parametrize("path", ["/auth/login", "/auth/register"])
+@pytest.mark.parametrize(
+    "path",
+    ["/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password"],
+)
 def test_sign_in_pages_keep_the_minimal_frame(path, skill_api):
     response = skill_api.client.get(path, follow_redirects=False)
     assert response.status_code == 200
@@ -275,6 +294,21 @@ def test_sign_in_pages_keep_the_minimal_frame(path, skill_api):
     assert not [n for n in root.find_all("nav") if n.get("aria-label") == "Primary"]
     shell_ids = {"new-menu-btn", "settings-menu-btn", "account-menu-btn"}
     assert not [n for n in root.walk() if n.get("id") in shell_ids]
+    # FLA-21 auth pages share the centred 400px card and the self-hosted note.
+    cards = [n for n in root.walk() if "auth-card" in n.classes()]
+    assert len(cards) == 1
+    assert len([n for n in cards[0].walk() if n.tag == "h1"]) == 1
+    notes = [n for n in root.walk() if n.get("data-i18n") == "auth.note.selfHosted"]
+    assert len(notes) == 1
+    # Every auth page offers Simplified Chinese in its language selector.
+    options = [
+        option.get("value")
+        for select in root.walk()
+        if "language-selector" in select.classes()
+        for option in select.walk()
+        if option.tag == "option"
+    ]
+    assert "zh-CN" in options
 
 
 def _ancestors(node: Node) -> Iterator[Node]:

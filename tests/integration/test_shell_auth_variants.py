@@ -31,7 +31,7 @@ REGULAR_PAGES = ["/", "/manage-tags", "/import-export", "/auth/profile"]
 ADMIN_PAGES = ["/admin/users", "/admin/sessions"]
 # Pages that render without a session when authentication is disabled.
 ANONYMOUS_PAGES = ["/", "/favorites", "/skills", "/manage-categories", "/manage-tags"]
-LANGUAGE_CODES = ["en", "fr", "es", "de"]
+LANGUAGE_CODES = ["en", "fr", "es", "de", "zh-CN"]
 
 
 def _by_id(root: Node, element_id: str) -> list[Node]:

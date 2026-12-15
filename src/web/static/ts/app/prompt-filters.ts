@@ -128,9 +128,14 @@ export async function loadCategories(): Promise<void> {
   try {
     try {
       const data = await apiGet<{ items: CategoryItem[] }>('/api/categories/manage');
-      const categories = (data.items || []).map((item) => item.name);
-      setCategoryColorMap(data.items || []);
-      renderCategories(categories);
+      const items = data.items || [];
+      const categories = items.map((item) => item.name);
+      const counts: Record<string, number> = {};
+      for (const item of items) {
+        counts[item.name] = item.usage_count ?? 0;
+      }
+      setCategoryColorMap(items);
+      renderCategories(categories, counts);
       applyPromptColorStyles();
       return;
     } catch (error) {
@@ -168,13 +173,23 @@ export async function loadTags(): Promise<void> {
   }
 }
 
-export function renderCategories(categories: string[]): void {
+export function renderCategories(categories: string[], counts: Record<string, number> = {}): void {
   const list = document.getElementById('categories-list');
   const listMobile = document.getElementById('categories-list-mobile');
   const emptyState = document.getElementById('categories-sidebar-empty');
   const emptyStateMobile = document.getElementById('categories-sidebar-empty-mobile');
 
   if (!list) return;
+
+  // Keep the counts rendered by the server until the API answers with fresh ones.
+  const knownCounts: Record<string, number> = {};
+  list.querySelectorAll<HTMLElement>('li[data-category]').forEach((item) => {
+    const name = item.dataset.category;
+    if (name && name !== 'all' && item.dataset.count !== undefined) {
+      knownCounts[name] = Number(item.dataset.count);
+    }
+  });
+  const resolvedCounts = { ...knownCounts, ...counts };
 
   // Clear existing categories except "All Categories"
   const allPromptsItem = list.querySelector('[data-category="all"]');
@@ -224,8 +239,17 @@ export function renderCategories(categories: string[]): void {
     }
 
     const label = document.createElement('span');
+    label.className = 'min-w-0 flex-1 truncate';
     label.textContent = category;
     li.appendChild(label);
+
+    if (category in resolvedCounts) {
+      li.dataset.count = String(resolvedCounts[category]);
+      const countSpan = document.createElement('span');
+      countSpan.className = 'category-count shrink-0 text-[11px] tabular-nums text-muted-ink';
+      countSpan.textContent = String(resolvedCounts[category]);
+      li.appendChild(countSpan);
+    }
 
     list.appendChild(li);
 

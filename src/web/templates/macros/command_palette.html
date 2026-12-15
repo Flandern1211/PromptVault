@@ -1,0 +1,50 @@
+{# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of
+the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. #}
+{#
+  FLA-21 command palette skeleton. Rendered once per shell page; command-palette.ts fills
+  #command-palette-results with grouped results (Prompts / Skills / Categories / Tags / Actions)
+  and wires Cmd/Ctrl+K and `/`. Selecting a search action feeds the existing library search.
+#}
+{% macro command_palette() %}
+<div
+  id="command-palette"
+  class="fixed inset-0 z-[60] hidden items-start justify-center bg-[rgb(17_24_39_/_0.4)] px-4 pt-[min(12vh,96px)] dark:bg-[rgb(0_0_0_/_0.6)]"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Command palette"
+  data-i18n="[aria-label]commandPalette.title"
+>
+  <div class="command-palette-panel flex flex-col" data-command-palette-panel>
+    <div class="flex items-center gap-2.5 border-b border-line px-4 py-2.5">
+      <svg class="h-4 w-4 shrink-0 text-muted-ink" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input
+        type="text"
+        id="command-palette-input"
+        class="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-ink outline-none placeholder:text-muted-ink focus:outline-none"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="command-palette-results"
+        aria-autocomplete="list"
+        aria-activedescendant=""
+        aria-label="Search prompts, skills, tags"
+        data-i18n="[aria-label]commandPalette.placeholder"
+        placeholder="Search prompts, skills, tags…"
+        data-i18n-placeholder="commandPalette.placeholder"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <kbd class="hidden rounded border border-line bg-canvas px-1.5 py-0.5 font-sans text-[10px] leading-4 text-muted-ink sm:block" aria-hidden="true">Esc</kbd>
+    </div>
+    <div
+      id="command-palette-results"
+      class="max-h-[calc(80vh-110px)] overflow-y-auto p-1.5"
+      role="listbox"
+      aria-label="Search results"
+      data-i18n="[aria-label]commandPalette.searchResults"
+    ></div>
+    <p class="border-t border-line px-3 py-2 text-xs text-muted-ink" data-i18n="commandPalette.hint">
+      ↑ ↓ to move · Enter to open · Esc to close
+    </p>
+  </div>
+</div>
+{% endmacro %}

@@ -675,6 +675,9 @@
       "unknownDevice": "Dispositivo desconocido",
       "unknownBrowser": "Navegador desconocido",
       "unknownOS": "Sistema operativo desconocido"
+    },
+    "note": {
+      "selfHosted": "Autoalojado · Tus datos permanecen en tu propio servidor."
     }
   },
   "admin": {
@@ -1213,5 +1216,25 @@
       "older": "Anteriores",
       "undated": "Sin fecha"
     }
+  },
+  "commandPalette": {
+    "title": "Paleta de comandos",
+    "open": "Abrir paleta de comandos",
+    "placeholder": "Buscar prompts, skills, etiquetas…",
+    "searchResults": "Resultados de búsqueda",
+    "groups": {
+      "recent": "Recientes",
+      "actions": "Acciones",
+      "prompts": "Prompts",
+      "skills": "Skills",
+      "categories": "Categorías",
+      "tags": "Etiquetas",
+      "search": "Búsqueda"
+    },
+    "empty": "Sin resultados para «{{query}}»",
+    "emptyHint": "Revisa la ortografía o activa la coincidencia parcial en Filtros.",
+    "create": "Crear un prompt titulado «{{query}}»",
+    "searchAll": "Buscar todo «{{query}}»",
+    "hint": "↑ ↓ para moverte · Intro para abrir · Esc para cerrar"
   }
 }

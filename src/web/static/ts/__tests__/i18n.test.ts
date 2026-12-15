@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import i18next from 'i18next';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const i18nMocks = vi.hoisted(() => {
   const tMock = vi.fn((key: string) => `tr:${key}`);
@@ -39,6 +40,18 @@ import {
 } from '@/utils/i18n';
 
 describe('i18n utils', () => {
+  it('offers every shipped locale to the detector', () => {
+    initI18n(vi.fn());
+    expect(i18nMocks.initMock).toHaveBeenCalledWith(
+      expect.objectContaining({ supportedLngs: ['en', 'fr', 'es', 'de', 'zh-CN'] }),
+      expect.any(Function)
+    );
+  });
+
+  afterEach(() => {
+    Object.defineProperty(i18next, 'language', { value: 'en', configurable: true });
+  });
+
   it('translates keys with and without options', () => {
     expect(t('nav.newPrompt')).toBe('tr:nav.newPrompt');
     expect(t('nav.newPrompt', { name: 'world' })).toBe('tr:nav.newPrompt');
@@ -184,6 +197,12 @@ describe('i18n utils', () => {
     document.documentElement.lang = 'xx';
     updateStaticTranslations();
     expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('keeps the region subtag of the active language on the document element', () => {
+    Object.defineProperty(i18next, 'language', { value: 'zh-CN', configurable: true });
+    updateStaticTranslations();
+    expect(document.documentElement.lang).toBe('zh-CN');
   });
 
   it('rejects when i18next fails to change language', async () => {
