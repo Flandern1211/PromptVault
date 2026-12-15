@@ -63,6 +63,8 @@ for (const scheme of ['light', 'dark']) {
       test('list, ticked rows and prompt', async ({ authenticatedPage: page }) => {
         await expectNoViolations(page, 'list');
 
+        await expect(page.locator('.prompt-checkbox').first()).toBeHidden();
+        await page.locator('#select-mode-btn').click();
         await page.locator(`.prompt-item[data-id="${promptId}"] .prompt-checkbox`).check();
         await expect(page.locator('#bulk-actions-toolbar')).toBeVisible();
         await expectNoViolations(page, 'ticked rows');

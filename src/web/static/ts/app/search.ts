@@ -9,7 +9,7 @@ import { closeSearchOverlay, isSearchOverlayOpen } from '@/search-overlay';
 import { hideElement, toggleElement } from './shared';
 import { syncFilterListsRovingTabindex } from './keyboard-nav';
 import { loadPrompts, performSearch } from './prompt-list';
-import { searchState } from './prompt-filters';
+import { DEFAULT_SORT, isSortOrder, searchState } from './prompt-filters';
 import { applyViewBaseFilter, currentLibraryView } from './library-view';
 
 // How long the search overlay stays open, with no typing, after results load
@@ -292,6 +292,26 @@ export function handleItemTypeFilter(event: Event): void {
       select.value = searchState.itemType;
     });
 
+    void loadPrompts();
+  });
+}
+
+/**
+ * Sort order of the library. It composes with search and every filter, and is
+ * kept in the address (`?sort=`) so a reload or a shared link keeps it.
+ */
+export function handleSortChange(event: Event): void {
+  const target = event.target as HTMLSelectElement | null;
+  if (!target) return;
+  const value = target.value;
+  target.value = searchState.sort;
+  applyFilterChange(() => {
+    searchState.sort = isSortOrder(value) ? value : DEFAULT_SORT;
+    target.value = searchState.sort;
+    const url = new URL(window.location.href);
+    if (searchState.sort === DEFAULT_SORT) url.searchParams.delete('sort');
+    else url.searchParams.set('sort', searchState.sort);
+    window.history.replaceState(window.history.state, '', url);
     void loadPrompts();
   });
 }

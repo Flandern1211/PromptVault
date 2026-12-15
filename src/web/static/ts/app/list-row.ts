@@ -27,7 +27,7 @@ import {
   getCategoryColorMap,
   getTagColorMap,
 } from './colors';
-import { selectedPromptIds, handleCheckboxChange } from './bulk-actions';
+import { selectedPromptIds, handleCheckboxChange, applyRowSelectionMode } from './bulk-actions';
 import { buildAddress, selectByPointer } from './library-selection';
 import type { LibraryView } from './library-view';
 import type { PromptId } from './types';
@@ -328,6 +328,7 @@ export function createListRow(
   row.appendChild(link);
   if (isSkillItem(item)) row.classList.add('skill-item');
   else attachRowSwipe(row, item);
+  applyRowSelectionMode(row);
   return row;
 }
 

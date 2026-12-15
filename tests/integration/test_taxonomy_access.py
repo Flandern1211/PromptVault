@@ -14,6 +14,8 @@ SIGNED_IN = {
     ("post", "/api/tags/suggest"),
     # Retagging items is limited to their owner by the route itself.
     ("post", "/api/tags/bulk-update"),
+    # Moving items to a category is limited to their owner by the route itself.
+    ("post", "/api/categories/assign-prompts"),
     ("get", "/api/categories"),
     ("get", "/api/categories/manage"),
 }
@@ -59,6 +61,7 @@ BODIES = {
     "/api/tags/find-replace": {"find": "a", "replace": "b", "confirm": True},
     "/api/tags/import": {"items": [{"name": "intruder"}], "confirm": True},
     "/api/tags/bulk-update": {"prompt_ids": [1], "add": ["x"], "confirm": True},
+    "/api/categories/assign-prompts": {"prompt_ids": [1], "category": None},
     "/api/tags/suggest": {"content": "hello"},
     "/api/categories": {"name": "intruder"},
     "/api/categories/{category_id}": {"name": "intruder"},
@@ -179,7 +182,14 @@ def test_editor_and_admin_can_manage(api, role, method, path):
 
 
 @pytest.mark.parametrize(
-    ("method", "path"), sorted(SIGNED_IN - {("post", "/api/tags/bulk-update")})
+    ("method", "path"),
+    sorted(
+        SIGNED_IN
+        - {
+            ("post", "/api/tags/bulk-update"),
+            ("post", "/api/categories/assign-prompts"),
+        }
+    ),
 )
 def test_viewer_can_use_the_library_lists(api, viewer, method, path):
     assert _call(api, method, path, viewer).status_code == 200

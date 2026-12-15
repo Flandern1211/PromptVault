@@ -29,6 +29,7 @@ from src.web.routers.prompts_shared import (
 )
 
 ItemTypeFilter = Literal["all", "prompt", "skill"]
+SortOrder = Literal["updated", "created", "title"]
 
 
 def _item_type_arg(item_type: ItemTypeFilter) -> str | None:
@@ -74,6 +75,7 @@ router = APIRouter(
     - limit: Page size (default 50; clamped to a maximum of 100)
     - item_type: `all` (default), `prompt` or `skill`. Skill items omit the
       `prompt` body (see `SkillSummary`)
+    - sort: `updated` (default), `created` (newest first) or `title` (A-Z)
     """,
     responses={
         200: {"description": "Prompts retrieved successfully"},
@@ -85,6 +87,7 @@ async def list_prompts(
     limit: int = DEFAULT_PAGE_SIZE,
     filter: str | None = None,
     item_type: ItemTypeFilter = "all",
+    sort: SortOrder = "updated",
     user: User | None = Depends(get_optional_api_user),
     db: Session = Depends(get_db),
 ):
@@ -96,6 +99,8 @@ async def list_prompts(
         filter: 'shared-with-me' narrows to explicit grants only (excludes
             legacy-public prompts); any other value is ignored
         item_type: 'all' (default), 'prompt' or 'skill'
+        sort: 'updated' (default, newest first), 'created' (newest first) or
+            'title' (A-Z)
         user: Authenticated user (optional)
         db: Database session
 
@@ -116,6 +121,7 @@ async def list_prompts(
         visible_to_user_id=visible_to_user_id,
         shared_only=shared_only,
         item_type=type_filter,
+        sort=sort,
     )
 
     counts = SharingRepository(db).count_by_prompt(
@@ -199,6 +205,7 @@ async def search_prompts(
     filter: str | None = None,
     item_type: ItemTypeFilter = "all",
     partial: bool = False,
+    sort: SortOrder | None = None,
     user: User | None = Depends(get_optional_api_user),
     db: Session = Depends(get_db),
 ):
@@ -218,6 +225,8 @@ async def search_prompts(
             legacy-public prompts); any other value is ignored
         item_type: 'all' (default), 'prompt' or 'skill'
         partial: Substring matching instead of whole words
+        sort: 'updated', 'created' (newest first) or 'title' (A-Z). Overrides
+            relevance ordering; omit it to keep `ranked` behaviour
         user: Authenticated user (optional)
         db: Database session
 
@@ -263,6 +272,7 @@ async def search_prompts(
         ranked=ranked,
         item_type=_item_type_arg(item_type),
         partial=partial,
+        sort=sort,
     )
 
     counts = SharingRepository(db).count_by_prompt(

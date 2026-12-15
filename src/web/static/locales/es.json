@@ -84,7 +84,12 @@
     "bulkDeletePrompts": "Eliminar los prompts seleccionados",
     "copyPrompt": "Copiar el prompt",
     "editPrompt": "Editar el prompt",
-    "deletePrompt": "Eliminar el prompt"
+    "deletePrompt": "Eliminar el prompt",
+    "select": "Seleccionar",
+    "tag": "Etiquetar",
+    "done": "Listo",
+    "moveToCategory": "Mover a categoría",
+    "bulkActions": "Acciones en lote"
   },
   "form": {
     "title": "Título del Prompt:",
@@ -1225,5 +1230,25 @@
       "tags": "Etiquetas",
       "active": "{{name}} · {{count}}"
     }
+  },
+  "sort": {
+    "label": "Ordenar por",
+    "updated": "Última modificación",
+    "created": "Creación",
+    "title": "A–Z"
+  },
+  "bulkCategory": {
+    "title": "Mover a categoría",
+    "label": "Categoría",
+    "none": "Sin categoría",
+    "cancel": "Cancelar",
+    "apply": "Mover",
+    "description_one": "Mover {{count}} elemento a «{{category}}».",
+    "description_other": "Mover {{count}} elementos a «{{category}}».",
+    "descriptionClear_one": "Quitar la categoría de {{count}} elemento.",
+    "descriptionClear_other": "Quitar la categoría de {{count}} elementos.",
+    "success_one": "{{count}} elemento movido.",
+    "success_other": "{{count}} elementos movidos.",
+    "error": "No se pudieron mover los elementos. Inténtalo de nuevo."
   }
 }

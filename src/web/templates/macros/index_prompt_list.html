@@ -22,10 +22,10 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 {# Server-rendered row of the anonymous Library view; list-row.ts replaces it. #}
 {% macro list_row(prompt_id, prompt_info) %}
 <li class="prompt-item list-row flex items-stretch border-b border-gray-100 dark:border-gray-700/60" data-id="{{ prompt_id }}" data-item-type="prompt" data-nav-label="{{ prompt_info.data.title }}">
-  <label class="row-check flex w-11 shrink-0 cursor-pointer items-center justify-center lg:w-auto lg:items-start lg:justify-start lg:pl-4 lg:pt-3">
+  <label class="row-check hidden w-11 shrink-0 cursor-pointer items-center justify-center lg:w-auto lg:items-start lg:justify-start lg:pl-4 lg:pt-3">
     <input type="checkbox" class="prompt-checkbox size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500" data-prompt-id="{{ prompt_id }}" aria-labelledby="prompt-title-{{ prompt_id }}" />
   </label>
-  <a href="/prompts/{{ prompt_id }}" class="row-link block min-h-11 min-w-0 flex-1 py-3 pl-1 pr-4 lg:pl-3 text-gray-900 dark:text-gray-100 no-underline">
+  <a href="/prompts/{{ prompt_id }}" class="row-link block min-h-11 min-w-0 flex-1 py-3 pl-4 pr-4 text-gray-900 dark:text-gray-100 no-underline">
     <span id="prompt-title-{{ prompt_id }}" class="row-title block truncate text-[0.9375rem] font-semibold">{{ prompt_info.data.title }}</span>
     <span class="row-meta mt-1 flex items-center gap-1.5 overflow-hidden text-xs">
       {% if prompt_info.data.category %}

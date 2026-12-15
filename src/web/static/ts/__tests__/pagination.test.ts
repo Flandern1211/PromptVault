@@ -18,6 +18,7 @@ const noFilters: PaginationFilters = {
   itemType: 'all' as const,
   caseSensitive: false,
   partial: false,
+  sort: 'updated' as const,
 };
 
 describe('pagination utils', () => {
@@ -54,6 +55,7 @@ describe('pagination utils', () => {
       ['sharedWithMe', true],
       ['caseSensitive', true],
       ['partial', true],
+      ['sort', 'title'],
     ])('returns true when %s changes', (key, value) => {
       const state = createInitialPaginationState(noFilters);
       const changed = { ...noFilters, [key]: value } as PaginationFilters;

@@ -84,7 +84,12 @@
     "bulkDeletePrompts": "Delete selected prompts",
     "copyPrompt": "Copy prompt",
     "editPrompt": "Edit prompt",
-    "deletePrompt": "Delete prompt"
+    "deletePrompt": "Delete prompt",
+    "select": "Select",
+    "tag": "Tag",
+    "done": "Done",
+    "moveToCategory": "Move to category",
+    "bulkActions": "Bulk actions"
   },
   "form": {
     "title": "Prompt Title:",
@@ -1220,5 +1225,25 @@
       "tags": "Tags",
       "active": "{{name}} · {{count}}"
     }
+  },
+  "sort": {
+    "label": "Sort by",
+    "updated": "Last updated",
+    "created": "Created",
+    "title": "A–Z"
+  },
+  "bulkCategory": {
+    "title": "Move to category",
+    "label": "Category",
+    "none": "No category",
+    "cancel": "Cancel",
+    "apply": "Move",
+    "description_one": "Move {{count}} item to “{{category}}”.",
+    "description_other": "Move {{count}} items to “{{category}}”.",
+    "descriptionClear_one": "Remove the category from {{count}} item.",
+    "descriptionClear_other": "Remove the category from {{count}} items.",
+    "success_one": "Moved {{count}} item.",
+    "success_other": "Moved {{count}} items.",
+    "error": "Could not move the items. Please try again."
   }
 }

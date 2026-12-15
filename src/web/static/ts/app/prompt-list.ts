@@ -24,6 +24,7 @@ import {
   hasActiveFilters,
   hasUserFilters,
   type AppliedFilters,
+  DEFAULT_SORT,
 } from './prompt-filters';
 import {
   confirmPromptEditorDiscard,
@@ -67,6 +68,7 @@ export let paginationState: PaginationState = createInitialPaginationState({
   caseSensitive: false,
   partial: false,
   itemType: 'all',
+  sort: DEFAULT_SORT,
 });
 
 export function updateLoadMoreControl(): void {
@@ -103,7 +105,9 @@ let requestToken = 0;
 function queryUrl(query: AppliedQuery, page: number): string {
   return query.mode === 'search'
     ? buildSearchUrl(page, query.pageSize, query.filters)
-    : `/api/prompts?page=${page}&limit=${query.pageSize}`;
+    : `/api/prompts?page=${page}&limit=${query.pageSize}${
+        query.filters.sort === DEFAULT_SORT ? '' : `&sort=${query.filters.sort}`
+      }`;
 }
 
 function setListBusy(busy: boolean): void {

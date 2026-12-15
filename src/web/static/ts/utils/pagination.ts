@@ -25,6 +25,8 @@ export interface PaginationFilters {
   partial: boolean;
   /** 011-skill-packages: 'all', 'prompt' or 'skill' type filter. */
   itemType: 'all' | 'prompt' | 'skill';
+  /** Library order (#158); changing it restarts from page 1. */
+  sort: 'updated' | 'created' | 'title';
 }
 
 export interface PaginationState {
@@ -59,7 +61,8 @@ export function filtersChanged(state: PaginationState, filters: PaginationFilter
     prev.sharedWithMe !== filters.sharedWithMe ||
     prev.caseSensitive !== filters.caseSensitive ||
     prev.partial !== filters.partial ||
-    prev.itemType !== filters.itemType
+    prev.itemType !== filters.itemType ||
+    prev.sort !== filters.sort
   );
 }
 

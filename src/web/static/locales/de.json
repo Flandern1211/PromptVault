@@ -84,7 +84,12 @@
     "bulkDeletePrompts": "Ausgewählte Prompts löschen",
     "copyPrompt": "Prompt kopieren",
     "editPrompt": "Prompt bearbeiten",
-    "deletePrompt": "Prompt löschen"
+    "deletePrompt": "Prompt löschen",
+    "select": "Auswählen",
+    "tag": "Taggen",
+    "done": "Fertig",
+    "moveToCategory": "In Kategorie verschieben",
+    "bulkActions": "Sammelaktionen"
   },
   "form": {
     "title": "Prompt-Titel:",
@@ -1220,5 +1225,25 @@
       "tags": "Tags",
       "active": "{{name}} · {{count}}"
     }
+  },
+  "sort": {
+    "label": "Sortieren nach",
+    "updated": "Zuletzt geändert",
+    "created": "Erstellt",
+    "title": "A–Z"
+  },
+  "bulkCategory": {
+    "title": "In Kategorie verschieben",
+    "label": "Kategorie",
+    "none": "Keine Kategorie",
+    "cancel": "Abbrechen",
+    "apply": "Verschieben",
+    "description_one": "{{count}} Element nach „{{category}}“ verschieben.",
+    "description_other": "{{count}} Elemente nach „{{category}}“ verschieben.",
+    "descriptionClear_one": "Kategorie von {{count}} Element entfernen.",
+    "descriptionClear_other": "Kategorie von {{count}} Elementen entfernen.",
+    "success_one": "{{count}} Element verschoben.",
+    "success_other": "{{count}} Elemente verschoben.",
+    "error": "Die Elemente konnten nicht verschoben werden. Bitte erneut versuchen."
   }
 }
