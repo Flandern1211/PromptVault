@@ -109,14 +109,14 @@ function updatePolicyRequirements(checks: PasswordChecks): void {
     if (element) {
       const icon = element.querySelector('.policy-icon');
       if (met) {
-        element.classList.remove('text-gray-600');
-        element.classList.add('text-green-600');
+        element.classList.remove('text-ink-2');
+        element.classList.add('text-success');
         if (icon) {
           icon.textContent = '✓';
         }
       } else {
-        element.classList.remove('text-green-600');
-        element.classList.add('text-gray-600');
+        element.classList.remove('text-success');
+        element.classList.add('text-ink-2');
         if (icon) {
           icon.textContent = '○';
         }
@@ -136,20 +136,20 @@ function updatePasswordStrength(password: string): void {
   strengthBar.className = 'h-full transition-all duration-300';
 
   if (strength >= 5) {
-    strengthBar.classList.add('bg-green-500');
+    strengthBar.classList.add('bg-success');
     strengthBar.style.width = '100%';
     strengthText.textContent = t('auth.register.strengthStrong') || 'Strong password';
-    strengthText.className = 'text-xs mt-1 text-green-600 font-medium';
+    strengthText.className = 'text-xs mt-1 text-success font-medium';
   } else if (strength >= 3) {
-    strengthBar.classList.add('bg-yellow-500');
+    strengthBar.classList.add('bg-warning');
     strengthBar.style.width = '66%';
     strengthText.textContent = t('auth.register.strengthMedium') || 'Medium password';
-    strengthText.className = 'text-xs mt-1 text-yellow-600 font-medium';
+    strengthText.className = 'text-xs mt-1 text-warning font-medium';
   } else if (password.length > 0) {
-    strengthBar.classList.add('bg-red-500');
+    strengthBar.classList.add('bg-danger');
     strengthBar.style.width = '33%';
     strengthText.textContent = t('auth.register.strengthWeak') || 'Weak password';
-    strengthText.className = 'text-xs mt-1 text-red-600 font-medium';
+    strengthText.className = 'text-xs mt-1 text-danger font-medium';
   } else {
     strengthBar.style.width = '0%';
     strengthText.textContent = '';

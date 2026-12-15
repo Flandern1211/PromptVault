@@ -390,11 +390,15 @@ test.describe('US4: phone', () => {
 test.describe('filters between 1024 and 1279 px', () => {
   test.use({ viewport: { width: 1100, height: 800 } });
 
-  test('the toolbar hosts the one search field and the filter lists', async ({ page }) => {
+  test('the toolbar hosts the filter lists beside the one header search', async ({ page }) => {
     await openLibrary(page);
     await expect(page.locator('#library-filters-toolbar')).toBeVisible();
+    // Search stays in the header at every width; the toolbar never moves it.
     await expect(page.locator('#search-input')).toHaveCount(1);
-    await expect(page.locator('#library-filters-toolbar #search-input')).toBeVisible();
+    await expect(page.locator('header #search-input')).toBeVisible();
+    await expect(page.locator('#library-filters-toolbar #search-input')).toHaveCount(0);
+    // The sidebar is hidden here, so the toolbar carries the visible reset.
+    await expect(page.locator('#clear-all-filters-btn-toolbar')).toBeHidden();
 
     await page.locator('#toolbar-tags-btn').click();
     await page.locator(`#toolbar-tags-panel li[data-tag="${TOKEN}"]`).click();
@@ -409,7 +413,20 @@ test.describe('filters between 1024 and 1279 px', () => {
     await expect(page.locator('#toolbar-category-btn')).toBeFocused();
 
     await page.setViewportSize({ width: 1300, height: 800 });
-    await expect(page.locator('aside #search-input')).toBeVisible();
+    await expect(page.locator('header #search-input')).toBeVisible();
+  });
+
+  test('the toolbar offers Clear All Filters once a filter matches nothing', async ({ page }) => {
+    await openLibrary(page);
+    const clear = page.locator('#clear-all-filters-btn-toolbar');
+    await expect(clear).toBeHidden();
+
+    await page.locator('#search-input').fill('zz-no-such-prompt-zz');
+    await expect(page.locator('#search-empty-state')).toBeVisible();
+    await expect(clear).toBeVisible();
+    await clear.click();
+    await expect(page.locator('#search-input')).toHaveValue('');
+    await expect(row(page, A)).toBeVisible();
   });
 });
 

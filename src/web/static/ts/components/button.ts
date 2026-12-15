@@ -24,13 +24,16 @@ export function createButton(label: string, props: ButtonProps = {}): HTMLButton
 
   // Variant classes - following design system colors
   const variantClasses: Record<string, string> = {
-    primary: 'bg-blue-700 text-white hover:bg-blue-800 hover:scale-105 focus:ring-blue-700',
+    primary:
+      'bg-accent-solid text-white hover:bg-accent-solid-hover hover:scale-105 focus:ring-accent',
     secondary:
-      'bg-gray-200 text-gray-900 hover:bg-gray-300 hover:scale-105 focus:ring-gray-500 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600',
-    accent: 'bg-amber-700 text-white hover:bg-amber-800 hover:scale-105 focus:ring-amber-700',
+      'bg-active text-ink hover:bg-active hover:scale-105 focus:ring-accent dark:bg-canvas dark:text-ink dark:hover:bg-canvas',
+    accent:
+      'bg-warning-solid text-white hover:bg-warning-solid-hover hover:scale-105 focus:ring-warning',
     ghost:
-      'bg-transparent text-gray-900 hover:bg-gray-100 border border-gray-300 focus:ring-gray-500 dark:text-gray-100 dark:border-gray-500 dark:hover:bg-gray-700',
-    danger: 'bg-red-700 text-white hover:bg-red-800 hover:scale-105 focus:ring-red-500',
+      'bg-transparent text-ink hover:bg-raised border border-line-strong focus:ring-accent dark:text-ink dark:border-faint dark:hover:bg-canvas',
+    danger:
+      'bg-danger-solid text-white hover:bg-danger-solid-hover hover:scale-105 focus:ring-danger',
   };
 
   // Size classes - consistent spacing

@@ -37,7 +37,7 @@ export function createFormGroup(child: HTMLElement, props: FormGroupProps): HTML
 
   if (props.label) {
     const label = document.createElement('label');
-    label.className = 'font-medium text-gray-900 text-sm dark:text-gray-100';
+    label.className = 'font-medium text-ink text-sm dark:text-ink';
     if (props.htmlFor) {
       label.htmlFor = props.htmlFor;
     } else if (
@@ -58,7 +58,7 @@ export function createFormGroup(child: HTMLElement, props: FormGroupProps): HTML
     if (props.required) {
       const required = document.createElement('span');
       required.textContent = ' *';
-      required.className = 'text-red-500 dark:text-red-300';
+      required.className = 'text-danger dark:text-danger';
       label.appendChild(required);
     }
 
@@ -95,7 +95,7 @@ export function createFormGroup(child: HTMLElement, props: FormGroupProps): HTML
     const error = document.createElement('p');
     error.id = errorId;
     error.textContent = props.error;
-    error.className = 'text-sm text-red-500 mt-1 dark:text-red-300';
+    error.className = 'text-sm text-danger mt-1 dark:text-danger';
     error.setAttribute('role', 'alert');
     group.appendChild(error);
     if (control) mergeDescribedBy(control, [errorId]);
@@ -105,7 +105,7 @@ export function createFormGroup(child: HTMLElement, props: FormGroupProps): HTML
     const help = document.createElement('p');
     help.id = helpId;
     help.textContent = props.helpText;
-    help.className = 'text-sm text-gray-500 mt-1 dark:text-gray-300';
+    help.className = 'text-sm text-muted-ink mt-1 dark:text-ink';
     group.appendChild(help);
     if (control) mergeDescribedBy(control, [helpId]);
   }
@@ -152,8 +152,8 @@ export function createSelectInput(
   const baseClasses =
     'w-full px-3 py-2 rounded-md transition-all duration-200 focus:outline-none focus:ring-2';
   const stateClasses = props?.error
-    ? 'bg-red-50 border-2 border-red-500 focus:border-red-600 focus:ring-red-500'
-    : 'bg-gray-100 border-2 border-gray-100 focus:border-blue-500 focus:bg-white focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-500 dark:focus:bg-gray-900';
+    ? 'bg-danger-soft border-2 border-danger focus:border-danger focus:ring-danger'
+    : 'bg-raised border-2 border-line focus:border-accent focus:bg-surface focus:ring-accent dark:bg-canvas dark:border-faint dark:focus:bg-canvas';
   const disabledClasses = props?.disabled ? 'opacity-50 cursor-not-allowed' : '';
 
   select.className =
@@ -200,7 +200,7 @@ export function createCheckbox(label: string, props?: CheckboxProps): HTMLDivEle
   checkbox.type = 'checkbox';
   checkbox.id = props?.id || `checkbox-${Math.random().toString(36).substr(2, 9)}`;
   checkbox.className =
-    'size-6 text-blue-500 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2 transition-all duration-200 dark:bg-gray-800 dark:border-gray-500';
+    'size-6 text-accent bg-raised border-line-strong rounded focus:ring-accent focus:ring-2 transition-all duration-200 dark:bg-canvas dark:border-faint';
 
   if (props?.checked) checkbox.checked = true;
   if (props?.disabled) {
@@ -216,8 +216,7 @@ export function createCheckbox(label: string, props?: CheckboxProps): HTMLDivEle
   const labelElement = document.createElement('label');
   labelElement.htmlFor = checkbox.id;
   labelElement.textContent = label;
-  labelElement.className =
-    'text-sm font-medium text-gray-900 cursor-pointer select-none dark:text-gray-100';
+  labelElement.className = 'text-sm font-medium text-ink cursor-pointer select-none dark:text-ink';
 
   if (props?.disabled) {
     labelElement.classList.add('opacity-50', 'cursor-not-allowed');
@@ -249,12 +248,12 @@ export function createRadioGroup(
 
   const legend = document.createElement('legend');
   legend.textContent = label;
-  legend.className = 'font-medium text-gray-900 text-sm mb-2 dark:text-gray-100';
+  legend.className = 'font-medium text-ink text-sm mb-2 dark:text-ink';
 
   if (props?.required) {
     const required = document.createElement('span');
     required.textContent = ' *';
-    required.className = 'text-red-500 dark:text-red-300';
+    required.className = 'text-danger dark:text-danger';
     legend.appendChild(required);
   }
 
@@ -273,7 +272,7 @@ export function createRadioGroup(
     radio.value = opt.value;
     radio.id = `${props?.name || 'radio'}-${index}`;
     radio.className =
-      'size-6 text-blue-500 bg-gray-100 border-gray-300 focus:ring-blue-500 focus:ring-2 transition-all duration-200 dark:bg-gray-800 dark:border-gray-500';
+      'size-6 text-accent bg-raised border-line-strong focus:ring-accent focus:ring-2 transition-all duration-200 dark:bg-canvas dark:border-faint';
 
     if (props?.value === opt.value) radio.checked = true;
     if (opt.disabled || props?.disabled) {
@@ -287,7 +286,7 @@ export function createRadioGroup(
     labelElement.htmlFor = radio.id;
     labelElement.textContent = opt.label;
     labelElement.className =
-      'text-sm font-medium text-gray-900 cursor-pointer select-none dark:text-gray-100';
+      'text-sm font-medium text-ink cursor-pointer select-none dark:text-ink';
 
     if (opt.disabled || props?.disabled) {
       labelElement.classList.add('opacity-50', 'cursor-not-allowed');

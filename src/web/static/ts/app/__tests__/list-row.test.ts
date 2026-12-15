@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('i18next', () => ({ default: { t: vi.fn((key: string) => `tr:${key}`), language: 'en' } }));
 
@@ -17,15 +17,14 @@ vi.mock('../library-selection', async (importOriginal) => ({
 import {
   createListRow,
   createSkillRow,
-  formatRowDate,
   handleListClick,
   markOpenRow,
-  parseTimestamp,
   setItemActionHandlers,
   syncRowTabindex,
   type ItemActionHandlers,
 } from '../list-row';
 import { selectedPromptIds } from '../bulk-actions';
+import { formatRowDate, parseTimestamp } from '../dates';
 import type { PromptResponse, SkillSummary } from '@/types';
 
 const XSS = '<img src=x onerror=alert(1)>';
@@ -71,8 +70,10 @@ const handlers: ItemActionHandlers = {
   onEdit: vi.fn(),
   onDelete: vi.fn(),
   onToggleFavorite: vi.fn(),
+  onFavoriteToggle: vi.fn(async () => null),
   onShowHistory: vi.fn(),
   onCopyWithVersion: vi.fn(),
+  onCopy: vi.fn(async () => true),
   onShare: vi.fn(),
   onOpenSkill: vi.fn(),
 };
@@ -93,6 +94,10 @@ const wide = (matches: boolean): void => {
   );
 };
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   document.body.innerHTML = '';
@@ -102,21 +107,160 @@ beforeEach(() => {
 });
 
 describe('row content', () => {
-  it('shows title, category and tags but never the body', () => {
+  it('shows title, category, tags and the summary preview', () => {
     const row = createListRow(prompt(), 'library', false);
     expect(row.querySelector('.row-title')?.textContent).toBe('A prompt');
     expect(row.textContent).toContain('General');
     expect(row.textContent).toContain('alpha');
-    expect(row.textContent).not.toContain('The body is never shown');
-    expect(row.querySelector('.read-more-btn, .copy-btn, .favorite-btn')).toBeNull();
+    expect(row.querySelector('.row-preview')?.textContent).toBe('The body is never shown');
   });
 
-  it('shows the star only for a favourite', () => {
-    expect(createListRow(prompt(), 'library', false).querySelector('.row-favorite')).toBeNull();
-    const star = createListRow(prompt({ favorite: true }), 'library', false).querySelector(
-      '.row-favorite'
+  it('hides the prompt preview from assistive technology', () => {
+    const row = createListRow(prompt(), 'library', false);
+    expect(row.querySelector('.row-preview')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('keeps a skill description available to assistive technology', () => {
+    const row = createSkillRow(skill(), false);
+    expect(row.querySelector('.row-preview')?.hasAttribute('aria-hidden')).toBe(false);
+  });
+
+  it('does not render a preview when the summary has none', () => {
+    const row = createListRow(prompt({ prompt: '' }), 'library', false);
+    expect(row.querySelector('.row-preview')).toBeNull();
+  });
+
+  it('shows the star in the heading only for a favourite', () => {
+    const starOf = (item: PromptResponse): Element | null =>
+      createListRow(item, 'library', false).querySelector('.row-link .row-favorite');
+    expect(starOf(prompt())).toBeNull();
+    expect(starOf(prompt({ favorite: true }))?.getAttribute('aria-label')).toBe(
+      'tr:library.row.favorite'
     );
-    expect(star?.getAttribute('aria-label')).toBe('tr:library.row.favorite');
+  });
+
+  it('gives every row inline favourite and copy actions without a fixed narrow width', () => {
+    const row = createListRow(prompt(), 'library', false);
+    const actions = row.querySelector('.row-actions');
+    expect(actions?.querySelector('.favorite-btn')).not.toBeNull();
+    expect(actions?.querySelector('.copy-btn')).not.toBeNull();
+    expect(actions?.classList.contains('w-[54px]')).toBe(false);
+    expect(actions?.querySelector('.copy-btn')?.getAttribute('data-id')).toBe('1');
+    expect(row.querySelector('.prompt-id')).toBeNull();
+  });
+
+  it.each(['read', 'edit'] as const)(
+    'offers favourite to an %s grant but not to a read-only one',
+    (permission) => {
+      const row = createListRow(prompt({ permission }), 'shared', false);
+      expect(row.querySelector('.favorite-btn') === null).toBe(permission === 'read');
+      expect(row.querySelector('.copy-btn')).not.toBeNull();
+    }
+  );
+
+  it('copies through the shared row handler without selecting the row', async () => {
+    const row = createListRow(prompt(), 'library', false);
+    const list = mount(row);
+    row.querySelector<HTMLButtonElement>('.copy-btn')!.click();
+    await vi.waitFor(() => expect(handlers.onCopy).toHaveBeenCalledWith('1', 'prompt'));
+    expect(selectByPointer).not.toHaveBeenCalled();
+    expect(list.querySelector('.prompt-item')?.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('waits for the clipboard before flashing success', async () => {
+    let settle!: (copied: boolean) => void;
+    vi.mocked(handlers.onCopy).mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        settle = resolve;
+      })
+    );
+    const row = createListRow(prompt(), 'library', false);
+    mount(row);
+    const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
+
+    copy.click();
+    expect(copy.disabled).toBe(true);
+    expect(copy.classList.contains('copy-flash')).toBe(false);
+    settle(true);
+    await vi.waitFor(() => expect(copy.classList.contains('copy-flash')).toBe(true));
+    expect(copy.disabled).toBe(false);
+  });
+
+  it('does not flash success when the clipboard fails', async () => {
+    vi.mocked(handlers.onCopy).mockResolvedValueOnce(false);
+    const row = createListRow(prompt(), 'library', false);
+    mount(row);
+    const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
+
+    copy.click();
+    await vi.waitFor(() => expect(copy.disabled).toBe(false));
+    expect(copy.classList.contains('copy-flash')).toBe(false);
+  });
+
+  it('restarts the copy flash timer on repeated clicks', async () => {
+    vi.useFakeTimers();
+    const row = createListRow(prompt(), 'library', false);
+    mount(row);
+    const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
+
+    copy.click();
+    await Promise.resolve();
+    vi.advanceTimersByTime(700);
+    copy.click();
+    await Promise.resolve();
+    vi.advanceTimersByTime(700);
+    expect(copy.classList.contains('copy-flash')).toBe(true);
+
+    vi.advanceTimersByTime(700);
+    expect(copy.classList.contains('copy-flash')).toBe(false);
+  });
+
+  it('keeps a live copy label on the row copy button', () => {
+    const row = createListRow(prompt(), 'library', false);
+    const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
+    const label = copy.querySelector<HTMLElement>('[data-copy-label]');
+    expect(label).not.toBeNull();
+    expect(label?.getAttribute('aria-live')).toBe('polite');
+    expect(label?.classList.contains('sr-only')).toBe(true);
+  });
+
+  it('un-favourites a stored favourite from the row star', async () => {
+    vi.mocked(handlers.onFavoriteToggle).mockResolvedValueOnce(false);
+    const row = createListRow(prompt({ favorite: true }), 'library', false);
+    mount(row);
+    const star = row.querySelector<HTMLButtonElement>('.favorite-btn')!;
+    expect(star.getAttribute('aria-pressed')).toBe('true');
+    star.click();
+    // The star asks for the opposite of the flag it shows and follows the
+    // stored answer; the click does not also select the row.
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenCalledWith('prompt', '1', false)
+    );
+    await vi.waitFor(() => expect(star.getAttribute('aria-pressed')).toBe('false'));
+    expect(selectByPointer).not.toHaveBeenCalled();
+  });
+
+  it('shows its stored flag again when a favourite is refused', async () => {
+    vi.mocked(handlers.onFavoriteToggle).mockResolvedValueOnce(null);
+    const row = createListRow(prompt({ favorite: false }), 'library', false);
+    mount(row);
+    const star = row.querySelector<HTMLButtonElement>('.favorite-btn')!;
+    star.click();
+    await vi.waitFor(() => expect(star.getAttribute('aria-pressed')).toBe('true'));
+    // The request failed: the stored flag comes back.
+    await vi.waitFor(() => expect(star.getAttribute('aria-pressed')).toBe('false'));
+  });
+
+  it('shows a dash instead of a date band guess for an unreadable timestamp', () => {
+    const row = createListRow(prompt({ updated_at: 'not-a-date' }), 'library', false);
+    expect(row.querySelector('.row-time')?.textContent).toBe('tr:library.row.undated');
+  });
+
+  it('shows the created date when the prompt was never updated', () => {
+    const row = createListRow(prompt({ created_at: '2026-12-02T14:05:00' }), 'library', false);
+    const time = row.querySelector<HTMLTimeElement>('time.row-time');
+    expect(time?.dateTime).toBe('2026-12-02T14:05:00.000Z');
+    expect(time?.textContent).not.toBe('tr:library.row.undated');
   });
 
   it('omits the category chip when there is none', () => {
@@ -149,11 +293,55 @@ describe('row content', () => {
     expect(row.querySelector('button.row-link')).not.toBeNull();
   });
 
-  it('marks the open row with aria-current', () => {
+  it('marks the open row, and only the row, with aria-current', () => {
     const open = createListRow(prompt(), 'library', true);
-    expect(open.querySelector('.row-link')?.getAttribute('aria-current')).toBe('true');
+    expect(open.getAttribute('aria-current')).toBe('true');
+    expect(open.querySelector('.row-link')?.hasAttribute('aria-current')).toBe(false);
+    expect(open.classList.contains('bg-accent-soft!')).toBe(true);
     const closed = createListRow(prompt(), 'library', false);
-    expect(closed.querySelector('.row-link')?.hasAttribute('aria-current')).toBe(false);
+    expect(closed.hasAttribute('aria-current')).toBe(false);
+    expect(closed.classList.contains('bg-accent-soft!')).toBe(false);
+  });
+
+  it('offers the same inline actions on a skill row', () => {
+    const row = createSkillRow(skill(), false);
+    expect(row.querySelector('.copy-btn')?.getAttribute('data-id')).toBe('7');
+    expect(row.querySelector('.favorite-btn')?.getAttribute('data-id')).toBe('7');
+    const shared = createSkillRow(skill({ permission: 'read' }), false);
+    expect(shared.querySelector('.favorite-btn')).toBeNull();
+    expect(shared.querySelector('.copy-btn')).not.toBeNull();
+  });
+
+  it('copies a skill through the skill path, not the prompt one', async () => {
+    const row = createSkillRow(skill(), false);
+    mount(row);
+    const copy = row.querySelector<HTMLButtonElement>('.copy-btn')!;
+    expect(copy.getAttribute('aria-label')).toBe('tr:actions.copySkill');
+    copy.click();
+    await vi.waitFor(() => expect(handlers.onCopy).toHaveBeenCalledWith('7', 'skill'));
+  });
+
+  it('keeps the summary type when wiring the swipe shortcuts', () => {
+    // A list summary has no body; the row only needs the flag fields to gate
+    // the swipe, and the edit path re-fetches the full prompt by id.
+    wide(false);
+    const summary = {
+      ...prompt(),
+      prompt: undefined,
+      preview: 'The body comes later',
+    } as unknown as PromptResponse;
+    const row = createListRow(summary, 'library', false);
+    mount(row);
+    const pointer = (type: string, clientX: number): void => {
+      const event = new MouseEvent(type, { bubbles: true, clientX, clientY: 0 });
+      Object.defineProperty(event, 'pointerId', { value: 1 });
+      Object.defineProperty(event, 'pointerType', { value: 'touch' });
+      row.dispatchEvent(event);
+    };
+    pointer('pointerdown', 200);
+    pointer('pointermove', 320);
+    pointer('pointerup', 320);
+    expect(handlers.onEdit).toHaveBeenCalledWith('1');
   });
 
   it('adds the search snippet only when there is a content match', () => {
@@ -227,13 +415,40 @@ describe('selection marking and tab order', () => {
 
     markOpenRow(list, { view: 'library', ref: '2', kind: 'prompt' });
     expect([...links].map((l) => l.tabIndex)).toEqual([-1, 0]);
-    expect(links[1]?.getAttribute('aria-current')).toBe('true');
+    expect(links[1]?.closest('li')?.getAttribute('aria-current')).toBe('true');
+    expect(links[0]?.closest('li')?.hasAttribute('aria-current')).toBe(false);
+    expect(links[1]?.closest('li')?.classList.contains('bg-accent-soft!')).toBe(true);
   });
 
   it('highlights nothing when the selected prompt is not loaded', () => {
     const list = mount(createListRow(prompt(), 'library', true));
     markOpenRow(list, { view: 'library', ref: '99', kind: 'prompt' });
     expect(list.querySelector('[aria-current]')).toBeNull();
+  });
+
+  it('moves the open mark and the single tab stop when the open row changes', () => {
+    const first = createListRow(prompt({ id: 1 }), 'library', false);
+    const second = createListRow(prompt({ id: 2, title: 'Second' }), 'library', false);
+    const list = mount(first, second);
+    markOpenRow(list, { view: 'library', ref: '1', kind: 'prompt' });
+
+    markOpenRow(list, { view: 'library', ref: '2', kind: 'prompt' });
+    const open = Array.from(list.querySelectorAll('.prompt-item[aria-current="true"]'));
+    expect(open.map((row) => (row as HTMLElement).dataset.id)).toEqual(['2']);
+    // Exactly one row, and its checkbox, stay in the tab order.
+    expect(list.querySelectorAll('.row-link[tabindex="0"]')).toHaveLength(1);
+    expect(first.querySelector('.row-link')?.getAttribute('tabindex')).toBe('-1');
+    expect(second.querySelector('.row-link')?.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('leaves no row open or tabbable twice once the selection is cleared', () => {
+    const first = createListRow(prompt({ id: 1 }), 'library', false);
+    const second = createListRow(prompt({ id: 2, title: 'Second' }), 'library', false);
+    const list = mount(first, second);
+    markOpenRow(list, { view: 'library', ref: '1', kind: 'prompt' });
+    markOpenRow(list, { view: 'library', ref: null, kind: 'prompt' });
+    expect(list.querySelectorAll('.prompt-item[aria-current="true"]')).toHaveLength(0);
+    expect(list.querySelectorAll('.row-link[tabindex="0"]')).toHaveLength(1);
   });
 
   it('does not highlight a skill row for a prompt address', () => {

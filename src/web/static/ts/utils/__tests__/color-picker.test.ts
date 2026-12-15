@@ -164,6 +164,39 @@ describe('ColorPicker', () => {
     expect(container.innerHTML).toBe('');
   });
 
+  /** Drive the picker the way a user does: type a colour into its own hex field. */
+  const changeHex = (hex: string): void => {
+    const input = document.getElementById('color-input-hex') as HTMLInputElement;
+    input.value = hex;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  it('keeps a single selected swatch when the colour moves off a preset', () => {
+    new ColorPicker({
+      containerId: 'color-container',
+      colorInputId: 'color-input',
+      colorPickerId: 'color-picker-native',
+      initialColor: '#EF4444',
+    });
+    const swatch = (color: string): HTMLButtonElement | null =>
+      document.querySelector<HTMLButtonElement>(`button[data-color="${color}"]`);
+    const selected = (): string[] =>
+      Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-color]')).flatMap(
+        (button) => (button.classList.contains('border-accent') ? [button.dataset.color!] : [])
+      );
+
+    expect(selected()).toEqual(['#EF4444']);
+    changeHex('#123456');
+    // The old swatch keeps no selected classes; nothing is marked at all.
+    expect(swatch('#EF4444')?.classList.contains('border-accent')).toBe(false);
+    expect(swatch('#EF4444')?.classList.contains('border-4')).toBe(false);
+    expect(swatch('#EF4444')?.classList.contains('scale-110')).toBe(false);
+    expect(selected()).toEqual([]);
+
+    changeHex('#22C55E');
+    expect(selected()).toEqual(['#22C55E']);
+  });
+
   it('preset keyboard navigation: ArrowRight moves focus', () => {
     new ColorPicker({
       containerId: 'color-container',

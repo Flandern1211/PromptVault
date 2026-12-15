@@ -91,8 +91,11 @@ export default {
         bold: '700',
         extrabold: '800',
       },
+      // Linear-style UI refresh: the 13px body scale. These used to be
+      // xs 12 / sm 14 / base 16; moving them would silently shrink most of
+      // the app, so the refresh relies on explicit sizes for its small text.
       fontSize: {
-        xs: '12px',
+        xs: '13px',
         sm: '14px',
         base: '16px',
         lg: '18px',

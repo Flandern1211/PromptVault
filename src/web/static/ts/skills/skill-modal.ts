@@ -9,4 +9,4 @@
  * are light-only. Scoped here so other dialogs keep their current look.
  */
 export const SKILL_MODAL_CLASS =
-  'dark:bg-gray-800 dark:[&_h2]:text-gray-100 dark:[&_button[aria-label="Close_modal"]]:text-gray-300 dark:[&_button[aria-label="Close_modal"]]:hover:text-gray-100';
+  'bg-surface dark:[&_h2]:text-ink dark:[&_button[aria-label="Close_modal"]]:text-ink-2 dark:[&_button[aria-label="Close_modal"]]:hover:text-ink';

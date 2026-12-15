@@ -16,8 +16,8 @@ export function createTypeBadge(itemType: 'prompt' | 'skill'): HTMLSpanElement {
   badge.dataset.itemType = itemType;
   badge.className =
     itemType === 'skill'
-      ? 'type-badge px-2 py-0.5 text-xs font-semibold rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-100'
-      : 'type-badge px-2 py-0.5 text-xs font-semibold rounded-full bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200';
+      ? 'type-badge px-2 py-0.5 text-xs font-semibold rounded-full bg-raised text-ink-2 dark:bg-canvas dark:text-ink-2'
+      : 'type-badge px-2 py-0.5 text-xs font-semibold rounded-full bg-raised text-ink-2 dark:bg-canvas dark:text-ink';
   badge.textContent = t(`skills.badge.${itemType}`);
   return badge;
 }

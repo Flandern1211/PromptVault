@@ -12,29 +12,36 @@
 import { createShareModal } from '@/components/share-modal';
 import { initFiltersToolbar } from './filters-toolbar';
 import { openSkillDetail } from '@/skills/skill-detail';
-import type { SkillDetail } from '@/skills/skill-api';
-import type { PromptResponse } from '@/types';
+import { isSkillItem, type SkillDetail } from '@/skills/skill-api';
+import type { ItemResponse, PromptResponse, PromptSummary } from '@/types';
+import { setupScrollIndicators } from '@/utils/dom';
 import { clearSelection, getSelection, initSelection } from './library-selection';
 import { findRowLink, handleListClick, setItemActionHandlers } from './list-row';
 import type { LibraryView } from './library-view';
 import { loadCategories, loadTags } from './prompt-filters';
+import { currentLibraryView } from './library-view';
 import {
   copyPromptWithVersion,
   deletePrompt,
   editPrompt,
   setPromptEditorRefreshCallbacks,
-  toggleFavorite,
+  restoreListItem,
+  setFavorite,
 } from './prompt-crud';
 import {
   loadPrompts,
+  promptCache,
   setEditorClosedCallback,
   setListRenderedCallback,
   setPaginationControlsVisible,
   updateListItem,
 } from './prompt-list';
 import {
+  currentPaneItem,
   handleItemGone,
+  copyRowPrompt,
   initReadingPane,
+  setPaneSkillFavorite,
   refreshPane,
   setPaneFavorite,
   setPaneListEmpty,
@@ -81,20 +88,59 @@ function openShareModal(prompt: PromptResponse): void {
   shareModal.open();
 }
 
+/**
+ * Favourite from a row or the prompt pane. Skills store the flag in their own
+ * metadata; prompts use their favourite endpoint. Both go through one queue
+ * per item, so a quick second click cannot overtake the first.
+ */
+function toggleItemFavorite(
+  kind: 'prompt' | 'skill',
+  item: ItemResponse,
+  next: boolean
+): Promise<boolean | null> {
+  const id = String(item.id);
+  // The star follows the click before the request leaves.
+  const paint = (favorite: boolean): void => {
+    item.favorite = favorite;
+    if (kind === 'skill') setPaneSkillFavorite(id, favorite);
+    else setPaneFavorite(id, favorite);
+    updateListItem(id, { favorite });
+  };
+  paint(next);
+  return setFavorite(id, kind, paint).then((stored) => {
+    if (stored === null) return null;
+    // A queued double click can leave the server's value a step away from
+    // what the rows show; one redraw settles both.
+    if (item.favorite !== stored) paint(stored);
+    // Taken out of the Favorites view while the first click was in flight,
+    // then favourited again: put the row back. Only a view that filters on
+    // the flag does this; elsewhere a missing row is the page's own doing.
+    const favoritesView = currentLibraryView() === 'favorites';
+    if (stored && favoritesView && !promptCache[id] && !isSkillItem(item)) {
+      restoreListItem(item as PromptSummary);
+    }
+    return stored;
+  });
+}
+
 /** Wire the cross-module callbacks. Call once, before anything runs. */
 export function wireLibraryCallbacks(): void {
   setItemActionHandlers({
     onEdit: (id) => void editPrompt(id),
     onDelete: (id) => void deletePrompt(id),
-    onToggleFavorite: (prompt) => {
-      const id = String(prompt.id);
-      void toggleFavorite(id, Boolean(prompt.favorite), (favorite) => {
-        setPaneFavorite(id, favorite);
-        updateListItem(id, { favorite });
-      });
-    },
+    onToggleFavorite: (item) =>
+      toggleItemFavorite(isSkillItem(item) ? 'skill' : 'prompt', item, !item.favorite),
     onShowHistory: (id, title) => showVersionHistoryModal(id, title),
+    onFavoriteToggle: (kind, id, next) => {
+      // The reading pane holds the full item even when the page it was
+      // deep-linked from never loaded its row; borrow it rather than refuse.
+      const onScreen = currentPaneItem();
+      const item =
+        promptCache[id] ?? (onScreen && String(onScreen.id) === id ? onScreen : undefined);
+      return item ? toggleItemFavorite(kind, item, next) : Promise.resolve(null);
+    },
     onCopyWithVersion: (id, values) => void copyPromptWithVersion(id, values),
+    onCopy: (id, kind) => copyRowPrompt(id, kind),
     onShare: openShareModal,
     onOpenSkill: (id) => openSkill(id),
   });
@@ -122,11 +168,15 @@ export function wireLibraryCallbacks(): void {
   });
 }
 
+const TOOLBAR_LIST_IDS = ['categories-list-mobile', 'tags-list-mobile'];
+
 /** Set up the selection, the pane and the list for the view on screen. */
 export function initLibraryPane(view: LibraryView): void {
   initSelection(view);
   initReadingPane();
   setListRenderedCallback(setPaneListEmpty);
+  // The toolbar moves the wrapped lists, so they must be wrapped first.
+  for (const list of TOOLBAR_LIST_IDS) setupScrollIndicators(document.getElementById(list));
   initFiltersToolbar();
   document.getElementById('prompts-list')?.addEventListener('click', handleListClick);
 }

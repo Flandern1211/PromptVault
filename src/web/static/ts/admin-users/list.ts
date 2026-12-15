@@ -32,19 +32,50 @@ export function getTranslatedRole(role: string): string {
   return key ? t(key) : role;
 }
 
-export function getStatusClass(user: AdminUser): string {
-  if (user.locked_until && new Date(user.locked_until) > new Date()) {
-    return 'locked';
-  }
+/** The account's state, one value; each has its own words and colours below. */
+export type AccountStatus = 'active' | 'inactive' | 'locked' | 'pending' | 'deletion';
+
+export function getAccountStatus(user: AdminUser): AccountStatus {
+  if (user.locked_until && new Date(user.locked_until) > new Date()) return 'locked';
+  if (user.deletion_requested_at) return 'deletion';
+  if (!user.email_verified) return 'pending';
   return user.is_active ? 'active' : 'inactive';
 }
 
-export function getStatusText(user: AdminUser): string {
-  if (user.locked_until && new Date(user.locked_until) > new Date()) {
-    return 'Locked';
-  }
-  return user.is_active ? 'Active' : 'Inactive';
+/** Kept for callers that only branch on the state name. */
+export function getStatusClass(user: AdminUser): string {
+  return getAccountStatus(user);
 }
+
+export function getStatusText(user: AdminUser): string {
+  return t(STATUS_LABEL_KEYS[getAccountStatus(user)]);
+}
+
+/** One badge class per state: no two states share a colour. */
+export function getStatusBadgeClass(user: AdminUser): string {
+  return STATUS_BADGE_CLASSES[getAccountStatus(user)];
+}
+
+const STATUS_LABEL_KEYS: Record<AccountStatus, TranslationKey> = {
+  active: 'admin.users.status.active',
+  inactive: 'admin.users.status.inactive',
+  locked: 'admin.users.status.locked',
+  pending: 'admin.users.status.pending',
+  deletion: 'admin.users.status.deletion',
+};
+
+// Locked is the only state that means "the account cannot sign in right now",
+// so it owns the danger colour; a deletion request is amber (it can still be
+// undone by the user until the grace period ends), a pending account is
+// neutral, and an inactive one is muted. Every class pairs a soft fill with
+// its own ink, which keeps the text readable in both themes.
+const STATUS_BADGE_CLASSES: Record<AccountStatus, string> = {
+  active: 'bg-success-soft text-success',
+  inactive: 'bg-raised text-muted-ink',
+  locked: 'bg-danger-soft text-danger',
+  pending: 'bg-accent-soft text-accent',
+  deletion: 'bg-warning-soft text-warning',
+};
 
 export function updateStats(data: UsersResponse): void {
   const totalUsersEl = document.getElementById('total-users');
@@ -99,7 +130,7 @@ export function renderUsersTable(
   if (users.length === 0) {
     // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
     tableBody.innerHTML =
-      '<tr><td colspan="7" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">No users found</td></tr>';
+      '<tr><td colspan="7" class="px-6 py-4 text-center text-muted-ink dark:text-muted-ink">No users found</td></tr>';
     return;
   }
 
@@ -108,25 +139,18 @@ export function renderUsersTable(
     .map((user) => {
       const roleBadgeClass =
         user.role === 'admin'
-          ? 'bg-red-100 text-red-800'
+          ? 'bg-danger-soft text-danger'
           : user.role === 'editor'
-            ? 'bg-amber-100 text-amber-800'
-            : 'bg-blue-100 text-blue-800';
-      const statusClass = getStatusClass(user);
-      const statusBadgeClass =
-        statusClass === 'active'
-          ? 'bg-green-100 text-green-800'
-          : statusClass === 'locked'
-            ? 'bg-red-100 text-red-800'
-            : 'bg-gray-100 text-gray-800';
+            ? 'bg-warning-soft text-warning'
+            : 'bg-accent-soft text-accent';
+      // One mapping for every status: see STATUS_BADGE_CLASSES.
+      const statusBadgeClass = getStatusBadgeClass(user);
       return html`
-        <tr class="hover:bg-gray-50 dark:hover:bg-gray-800">
-          <td
-            class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100"
-          >
+        <tr class="hover:bg-canvas dark:hover:bg-canvas">
+          <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink dark:text-ink">
             ${user.username}
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-ink-2 dark:text-ink">
             ${user.email}
           </td>
           <td class="px-6 py-4 whitespace-nowrap">
@@ -144,16 +168,16 @@ export function renderUsersTable(
               >${getStatusText(user)}</span
             >
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-ink-2 dark:text-ink">
             ${formatDate(user.last_login)}
           </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
+          <td class="px-6 py-4 whitespace-nowrap text-sm text-ink-2 dark:text-ink">
             ${user.session_count || 0}
           </td>
           <td class="px-6 py-4 whitespace-nowrap text-sm">
             <div class="flex space-x-2">
               <button
-                class="px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 text-xs font-medium focus:outline-2 focus:outline-blue-500 focus:outline-offset-1"
+                class="px-3 py-1 bg-accent-soft text-accent rounded hover:bg-accent-soft text-xs font-medium focus:outline-2 focus:outline-accent focus:outline-offset-1"
                 data-action="view-user"
                 data-user-id="${user.id}"
                 aria-label="View user ${user.username}"
@@ -162,7 +186,7 @@ export function renderUsersTable(
                 View
               </button>
               <button
-                class="px-3 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 text-xs font-medium focus:outline-2 focus:outline-gray-500 focus:outline-offset-1 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                class="px-3 py-1 bg-raised text-ink-2 rounded hover:bg-active text-xs font-medium focus:outline-2 focus:outline-muted-ink focus:outline-offset-1 dark:bg-canvas dark:text-ink dark:hover:bg-canvas"
                 data-action="edit-user"
                 data-user-id="${user.id}"
                 aria-label="Edit user ${user.username}"
@@ -174,7 +198,7 @@ export function renderUsersTable(
                 user.username === 'system'
                   ? ''
                   : `<button
-                class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs font-medium focus:outline-2 focus:outline-red-500 focus:outline-offset-1"
+                class="px-3 py-1 bg-danger-soft text-danger rounded hover:bg-danger-solid hover:text-white text-xs font-medium focus:outline-2 focus:outline-danger focus:outline-offset-1"
                 data-action="delete-user"
                 data-user-id="${user.id}"
                 data-user-name="${user.username}"

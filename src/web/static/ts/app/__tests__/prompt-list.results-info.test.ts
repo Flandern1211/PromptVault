@@ -54,6 +54,27 @@ describe('search results info line', () => {
     applyLibraryView(searchState);
   });
 
+  it('hides the banner for an empty result and shows it again for a match', async () => {
+    // A search query first, so the banner describes a search.
+    searchState.searchTerm = 'abc';
+    await performSearch();
+    expect(document.getElementById('search-results-info')!.classList.contains('hidden')).toBe(
+      false
+    );
+
+    // No result: the banner goes away with the stale count.
+    vi.mocked(apiGet).mockResolvedValueOnce({ prompts: {}, has_next: false, total_count: 0 });
+    await performSearch();
+    expect(document.getElementById('search-results-info')!.classList.contains('hidden')).toBe(true);
+
+    // A later search that finds something brings it back.
+    vi.mocked(apiGet).mockResolvedValueOnce(ONE_RESULT);
+    await performSearch();
+    const info = document.getElementById('search-results-info')!;
+    expect(info.classList.contains('hidden')).toBe(false);
+    expect(info.textContent).toContain('1');
+  });
+
   it('does not describe the Favorites view as a filter the user applied', async () => {
     mountView('favorites');
     await performSearch();
@@ -96,5 +117,19 @@ describe('search results info line', () => {
     await performSearch();
 
     expect(document.getElementById('search-results-info')!.textContent).not.toMatch(/filtered by/i);
+  });
+
+  it('still offers Clear All Filters when the filters match nothing', async () => {
+    const clear = document.createElement('button');
+    clear.id = 'clear-all-filters-btn-toolbar';
+    clear.textContent = 'stale count';
+    document.body.append(clear);
+    mountView('library');
+    searchState.searchTerm = 'nothing-matches';
+    vi.mocked(apiGet).mockResolvedValueOnce({ prompts: {}, has_next: false, total_count: 0 });
+    await performSearch();
+
+    expect(clear.classList.contains('hidden')).toBe(false);
+    expect(clear.textContent).toBe(en.nav.clearFilters);
   });
 });

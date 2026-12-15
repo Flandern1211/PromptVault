@@ -40,6 +40,7 @@ import {
 import { setItemActionHandlers, type ItemActionHandlers } from '../list-row';
 import { promptCache } from '../prompt-list';
 import {
+  copyRowPrompt,
   getPaneState,
   handleItemGone,
   initReadingPane,
@@ -53,8 +54,10 @@ const handlers: ItemActionHandlers = {
   onEdit: vi.fn(),
   onDelete: vi.fn(),
   onToggleFavorite: vi.fn(),
+  onFavoriteToggle: vi.fn(async () => null),
   onShowHistory: vi.fn(),
   onCopyWithVersion: vi.fn(),
+  onCopy: vi.fn(async () => true),
   onShare: vi.fn(),
   onOpenSkill: vi.fn(),
 };
@@ -78,6 +81,7 @@ function prompt(overrides: Partial<PromptResponse> = {}): PromptResponse {
 }
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
 const pane = (): HTMLElement => document.getElementById('reading-pane')!;
 const find = <T extends HTMLElement = HTMLElement>(selector: string): T =>
   pane().querySelector<T>(selector)!;
@@ -179,6 +183,33 @@ describe('pane states', () => {
     expect(find('.pane-title').textContent).toBe('Cached');
   });
 
+  it('reads what the list has of a prompt it cannot fetch offline', async () => {
+    promptCache['3'] = {
+      id: 3,
+      item_type: 'prompt',
+      title: 'Draft email',
+      preview: 'Write an email about the launch',
+      category: '',
+      tags: [],
+      note: '',
+      favorite: false,
+      user_id: 'u1',
+      created_at: null,
+      updated_at: null,
+    };
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    apiGet.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    selectByPointer('3');
+    await flush();
+    // The body was never downloaded, but the pane still shows the title and
+    // the preview instead of claiming the prompt does not exist.
+    expect(getPaneState()).toBe('offline-not-found');
+    expect(pane().textContent).toContain('Draft email');
+    expect(pane().textContent).toContain('Write an email about the launch');
+    expect(pane().querySelector('.pane-offline-preview')).not.toBeNull();
+    expect(find('.pane-action').textContent).toBe('actions.retry');
+  });
+
   it('offers a retry when the server fails', async () => {
     apiGet.mockRejectedValueOnce(new APIRequestError(500, { detail: 'boom' }));
     selectByPointer('4');
@@ -211,6 +242,48 @@ describe('pane states', () => {
     find<HTMLButtonElement>('.skill-open-btn').click();
     expect(handlers.onOpenSkill).toHaveBeenCalledWith(7);
     expect(apiGet).not.toHaveBeenCalled();
+  });
+
+  it('shows the skill summary in the side pane, and favourites its own metadata', async () => {
+    const skill = {
+      id: 7,
+      item_type: 'skill',
+      title: 'PDF report builder',
+      description: 'Builds a report.',
+      category: 'Ops',
+      tags: ['pdf'],
+      file_count: 4,
+      favorite: false,
+      updated_at: null,
+      created_at: null,
+    } as unknown as SkillSummary;
+    promptCache['7'] = skill;
+    selectSkillByKeyboard('7');
+    // The wide-screen pane is shown for a selected skill, not only a prompt.
+    expect(document.body.hasAttribute('data-pane-open')).toBe(true);
+
+    find<HTMLButtonElement>('.favorite-btn').click();
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenCalledWith('skill', '7', true)
+    );
+  });
+
+  it('gives a favourite button only to the owner', () => {
+    promptCache['7'] = {
+      id: 7,
+      item_type: 'skill',
+      title: 'Shared skill',
+      description: null,
+      category: '',
+      tags: [],
+      file_count: 1,
+      favorite: false,
+      permission: 'read',
+      updated_at: null,
+      created_at: null,
+    } as unknown as SkillSummary;
+    selectSkillByKeyboard('7');
+    expect(pane().querySelector('.favorite-btn')).toBeNull();
   });
 });
 
@@ -274,7 +347,10 @@ describe('permissions', () => {
     for (const name of ['favorite', 'edit', 'history', 'share', 'delete']) {
       find<HTMLButtonElement>(`.${name}-btn`).click();
     }
-    expect(handlers.onToggleFavorite).toHaveBeenCalledWith(item);
+    // The pane's star goes through the kind-aware toggle.
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenCalledWith('prompt', '1', true)
+    );
     expect(handlers.onEdit).toHaveBeenCalledWith('1');
     expect(handlers.onShowHistory).toHaveBeenCalledWith(1, 'Blog post outline');
     expect(handlers.onShare).toHaveBeenCalledWith(item);
@@ -318,11 +394,58 @@ describe('placeholders', () => {
 
     find<HTMLButtonElement>('.copy-btn').click();
     const expected = substitutePlaceholders(item.prompt, new Map([['[AUDIENCE]', '<heads>']]));
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expected);
+    // The pane copies through the same row handler as the list (wired in the app).
+    await vi.waitFor(() => expect(handlers.onCopy).toHaveBeenCalledWith('1', 'prompt'));
     expect(find('.pane-content').textContent).toBe(expected);
 
     type(0, '');
     expect(marks()[0]?.textContent).toBe('[AUDIENCE]');
+  });
+
+  it('copies a row through the pane placeholder values', async () => {
+    const item = prompt();
+    await open(item);
+    type(0, 'row readers');
+
+    expect(await copyRowPrompt('1')).toBe(true);
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      substitutePlaceholders(item.prompt, new Map([['[AUDIENCE]', 'row readers']]))
+    );
+  });
+
+  it('fetches the full body before copying a row that is not open', async () => {
+    const item = prompt({ id: 9, prompt: 'For [AUDIENCE]' });
+    apiGet.mockResolvedValueOnce(item);
+
+    expect(await copyRowPrompt('9')).toBe(true);
+    expect(apiGet).toHaveBeenCalledWith('/api/prompts/9');
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('For [AUDIENCE]');
+  });
+
+  it('copies a skill from its SKILL.md through the skills API', async () => {
+    apiGet.mockResolvedValueOnce({
+      id: 7,
+      item_type: 'skill',
+      title: 'PDF report builder',
+      files: [
+        { path: 'README.md', size: 10, is_text: true, sha256: 'a' },
+        { path: 'SKILL.md', size: 20, is_text: true, sha256: 'b' },
+      ],
+    });
+    apiGet.mockResolvedValueOnce({
+      path: 'SKILL.md',
+      size: 20,
+      is_text: true,
+      truncated: false,
+      text: '# PDF\nBuild reports.',
+    });
+
+    expect(await copyRowPrompt('7', 'skill')).toBe(true);
+    expect(apiGet.mock.calls.map((call) => call[0])).toEqual([
+      '/api/skills/7',
+      '/api/skills/7/files/content?path=SKILL.md',
+    ]);
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('# PDF\nBuild reports.');
   });
 
   it('passes the filled values to Copy with version', async () => {
@@ -444,6 +567,55 @@ describe('after actions', () => {
     expect(find('.favorite-btn').getAttribute('aria-pressed')).toBe('true');
     setPaneFavorite('2', false);
     expect(find('.favorite-btn').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('un-favourites a stored favourite from the pane star', async () => {
+    // A refusal would put the star straight back; here the request succeeds.
+    vi.mocked(handlers.onFavoriteToggle).mockResolvedValueOnce(false);
+    await open(prompt({ favorite: true }));
+    const star = find<HTMLButtonElement>('.favorite-btn');
+    expect(star.getAttribute('aria-pressed')).toBe('true');
+
+    star.click();
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenLastCalledWith('prompt', '1', false)
+    );
+    // The star shows the new state at once, before the request settles.
+    expect(star.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('follows the stored value the server returns', async () => {
+    vi.mocked(handlers.onFavoriteToggle).mockResolvedValueOnce(true);
+    await open(prompt({ favorite: false }));
+
+    find<HTMLButtonElement>('.favorite-btn').click();
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenCalledWith('prompt', '1', true)
+    );
+    expect(find('.favorite-btn').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('un-favourites a skill from the pane star', async () => {
+    vi.mocked(handlers.onFavoriteToggle).mockResolvedValueOnce(false);
+    promptCache['7'] = {
+      id: 7,
+      item_type: 'skill',
+      title: 'PDF report builder',
+      description: 'Builds a report.',
+      category: 'Ops',
+      tags: ['pdf'],
+      file_count: 4,
+      favorite: true,
+      updated_at: null,
+      created_at: null,
+    } as unknown as SkillSummary;
+    selectSkillByKeyboard('7');
+
+    find<HTMLButtonElement>('.favorite-btn').click();
+    await vi.waitFor(() =>
+      expect(handlers.onFavoriteToggle).toHaveBeenCalledWith('skill', '7', false)
+    );
+    expect(find('.favorite-btn').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('returns to nothing selected when the selection is cleared', async () => {

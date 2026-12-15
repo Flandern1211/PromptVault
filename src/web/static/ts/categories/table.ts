@@ -98,7 +98,7 @@ export function renderRows(
 
   for (const item of items) {
     const row = document.createElement('tr');
-    row.className = 'border-b border-gray-100 category-item';
+    row.className = 'border-b border-line category-item';
     row.setAttribute('role', 'option');
     row.dataset.id = String(item.id);
 
@@ -112,12 +112,12 @@ export function renderRows(
           tabindex="-1"
         />
       </td>
-      <td class="py-2 pr-4 text-gray-600 dark:text-gray-400">#${item.id}</td>
+      <td class="py-2 pr-4 text-ink-2 dark:text-muted-ink">#${item.id}</td>
       <td class="py-2 pr-4">
         <input
           data-field="name"
           aria-label="${nameLabel}"
-          class="w-full px-2 py-1 border border-gray-300 rounded dark:border-gray-600"
+          class="w-full px-2 py-1 border border-line-strong rounded dark:border-line-strong"
           value="${item.name}"
         />
       </td>
@@ -125,7 +125,7 @@ export function renderRows(
         <input
           data-field="description"
           aria-label="${descriptionLabel}"
-          class="w-full px-2 py-1 border border-gray-300 rounded dark:border-gray-600"
+          class="w-full px-2 py-1 border border-line-strong rounded dark:border-line-strong"
           value="${item.description ?? ''}"
         />
       </td>
@@ -134,7 +134,7 @@ export function renderRows(
           <input
             data-field="color"
             aria-label="${colorLabel}"
-            class="w-full px-2 py-1 border border-gray-300 rounded dark:border-gray-600"
+            class="w-full px-2 py-1 border border-line-strong rounded dark:border-line-strong"
             value="${item.color ?? ''}"
           />
           <input
@@ -143,22 +143,22 @@ export function renderRows(
             value="${normalizeHexForPicker(item.color)}"
             title="${colorLabel}"
             aria-label="${colorLabel}"
-            class="h-8 w-8 rounded border border-gray-300 p-0 dark:border-gray-600"
+            class="h-8 w-8 rounded border border-line-strong p-0 dark:border-line-strong"
           />
         </div>
       </td>
-      <td class="py-2 pr-4 text-gray-600 dark:text-gray-400">${item.usage_count}</td>
+      <td class="py-2 pr-4 text-ink-2 dark:text-muted-ink">${item.usage_count}</td>
       <td class="py-2 pr-4">
         <div class="flex items-center gap-2">
           <button
             data-action="save"
-            class="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
+            class="px-3 py-1 bg-accent-solid text-white rounded hover:bg-accent-solid-hover"
           >
             ${saveLabel}
           </button>
           <button
             data-action="delete"
-            class="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
+            class="px-3 py-1 bg-danger-solid text-white rounded hover:bg-danger-solid-hover"
           >
             ${deleteLabel}
           </button>

@@ -4,16 +4,16 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 {% macro version_history_modal() %}
 <!-- Version History Modal -->
 <div id="version-history-modal" aria-modal="true" aria-labelledby="version-history-title version-history-prompt-title" role="dialog" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-0 sm:p-4">
-  <div class="bg-white dark:bg-gray-800 sm:rounded-lg shadow-xl w-full h-full sm:h-auto sm:max-w-4xl sm:max-h-[90vh] flex flex-col">
-    <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+  <div class="bg-surface dark:bg-canvas sm:rounded-lg shadow-panel w-full h-full sm:h-auto sm:max-w-4xl sm:max-h-[90vh] flex flex-col">
+    <div class="flex items-center justify-between p-6 border-b border-line dark:border-line-strong">
       <div class="min-w-0 wrap-anywhere">
-        <h2 id="version-history-title" class="text-2xl font-bold text-gray-900 dark:text-gray-100" data-i18n="version.history">Version History</h2>
-        <p id="version-history-prompt-title" class="text-sm text-gray-700 dark:text-gray-300"></p>
+        <h2 id="version-history-title" class="text-2xl font-bold text-ink dark:text-ink" data-i18n="version.history">Version History</h2>
+        <p id="version-history-prompt-title" class="text-sm text-ink-2 dark:text-ink"></p>
       </div>
       <button
         data-close-version-history
         type="button"
-        class="text-gray-400 hover:text-gray-700 dark:text-gray-300 text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+        class="text-muted-ink hover:text-ink-2 dark:text-ink text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         aria-label="Close modal"
         data-i18n="[aria-label]actions.close"
       >
@@ -30,9 +30,9 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
           data-i18n="[aria-label]version.searchPlaceholder"
           placeholder="Search versions..."
           data-i18n-placeholder="version.searchPlaceholder"
-          class="w-full pl-3 pr-10 py-2 text-sm border border-gray-400 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 dark:bg-gray-900 disabled:text-gray-700 dark:text-gray-300 disabled:cursor-not-allowed text-gray-900 dark:text-gray-100"
+          class="w-full pl-3 pr-10 py-2 text-sm border border-line-strong dark:border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas dark:bg-canvas disabled:text-ink-2 dark:text-ink disabled:cursor-not-allowed text-ink dark:text-ink"
         />
-        <svg class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none w-5 h-5 transition-colors"
+        <svg class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-ink pointer-events-none w-5 h-5 transition-colors"
              fill="none"
              stroke="currentColor"
              viewBox="0 0 24 24"
@@ -43,7 +43,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         </svg>
       </div>
       <div id="version-list" class="space-y-3 md:space-y-3 [&.carousel-mode>.version-item]:hidden [&.carousel-mode>.version-item.carousel-active]:block">
-        <div class="text-center text-gray-700 dark:text-gray-300 py-8" data-i18n="messages.loading">Loading...</div>
+        <div class="text-center text-ink-2 dark:text-ink py-8" data-i18n="messages.loading">Loading...</div>
       </div>
 
       <!-- Mobile-only swipeable carousel navigation (FR-018): pages through
@@ -53,7 +53,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         <button
           type="button"
           id="version-carousel-prev"
-          class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-raised dark:bg-canvas text-ink-2 dark:text-ink hover:bg-active dark:hover:bg-canvas transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           aria-label="Previous version"
           data-i18n="[aria-label]version.previousVersion"
         >
@@ -61,11 +61,11 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <span id="version-carousel-position" class="text-sm text-gray-600 dark:text-gray-400" role="status" aria-live="polite"></span>
+        <span id="version-carousel-position" class="text-sm text-ink-2 dark:text-muted-ink" role="status" aria-live="polite"></span>
         <button
           type="button"
           id="version-carousel-next"
-          class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg bg-raised dark:bg-canvas text-ink-2 dark:text-ink hover:bg-active dark:hover:bg-canvas transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           aria-label="Next version"
           data-i18n="[aria-label]version.nextVersion"
         >
@@ -75,11 +75,11 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
         </button>
       </div>
     </div>
-    <div class="flex items-center justify-end gap-2 p-6 border-t border-gray-200 dark:border-gray-700">
+    <div class="flex items-center justify-end gap-2 p-6 border-t border-line dark:border-line-strong">
       <button
         type="button"
         data-close-version-history
-        class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+        class="px-4 py-2 text-sm font-medium rounded-lg bg-active dark:bg-canvas text-ink dark:text-ink hover:bg-active transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         data-i18n="actions.close"
       >
         Close
@@ -87,7 +87,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
       <button
         type="button"
         id="compare-versions-btn"
-        class="hidden px-4 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+        class="hidden px-4 py-2 text-sm font-semibold rounded-lg bg-accent-solid text-white hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         data-i18n="version.compare"
       >
         Compare Selected

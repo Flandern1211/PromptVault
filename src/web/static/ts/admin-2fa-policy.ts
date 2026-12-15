@@ -49,15 +49,15 @@ function render(roles: TotpRolePolicyItem[]): void {
           .map(
             (entry) => html`
               <label
-                class="flex items-center justify-between gap-4 p-3 border border-gray-200 rounded-md dark:border-gray-700"
+                class="flex items-center justify-between gap-4 p-3 border border-line rounded-md dark:border-line-strong"
               >
-                <span class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                <span class="text-sm font-medium text-ink dark:text-ink">
                   ${roleLabel(entry.role)}
                 </span>
                 <input
                   type="checkbox"
                   data-role="${entry.role}"
-                  class="totp-policy-toggle w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600"
+                  class="totp-policy-toggle w-4 h-4 text-accent border-line-strong rounded focus:ring-accent dark:border-line-strong"
                   ${entry.required ? 'checked' : ''}
                 />
               </label>

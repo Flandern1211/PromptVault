@@ -44,17 +44,17 @@ export function renderCharacterDiff(operations: DiffOperation[]): HTMLElement {
     // Apply styling based on operation type
     switch (op.op) {
       case 'equal':
-        span.className = 'text-gray-700';
+        span.className = 'text-ink-2';
         break;
       case 'delete':
-        span.className = 'bg-red-100 line-through text-red-800';
+        span.className = 'bg-danger-soft line-through text-danger';
         break;
       case 'insert':
-        span.className = 'bg-green-100 font-semibold text-green-800';
+        span.className = 'bg-success-soft font-semibold text-success';
         break;
       default:
         // Fallback for unknown operation types
-        span.className = 'text-gray-700';
+        span.className = 'text-ink-2';
     }
 
     container.appendChild(span);

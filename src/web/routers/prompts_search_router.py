@@ -66,7 +66,8 @@ router = APIRouter(
 
     **Response:**
     - Returns one page of prompts with pagination metadata
-    - Includes category and tags
+    - Includes category and tags, and a short `preview` instead of the body
+      (`GET /api/prompts/{id}` returns the full prompt)
 
     **Query Parameters:**
     - page: Page number, 1-indexed (default 1; values <1 normalize to 1)
@@ -108,7 +109,8 @@ async def list_prompts(
     shared_only = filter == "shared-with-me"
     type_filter = _item_type_arg(item_type)
     # No search query here, so the plain-listing path applies regardless of
-    # `ranked`; results are stably ordered (get_all() has no ORDER BY).
+    # `ranked`; the repository orders by updated_at (newest first, undated
+    # last), then id, so pages never overlap whatever the creation dates.
     prompts, total_count = prompt_repo.search_page(
         limit=limit,
         offset=(page - 1) * limit,
@@ -117,9 +119,12 @@ async def list_prompts(
         item_type=type_filter,
     )
 
+    # A list page carries a preview, never the full body of every prompt.
     prompts_dict = {}
     for prompt, _match_context in prompts:
-        prompts_dict[str(prompt.id)] = _prompt_to_dict(prompt, viewer=user, session=db)
+        prompts_dict[str(prompt.id)] = _prompt_to_dict(
+            prompt, viewer=user, session=db, preview_only=True
+        )
 
     result = _build_pagination_envelope(prompts_dict, page, limit, total_count)
 
@@ -259,9 +264,12 @@ async def search_prompts(
         partial=partial,
     )
 
+    # Search pages carry the preview too; a body match adds its own snippet.
     prompts_dict = {}
     for prompt, match_context in prompts:
-        prompt_dict = _prompt_to_dict(prompt, viewer=user, session=db)
+        prompt_dict = _prompt_to_dict(
+            prompt, viewer=user, session=db, preview_only=True
+        )
         if match_context is not None:
             prompt_dict["match_context"] = match_context
         prompts_dict[str(prompt.id)] = prompt_dict

@@ -39,7 +39,14 @@
     "settings": "Einstellungen",
     "organize": "Organisieren",
     "adminSections": "Verwaltung",
-    "documentationExternal": "Dokumentation (öffnet die Dokumentationsseite)"
+    "documentationExternal": "Dokumentation (öffnet die Dokumentationsseite)",
+    "workspace": "Arbeitsbereich",
+    "searchOptions": "Suchoptionen",
+    "toggleTheme": "Farbschema wechseln",
+    "theme": {
+      "dark": "Dunkles Design",
+      "light": "Helles Design"
+    }
   },
   "actions": {
     "add": "Hinzufügen",
@@ -83,6 +90,7 @@
     "refreshPrompts": "Prompt-Liste aktualisieren",
     "bulkDeletePrompts": "Ausgewählte Prompts löschen",
     "copyPrompt": "Prompt kopieren",
+    "copySkill": "Skill kopieren",
     "editPrompt": "Prompt bearbeiten",
     "deletePrompt": "Prompt löschen"
   },
@@ -101,8 +109,8 @@
     "addTag": "Tag hinzufügen"
   },
   "messages": {
-    "copied": "Kopiert!",
-    "copyFailed": "Kopieren fehlgeschlagen",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen. Wähle den Inhalt aus und kopiere ihn manuell.",
     "loadPromptsFailed": "Ihre Prompts konnten nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     "loading": "Wird geladen...",
     "saving": "Wird gespeichert...",
@@ -127,7 +135,8 @@
     "bulkTagProvideAtLeastOne": "Geben Sie mindestens einen Tag zum Hinzufügen oder Entfernen an.",
     "bulkTagUpdateSuccess": "Tags für die ausgewählten Prompts aktualisiert.",
     "bulkTagUpdateFailed": "Tags konnten nicht aktualisiert werden.",
-    "refreshing": "Wird aktualisiert…"
+    "refreshing": "Wird aktualisiert…",
+    "saved": "Gespeichert"
   },
   "validation": {
     "errorSummaryHeader": "Bitte korrigieren Sie die folgenden Fehler:",
@@ -281,7 +290,14 @@
     "unsavedChangesTitle": "Ungespeicherte Änderungen verwerfen?",
     "unsavedChangesMessage": "Wenn Sie den Editor verlassen, gehen Ihre Änderungen verloren.",
     "keepEditing": "Weiter bearbeiten",
-    "discardChanges": "Änderungen verwerfen"
+    "discardChanges": "Änderungen verwerfen",
+    "editorIdle": "Alle Änderungen gespeichert",
+    "editorDirty": "Ungespeicherte Änderungen",
+    "editLoadFailed": "Dieser Prompt konnte nicht zum Bearbeiten geöffnet werden. Bitte erneut versuchen.",
+    "saving": "Wird gespeichert…",
+    "saveFailed": "Speichern fehlgeschlagen. Deine Änderungen bleiben erhalten.",
+    "editorShortcut": "⌘ / Ctrl + S zum Speichern",
+    "editorUnstarted": "Noch nicht gespeichert"
   },
   "version": {
     "selected": "Ausgewählt",
@@ -684,7 +700,14 @@
       "username": "Benutzername",
       "email": "E-Mail",
       "role": "Rolle",
-      "status": "Status",
+      "statusColumn": "Status",
+      "status": {
+        "active": "Aktiv",
+        "inactive": "Inaktiv",
+        "locked": "Gesperrt",
+        "pending": "Verifizierung ausstehend",
+        "deletion": "Löschung beantragt"
+      },
       "lastLogin": "Letzte Anmeldung",
       "sessions": "Sitzungen",
       "actions": "Aktionen",
@@ -1143,8 +1166,11 @@
     "row": {
       "today": "Heute",
       "favorite": "Favorit",
+      "undated": "Kein Datum",
       "moreTags_one": "+{{count}} weiteres Tag",
-      "moreTags_other": "+{{count}} weitere Tags"
+      "moreTags_other": "+{{count}} weitere Tags",
+      "addFavorite": "{{title}} zu den Favoriten hinzufügen",
+      "removeFavorite": "{{title}} aus den Favoriten entfernen"
     },
     "pane": {
       "label": "Lesebereich",
@@ -1159,7 +1185,8 @@
       "updated": "Aktualisiert am {{date}}",
       "owner": "Eigentümer: {{name}}",
       "promptLength_one": "Prompt · {{count}} Zeichen",
-      "promptLength_other": "Prompt · {{count}} Zeichen"
+      "promptLength_other": "Prompt · {{count}} Zeichen",
+      "backShort": "Zurück"
     },
     "skill": {
       "open": "Skill öffnen",
@@ -1169,7 +1196,17 @@
       "label": "Filter",
       "category": "Kategorie",
       "tags": "Tags",
-      "active": "{{name}} · {{count}}"
+      "active": "{{name}} · {{count}}",
+      "sortedBy": "Sortiert nach",
+      "sortedByUpdated": "Zuletzt aktualisiert"
+    },
+    "group": {
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "week": "Letzte 7 Tage",
+      "month": "Letzte 30 Tage",
+      "older": "Ältere",
+      "undated": "Kein Datum"
     }
   }
 }

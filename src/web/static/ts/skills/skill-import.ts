@@ -48,18 +48,18 @@ export function notifyWarnings(warnings: readonly string[]): void {
 }
 
 const CONTROL_CLASS =
-  'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700';
+  'w-full rounded-lg border border-line-strong dark:border-line-strong bg-surface dark:bg-canvas text-ink dark:text-ink px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
 // The native file picker keeps its browser behaviour; only its button and the
 // frame around it are styled, to match the other form controls.
 const FILE_CONTROL_CLASS =
-  'block w-full cursor-pointer rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-gray-300 dark:file:border-gray-600 file:bg-gray-100 dark:file:bg-gray-700 file:px-4 file:py-2 file:text-sm file:font-medium file:text-gray-900 dark:file:text-gray-100 hover:file:bg-gray-200 dark:hover:file:bg-gray-600';
+  'block w-full cursor-pointer rounded-lg border border-line-strong dark:border-line-strong bg-surface dark:bg-canvas text-sm text-ink-2 dark:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent file:mr-3 file:cursor-pointer file:border-0 file:border-r file:border-line-strong dark:border-line-strong file:bg-raised dark:file:bg-canvas file:px-4 file:py-2 file:text-sm file:font-medium file:text-ink dark:text-ink hover:file:bg-active dark:hover:file:bg-canvas';
 
 const TAG_CHIP_BASE =
-  'skill-tag-chip px-2.5 py-1 text-xs font-medium rounded-full border focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700';
+  'skill-tag-chip px-2.5 py-1 text-xs font-medium rounded-full border focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 const TAG_CHIP_OFF =
-  'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700';
-const TAG_CHIP_ON = 'bg-blue-700 text-white border-blue-700 hover:bg-blue-800';
+  'bg-surface dark:bg-canvas text-ink-2 dark:text-ink border-line-strong dark:border-line-strong hover:bg-raised dark:hover:bg-canvas';
+const TAG_CHIP_ON = 'bg-accent-solid text-white border-accent hover:bg-accent-solid-hover';
 
 function field(
   labelText: string,
@@ -69,7 +69,7 @@ function field(
   const wrapper = document.createElement('div');
   wrapper.className = 'mb-3';
   const label = document.createElement('label');
-  label.className = 'block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1';
+  label.className = 'block text-sm font-medium text-ink-2 dark:text-ink mb-1';
   control.id = control.id || `skill-field-${Math.random().toString(36).slice(2, 8)}`;
   label.htmlFor = control.id;
   label.textContent = labelText;
@@ -129,7 +129,7 @@ function mountTagChips(
   if (tagNames.length === 0) return;
 
   const hint = document.createElement('p');
-  hint.className = 'text-xs text-gray-600 dark:text-gray-300 mt-2 mb-1';
+  hint.className = 'text-xs text-ink-2 dark:text-ink mt-2 mb-1';
   hint.textContent = t('skills.import.tagsSuggestions');
   const chips = document.createElement('div');
   chips.className = 'flex flex-wrap gap-1.5 max-h-28 overflow-y-auto';
@@ -172,7 +172,7 @@ function openArchiveDialog(options: ArchiveDialogOptions): void {
   form.noValidate = true;
 
   const description = document.createElement('p');
-  description.className = 'text-sm text-gray-600 dark:text-gray-300 mb-4';
+  description.className = 'text-sm text-ink-2 dark:text-ink mb-4';
   description.textContent = options.description;
   form.appendChild(description);
 
@@ -211,12 +211,12 @@ function openArchiveDialog(options: ArchiveDialogOptions): void {
   const cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.className =
-    'px-4 py-2 text-sm font-medium rounded-md bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500';
+    'px-4 py-2 text-sm font-medium rounded-md bg-active text-ink hover:bg-active dark:bg-canvas dark:text-ink dark:hover:bg-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
   cancel.textContent = t('skills.import.cancel');
   const submit = document.createElement('button');
   submit.type = 'submit';
   submit.className =
-    'px-4 py-2 text-sm font-medium rounded-md bg-blue-700 text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:opacity-60';
+    'px-4 py-2 text-sm font-medium rounded-md bg-accent-solid text-white hover:bg-accent-solid-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60';
   submit.textContent = options.submitLabel;
   buttons.append(cancel, submit);
   form.appendChild(buttons);
@@ -235,12 +235,12 @@ function openArchiveDialog(options: ArchiveDialogOptions): void {
   const showStatus = (text: string, entry: string | null = null): void => {
     status.replaceChildren();
     const message = document.createElement('p');
-    message.className = 'text-red-700 dark:text-red-400';
+    message.className = 'text-danger dark:text-danger';
     message.textContent = text;
     status.appendChild(message);
     if (entry) {
       const detail = document.createElement('p');
-      detail.className = 'skill-archive-entry text-xs text-gray-600 dark:text-gray-300 break-all';
+      detail.className = 'skill-archive-entry text-xs text-ink-2 dark:text-ink break-all';
       detail.textContent = entry;
       status.appendChild(detail);
     }

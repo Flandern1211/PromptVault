@@ -651,7 +651,11 @@ test.describe('@regression-a11y Main Page Accessibility Tests', () => {
     });
 
     test('error/warning messages should have sufficient contrast', async ({ page }) => {
-      const alerts = await page.locator('[role="alert"], .alert, .error, .warning').all();
+      // The closed editor panel and the load-error card are hidden until they
+      // are shown; a hidden element computes no colours to measure.
+      const alerts = await page
+        .locator('[role="alert"]:visible, .alert:visible, .error:visible, .warning:visible')
+        .all();
 
       if (alerts.length > 0) {
         // Test first few alerts

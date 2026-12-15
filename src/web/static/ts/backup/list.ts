@@ -95,7 +95,7 @@ export function renderBackupList(backups: BackupItem[]): void {
 
   if (backups.length === 0) {
     // eslint-disable-next-line no-restricted-properties -- every interpolation is wrapped in escapeHtml()
-    container.innerHTML = `<div class="text-gray-500 text-sm dark:text-gray-400">${escapeHtml(t('backup.noBackupsFound'))}</div>`;
+    container.innerHTML = `<div class="text-muted-ink text-sm dark:text-muted-ink">${escapeHtml(t('backup.noBackupsFound'))}</div>`;
     return;
   }
 
@@ -115,33 +115,33 @@ function createBackupItem(backup: BackupItem): string {
     ? cloudProviderNames.get(backup.cloud_provider_id) || backup.cloud_provider_id
     : '';
   const localBadge = backup.storage_path
-    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 text-xs font-medium dark:bg-gray-700 dark:text-gray-300">💻 ${escapeHtml(t('backup.localBadge'))}</span>`
+    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-active text-ink-2 text-xs font-medium dark:bg-canvas dark:text-ink">💻 ${escapeHtml(t('backup.localBadge'))}</span>`
     : '';
   const cloudBadge = backup.cloud_provider_id
-    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-medium" title="${escapeHtml(cloudProviderName)}">☁️ ${escapeHtml(t('backup.cloudBadge'))}</span>`
+    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-soft text-accent text-xs font-medium" title="${escapeHtml(cloudProviderName)}">☁️ ${escapeHtml(t('backup.cloudBadge'))}</span>`
     : '';
   const storageBadge = `${localBadge}${cloudBadge}`;
   const encryptedBadge = backup.is_encrypted
-    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-medium" title="${escapeHtml(t('backup.encryptedTooltip'))}">🔒 ${escapeHtml(t('backup.encryptedBadge'))}</span>`
+    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warning-soft text-warning text-xs font-medium" title="${escapeHtml(t('backup.encryptedTooltip'))}">🔒 ${escapeHtml(t('backup.encryptedBadge'))}</span>`
     : '';
 
   return `
-        <div class="border-b border-gray-200 py-4 dark:border-gray-600" data-id="${backupId}" data-encrypted="${backup.is_encrypted ? 'true' : 'false'}">
+        <div class="border-b border-line py-4 dark:border-line-strong" data-id="${backupId}" data-encrypted="${backup.is_encrypted ? 'true' : 'false'}">
             <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-0 mb-3">
-                <h4 class="font-semibold text-gray-900 min-w-0 truncate dark:text-gray-100" title="${backupId}${isCompressed}">${backupId}${isCompressed}</h4>
+                <h4 class="font-semibold text-ink min-w-0 truncate dark:text-ink" title="${backupId}${isCompressed}">${backupId}${isCompressed}</h4>
                 <div class="flex gap-2 flex-shrink-0">
-                    <button class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-medium transition whitespace-nowrap" data-backup-id="${backupId}" data-i18n="backup.restoreBtn" onclick="showRestoreModal(this.dataset.backupId)">${escapeHtml(t('backup.restoreBtn'))}</button>
-                    <button class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-xs font-medium transition whitespace-nowrap" data-backup-id="${backupId}" data-i18n="backup.deleteBtn" onclick="showDeleteModal(this.dataset.backupId)">${escapeHtml(t('backup.deleteBtn'))}</button>
+                    <button class="px-3 py-1 bg-accent-solid hover:bg-accent-solid-hover text-white rounded text-xs font-medium transition whitespace-nowrap" data-backup-id="${backupId}" data-i18n="backup.restoreBtn" onclick="showRestoreModal(this.dataset.backupId)">${escapeHtml(t('backup.restoreBtn'))}</button>
+                    <button class="px-3 py-1 bg-danger-solid hover:bg-danger-solid-hover text-white rounded text-xs font-medium transition whitespace-nowrap" data-backup-id="${backupId}" data-i18n="backup.deleteBtn" onclick="showDeleteModal(this.dataset.backupId)">${escapeHtml(t('backup.deleteBtn'))}</button>
                 </div>
             </div>
             <div class="flex items-center gap-2 mb-2">${storageBadge}${encryptedBadge}</div>
             <div class="space-y-1">
-                <div class="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+                <div class="flex items-center justify-between text-sm text-ink-2 dark:text-muted-ink">
                     <span>${escapeHtml(timestamp)}</span>
                     <span>${compressionIcon} ${escapeHtml(size)}</span>
                 </div>
-                <div class="text-sm text-gray-600 dark:text-gray-400">${backup.prompt_count} <span data-i18n="backup.promptsCount">${escapeHtml(t('backup.promptsCount'))}</span></div>
-                <div class="text-xs text-gray-500 dark:text-gray-400"><span data-i18n="backup.createdByLabel">${escapeHtml(t('backup.createdByLabel'))}</span> ${createdBy}</div>
+                <div class="text-sm text-ink-2 dark:text-muted-ink">${backup.prompt_count} <span data-i18n="backup.promptsCount">${escapeHtml(t('backup.promptsCount'))}</span></div>
+                <div class="text-xs text-muted-ink dark:text-muted-ink"><span data-i18n="backup.createdByLabel">${escapeHtml(t('backup.createdByLabel'))}</span> ${createdBy}</div>
             </div>
         </div>
     `;
@@ -444,7 +444,7 @@ function setRestoreInProgress(isRestoring: boolean, messageKey?: TranslationKey)
     if (isRestoring) {
       showElement(status);
       status.textContent = messageKey ? t(messageKey) : t('backup.restoreInProgress');
-      status.className = 'text-sm text-blue-700 dark:text-blue-300 mt-4';
+      status.className = 'text-sm text-accent dark:text-accent mt-4';
     } else {
       hideElement(status);
       status.textContent = '';

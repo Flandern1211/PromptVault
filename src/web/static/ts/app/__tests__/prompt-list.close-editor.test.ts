@@ -23,17 +23,33 @@ describe('closePromptEditor', () => {
     document.body.innerHTML = '';
   });
 
-  it('hides an open editor and restores the list and toolbar', () => {
+  it('hides an open editor beside the list it overlays', () => {
     mount(false);
     closePromptEditor();
     expect(document.getElementById('prompt-editor')?.classList.contains('hidden')).toBe(true);
-    expect(document.getElementById('prompts-list')?.classList.contains('hidden')).toBe(false);
-    expect(document.getElementById('pull-refresh-toolbar')?.classList.contains('hidden')).toBe(
-      false
-    );
+    // Nothing was hidden by the editor, so closing does not touch the list.
+    expect(document.getElementById('prompts-list')?.classList.contains('hidden')).toBe(true);
   });
 
-  it('leaves the page untouched when the editor is already closed', () => {
+  it('never reveals a list the page is still loading', () => {
+    mount(false);
+    document
+      .getElementById('prompts-list')!
+      .insertAdjacentHTML('beforeend', '<li id="prompts-skeleton"></li>');
+    closePromptEditor();
+    expect(document.getElementById('prompts-list')?.classList.contains('hidden')).toBe(true);
+  });
+
+  it('shows the rows a side panel left behind', () => {
+    mount(false);
+    document
+      .getElementById('prompts-list')!
+      .insertAdjacentHTML('beforeend', '<li class="prompt-item"></li>');
+    closePromptEditor();
+    expect(document.getElementById('prompts-list')?.classList.contains('hidden')).toBe(false);
+  });
+
+  it('leaves a page without the list setting untouched', () => {
     mount(true);
     closePromptEditor();
     expect(document.getElementById('prompts-list')?.classList.contains('hidden')).toBe(true);

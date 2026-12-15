@@ -74,6 +74,31 @@ class PromptResponse(BaseModel):
     }
 
 
+class PromptSummary(PromptResponse):
+    """One prompt in a list or search page (GET /api/prompts{,/search}).
+
+    A documented, deliberate breaking change from earlier list pages: the
+    ``prompt`` body is no longer sent, only a short ``preview``, so a list
+    page never ships the full content of every prompt. ``prompt`` stays in
+    the schema as a nullable field that is always ``null`` here, so clients
+    written against the old shape keep validating; they read the body from
+    ``GET /api/prompts/{id}``, which still returns ``PromptResponse`` with the
+    full body. See docs/agents/api.md for the migration note.
+    """
+
+    prompt: str | None = Field(
+        None,
+        description=(
+            "Always null in a list page (breaking change, see docs/agents/api.md); "
+            "read GET /api/prompts/{id} for the body"
+        ),
+    )
+    preview: str = Field(
+        default="",
+        description="Short one-line preview of the body (never the full content)",
+    )
+
+
 class PromptListResponse(BaseModel):
     """Response model for listing prompts.
 
@@ -87,13 +112,18 @@ class PromptListResponse(BaseModel):
         has_previous: Whether a previous page is available
     """
 
-    prompts: dict[str, PromptResponse | SkillSummary] = Field(
+    prompts: dict[str, PromptSummary | SkillSummary] = Field(
         ...,
         description=(
-            "Items keyed by ID. A prompt item (item_type='prompt') carries "
-            "`prompt`; a skill item (item_type='skill') is a SkillSummary and "
-            "omits `prompt`."
+            "Items keyed by ID. A prompt item (item_type='prompt') is a "
+            "PromptSummary and carries only a short `preview`; a skill item "
+            "(item_type='skill') is a SkillSummary and omits `prompt` too. "
+            "Fetch GET /api/prompts/{id} for a prompt body."
         ),
+    )
+    order: list[str] = Field(
+        default_factory=list,
+        description="Item IDs in server order (preserves search relevance)",
     )
     page: int = Field(..., description="Current page number (post-normalization)")
     limit: int = Field(..., description="Page size used (post-clamping)")

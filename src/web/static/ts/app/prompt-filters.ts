@@ -330,7 +330,7 @@ export function renderTags(tags: TagInfo[]): void {
     li.appendChild(left);
 
     const countSpan = document.createElement('span');
-    countSpan.className = 'text-xs text-gray-600 dark:text-gray-300';
+    countSpan.className = 'text-xs text-ink-2 dark:text-ink';
     countSpan.textContent = `(${tag.count})`;
     li.appendChild(countSpan);
 

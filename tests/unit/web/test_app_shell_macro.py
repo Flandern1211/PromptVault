@@ -274,6 +274,21 @@ class TestCurrentLocation:
         )
 
 
+class TestThemeToggleAndBreadcrumb:
+    def test_shared_breadcrumb_uses_the_shared_with_me_key(self) -> None:
+        root = render_shell(view="shared", auth_enabled=True)
+        breadcrumb = only(root.find_all("strong", data_i18n="nav.views.sharedWithMe"))
+        assert breadcrumb.text() == "Shared with me"
+
+    def test_theme_toggle_exposes_both_icons_and_its_state(self) -> None:
+        root = render_shell(view="library", auth_enabled=True)
+        button = only(root.find_all("button", id="theme-toggle"))
+        assert button.get("aria-pressed") == "false"
+        assert button.get("title") == "Dark theme"
+        only(button.find_all("span", data_theme_icon="light"))
+        only(button.find_all("span", data_theme_icon="dark"))
+
+
 class TestNewMenu:
     def test_library_views_use_the_existing_buttons(self, library_shell) -> None:
         _, root = library_shell
@@ -297,14 +312,16 @@ class TestNewMenu:
         assert trigger.get("aria-expanded") == "false"
         assert trigger.get("aria-controls") == "new-menu"
 
-    def test_new_is_the_only_blue_filled_control_in_the_banner(self) -> None:
+    def test_new_is_the_only_accent_filled_control_in_the_banner(self) -> None:
         header = only(
             render_shell(
                 section="admin", item="admin-users", is_admin_page=True
             ).find_all("header")
         )
         filled = [
-            n for n in header.walk() if "bg-blue-700" in (n.get("class") or "").split()
+            n
+            for n in header.walk()
+            if {"bg-accent", "bg-accent-solid"} & set((n.get("class") or "").split())
         ]
         assert [n.get("id") for n in filled] == ["new-menu-btn"]
 

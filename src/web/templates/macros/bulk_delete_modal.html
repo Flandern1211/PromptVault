@@ -4,13 +4,13 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 {% macro bulk_delete_modal() %}
 <!-- Bulk Delete Confirmation Modal -->
 <div id="bulk-delete-modal" aria-modal="true" aria-labelledby="bulk-delete-title" role="dialog" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-  <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full">
-    <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
-      <h2 id="bulk-delete-title" class="text-xl font-bold text-gray-900 dark:text-gray-100" data-i18n="trash.move">Move to Trash</h2>
+  <div class="bg-surface dark:bg-canvas rounded-lg shadow-panel max-w-md w-full">
+    <div class="flex items-center justify-between p-6 border-b border-line dark:border-line-strong">
+      <h2 id="bulk-delete-title" class="text-xl font-bold text-ink dark:text-ink" data-i18n="trash.move">Move to Trash</h2>
       <button
         type="button"
         onclick="hideBulkDeleteModal()"
-        class="text-gray-400 hover:text-gray-700 dark:text-gray-300 text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+        class="text-muted-ink hover:text-ink-2 dark:text-ink text-2xl leading-none rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         aria-label="Close modal"
         data-i18n="[aria-label]actions.close"
       >
@@ -18,19 +18,19 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
       </button>
     </div>
     <div class="p-6">
-      <p class="text-sm text-gray-700 dark:text-gray-300 mb-3">
+      <p class="text-sm text-ink-2 dark:text-ink mb-3">
         <span data-i18n="bulkDelete.confirmMessage">Selected items</span>
         <strong id="bulk-delete-count">0</strong>
       </p>
-      <p class="text-sm text-amber-700 bg-amber-50 p-3 rounded-lg" data-i18n="bulkDelete.warningMessage">
+      <p class="text-sm text-warning bg-warning-soft p-3 rounded-lg" data-i18n="bulkDelete.warningMessage">
         You can undo this action or restore these items from Trash within 30 days.
       </p>
     </div>
-    <div class="flex items-center justify-end gap-2 p-6 border-t border-gray-200 dark:border-gray-700">
+    <div class="flex items-center justify-end gap-2 p-6 border-t border-line dark:border-line-strong">
       <button
         type="button"
         id="cancel-bulk-delete-btn"
-        class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+        class="px-4 py-2 text-sm font-medium rounded-lg bg-active dark:bg-canvas text-ink dark:text-ink hover:bg-active transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         data-i18n="actions.cancel"
       >
         Cancel
@@ -38,7 +38,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
       <button
         type="button"
         id="confirm-bulk-delete-btn"
-        class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+        class="px-4 py-2 text-sm font-semibold rounded-lg bg-danger-solid text-white hover:bg-danger-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2"
         data-i18n="trash.move"
       >
         Move to Trash

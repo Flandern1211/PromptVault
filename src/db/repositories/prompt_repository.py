@@ -492,7 +492,8 @@ class PromptRepository(BaseRepository[Prompt]):
             )
             if not ranked:
                 q = q.order_by(
-                    Prompt.updated_at.desc().nullslast(), Prompt.created_at.desc()
+                    Prompt.updated_at.desc().nullslast(),
+                    Prompt.id.desc(),
                 )
             prompts = q.all()
             if case_sensitive:
@@ -538,7 +539,10 @@ class PromptRepository(BaseRepository[Prompt]):
         if not with_rows:
             return SearchPage([], total)
         # Order by most recently updated (must come before limit/offset)
-        q = q.order_by(Prompt.updated_at.desc().nullslast(), Prompt.created_at.desc())
+        q = q.order_by(
+            Prompt.updated_at.desc().nullslast(),
+            Prompt.id.desc(),
+        )
         q = q.offset(offset)
         if limit:
             q = q.limit(limit)

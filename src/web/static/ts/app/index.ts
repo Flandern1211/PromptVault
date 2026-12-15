@@ -30,11 +30,13 @@ import {
   lastSelectedPromptId,
   loadMorePrompts,
   loadPrompts,
-  promptCache,
   requestPromptEditorClose,
   setPaginationPageSize,
 } from './prompt-list';
 import { isConfirmingPromptDiscard } from './prompt-editor-guard';
+import { isEditorPanelOpen, trapEditorPanelFocus } from './editor-panel';
+import { runLibraryShortcut } from './keyboard-shortcuts';
+import { initThemeToggle } from './theme-toggle';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
 import { bindImportSkillTriggers, initNewMenu } from './new-menu';
@@ -62,7 +64,7 @@ import {
   showPromptFieldError,
   getPromptLiveValidationState,
 } from './prompt-form';
-import { handlePromptSubmit, showNewPromptForm } from './prompt-crud';
+import { handlePromptSubmit, showNewPromptForm, syncEditorSaveState } from './prompt-crud';
 import { handleSuggestTags, loadAvailableTags, setupTagAutocomplete } from './tag-autocomplete';
 import {
   hideDiffModal,
@@ -137,17 +139,6 @@ function hideModal(): void {
   }
 }
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  return (
-    !!el &&
-    (el.tagName === 'INPUT' ||
-      el.tagName === 'TEXTAREA' ||
-      el.tagName === 'SELECT' ||
-      el.isContentEditable)
-  );
-}
-
 /** Focus the desktop search box, or open the mobile search overlay when it is hidden. */
 function focusSearch(): void {
   const input = document.getElementById('search-input') as HTMLInputElement | null;
@@ -160,52 +151,23 @@ function focusSearch(): void {
 }
 
 // Keyboard Shortcuts (Phase 6)
+/** The help listener is added once, however often the page sets up again. */
+let helpListenerRegistered = false;
+
 function handleKeyboardShortcuts(event: KeyboardEvent): void {
-  if (event.defaultPrevented || isConfirmingPromptDiscard()) return;
-  // `/` and Ctrl/Cmd + K: focus search (not while typing in a field).
-  const isSlash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey;
-  const isCmdK =
-    (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k';
-  if ((isSlash || isCmdK) && !isTypingTarget(event.target)) {
-    event.preventDefault();
-    focusSearch();
-    return;
-  }
-
-  // Alt+Shift shortcuts use `event.code` because Option/Alt changes `event.key` on macOS.
-  // They are not reserved by Chrome, Firefox or Safari (unlike Cmd/Ctrl + N / H).
-  const isAltShift = event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey;
-
-  // Alt+Shift+H: Open version history for last selected prompt
-  if (isAltShift && event.code === 'KeyH') {
-    event.preventDefault();
-    if (lastSelectedPromptId) {
-      const title =
-        promptCache[lastSelectedPromptId]?.title ?? rowTitle(String(lastSelectedPromptId));
-      showVersionHistoryModal(lastSelectedPromptId, title ?? '');
-    } else {
-      showNotification(t('messages.selectPromptFirst'), 'info');
-    }
-  }
-
-  // Alt+Shift+N: New prompt
-  if (isAltShift && event.code === 'KeyN') {
-    event.preventDefault();
-    showNewPromptForm();
-  }
-
-  // Escape: Close modals.
-  if (event.key === 'Escape') {
-    const versionHistoryModal = document.getElementById('version-history-modal');
-    const promptEditor = document.getElementById('prompt-editor');
-    if (versionHistoryModal && !versionHistoryModal.classList.contains('hidden')) {
-      history.back();
-    } else if (promptEditor && !promptEditor.classList.contains('hidden')) {
-      requestPromptEditorClose();
-    }
-    hideDiffModal();
-    hideRevertConfirmationModal();
-  }
+  // The keys themselves live in keyboard-shortcuts.ts beside the `?` help
+  // they share the document with; this only supplies what they act on.
+  runLibraryShortcut(event, {
+    focusSearch,
+    lastSelectedPromptId: () => lastSelectedPromptId,
+    promptTitle: rowTitle,
+    showVersionHistory: (id, title) => showVersionHistoryModal(id, title),
+    showNewPromptForm,
+    requestPromptEditorClose: () => requestPromptEditorClose(),
+    isConfirmingDiscard: isConfirmingPromptDiscard,
+    isEditorOpen: isEditorPanelOpen,
+    notifySelectPromptFirst: () => showNotification(t('messages.selectPromptFirst'), 'info'),
+  });
 }
 
 let keyboardHelpModal: {
@@ -243,10 +205,10 @@ function showKeyboardShortcutsHelpModal(): void {
 
   if (!keyboardHelpModal) {
     const content = document.createElement('div');
-    content.className = 'space-y-3 text-sm text-gray-700';
+    content.className = 'space-y-3 text-sm text-ink-2';
     // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
     content.innerHTML = html`
-      <p class="text-gray-600">${t('accessibility.keyboardHelp.shortcutsHeading')}</p>
+      <p class="text-ink-2">${t('accessibility.keyboardHelp.shortcutsHeading')}</p>
       <ul class="list-disc list-inside space-y-1">
         <li>
           <strong>/</strong>, <strong>Ctrl/Cmd + K</strong>:
@@ -271,8 +233,8 @@ function showKeyboardShortcutsHelpModal(): void {
           ${t('accessibility.keyboardHelp.shortcutCharacter')}
         </li>
       </ul>
-      <div class="pt-2 border-t border-gray-200">
-        <p class="text-gray-600">${t('accessibility.keyboardHelp.landmarksHeading')}</p>
+      <div class="pt-2 border-t border-line">
+        <p class="text-ink-2">${t('accessibility.keyboardHelp.landmarksHeading')}</p>
         <ul id="keyboard-help-landmarks-list" class="list-disc list-inside space-y-1">
           ${raw(buildLandmarksHelpList())}
         </ul>
@@ -448,13 +410,24 @@ function setupEventListeners(): void {
     });
   }
 
+  initThemeToggle();
+
   // Form handling
   const promptForm = document.getElementById('prompt-form');
   promptForm?.addEventListener('submit', (event) => {
     void handlePromptSubmit(event as SubmitEvent);
   });
+  promptForm?.addEventListener('input', syncEditorSaveState);
+  promptForm?.addEventListener('change', syncEditorSaveState);
   const cancelBtn = document.getElementById('cancel-btn-edit-modal');
   cancelBtn?.addEventListener('click', () => requestPromptEditorClose());
+  document
+    .getElementById('cancel-btn-edit-footer')
+    ?.addEventListener('click', () => requestPromptEditorClose());
+  document.getElementById('prompt-editor')?.addEventListener('keydown', (event) => {
+    const panel = event.currentTarget as HTMLElement;
+    trapEditorPanelFocus(event, panel);
+  });
   const suggestTagsBtn = document.getElementById('suggest-tags-btn');
   suggestTagsBtn?.addEventListener('click', () => {
     void handleSuggestTags();
@@ -570,12 +543,18 @@ function setupEventListeners(): void {
   }
 
   // Keyboard shortcuts
-  document.addEventListener('keydown', handleKeyboardShortcuts);
-  document.addEventListener('promptvault:open-keyboard-help', (event) => {
-    const customEvent = event as CustomEvent<{ markHandled?: () => void }>;
-    customEvent.detail?.markHandled?.();
-    showKeyboardShortcutsHelpModal();
-  });
+  // Capture: this listener and the `?` handler in global-shortcuts both sit on
+  // the document. Capture runs first and stopPropagation keeps every key it
+  // handles from reaching the other one, so no shortcut fires twice.
+  document.addEventListener('keydown', handleKeyboardShortcuts, true);
+  if (!helpListenerRegistered) {
+    helpListenerRegistered = true;
+    document.addEventListener('promptvault:open-keyboard-help', (event) => {
+      const customEvent = event as CustomEvent<{ markHandled?: () => void }>;
+      customEvent.detail?.markHandled?.();
+      showKeyboardShortcutsHelpModal();
+    });
+  }
 
   // Search functionality
   setupSearchEventListeners(clearAllFilters);

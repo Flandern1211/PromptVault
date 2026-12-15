@@ -27,16 +27,16 @@
     <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
     <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
-  <body class="bg-white min-h-screen flex flex-col dark:bg-gray-800">
+  <body class="bg-surface min-h-screen flex flex-col dark:bg-canvas">
     <a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent"
       >Skip to main content</a
     >
-    <header class="bg-white border-b border-gray-200 dark:bg-gray-800 dark:border-gray-700" role="banner" aria-label="Site header">
+    <header class="bg-surface border-b border-line dark:bg-canvas dark:border-line-strong" role="banner" aria-label="Site header">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
           <a
             href="/"
-            class="inline-flex focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 rounded-lg"
+            class="inline-flex focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-lg"
             aria-label="PromptVault home"
             data-i18n="[aria-label]accessibility.labels.home"
           >
@@ -44,7 +44,7 @@
               src="/static/images/promptvault_logo_frontend.webp"
               alt=""
               aria-hidden="true"
-              class="h-8 w-8 border-2 border-gray-400 rounded-lg shadow-lg dark:border-gray-600"
+              class="h-8 w-8 border-2 border-line-strong rounded-lg shadow-popover dark:border-line-strong"
             />
           </a>
           <div class="flex items-center gap-2">
@@ -62,12 +62,12 @@
       role="main"
       class="min-h-screen flex flex-col items-center justify-center px-4 py-8 flex-1"
     >
-      <h1 class="text-4xl font-bold text-gray-900 mb-2 dark:text-gray-100">Create Account</h1>
+      <h1 class="text-4xl font-bold text-ink mb-2 dark:text-ink">Create Account</h1>
       <!-- Logo/Header Section -->
       <div class="text-center mb-8">
         <a
           href="/"
-          class="inline-flex focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 rounded-lg"
+          class="inline-flex focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-lg"
           aria-label="PromptVault home"
           data-i18n="[aria-label]accessibility.labels.home"
         >
@@ -75,10 +75,10 @@
             src="/static/images/promptvault_logo_frontend.webp"
             alt=""
             aria-hidden="true"
-            class="h-14 w-14 mx-auto mb-4 border-2 border-gray-400 rounded-lg shadow-lg dark:border-gray-600"
+            class="h-14 w-14 mx-auto mb-4 border-2 border-line-strong rounded-lg shadow-popover dark:border-line-strong"
           />
         </a>
-        <p class="text-gray-700 dark:text-gray-300" data-i18n="auth.register.subtitle">Register for a new account</p>
+        <p class="text-ink-2 dark:text-ink" data-i18n="auth.register.subtitle">Register for a new account</p>
       </div>
 
       <!-- Register Card -->
@@ -96,11 +96,11 @@
           <div>
             <label
               for="username"
-              class="block text-sm font-medium text-gray-900 mb-2 dark:text-gray-100"
+              class="block text-sm font-medium text-ink mb-2 dark:text-ink"
               data-i18n="auth.register.username"
             >
               Username
-              <span aria-label="required" class="text-red-600 ml-1">*</span>
+              <span aria-label="required" class="text-danger ml-1">*</span>
             </label>
             <input
               type="text"
@@ -114,10 +114,10 @@
               autocomplete="username"
               aria-required="true"
               aria-describedby="username-error username-help"
-              class="w-full px-3 py-2 text-sm text-gray-900 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:text-gray-100 dark:border-gray-500"
+              class="w-full px-3 py-2 text-sm text-ink border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:text-ink dark:border-faint"
             />
             <p
-              class="text-xs text-gray-700 mt-1 dark:text-gray-300"
+              class="text-xs text-ink-2 mt-1 dark:text-ink"
               id="username-help"
               data-i18n="auth.register.usernameHelp"
             >
@@ -125,7 +125,7 @@
             </p>
             <p
               id="username-error"
-              class="text-red-700 text-xs mt-1 hidden"
+              class="text-danger text-xs mt-1 hidden"
               role="alert"
               aria-live="assertive"
             ></p>
@@ -135,11 +135,11 @@
           <div>
             <label
               for="email"
-              class="block text-sm font-medium text-gray-900 mb-2 dark:text-gray-100"
+              class="block text-sm font-medium text-ink mb-2 dark:text-ink"
               data-i18n="auth.register.email"
             >
               Email
-              <span aria-label="required" class="text-red-600 ml-1">*</span>
+              <span aria-label="required" class="text-danger ml-1">*</span>
             </label>
             <input
               type="email"
@@ -150,11 +150,11 @@
               autocomplete="email"
               aria-required="true"
               aria-describedby="email-error"
-              class="w-full px-3 py-2 text-sm text-gray-900 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:text-gray-100 dark:border-gray-500"
+              class="w-full px-3 py-2 text-sm text-ink border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:text-ink dark:border-faint"
             />
             <p
               id="email-error"
-              class="text-red-700 text-xs mt-1 hidden"
+              class="text-danger text-xs mt-1 hidden"
               role="alert"
               aria-live="assertive"
             ></p>
@@ -164,11 +164,11 @@
           <div>
             <label
               for="password"
-              class="block text-sm font-medium text-gray-900 mb-2 dark:text-gray-100"
+              class="block text-sm font-medium text-ink mb-2 dark:text-ink"
               data-i18n="auth.register.password"
             >
               Password
-              <span aria-label="required" class="text-red-600 ml-1">*</span>
+              <span aria-label="required" class="text-danger ml-1">*</span>
             </label>
             <div class="relative">
               <input
@@ -180,12 +180,12 @@
                 autocomplete="new-password"
                 aria-required="true"
                 aria-describedby="password-hint password-error password-strength password-policy"
-                class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-gray-900 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:text-gray-100 dark:border-gray-500"
+                class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-ink border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:text-ink dark:border-faint"
               />
               <button
                 type="button"
                 id="toggle-password"
-                class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-gray-700 hover:text-gray-900 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-300 dark:hover:text-gray-100"
+                class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-ink-2 hover:text-ink transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink dark:text-ink"
                 aria-label="Toggle password visibility"
                 data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
                 aria-pressed="false"
@@ -194,17 +194,17 @@
                 ⊙
               </button>
             </div>
-            <p id="password-hint" class="text-xs text-gray-700 mt-1 dark:text-gray-300">Minimum 12 characters.</p>
+            <p id="password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">Minimum 12 characters.</p>
             <!-- Password Strength Indicator -->
             <div id="password-strength" class="mt-2" aria-live="polite">
-              <div class="h-2 bg-gray-200 rounded-full overflow-hidden dark:bg-gray-700">
+              <div class="h-2 bg-active rounded-full overflow-hidden dark:bg-canvas">
                 <div id="strength-bar-fill" class="h-full transition-all duration-300 w-0"></div>
               </div>
               <div id="strength-text" class="text-xs mt-1"></div>
             </div>
             <p
               id="password-error"
-              class="text-red-700 text-xs mt-1 hidden"
+              class="text-danger text-xs mt-1 hidden"
               role="alert"
               aria-live="assertive"
             ></p>
@@ -214,11 +214,11 @@
           <div>
             <label
               for="confirm-password"
-              class="block text-sm font-medium text-gray-900 mb-2 dark:text-gray-100"
+              class="block text-sm font-medium text-ink mb-2 dark:text-ink"
               data-i18n="auth.register.confirmPassword"
             >
               Confirm Password
-              <span aria-label="required" class="text-red-600 ml-1">*</span>
+              <span aria-label="required" class="text-danger ml-1">*</span>
             </label>
             <div class="relative">
               <input
@@ -230,12 +230,12 @@
                 autocomplete="new-password"
                 aria-required="true"
                 aria-describedby="confirm-password-hint confirm-password-error"
-                class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-gray-900 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:text-gray-100 dark:border-gray-500"
+                class="w-full min-h-11 px-3 py-2 pr-14 text-sm text-ink border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:text-ink dark:border-faint"
               />
               <button
                 type="button"
                 id="toggle-confirm-password"
-                class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-gray-700 hover:text-gray-900 transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-300 dark:hover:text-gray-100"
+                class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center text-ink-2 hover:text-ink transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-ink dark:text-ink"
                 aria-label="Toggle password visibility"
                 data-i18n="[aria-label]accessibility.labels.togglePasswordVisibility"
                 aria-pressed="false"
@@ -244,43 +244,43 @@
                 ⊙
               </button>
             </div>
-            <p id="confirm-password-hint" class="text-xs text-gray-700 mt-1 dark:text-gray-300">
+            <p id="confirm-password-hint" class="text-xs text-ink-2 mt-1 dark:text-ink">
               Must match the password field.
             </p>
             <p
               id="confirm-password-error"
-              class="text-red-700 text-xs mt-1 hidden"
+              class="text-danger text-xs mt-1 hidden"
               role="alert"
               aria-live="assertive"
             ></p>
           </div>
 
           <!-- Password Policy Requirements -->
-          <div id="password-policy" class="bg-gray-50 border border-gray-200 rounded-md p-4 dark:bg-gray-900 dark:border-gray-700">
+          <div id="password-policy" class="bg-canvas border border-line rounded-md p-4 dark:bg-canvas dark:border-line-strong">
             <h2
-              class="text-sm font-medium text-gray-900 mb-2 dark:text-gray-100"
+              class="text-sm font-medium text-ink mb-2 dark:text-ink"
               data-i18n="auth.register.passwordPolicy"
             >
               Password Requirements:
             </h2>
             <ul class="space-y-1 text-sm">
-              <li id="policy-length" class="flex items-center text-gray-700 dark:text-gray-300">
+              <li id="policy-length" class="flex items-center text-ink-2 dark:text-ink">
                 <span class="policy-icon mr-2">○</span>
                 <span data-i18n="auth.register.policyLength">At least 12 characters</span>
               </li>
-              <li id="policy-uppercase" class="flex items-center text-gray-700 dark:text-gray-300">
+              <li id="policy-uppercase" class="flex items-center text-ink-2 dark:text-ink">
                 <span class="policy-icon mr-2">○</span>
                 <span data-i18n="auth.register.policyUppercase">At least one uppercase letter</span>
               </li>
-              <li id="policy-lowercase" class="flex items-center text-gray-700 dark:text-gray-300">
+              <li id="policy-lowercase" class="flex items-center text-ink-2 dark:text-ink">
                 <span class="policy-icon mr-2">○</span>
                 <span data-i18n="auth.register.policyLowercase">At least one lowercase letter</span>
               </li>
-              <li id="policy-digit" class="flex items-center text-gray-700 dark:text-gray-300">
+              <li id="policy-digit" class="flex items-center text-ink-2 dark:text-ink">
                 <span class="policy-icon mr-2">○</span>
                 <span data-i18n="auth.register.policyDigit">At least one number</span>
               </li>
-              <li id="policy-special" class="flex items-center text-gray-700 dark:text-gray-300">
+              <li id="policy-special" class="flex items-center text-ink-2 dark:text-ink">
                 <span class="policy-icon mr-2">○</span>
                 <span data-i18n="auth.register.policySpecial">At least one special character</span>
               </li>
@@ -291,7 +291,7 @@
           <div class="border-t pt-4 mt-4">
             <button
               type="submit"
-              class="w-full px-4 py-3 bg-blue-800 text-white font-medium rounded-md hover:bg-blue-900 hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2"
+              class="w-full px-4 py-3 bg-accent-solid text-white font-medium rounded-md hover:bg-accent-solid-hover hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
               data-i18n="auth.register.registerButton"
             >
               Register
@@ -299,11 +299,11 @@
           </div>
 
           <!-- Links -->
-          <p class="text-center text-gray-700 text-sm pt-2 dark:text-gray-300">
+          <p class="text-center text-ink-2 text-sm pt-2 dark:text-ink">
             <span data-i18n="auth.register.alreadyHaveAccount">Already have an account?</span>
             <a
               href="/auth/login"
-              class="text-blue-900 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200 font-medium ml-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded"
+              class="text-accent hover:text-accent dark:text-accent dark:text-accent font-medium ml-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded"
               data-i18n="auth.register.login"
               tabindex="0"
             >

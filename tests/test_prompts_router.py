@@ -122,6 +122,44 @@ def owned_prompt_id(api_client, api_auth_headers):
     return response.json()["prompt_id"]
 
 
+def test_list_and_search_return_preview_without_prompt_body(
+    api_client, api_auth_headers
+):
+    token = "PreviewNeedle"
+    body = f"{token} first line\n" + ("x" * 400)
+    created = api_client.post(
+        "/api/prompts",
+        headers=api_auth_headers,
+        data={
+            "title": "Preview contract",
+            "prompt": body,
+            "category": "",
+            "tags": "",
+            "semantic_version": "1.2.3",
+        },
+    )
+    assert created.status_code == 201
+    prompt_id = str(created.json()["prompt_id"])
+
+    for url in ("/api/prompts", f"/api/prompts/search?search={token}"):
+        response = api_client.get(url, headers=api_auth_headers)
+        assert response.status_code == 200
+        payload = response.json()
+        summary = payload["prompts"][prompt_id]
+        # The body is never sent in a list; the key stays as an explicit null
+        # so clients written against the old shape keep parsing (see
+        # docs/agents/api.md).
+        assert summary["prompt"] is None
+        assert summary["preview"].startswith(token)
+        assert len(summary["preview"]) <= 161
+        assert summary["semantic_version"] == "1.2.3"
+        assert prompt_id in payload["order"]
+
+    detail = api_client.get(f"/api/prompts/{prompt_id}", headers=api_auth_headers)
+    assert detail.status_code == 200
+    assert detail.json()["prompt"] == body
+
+
 class TestOwnershipEnforcement:
     """Single-prompt writes enforce visibility and ownership."""
 

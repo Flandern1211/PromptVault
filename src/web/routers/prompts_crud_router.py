@@ -13,7 +13,16 @@ original file.
 import logging
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    Body,
+    Depends,
+    Form,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -36,6 +45,7 @@ from src.web.dependencies.trash_session import issue_trash_binding
 from src.web.middleware.rate_limit import bulk_limit, limiter, write_limit
 from src.web.models.requests import (
     BulkDeleteRequest,
+    FavoriteRequest,
     PromptCreateRequest,
     PromptUpdateRequest,
 )
@@ -646,9 +656,11 @@ async def delete_prompt(
     - Owner can toggle favorite on their own prompts
     - Users cannot toggle favorites on other users' prompts
 
-    **Behavior:**
-    - Toggles favorite boolean flag
-    - Returns new favorite status
+    **Body (optional):**
+    - `{"favorite": true|false}` stores that exact value, so a retry is
+      idempotent; clients should send it.
+    - No body keeps the legacy behaviour of flipping the stored flag.
+    - Returns the stored favorite status
     """,
     responses={
         200: {"description": "Favorite toggled successfully"},
@@ -659,6 +671,7 @@ async def delete_prompt(
 )
 async def toggle_favorite(
     prompt_id: int,
+    payload: FavoriteRequest | None = Body(None),
     user: User = Depends(get_current_user_or_default),
     db: Session = Depends(get_db),
 ):
@@ -666,11 +679,12 @@ async def toggle_favorite(
 
     Args:
         prompt_id: Prompt ID
+        payload: Explicit value to store, or None to flip the stored flag
         user: Authenticated user
         db: Database session
 
     Returns:
-        dict: Success response with new favorite status
+        dict: Success response with the stored favorite status
 
     Raises:
         HTTPException: 404 if not found, 403 if not owner
@@ -694,8 +708,8 @@ async def toggle_favorite(
     # Check ownership (only owner can toggle favorite)
     check_prompt_ownership(existing_prompt, user)
 
-    # Toggle favorite
-    new_favorite_status = not existing_prompt.favorite
+    # An explicit value makes a retried request idempotent; no body still flips.
+    new_favorite_status = payload.favorite if payload else not existing_prompt.favorite
     prompt_repo.update(
         prompt_id,
         favorite=new_favorite_status,

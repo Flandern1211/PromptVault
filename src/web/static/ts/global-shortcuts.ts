@@ -65,10 +65,10 @@ function isQuestionShortcut(event: KeyboardEvent): boolean {
 function openFallbackKeyboardHelpModal(): void {
   if (!fallbackHelpModal) {
     const content = document.createElement('div');
-    content.className = 'space-y-3 text-sm text-gray-700';
+    content.className = 'space-y-3 text-sm text-ink-2';
     // eslint-disable-next-line no-restricted-properties -- structurally escaped via html`` tagged template (utils/safe-html.ts)
     content.innerHTML = html`
-      <p class="text-gray-600">${t('accessibility.keyboardHelp.shortcutsHeading')}</p>
+      <p class="text-ink-2">${t('accessibility.keyboardHelp.shortcutsHeading')}</p>
       <ul class="list-disc list-inside space-y-1">
         <li><strong>?</strong>: ${t('accessibility.keyboardHelp.shortcutQuestion')}</li>
         <li><strong>Escape</strong>: ${t('accessibility.keyboardHelp.shortcutEscape')}</li>
@@ -76,9 +76,9 @@ function openFallbackKeyboardHelpModal(): void {
         <li><strong>Enter</strong>: ${t('accessibility.keyboardHelp.shortcutListEnter')}</li>
         <li><strong>Escape</strong>: ${t('accessibility.keyboardHelp.shortcutPaneEscape')}</li>
       </ul>
-      <div class="pt-2 border-t border-gray-200">
-        <p class="text-gray-600">${t('accessibility.keyboardHelp.fallbackNoteHeading')}</p>
-        <p class="text-gray-600">${t('accessibility.keyboardHelp.fallbackNoteBody')}</p>
+      <div class="pt-2 border-t border-line">
+        <p class="text-ink-2">${t('accessibility.keyboardHelp.fallbackNoteHeading')}</p>
+        <p class="text-ink-2">${t('accessibility.keyboardHelp.fallbackNoteBody')}</p>
       </div>
     `;
 
@@ -108,7 +108,10 @@ function openFallbackKeyboardHelpModal(): void {
   fallbackHelpModal.open();
 }
 
+// `?` opens the help and nothing else acts on it. A key another handler has
+// already taken (defaultPrevented) is left alone: one press, one action.
 document.addEventListener('keydown', (event: KeyboardEvent) => {
+  if (event.defaultPrevented) return;
   if (document.readyState !== 'loading') {
     ensureKeyboardNavigationAnnouncer();
   }

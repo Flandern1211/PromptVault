@@ -24,26 +24,26 @@
     <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
     <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
   </head>
-  <body class="import-export-page bg-gray-50 min-h-screen dark:bg-gray-900">
+  <body class="import-export-page bg-canvas min-h-screen dark:bg-canvas">
     <div class="min-h-screen flex flex-col">
       {{ app_shell.shell(view=view, section=section, item=item, auth_enabled=auth_enabled, is_admin_page=is_admin_page) }}
 
       <!-- Main Content -->
       <main id="main-content" role="main" class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-        <h1 class="text-3xl font-bold text-gray-900 mb-2 dark:text-gray-100" data-i18n="importExport.title">
+        <h1 class="text-3xl font-bold text-ink mb-2 dark:text-ink" data-i18n="importExport.title">
           Import & Export
         </h1>
         <!-- Page Header -->
         <div class="mb-8">
-          <p class="text-gray-700 dark:text-gray-300" data-i18n="importExport.description">
+          <p class="text-ink-2 dark:text-ink" data-i18n="importExport.description">
             Manage your prompt data with comprehensive import and export capabilities
           </p>
           <div
             id="skills-excluded-notice"
             role="note"
-            class="mt-4 flex items-start gap-3 rounded-lg border-l-4 border-amber-500 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-400 dark:bg-amber-900/30 dark:text-amber-100"
+            class="mt-4 flex items-start gap-3 rounded-lg border-l-4 border-warning bg-warning-soft px-4 py-3 text-warning dark:border-warning dark:bg-canvas/30 dark:text-warning"
           >
-            <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <svg class="mt-0.5 h-5 w-5 shrink-0 text-warning dark:text-warning" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
               <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 6a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 6zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
             </svg>
             <div class="text-sm">
@@ -60,8 +60,8 @@
         <!-- Export & Import Cards -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           <!-- Export Section -->
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="importExport.exportTitle">
+          <div class="bg-surface rounded-lg shadow p-6 dark:bg-canvas">
+            <h2 class="text-xl font-bold text-ink mb-6 dark:text-ink" data-i18n="importExport.exportTitle">
               Export Prompts
             </h2>
 
@@ -76,14 +76,14 @@
               <div>
                 <label
                   for="export-format"
-                  class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                  class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                   data-i18n="importExport.exportFormat"
                   >Export Format</label
                 >
                 <select
                   id="export-format"
                   name="export_format"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong bg-surface dark:bg-canvas text-ink dark:text-ink"
                 >
                   <option value="csv">CSV - Comma-separated values</option>
                   <option value="markdown">Markdown - Human-readable format</option>
@@ -97,9 +97,9 @@
                     type="checkbox"
                     id="include-favorites"
                     name="include_favorites"
-                    class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                    class="size-6 text-accent border-line-strong rounded focus:ring-accent dark:border-line-strong text-ink dark:text-ink"
                   />
-                  <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="importExport.includeFavorites"
+                  <span class="text-sm text-ink-2 dark:text-ink" data-i18n="importExport.includeFavorites"
                     >Include only favorite prompts</span
                   >
                 </label>
@@ -109,16 +109,16 @@
                     id="include-metadata"
                     name="include_metadata"
                     checked
-                    class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                    class="size-6 text-accent border-line-strong rounded focus:ring-accent dark:border-line-strong text-ink dark:text-ink"
                   />
-                  <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="importExport.includeMetadata"
+                  <span class="text-sm text-ink-2 dark:text-ink" data-i18n="importExport.includeMetadata"
                     >Include metadata (tags, categories)</span
                   >
                 </label>
               </div>
 
               <p
-                class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 dark:text-amber-200 dark:bg-amber-900/30 dark:border-amber-800"
+                class="text-sm text-warning bg-warning-soft border border-warning rounded-md px-3 py-2 dark:text-warning dark:bg-canvas/30 dark:border-warning"
                 data-i18n="importExport.sharingNotIncluded"
               >
                 Exported files do not include sharing permissions or access settings. To preserve these, use a full
@@ -128,7 +128,7 @@
               <div>
                 <label
                   for="export-filename"
-                  class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                  class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                   data-i18n="importExport.filename"
                   >Filename</label
                 >
@@ -141,10 +141,10 @@
                   maxlength="255"
                   pattern="[A-Za-z0-9_\-]+(\.(csv|json|md|markdown))?"
                   aria-describedby="export-filename-error"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
                 />
                 <p
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   id="export-filename-error"
                   role="alert"
                   aria-live="assertive"
@@ -156,7 +156,7 @@
                   <button
                     type="button"
                     name="export_action"
-                    class="flex-1 px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                    class="flex-1 px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                     onclick="performExport()"
                     data-i18n="importExport.exportBtn"
                   >
@@ -165,7 +165,7 @@
                   <button
                     type="button"
                     name="preview_export"
-                    class="px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+                    class="px-4 py-2 text-sm font-medium bg-active text-ink hover:bg-active rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 dark:bg-canvas dark:text-ink dark:hover:bg-canvas"
                     onclick="previewExport()"
                     data-i18n="importExport.previewBtn"
                   >
@@ -174,7 +174,7 @@
                   <button
                     type="button"
                     name="clear_export"
-                    class="px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+                    class="px-4 py-2 text-sm font-medium bg-active text-ink hover:bg-active rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 dark:bg-canvas dark:text-ink dark:hover:bg-canvas"
                     onclick="clearExportSettings()"
                     data-i18n="importExport.clearBtn"
                   >
@@ -184,21 +184,21 @@
               </div>
 
               <div class="hidden" id="export-progress">
-                <div class="h-2 bg-gray-200 rounded overflow-hidden mt-2 dark:bg-gray-700">
+                <div class="h-2 bg-active rounded overflow-hidden mt-2 dark:bg-canvas">
                   <div
-                    class="h-full bg-blue-600 transition-all duration-300"
+                    class="h-full bg-accent-solid transition-all duration-300"
                     id="export-progress-fill"
                     style="width: 0%"
                   ></div>
                 </div>
-                <p id="export-status" class="text-sm text-blue-600 mt-1"></p>
+                <p id="export-status" class="text-sm text-accent mt-1"></p>
               </div>
             </form>
           </div>
 
           <!-- Import Section -->
-          <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-            <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="importExport.importTitle">
+          <div class="bg-surface rounded-lg shadow p-6 dark:bg-canvas">
+            <h2 class="text-xl font-bold text-ink mb-6 dark:text-ink" data-i18n="importExport.importTitle">
               Import Prompts
             </h2>
 
@@ -213,11 +213,11 @@
               <div>
                 <label
                   for="import-file"
-                  class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                  class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                   data-i18n="importExport.selectFile"
                   >Select File</label
                 >
-                <div id="import-file-help" class="text-sm text-gray-700 mb-3 dark:text-gray-300">
+                <div id="import-file-help" class="text-sm text-ink-2 mb-3 dark:text-ink">
                   <p class="mb-2">Supported formats: CSV, JSON, Markdown (.csv, .json, .md, .markdown)</p>
                   <p>Maximum file size: 10MB</p>
                 </div>
@@ -228,10 +228,10 @@
                   accept=".csv,.json,.md,.markdown"
                   aria-describedby="import-file-help import-file-error"
                   aria-errormessage="import-file-error"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-medium file:bg-accent-soft file:text-accent hover:file:bg-accent-soft dark:border-line-strong text-ink dark:text-ink"
                 />
                 <p
-                  class="text-red-600 text-xs mt-1"
+                  class="text-danger text-xs mt-1"
                   id="import-file-error"
                   role="alert"
                   aria-live="assertive"
@@ -245,9 +245,9 @@
                     id="import-merge"
                     name="import_merge"
                     checked
-                    class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                    class="size-6 text-accent border-line-strong rounded focus:ring-accent dark:border-line-strong text-ink dark:text-ink"
                   />
-                  <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="importExport.mergeData"
+                  <span class="text-sm text-ink-2 dark:text-ink" data-i18n="importExport.mergeData"
                     >Merge with existing data</span
                   >
                 </label>
@@ -257,9 +257,9 @@
                     id="import-validate"
                     name="import_validate"
                     checked
-                    class="size-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 text-gray-900 dark:text-gray-100"
+                    class="size-6 text-accent border-line-strong rounded focus:ring-accent dark:border-line-strong text-ink dark:text-ink"
                   />
-                  <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="importExport.validateData"
+                  <span class="text-sm text-ink-2 dark:text-ink" data-i18n="importExport.validateData"
                     >Validate data before import</span
                   >
                 </label>
@@ -268,7 +268,7 @@
               <div>
                 <label
                   for="import-mode"
-                  class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+                  class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
                   data-i18n="importExport.importMode"
                   >Import Mode</label
                 >
@@ -276,7 +276,7 @@
                   id="import-mode"
                   name="import_mode"
                   aria-describedby="import-mode-help"
-                  class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                  class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong bg-surface dark:bg-canvas text-ink dark:text-ink"
                 >
                   <option value="append" data-i18n="importExport.modeAppend">
                     Append to existing
@@ -288,7 +288,7 @@
                 </select>
                 <p
                   id="import-mode-help"
-                  class="text-xs text-gray-700 mt-1 dark:text-gray-300"
+                  class="text-xs text-ink-2 mt-1 dark:text-ink"
                   data-i18n="importExport.modeHelp"
                 >
                   Append adds new prompts and keeps current ones (creating duplicates if titles
@@ -303,7 +303,7 @@
                   <button
                     type="button"
                     name="import_action"
-                    class="flex-1 px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+                    class="flex-1 px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                     onclick="performImport()"
                     data-i18n="importExport.importBtn"
                   >
@@ -312,7 +312,7 @@
                   <button
                     type="button"
                     name="preview_import"
-                    class="px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+                    class="px-4 py-2 text-sm font-medium bg-active text-ink hover:bg-active rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 dark:bg-canvas dark:text-ink dark:hover:bg-canvas"
                     onclick="previewImport()"
                     data-i18n="importExport.previewBtn"
                   >
@@ -322,33 +322,33 @@
               </div>
 
               <div class="hidden" id="import-progress">
-                <div class="h-2 bg-gray-200 rounded overflow-hidden mt-2 dark:bg-gray-700">
+                <div class="h-2 bg-active rounded overflow-hidden mt-2 dark:bg-canvas">
                   <div
-                    class="h-full bg-blue-600 transition-all duration-300"
+                    class="h-full bg-accent-solid transition-all duration-300"
                     id="import-progress-fill"
                     style="width: 0%"
                   ></div>
                 </div>
-                <p id="import-status" class="text-sm text-blue-600 mt-1"></p>
+                <p id="import-status" class="text-sm text-accent mt-1"></p>
               </div>
             </form>
           </div>
         </div>
 
         <!-- Preview Panel -->
-        <div class="hidden bg-white rounded-lg shadow p-6 mb-8 dark:bg-gray-800" id="preview-panel">
-          <h2 class="text-xl font-bold text-gray-900 mb-4 dark:text-gray-100" data-i18n="importExport.previewTitle">
+        <div class="hidden bg-surface rounded-lg shadow p-6 mb-8 dark:bg-canvas" id="preview-panel">
+          <h2 class="text-xl font-bold text-ink mb-4 dark:text-ink" data-i18n="importExport.previewTitle">
             Preview
           </h2>
           <div
-            class="bg-gray-50 rounded p-4 mb-4 font-mono text-sm overflow-auto max-h-96 dark:bg-gray-900"
+            class="bg-canvas rounded p-4 mb-4 font-mono text-sm overflow-auto max-h-96 dark:bg-canvas"
             id="preview-content"
           ></div>
           <div class="flex gap-2 items-center justify-end">
             <button
               type="button"
               name="cancel_preview"
-              class="px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 hover:bg-gray-300 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+              class="px-4 py-2 text-sm font-medium bg-active text-ink hover:bg-active rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 dark:bg-canvas dark:text-ink dark:hover:bg-canvas"
               onclick="cancelPreview()"
               id="cancel-btn-import-preview"
             >
@@ -357,7 +357,7 @@
             <button
               type="button"
               name="confirm_operation"
-              class="px-4 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+              class="px-4 py-2 text-sm font-semibold bg-accent-solid hover:bg-accent-solid-hover text-white rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               onclick="confirmOperation()"
               id="confirm-btn"
             >
@@ -367,49 +367,49 @@
         </div>
 
         <!-- Statistics Panel -->
-        <div class="bg-white rounded-lg shadow p-6 dark:bg-gray-800">
-          <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-gray-100" data-i18n="importExport.statisticsTitle">
+        <div class="bg-surface rounded-lg shadow p-6 dark:bg-canvas">
+          <h2 class="text-xl font-bold text-ink mb-6 dark:text-ink" data-i18n="importExport.statisticsTitle">
             Statistics & History
           </h2>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div>
-              <h3 class="font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="importExport.currentStats">
+              <h3 class="font-semibold text-ink mb-4 dark:text-ink" data-i18n="importExport.currentStats">
                 Current Data
               </h3>
               <div class="space-y-3">
-                <div class="flex justify-between py-2 border-b border-gray-200 dark:border-gray-700">
-                  <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="importExport.totalPrompts"
+                <div class="flex justify-between py-2 border-b border-line dark:border-line-strong">
+                  <span class="text-sm text-ink-2 dark:text-ink" data-i18n="importExport.totalPrompts"
                     >Total Prompts:</span
                   >
-                  <span class="text-sm font-medium text-gray-900 dark:text-gray-100" id="total-prompts">-</span>
+                  <span class="text-sm font-medium text-ink dark:text-ink" id="total-prompts">-</span>
                 </div>
-                <div class="flex justify-between py-2 border-b border-gray-200 dark:border-gray-700">
-                  <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="importExport.totalCategories"
+                <div class="flex justify-between py-2 border-b border-line dark:border-line-strong">
+                  <span class="text-sm text-ink-2 dark:text-ink" data-i18n="importExport.totalCategories"
                     >Categories:</span
                   >
-                  <span class="text-sm font-medium text-gray-900 dark:text-gray-100" id="total-categories">-</span>
+                  <span class="text-sm font-medium text-ink dark:text-ink" id="total-categories">-</span>
                 </div>
-                <div class="flex justify-between py-2 border-b border-gray-200 dark:border-gray-700">
-                  <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="importExport.totalTags"
+                <div class="flex justify-between py-2 border-b border-line dark:border-line-strong">
+                  <span class="text-sm text-ink-2 dark:text-ink" data-i18n="importExport.totalTags"
                     >Tags:</span
                   >
-                  <span class="text-sm font-medium text-gray-900 dark:text-gray-100" id="total-tags">-</span>
+                  <span class="text-sm font-medium text-ink dark:text-ink" id="total-tags">-</span>
                 </div>
                 <div class="flex justify-between py-2">
-                  <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="importExport.favoritePrompts"
+                  <span class="text-sm text-ink-2 dark:text-ink" data-i18n="importExport.favoritePrompts"
                     >Favorite Prompts:</span
                   >
-                  <span class="text-sm font-medium text-gray-900 dark:text-gray-100" id="favorite-prompts">-</span>
+                  <span class="text-sm font-medium text-ink dark:text-ink" id="favorite-prompts">-</span>
                 </div>
               </div>
             </div>
             <div>
-              <h3 class="font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="importExport.recentActivity">
+              <h3 class="font-semibold text-ink mb-4 dark:text-ink" data-i18n="importExport.recentActivity">
                 Recent Activity
               </h3>
-              <div id="activity-history" class="border-b border-gray-200 py-3 dark:border-gray-600">
-                <div class="text-sm text-gray-700 dark:text-gray-300" data-i18n="importExport.noRecentActivity">No recent activity</div>
-                <div class="text-xs text-gray-700 dark:text-gray-300" data-i18n="importExport.activityNotImplemented">Activity tracking not yet implemented</div>
+              <div id="activity-history" class="border-b border-line py-3 dark:border-line-strong">
+                <div class="text-sm text-ink-2 dark:text-ink" data-i18n="importExport.noRecentActivity">No recent activity</div>
+                <div class="text-xs text-ink-2 dark:text-ink" data-i18n="importExport.activityNotImplemented">Activity tracking not yet implemented</div>
               </div>
             </div>
           </div>

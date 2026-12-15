@@ -6,6 +6,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { initFiltersToolbar, syncFiltersToolbar } from '../filters-toolbar';
+import { setupScrollIndicators } from '@/utils/dom';
 
 let compact = true;
 let onChange: () => void = () => {};
@@ -39,19 +40,22 @@ beforeEach(() => {
       <div class="scrollable-fade-wrapper"><ul id="categories-list-mobile"><li>HR</li></ul></div>
       <ul id="tags-list-mobile"><li>draft</li></ul>
     </div>
-    <div id="library-search-slot-toolbar"></div>
     ${disclosure('category')}
     ${disclosure('tags')}`;
   initFiltersToolbar();
 });
 
 describe('moving the controls', () => {
-  it('hosts the single search input and the filter lists at toolbar width', () => {
-    expect(el('library-search-slot-toolbar').contains(el('search-input'))).toBe(true);
+  it('leaves search in the header at toolbar width', () => {
+    expect(el('sidebar').contains(el('search-input'))).toBe(true);
+    expect(document.querySelectorAll('#search-input')).toHaveLength(1);
+    expect(document.querySelector('#library-search-slot-toolbar')).toBeNull();
+  });
+
+  it('hosts the filter lists at toolbar width', () => {
     expect(el('toolbar-category-panel').contains(el('categories-list-mobile'))).toBe(true);
     expect(el('toolbar-category-panel').querySelector('.scrollable-fade-wrapper')).not.toBeNull();
     expect(el('toolbar-tags-panel').contains(el('tags-list-mobile'))).toBe(true);
-    expect(document.querySelectorAll('#search-input')).toHaveLength(1);
   });
 
   it('puts them back outside that width', () => {
@@ -109,5 +113,49 @@ describe('disclosures', () => {
     expect(el('toolbar-category-btn').dataset.active).toBe('false');
     expect(el('toolbar-tags-btn').dataset.active).toBe('true');
     expect(el('toolbar-tags-btn').textContent).toContain('· 1');
+  });
+});
+
+describe('scroll-fade wrappers', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      }
+    );
+  });
+
+  it('moves a wrapper added after the toolbar started', () => {
+    document.body.innerHTML = `
+      <div id="panel">
+        <ul id="categories-list-mobile"><li>HR</li></ul>
+        <ul id="tags-list-mobile"><li>draft</li></ul>
+      </div>
+      ${disclosure('category')}
+      ${disclosure('tags')}`;
+    // The list page wraps the filters after the toolbar has started.
+    compact = true;
+    initFiltersToolbar();
+    setupScrollIndicators(el('categories-list-mobile'));
+    setupScrollIndicators(el('tags-list-mobile'));
+    compact = false;
+    onChange();
+    compact = true;
+    onChange();
+    expect(el('toolbar-category-panel').querySelector('.scrollable-fade-wrapper')).not.toBeNull();
+    expect(el('toolbar-category-panel').contains(el('categories-list-mobile'))).toBe(true);
+    expect(el('toolbar-tags-panel').contains(el('tags-list-mobile'))).toBe(true);
+  });
+
+  it('moves the wrapper back outside the toolbar width', () => {
+    setupScrollIndicators(el('categories-list-mobile'));
+    compact = false;
+    onChange();
+    expect(
+      el('panel').querySelector('.scrollable-fade-wrapper')?.contains(el('categories-list-mobile'))
+    ).toBe(true);
+    expect(el('toolbar-category-panel').contains(el('categories-list-mobile'))).toBe(false);
   });
 });

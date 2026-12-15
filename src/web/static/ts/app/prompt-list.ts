@@ -4,9 +4,10 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import type { ItemResponse, PromptListResponse } from '@/types';
+import type { ItemResponse, PromptListResponse, PromptSummary } from '@/types';
 import { setTranslatedText, t } from '@/utils/i18n';
 import { apiGet } from '@/utils/api';
+import { syncPaneSummary } from './reading-pane';
 import { showNotification } from '@/utils/notifications';
 import {
   createInitialPaginationState,
@@ -30,13 +31,18 @@ import {
   endPromptEditorSession,
   hasUnsavedPromptChanges,
 } from './prompt-editor-guard';
-import { createListRow, findRowLink, markOpenRow } from './list-row';
+import { closeEditorPanel } from './editor-panel';
+import { createListRow, findRowLink, icon, markOpenRow } from './list-row';
+import { dateGroup, dateGroupLabel, type DateGroup } from './dates';
 import { currentLibraryView, viewBaseFilter } from './library-view';
 import { getSelection, isValidRef, subscribeSelection } from './library-selection';
 import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
 import { syncFiltersToolbar } from './filters-toolbar';
 
 export let promptCache: Record<string, ItemResponse> = {};
+// Server order, kept separately because JavaScript enumerates integer-like
+// object keys numerically even when the JSON source put them in another order.
+let promptOrder: string[] = [];
 export let lastSelectedPromptId: number | null = null; // Track the last selected prompt for keyboard shortcuts
 
 export function setLastSelectedPromptId(id: number | null): void {
@@ -77,9 +83,9 @@ export function updateLoadMoreControl(): void {
   if (!loadMoreBtn || !loadMoreContainer) {
     return;
   }
-  const editor = document.getElementById('prompt-editor');
-  const listVisible = !editor || editor.classList.contains('hidden');
-  toggleElement(loadMoreContainer, listVisible && paginationState.hasNext);
+  // There is only ever a next page for a list that has rows: an empty or
+  // loading list shows its own state, never a Load more button under it.
+  toggleElement(loadMoreContainer, paginationState.hasNext && listHasRows());
   loadMoreBtn.disabled = paginationState.isLoadingMore;
   loadMoreBtn.textContent = paginationState.isLoadingMore
     ? t('messages.loading')
@@ -106,6 +112,16 @@ function queryUrl(query: AppliedQuery, page: number): string {
   return query.mode === 'search'
     ? buildSearchUrl(page, query.pageSize, query.filters)
     : `/api/prompts?page=${page}&limit=${query.pageSize}`;
+}
+
+/**
+ * Order of one response page: its `order` array, narrowed to the items the
+ * merged cache actually holds so a stale or filtered-out id cannot linger.
+ */
+function orderOfPage(data: PromptListResponse, cache: Record<string, ItemResponse>): string[] {
+  const page = data.prompts || {};
+  const ids = data.order?.length ? data.order : Object.keys(page);
+  return ids.filter((id) => page[id] !== undefined && cache[id] !== undefined);
 }
 
 function setListBusy(busy: boolean): void {
@@ -143,7 +159,10 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
 
     paginationState.hasNext = data.has_next;
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
+    promptOrder = orderOfPage(data, promptCache);
     setListBusy(false);
+    // Rows decide whether there is more to load; the control follows them.
+    updateLoadMoreControl();
     renderPrompts(promptCache);
     announceResultCount(data.total_count ?? Object.keys(promptCache).length);
     updateLoadMoreControl();
@@ -225,6 +244,11 @@ export async function loadMorePrompts(): Promise<void> {
     state.currentPage = nextPage;
     state.hasNext = data.has_next;
     promptCache = mergePrompts(promptCache, data.prompts || {}, 'append');
+    // The order covers the items actually in the response; an id the merge did
+    // not keep (filtered out, or removed meanwhile) must not stay in it.
+    const incomingOrder = orderOfPage(data, promptCache);
+    promptOrder = [...promptOrder.filter((id) => promptCache[id])];
+    for (const id of incomingOrder) if (!promptOrder.includes(id)) promptOrder.push(id);
     renderPrompts(promptCache);
   } catch (error) {
     if (token !== requestToken) return;
@@ -257,9 +281,14 @@ export function closePromptEditor(): void {
   }
   endPromptEditorSession();
   hideElement(promptEditor);
-  showElement(document.getElementById('library-layout'));
-  showElement(document.getElementById('prompts-list'));
-  showElement(document.getElementById('pull-refresh-toolbar'));
+  closeEditorPanel();
+  // The editor is a side panel and never hides the list, so closing stays
+  // out of the list's initial, skeleton and error states: loading renders
+  // the rows, and an error keeps its own message and retry button.
+  const list = document.getElementById('prompts-list');
+  if (list?.classList.contains('hidden') && list.querySelector('.prompt-item')) {
+    showElement(list);
+  }
   setPaginationControlsVisible(true);
   if (history.state?.modal === 'editor') history.back();
   editorClosedCallback?.();
@@ -282,7 +311,11 @@ export function handlePromptEditorPopState(): void {
 }
 
 /** Desktop sidebar and mobile Filters panel buttons that reset every filter. */
-const CLEAR_ALL_FILTERS_BUTTON_IDS = ['clear-all-filters-btn', 'clear-all-filters-btn-mobile'];
+const CLEAR_ALL_FILTERS_BUTTON_IDS = [
+  'clear-all-filters-btn',
+  'clear-all-filters-btn-mobile',
+  'clear-all-filters-btn-toolbar',
+];
 
 /**
  * The filters the user applied. The view's own base filter (Favorites, Skills)
@@ -337,15 +370,21 @@ function updateSearchResultsInfo(
   const resultCount = Object.keys(prompts || {}).length;
   const searchResultsInfo = document.getElementById('search-results-info');
   if (resultCount === 0) {
-    for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) hideElement(document.getElementById(id));
+    // Nothing found: the empty state says so, and a stale "N results" banner
+    // must not stay above it (or come back on the next search).
+    hideElement(searchResultsInfo);
+    // No result clears nothing but the filters themselves, which are the cause.
+    for (const id of CLEAR_ALL_FILTERS_BUTTON_IDS) {
+      const button = document.getElementById(id);
+      if (!button) continue;
+      button.textContent = t('nav.clearFilters');
+      showElement(button);
+    }
     return;
   }
 
   // Show results count info
   if (searchResultsInfo) {
-    searchResultsInfo.className =
-      'mx-4 my-3 px-4 py-3 bg-blue-50 text-blue-900 dark:bg-blue-900/40 dark:text-blue-100 rounded-lg text-sm';
-
     const hasAllResults = resultCount === totalCount;
     let infoText = '';
 
@@ -365,6 +404,7 @@ function updateSearchResultsInfo(
     }
 
     searchResultsInfo.textContent = infoText;
+    // Showing is explicit: the initial class is the only thing that hides it.
     showElement(searchResultsInfo);
   }
 
@@ -389,6 +429,32 @@ function updateSearchResultsInfo(
 
 function buildRow(id: string, item: ItemResponse): HTMLLIElement {
   return createListRow({ ...item, id: Number(id) }, currentLibraryView(), false);
+}
+
+const CHEVRON_DOWN_PATH = 'm6 9 6 6 6-6';
+
+function appendGroupLabel(band: HTMLElement, group: DateGroup): void {
+  // The heading is the band's first cell; flattenDateBands lifts it out of the
+  // list with the band, so the list itself is rows only once it is on screen.
+  const label = document.createElement('li');
+  label.className = 'prompt-group-label';
+  const heading = document.createElement('h2');
+  heading.className = 'text-[11px] font-medium text-muted-ink';
+  heading.textContent = dateGroupLabel(group);
+  label.append(icon(CHEVRON_DOWN_PATH, 'h-3 w-3'), heading);
+  band.appendChild(label);
+}
+
+/**
+ * The date bands group their rows for the eye; the list stays a plain list of
+ * rows, because a heading is not an item. Each band wrapper gives its heading
+ * and rows back to the list, in order, once the rows are in the DOM.
+ */
+function flattenDateBands(container: HTMLElement): void {
+  const band = container.querySelector<HTMLElement>(':scope > .prompt-group');
+  if (!band) return;
+  band.replaceWith(...Array.from(band.children));
+  flattenDateBands(container);
 }
 
 /**
@@ -461,13 +527,43 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   // Hide empty states and show prompts container
   hideElement(promptsEmptyState);
   hideElement(searchEmptyState);
-  const editor = document.getElementById('prompt-editor');
-  toggleElement(container, !editor || editor.classList.contains('hidden'));
+  toggleElement(container, true);
 
-  for (const [id, prompt] of Object.entries(prompts)) {
-    container.appendChild(buildRow(id, prompt));
+  // Search results arrive in relevance order: grouping them by date would
+  // both hide that order and repeat group headings. Only the browse view,
+  // which is presented newest-first, gets the Today / Yesterday / Older bands.
+  const known = new Set(Object.keys(prompts));
+  const orderedIds = [...promptOrder.filter((id) => known.has(id))];
+  const seen = new Set(orderedIds);
+  orderedIds.push(...Object.keys(prompts).filter((id) => !seen.has(id)));
+  const entries = orderedIds.map((id) => [id, prompts[id]!] as const);
+
+  if (appliedQuery?.mode === 'browse') {
+    // The server decides the order (updated_at newest first, then id), and a
+    // page boundary is only correct for that order, so it is kept as is.
+    // A band opens wherever the calendar day of the next row differs from the
+    // one before: rows of the same day are already together.
+    const now = new Date();
+    let current: DateGroup | null = null;
+    let band: HTMLElement | null = null;
+    for (const [id, prompt] of entries) {
+      // The server sorts by updated_at (undated last); the band follows it.
+      const group = dateGroup(prompt.updated_at, now);
+      if (!band || group !== current) {
+        current = group;
+        // Each band is one block: its heading, then its rows until the next.
+        band = document.createElement('div');
+        band.className = 'prompt-group contents';
+        appendGroupLabel(band, group);
+        container.appendChild(band);
+      }
+      band.appendChild(buildRow(id, prompt));
+    }
+  } else {
+    for (const [id, prompt] of entries) container.appendChild(buildRow(id, prompt));
   }
 
+  flattenDateBands(container);
   applyPromptColorStyles();
   markOpenRow(container, getSelection());
   initializePromptsListKeyboardNavigation(container);
@@ -475,28 +571,187 @@ export function renderPrompts(prompts: Record<string, ItemResponse>): void {
   listRenderedCallback?.(false);
 }
 
-/** Drop an item that no longer exists for this user from the list. */
+/**
+export function renderPrompts(prompts: Record<string, ItemResponse>): void {
+  const container = document.getElementById('prompts-list') as HTMLElement | null;
+  const searchResultsInfo = document.getElementById('search-results-info');
+  const promptsEmptyState = document.getElementById('prompts-empty-state');
+  const searchEmptyState = document.getElementById('search-empty-state');
+
+  if (!container) {
+    return;
+  }
+  const restoreFocus = rememberRowFocus(container);
+  container.replaceChildren();
+
+  // Handle case when there are no prompts at all
+  if (Object.keys(prompts).length === 0) {
+    // Determine if this is a search/filter result or truly no prompts
+    const applied = paginationState.activeFilters;
+    const query = applied.searchTerm;
+    const filtered = hasUserFilters(applied) || applied.caseSensitive || applied.partial;
+
+    if (filtered) {
+      const title = document.getElementById('search-empty-title');
+      if (title) {
+        setTranslatedText(
+          title,
+          query
+            ? 'emptyStates.noSearchResults.titleWithQuery'
+            : 'emptyStates.noSearchResults.title',
+          { query }
+        );
+      }
+      const cause = document.getElementById('search-empty-filters');
+      if (cause) cause.textContent = describeActiveFilters(applied).join(', ');
+      showElement(searchEmptyState);
+      hideElement(promptsEmptyState);
+      hideElement(container);
+    } else {
+      // Show prompts empty state
+      showElement(promptsEmptyState);
+      hideElement(searchEmptyState);
+      hideElement(container);
+    }
+
+    if (searchResultsInfo) {
+      hideElement(searchResultsInfo);
+    }
+    listRenderedCallback?.(!filtered);
+    return;
+  }
+
+  // Hide empty states and show prompts container
+  hideElement(promptsEmptyState);
+  hideElement(searchEmptyState);
+  toggleElement(container, true);
+
+  // Search results arrive in relevance order: grouping them by date would
+  // both hide that order and repeat group headings. Only the browse view,
+  // which is presented newest-first, gets the Today / Yesterday / Older bands.
+  const known = new Set(Object.keys(prompts));
+  const orderedIds = [...promptOrder.filter((id) => known.has(id))];
+  const seen = new Set(orderedIds);
+  orderedIds.push(...Object.keys(prompts).filter((id) => !seen.has(id)));
+  const entries = orderedIds.map((id) => [id, prompts[id]!] as const);
+  if (appliedQuery?.mode === 'browse') {
+    entries.sort(([, left], [, right]) => compareByRecency(left, right));
+  }
+
+  if (appliedQuery?.mode === 'browse') {
+    // One label per band, in the newest-first order of the entries, even if a
+    // server page interleaves timestamps.
+    const now = new Date();
+    const bands = new Map<DateGroup, string[]>();
+    for (const [id, prompt] of entries) {
+      // The server sorts by updated_at (undated last); the band follows it.
+      const group = dateGroup(prompt.updated_at, now);
+      const band = bands.get(group) ?? [];
+      band.push(id);
+      bands.set(group, band);
+    }
+    // Newest band first; an unreadable date goes last, under its own label,
+    // wherever the server happened to sort it.
+    const bandOrder: DateGroup[] = ['today', 'yesterday', 'week', 'month', 'older', 'undated'];
+    const sortedBands = [...bands].sort(
+      (left, right) => bandOrder.indexOf(left[0]) - bandOrder.indexOf(right[0])
+    );
+    for (const [group, ids] of sortedBands) {
+      // Each band is one block: its heading, then its rows.
+      const band = document.createElement('div');
+      band.className = 'prompt-group contents';
+      appendGroupLabel(band, group);
+      for (const id of ids) band.appendChild(buildRow(id, prompts[id]!));
+      container.appendChild(band);
+    }
+  } else {
+    for (const [id, prompt] of entries) container.appendChild(buildRow(id, prompt));
+  }
+
+  flattenDateBands(container);
+  applyPromptColorStyles();
+  markOpenRow(container, getSelection());
+  initializePromptsListKeyboardNavigation(container);
+  restoreFocus();
+  listRenderedCallback?.(false);
+}
+
+/**
+ * Drop an item that no longer exists for this user from the list. A full
+ * redraw would take the row and its focus away, so focus moves to the next
+ * row, else the previous one, else the main region.
+ */
 export function removeListItem(id: string): void {
   if (!promptCache[id]) return;
+  const container = document.getElementById('prompts-list');
+  const row = container ? findRowLink(container, id)?.closest<HTMLElement>('.prompt-item') : null;
+  const hadFocus = Boolean(row && row.contains(document.activeElement));
+  const neighbour = hadFocus ? nextRowAfter(row ?? null) : null;
   delete promptCache[id];
+  promptOrder = promptOrder.filter((itemId) => itemId !== id);
   selectedPromptIds.delete(Number(id));
   renderPrompts(promptCache);
   updateBulkActionsUI();
+  if (!hadFocus) return;
+  // The neighbour kept its id, so find it again in the redrawn list.
+  const link =
+    (neighbour ? findRowLink(container ?? document.body, neighbour.dataset.id ?? '') : null) ??
+    container?.querySelector<HTMLElement>('.row-link');
+  if (link) {
+    link.focus({ preventScroll: true });
+    return;
+  }
+  const main = document.querySelector<HTMLElement>('#main-content');
+  if (!main) return;
+  if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+  main.focus({ preventScroll: true });
+}
+
+/** The row after `row`, else the one before it. */
+function nextRowAfter(row: HTMLElement | null): HTMLElement | null {
+  if (!row) return null;
+  return (row.nextElementSibling ?? row.previousElementSibling) as HTMLElement | null;
 }
 
 /** Redraw one row after a change that needs no reload, such as a favourite. */
 export function updateListItem(id: string, changes: { favorite: boolean }): void {
   const item = promptCache[id];
   const container = document.getElementById('prompts-list');
-  if (!item || !container) return;
+  if (!container) return;
+  // Unfavouriting in the Favorites view takes the row out of the view, which
+  // also drops it from the cache until it is a favourite again.
+  if (!changes.favorite && currentLibraryView() === 'favorites') {
+    if (item) item.favorite = changes.favorite;
+    removeListItem(id);
+    return;
+  }
+  if (!item) return;
   item.favorite = changes.favorite;
+  syncPaneSummary(id, item);
   const row = findRowLink(container, id)?.closest('li');
   if (!row) return;
-  const hadFocus = row.contains(document.activeElement);
+  // Only this row changes: the others keep their elements, scroll and tab
+  // stop, unlike a redraw of the whole list.
+  const focusedLink = row.contains(document.activeElement)
+    ? (document.activeElement as HTMLElement | null)
+    : null;
   row.replaceWith(buildRow(id, item));
   applyPromptColorStyles();
   markOpenRow(container, getSelection());
-  if (hadFocus) findRowLink(container, id)?.focus();
+  (focusedLink?.isConnected ? focusedLink : findRowLink(container, id))?.focus();
+}
+
+/**
+ * Put an item back after a change that took it out of the list (unfavourited
+ * in the Favorites view, then favourited again while the request was in
+ * flight). The row returns where its date band says, or after its neighbours.
+ */
+export function restoreListItem(item: PromptSummary): void {
+  const id = String(item.id);
+  if (promptCache[id]) return;
+  promptCache = { ...promptCache, [id]: item };
+  if (!promptOrder.includes(id)) promptOrder.push(id);
+  renderPrompts(promptCache);
 }
 
 // Row texts ("Today", "+2 more tags") follow the language.
@@ -504,12 +759,18 @@ document.addEventListener('language-changed', () => {
   if (Object.keys(promptCache).length > 0) renderPrompts(promptCache);
 });
 
+/** True when the list is on screen with at least one row. */
+function listHasRows(): boolean {
+  const list = document.getElementById('prompts-list');
+  return Boolean(list && !list.classList.contains('hidden') && list.querySelector('.prompt-item'));
+}
+
 export function setPaginationControlsVisible(visible: boolean): void {
   const pageSizeControl = document.getElementById('page-size-control');
   const loadMoreContainer = document.getElementById('load-more-container');
   if (visible) {
     showElement(pageSizeControl);
-    toggleElement(loadMoreContainer, paginationState.hasNext);
+    toggleElement(loadMoreContainer, paginationState.hasNext && listHasRows());
   } else {
     hideElement(pageSizeControl);
     hideElement(loadMoreContainer);

@@ -5,14 +5,15 @@
  */
 
 import type { PromptResponse } from '@/types';
-import { deleteSkill, isSkillItem } from '@/skills/skill-api';
-import { t, tUnsafe } from '@/utils/i18n';
+import { deleteSkill, isSkillItem, updateSkill } from '@/skills/skill-api';
+import { setTranslatedText, t, tUnsafe } from '@/utils/i18n';
+import type { TranslationKey } from '@/types/i18n';
 import { APIRequestError, apiDeleteWithHeaders, apiFetch, apiGet } from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import { notifyTrashMove } from './trash-undo';
 import { confirmAsync } from '@/utils/dialogs';
 import { substitutePlaceholders } from '@/utils/placeholders';
-import { escapeHtml, guardOnlineOnly, hideElement, reportAppIssue, showElement } from './shared';
+import { escapeHtml, guardOnlineOnly, reportAppIssue, showElement } from './shared';
 import { clearPromptFormErrors, showPromptErrorSummary, showPromptFieldError } from './prompt-form';
 import {
   commitTagInput,
@@ -21,7 +22,11 @@ import {
   setSelectedTags,
 } from './tag-autocomplete';
 import { clearVersionCache } from './versions';
-import { closePromptEditor, promptCache } from './prompt-list';
+import { openEditorPanel } from './editor-panel';
+import { findRowLink } from './list-row';
+import { closePromptEditor, promptCache, restoreListItem } from './prompt-list';
+import { currentPaneItem } from './reading-pane';
+import { promptIdKey } from './favorite-control';
 import {
   confirmPromptEditorDiscard,
   getPromptEditorSession,
@@ -75,7 +80,7 @@ export function showNewPromptForm(): void {
       delete form.dataset.id;
     }
     resetPromptEditorFields([]);
-    startPromptEditorSession();
+    beginEditorSession();
   });
 }
 
@@ -87,14 +92,68 @@ function resetPromptEditorFields(tags: string[]): void {
   if (tagInput) tagInput.value = '';
 }
 
-function openPromptEditor(): void {
+function openPromptEditor(returnFocusTo?: () => HTMLElement | null): void {
   const editor = document.getElementById('prompt-editor');
   if (editor?.classList.contains('hidden')) history.pushState({ modal: 'editor' }, '');
   showElement(editor);
-  hideElement(document.getElementById('library-layout'));
-  hideElement(document.getElementById('prompts-list'));
-  hideElement(document.getElementById('pull-refresh-toolbar'));
+  // The editor has no baseline yet: say so, rather than claim the form is
+  // saved before its session exists. beginEditorSession() settles it.
+  setEditorSaveStateLabel('prompt.editorUnstarted');
+  if (editor) openEditorPanel(editor, returnFocusTo ? { returnFocusTo } : {});
   requireCallbacks().setPaginationControlsVisible(false);
+}
+
+export function setEditorSaveState(state: 'idle' | 'dirty' | 'saving' | 'error'): void {
+  const key =
+    state === 'dirty'
+      ? 'prompt.editorDirty'
+      : state === 'saving'
+        ? 'prompt.saving'
+        : state === 'error'
+          ? 'prompt.saveFailed'
+          : 'prompt.editorIdle';
+  setEditorSaveStateLabel(key, state);
+}
+
+/** Write one label, from a key or a state, without deciding which it is. */
+function setEditorSaveStateLabel(key: TranslationKey, state?: string): void {
+  const label = document.getElementById('editor-save-state');
+  if (!label) return;
+  label.textContent = t(key);
+  label.dataset.state = state ?? key;
+}
+
+/** Recompute the label from the live form/session, including tag chips and undo. */
+export function syncEditorSaveState(): void {
+  const session = getPromptEditorSession();
+  if (!session || session.saving) return;
+  setEditorSaveState(hasUnsavedPromptChanges() ? 'dirty' : 'idle');
+}
+
+/**
+ * Start the edit session from the form as it now stands, then read the
+ * label. Nothing is saved yet, but the editor only claims "All changes
+ * saved" when there is a baseline to compare against.
+ */
+function beginEditorSession(): void {
+  startPromptEditorSession();
+  syncEditorSaveState();
+}
+
+function setSaveButtonSaving(saving: boolean): void {
+  const button = document.getElementById('save-prompt-btn') as HTMLButtonElement | null;
+  if (!button) return;
+  button.disabled = saving;
+  let label = button.querySelector<HTMLElement>('[data-i18n="actions.save"]');
+  if (!label) {
+    const icon = button.querySelector('svg');
+    button.replaceChildren();
+    if (icon) button.appendChild(icon);
+    label = document.createElement('span');
+    label.dataset.i18n = 'actions.save';
+    button.appendChild(label);
+  }
+  label.textContent = saving ? t('prompt.saving') : t('actions.save');
 }
 
 export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
@@ -166,6 +225,8 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
   }
 
   session.saving = true;
+  setEditorSaveState('saving');
+  setSaveButtonSaving(true);
   try {
     let url = '/api/prompts';
     let method = 'POST';
@@ -183,11 +244,14 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
     const responseData = (await response.json()) as { error?: string; prompt_id?: number };
 
     if (response.ok) {
-      if (response.headers.get('X-Version-Downgrade') === 'true') {
-        showNotification(t('version.downgradeWarning'), 'warning');
-      }
+      const downgraded = response.headers.get('X-Version-Downgrade') === 'true';
+      showNotification(
+        t(downgraded ? 'version.downgradeWarning' : 'messages.saved'),
+        downgraded ? 'warning' : 'success'
+      );
       if (getPromptEditorSession() === session) {
         session.baseline = submittedFields;
+        setEditorSaveState(hasUnsavedPromptChanges() ? 'dirty' : 'idle');
         if (!isEditMode && responseData.prompt_id !== undefined) {
           form.dataset.mode = 'edit';
           form.dataset.id = String(responseData.prompt_id);
@@ -202,9 +266,13 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       const callbacks = requireCallbacks();
       // Preserve filter state when refreshing the list
       void callbacks.loadPrompts();
+      // The pane still holds the body as it was before this save; copy from
+      // the row would otherwise read the old text.
+      callbacks.onItemChanged?.();
       void loadAvailableTags(); // Refresh tag counts for autocomplete
       void callbacks.loadTags(); // Refresh sidebar tag list
     } else {
+      setEditorSaveState('error');
       showNotification(
         `${t('messages.error')}: ${responseData.error || t('messages.unknownError')}`,
         'error'
@@ -212,6 +280,7 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       if (response.status === 404 && promptId) requireCallbacks().onItemGone?.(promptId);
     }
   } catch (error) {
+    setEditorSaveState('error');
     reportAppIssue('savePrompt', error, {
       mode: isEditMode ? 'edit' : 'create',
       promptId: promptId || null,
@@ -219,6 +288,7 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
     showNotification(t('messages.error'), 'error');
   } finally {
     session.saving = false;
+    setSaveButtonSaving(false);
   }
 }
 
@@ -240,7 +310,7 @@ async function writeTextToClipboardRaw(text: string): Promise<void> {
   try {
     textArea.focus();
     textArea.select();
-    document.execCommand('copy');
+    if (!document.execCommand('copy')) throw new Error('Clipboard copy was rejected');
   } finally {
     document.body.removeChild(textArea);
   }
@@ -271,78 +341,74 @@ export async function copyPromptWithVersion(
   }
 }
 
-/** Copy text for a prompt, with the usual success and failure feedback. */
-export function copyPromptText(text: string, id: PromptId): void {
-  copyTextToClipboard(text, id);
-}
-
-function copyTextToClipboard(textToCopy: string, id: PromptId): void {
+/** Copy text for a prompt, resolving only after clipboard feedback is shown. */
+export async function copyPromptText(textToCopy: string, id: PromptId): Promise<boolean> {
   if (typeof textToCopy !== 'string') {
     showCopyFeedback(id, 'messages.copyFailed');
-    return;
+    return false;
   }
-
-  // Try modern Clipboard API first
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    navigator.clipboard
-      .writeText(textToCopy)
-      .then(() => {
-        showCopyFeedback(id, 'messages.copied');
-      })
-      .catch((error) => {
-        reportAppIssue('clipboardWrite', error, { strategy: 'navigator.clipboard' }, 'warning');
-        fallbackCopyTextToClipboard(textToCopy, id);
-      });
-    return;
-  }
-
-  // Fallback for older browsers or non-HTTPS
-  fallbackCopyTextToClipboard(textToCopy, id);
-}
-
-function fallbackCopyTextToClipboard(text: string, id: PromptId): void {
-  // Create a temporary textarea element
-  const textArea = document.createElement('textarea');
-  textArea.value = text;
-  textArea.setAttribute('readonly', '');
-  textArea.className = 'clipboard-helper';
-  document.body.appendChild(textArea);
 
   try {
-    textArea.focus();
-    textArea.select();
-    textArea.setSelectionRange(0, textArea.value.length);
-
-    // Modern Clipboard API is tried first, this fallback is for older browsers/non-HTTPS
-    // Note: document.execCommand is deprecated but necessary for browser compatibility
-    const successful = document.execCommand('copy');
-    if (successful) {
-      showCopyFeedback(id, 'messages.copied');
-    } else {
-      showCopyFeedback(id, 'messages.copyFailed');
-    }
+    await writeTextToClipboardRaw(textToCopy);
+    showCopyFeedback(id, 'messages.copied');
+    return true;
   } catch (error) {
-    reportAppIssue('clipboardFallback', error, {}, 'warning');
+    reportAppIssue('clipboardWrite', error, { strategy: 'clipboard' }, 'warning');
     showCopyFeedback(id, 'messages.copyFailed');
-  } finally {
-    document.body.removeChild(textArea);
+    return false;
   }
 }
 
 function showCopyFeedback(id: PromptId, message: string): void {
-  const btn = document.querySelector<HTMLButtonElement>(`.copy-btn[data-id="${id}"]`);
-  const label = btn?.querySelector<HTMLElement>('[data-copy-label]') ?? btn;
-  if (label) {
-    const originalText = t('actions.copy');
-    // Use translated message if it's a key, otherwise use as-is
-    const translatedMessage = tUnsafe(message) !== message ? tUnsafe(message) : message;
-    label.textContent = translatedMessage;
-    setTimeout(() => (label.textContent = originalText), 2000);
-  }
-  // The label swap is invisible to assistive tech; the toast is a polite live region
-  // for success and an assertive alert for failure.
+  // A prompt shows in two places at most: its row and the pane's copy bar.
+  // Both carry the label, so both say what happened: screen readers hear the
+  // live label, and sighted users see the row's button become "Copied".
   const failed = message === 'messages.copyFailed';
+  const shown = failed ? 'messages.copyFailed' : 'messages.copied';
+  for (const label of document.querySelectorAll<HTMLElement>(
+    `.copy-btn[data-id="${promptIdKey(id)}"] [data-copy-label]`
+  )) {
+    // A label that only a screen reader reaches gets the full sentence; the
+    // row's visible one gets the short form so the button stays narrow.
+    const srOnly = label.classList.contains('sr-only');
+    // The visible row label stays short; the toast below carries the detail.
+    label.textContent = !srOnly && !failed ? t('messages.copied') : t(shown);
+    window.setTimeout(() => (label.textContent = srOnly ? '' : t('actions.copy')), 2000);
+  }
+  // The toast is a polite live region for success and an assertive alert for
+  // failure, so the result is announced even when focus has moved on.
   showNotification(tUnsafe(message), failed ? 'error' : 'success', 2500);
+}
+
+/**
+ * A prompt whose body could not be fetched for editing stays on screen: mark
+ * its row `aria-busy="true"` (the edit did not open), announce the failure in
+ * the polite status line, and keep keyboard focus on the row or pane title.
+ */
+function revealPromptEditorProblem(id: PromptId): void {
+  const list = document.getElementById('prompts-list');
+  const row = list ? findRowLink(list, id)?.closest<HTMLElement>('.prompt-item') : null;
+  row?.setAttribute('aria-busy', 'true');
+  const status = document.getElementById('library-result-count');
+  if (status) setTranslatedText(status, 'prompt.editLoadFailed', {});
+  const focusTarget =
+    row?.querySelector<HTMLElement>('.row-link') ??
+    document.querySelector<HTMLElement>('#reading-pane .pane-title');
+  focusTarget?.focus({ preventScroll: true });
+}
+
+/**
+ * Focus for the way back from the editor when it was not the opener: below
+ * `lg` the editor replaces the full-screen reading pane, so the pane's own
+ * menu (where Edit lives) is the right place to land.
+ */
+function editorReturnTarget(): HTMLElement | null {
+  return (
+    // The pane's menu, which holds Edit, is its most specific control.
+    document.querySelector<HTMLElement>('#reading-pane [data-pane-focus="menu"]') ??
+    document.querySelector<HTMLElement>('#reading-pane .pane-title') ??
+    document.querySelector<HTMLElement>('#prompts-list .row-link')
+  );
 }
 
 export async function editPrompt(id: PromptId): Promise<void> {
@@ -353,16 +419,26 @@ export async function editPrompt(id: PromptId): Promise<void> {
     prompt = await apiGet<PromptResponse>(`/api/prompts/${id}`);
     // A deep-linked prompt outside the loaded list must not become a row.
     if (promptCache[id]) promptCache[id] = prompt;
+    // The body arrived, so the edit is no longer blocked by a failed load.
+    findRowLink(document.getElementById('prompts-list') ?? document.body, id)
+      ?.closest<HTMLElement>('.prompt-item')
+      ?.removeAttribute('aria-busy');
   } catch (error) {
     reportAppIssue('loadPromptForEdit', error, { promptId: id });
     showNotification(t('messages.error'), 'error');
-    reportIfGone(error, id);
+    if (error instanceof APIRequestError && error.status === 404) {
+      reportIfGone(error, id);
+      return;
+    }
+    // Anything else leaves the prompt on screen: say so where it is and keep
+    // focus on it, so a swipe that failed does not silently do nothing.
+    revealPromptEditorProblem(id);
     return;
   }
 
   try {
     await confirmPromptEditorDiscard(() => {
-      openPromptEditor();
+      openPromptEditor(editorReturnTarget);
 
       // Populate form
       const promptTitle = document.getElementById('prompt-title') as HTMLInputElement | null;
@@ -385,7 +461,7 @@ export async function editPrompt(id: PromptId): Promise<void> {
       }
       // Counters must reflect the loaded content before any typing.
       document.dispatchEvent(new CustomEvent('promptvault:editor-populated'));
-      startPromptEditorSession();
+      beginEditorSession();
     });
   } catch (error) {
     reportAppIssue('loadPromptForEdit', error, { promptId: id });
@@ -423,22 +499,103 @@ export async function deletePrompt(id: PromptId): Promise<void> {
   }
 }
 
+// The favourite path takes rows out of the Favorites view and puts them back.
+export { restoreListItem };
+
+/** Toggles of one item run in order, so a fast double click cannot reorder them. */
+const favoriteQueues = new Map<string, Promise<unknown>>();
 /**
- * Toggle the favourite flag from the reading pane. `apply` updates the pane and
- * the row at once, and again to revert if the server refuses.
+ * Per item, whether a click is waiting behind the request in flight. That
+ * waiting click computes its value only once the request has stored its
+ * result, so it never asks for a value the server already holds.
  */
-export async function toggleFavorite(
+const favoriteQueued = new Set<string>();
+/** The last value the server stored for an item, when its answer said so. */
+const favoriteStored = new Map<string, boolean>();
+/**
+ * The flag each click started from, recorded when the click is made. The
+ * star and the row show the new value at once, so a click waiting in the
+ * queue reads this instead of what is on screen, and a failed request that
+ * puts the old value back cannot steer the next click into asking for the
+ * value the server already holds.
+ */
+const favoriteAsked = new Map<string, boolean>();
+
+/** One id per item: the star, the row and the pane may each pass a number or its string form. */
+function favoriteKey(id: PromptId, kind: 'prompt' | 'skill'): string {
+  return `${kind}:${promptIdKey(id)}`;
+}
+
+/**
+ * What the row or the pane shows for an item, if either of them holds it. A
+ * pane showing another item says nothing about this one.
+ */
+function shownFavorite(id: PromptId, kind: 'prompt' | 'skill'): boolean | undefined {
+  const shown = promptCache[promptIdKey(id)] ?? currentPaneItem();
+  if (!shown || promptIdKey(shown.id) !== promptIdKey(id)) return undefined;
+  if ((kind === 'skill') !== isSkillItem(shown)) return undefined;
+  return typeof shown.favorite === 'boolean' ? shown.favorite : undefined;
+}
+
+/**
+ * Store the favourite flag from the pane or a row, one request per item at a
+ * time, and resolve to the value the server ended with. Each click asks for
+ * the opposite of the flag its star showed when it was clicked, and sends
+ * that value explicitly, so a retry can never flip the stored flag and the UI
+ * and the stored value cannot drift apart.
+ */
+export async function setFavorite(
   id: PromptId,
-  current: boolean,
+  kind: 'prompt' | 'skill',
   apply: (favorite: boolean) => void
-): Promise<void> {
-  apply(!current);
+): Promise<boolean | null> {
+  const key = favoriteKey(id, kind);
+  const previous = favoriteQueues.get(key);
+  if (previous) favoriteQueued.add(key);
+  // The click is answered by the flag its star showed when it was made, not
+  // by what is on screen when its turn comes: the star and the row already
+  // show the new value, and a failed request may have put the old one back.
+  const asked = shownFavorite(id, kind) ?? favoriteStored.get(key) ?? false;
+  const run = (previous ?? Promise.resolve()).then(async (): Promise<boolean | null> => {
+    const before = favoriteAsked.get(key) ?? asked;
+    const target = !before;
+    favoriteAsked.delete(key);
+    favoriteQueued.delete(key);
+    apply(target);
+    try {
+      const response =
+        kind === 'skill'
+          ? // Skills store the flag in their own metadata (owner-only PATCH).
+            await updateSkill(Number(id), { favorite: target })
+          : await apiFetch<{ favorite?: unknown } | undefined>(`/api/prompts/${id}/favorite`, {
+              method: 'PUT',
+              body: JSON.stringify({ favorite: target }),
+            });
+      const stored = typeof response?.favorite === 'boolean' ? response.favorite : target;
+      favoriteStored.set(key, stored);
+      if (stored !== target) apply(stored);
+      return stored;
+    } catch (error) {
+      reportAppIssue('setFavorite', error, { promptId: id });
+      showNotification(t('messages.error'), 'error');
+      reportIfGone(error, id);
+      favoriteAsked.delete(key);
+      // A click already waiting behind this one still decides the final value.
+      if (favoriteQueued.has(key)) return null;
+      // Put back what was on screen before this click.
+      apply(before);
+      return before;
+    }
+  });
+  favoriteQueues.set(key, run);
+  // The click ran against this flag; a click waiting behind it starts there.
+  favoriteAsked.set(key, asked);
   try {
-    await apiFetch<void>(`/api/prompts/${id}/favorite`, { method: 'PUT' });
-  } catch (error) {
-    apply(current);
-    reportAppIssue('toggleFavorite', error, { promptId: id });
-    showNotification(t('messages.error'), 'error');
-    reportIfGone(error, id);
+    return await run;
+  } finally {
+    if (favoriteQueues.get(key) === run) {
+      favoriteQueues.delete(key);
+      favoriteQueued.delete(key);
+    }
   }
 }

@@ -17,13 +17,18 @@ import type { PromptResponse, SkillSummary } from '@/types';
 import { getCurrentLanguage, t } from '@/utils/i18n';
 import { detectPlaceholders, type PlaceholderToken } from '@/utils/placeholders';
 import { createTypeBadge } from '@/skills/skill-card';
-import { createPill, itemPermissions, parseTimestamp } from './list-row';
+import { itemPermissions } from '@/items/permissions';
+import { parseTimestamp } from './dates';
+import { COPY_PATH, createPill } from './list-row';
 import { createPaneMenu, type PaneMenuItem } from './pane-menu';
+import { createFavoriteControl } from './favorite-control';
 
 export interface PromptViewHandlers {
   onBack: () => void;
   onCopy: () => void;
-  onToggleFavorite: () => void;
+  onToggleFavorite: () => Promise<void>;
+  onFavoriteToggle: (next: boolean) => Promise<boolean | null>;
+  onCopyPrompt: () => Promise<boolean>;
   onEdit: () => void;
   onCopyWithVersion: () => void;
   onHistory: () => void;
@@ -32,14 +37,11 @@ export interface PromptViewHandlers {
 }
 
 const FOCUS_RING =
-  'focus:outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#4a90e2]';
-const PRIMARY_BUTTON = `inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 lg:min-h-10 ${FOCUS_RING}`;
-const GRAY_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-md bg-gray-200 px-4 text-sm font-medium text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 lg:min-h-10 ${FOCUS_RING}`;
-const OPEN_MARK =
-  'rounded bg-amber-100 px-0.5 font-medium text-amber-900 dark:bg-amber-900/60 dark:text-amber-100';
-const FILLED_MARK =
-  'rounded bg-blue-100 px-0.5 font-medium text-blue-900 dark:bg-blue-900/60 dark:text-blue-100';
-const STAR_PATH = 'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9 6.75 19.6l1-5.8L3.5 9.7l5.9-.9z';
+  'focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent';
+const PRIMARY_BUTTON = `inline-flex h-8 items-center justify-center gap-1.5 rounded-control bg-accent-solid px-3 text-xs font-semibold text-white shadow-raised hover:bg-accent-solid-hover ${FOCUS_RING}`;
+const GRAY_BUTTON = `inline-flex h-8 items-center justify-center rounded-control border border-line bg-surface px-3 text-xs font-medium text-ink-2 hover:bg-raised ${FOCUS_RING}`;
+const OPEN_MARK = 'rounded-sm bg-warning/15 px-0.5 font-medium text-warning';
+const FILLED_MARK = 'rounded-sm bg-accent-soft px-0.5 font-medium text-ink';
 const ICONS = {
   nothing: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   notFound: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 4M12 17h.01',
@@ -85,7 +87,7 @@ function heading(className: string, text: string): HTMLHeadingElement {
   // The outline is inset: the full-screen heading reaches the screen edges.
   const title = element(
     'h2',
-    `pane-title focus:outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:-outline-offset-3 focus-visible:outline-[#4a90e2] ${className}`,
+    `pane-title focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-3 focus-visible:outline-accent ${className}`,
     text
   );
   title.tabIndex = -1;
@@ -96,7 +98,7 @@ function heading(className: string, text: string): HTMLHeadingElement {
 /** The Back control of the full-screen pane, below `lg` only. */
 function backButton(viewTitle: string, onBack: () => void): HTMLButtonElement {
   const back = button(
-    `pane-back mr-auto inline-flex h-11 min-w-11 items-center gap-1 rounded-md pl-1 pr-3 text-[0.9375rem] font-medium text-gray-900 dark:text-gray-100 lg:hidden ${FOCUS_RING}`
+    `pane-back mr-auto inline-flex h-8 min-w-8 items-center gap-1 rounded-control pl-1 pr-2 text-xs font-medium text-ink-2 hover:bg-hover lg:hidden ${FOCUS_RING}`
   );
   back.dataset.paneFocus = 'back';
   back.setAttribute('aria-label', t('library.pane.back', { view: viewTitle }));
@@ -106,7 +108,7 @@ function backButton(viewTitle: string, onBack: () => void): HTMLButtonElement {
 }
 
 const BACK_BAR_CLASS =
-  'flex h-15 shrink-0 items-center gap-2 border-b border-gray-200 bg-white px-2 dark:border-gray-700 dark:bg-gray-800 lg:hidden';
+  'flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 lg:hidden';
 
 export interface MessageViewOptions {
   icon: 'nothing' | 'notFound';
@@ -115,6 +117,8 @@ export interface MessageViewOptions {
   action?: { label: string; onClick: () => void };
   /** Adds the Back bar of the full-screen pane. */
   back?: { viewTitle: string; onBack: () => void };
+  /** Text this device still holds (the list's preview), shown as readable content. */
+  preview?: string;
 }
 
 /** Nothing selected, not found and load error. */
@@ -128,10 +132,20 @@ export function createMessageView(options: MessageViewOptions): HTMLElement {
   const center = element('div', 'flex flex-1 items-center justify-center p-8 text-center');
   const box = element('div', 'max-w-sm');
   box.append(
-    icon(ICONS[options.icon], 'mx-auto h-10 w-10 text-gray-400 dark:text-gray-500'),
-    heading('mt-4 text-lg font-semibold text-gray-900 dark:text-gray-100', options.title),
-    element('p', 'mt-1 text-sm text-gray-600 dark:text-gray-300', options.body)
+    icon(ICONS[options.icon], 'mx-auto h-8 w-8 text-faint'),
+    heading('mt-4 text-base font-semibold text-ink', options.title),
+    element('p', 'mt-1 text-xs text-muted-ink', options.body)
   );
+  if (options.preview) {
+    // What this device still has of the item, readable while offline.
+    box.appendChild(
+      element(
+        'p',
+        'pane-offline-preview mt-4 whitespace-pre-wrap rounded-card border border-line bg-raised p-3 text-left text-xs text-ink-2 [overflow-wrap:anywhere]',
+        options.preview
+      )
+    );
+  }
   if (options.action) {
     const action = button(`pane-action mt-5 ${GRAY_BUTTON}`, options.action.label);
     action.addEventListener('click', options.action.onClick);
@@ -146,11 +160,7 @@ export function createLoadingView(back: { viewTitle: string; onBack: () => void 
   const view = element('div', 'pane-loading flex min-h-full flex-col');
   const bar = element('div', BACK_BAR_CLASS);
   bar.appendChild(backButton(back.viewTitle, back.onBack));
-  const status = element(
-    'p',
-    'p-8 text-sm text-gray-600 dark:text-gray-300',
-    t('messages.loading')
-  );
+  const status = element('p', 'p-8 text-xs text-muted-ink', t('messages.loading'));
   status.setAttribute('role', 'status');
   view.append(bar, status);
   return view;
@@ -184,7 +194,7 @@ function createLabels(prompt: PromptResponse): HTMLDivElement {
     labels.appendChild(
       element(
         'span',
-        'shared-badge rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/60 dark:text-green-100',
+        'shared-badge rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success dark:bg-canvas/60 dark:text-success',
         t('sharing.badge')
       )
     );
@@ -192,7 +202,7 @@ function createLabels(prompt: PromptResponse): HTMLDivElement {
     labels.appendChild(
       element(
         'span',
-        'legacy-public-badge rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-900/60 dark:text-amber-100',
+        'legacy-public-badge rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning dark:bg-canvas/60 dark:text-warning',
         t('sharing.legacy_public_badge')
       )
     );
@@ -221,7 +231,7 @@ function createFacts(prompt: PromptResponse): HTMLParagraphElement {
   ];
   return element(
     'p',
-    'pane-facts mt-2 text-sm text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300',
+    'pane-facts mt-2 text-xs text-muted-ink [overflow-wrap:anywhere]',
     facts.filter(Boolean).join(' · ')
   );
 }
@@ -241,7 +251,7 @@ function createContent(
 ): HTMLDivElement {
   const text = element(
     'div',
-    'pane-content mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-relaxed text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100'
+    'pane-content mt-3 max-w-[68ch] whitespace-pre-wrap text-[13px] leading-[1.75] text-ink [overflow-wrap:anywhere]'
   );
   if (tokens.length === 0) {
     text.textContent = content;
@@ -278,22 +288,15 @@ function createPlaceholderForm(
 ): HTMLFormElement {
   const form = element(
     'form',
-    'pane-placeholders mt-6 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800'
+    'pane-placeholders mt-6 rounded-card border border-line bg-surface p-4'
   );
   form.setAttribute('aria-labelledby', 'pane-placeholders-title');
   form.addEventListener('submit', (event) => event.preventDefault());
 
   const header = element('div', 'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1');
-  const title = element(
-    'h3',
-    'text-sm font-semibold text-gray-900 dark:text-gray-100',
-    t('placeholders.title')
-  );
+  const title = element('h3', 'text-xs font-semibold text-ink', t('placeholders.title'));
   title.id = 'pane-placeholders-title';
-  header.append(
-    title,
-    element('p', 'text-xs text-gray-600 dark:text-gray-300', t('placeholders.hint'))
-  );
+  header.append(title, element('p', 'text-[11px] text-muted-ink', t('placeholders.hint')));
 
   const fields = element('div', 'mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3');
   tokens.forEach((token, index) => {
@@ -303,13 +306,13 @@ function createPlaceholderForm(
     const ambiguous = tokens.some((other) => other !== token && other.label === token.label);
     const label = element(
       'label',
-      'mb-1 block text-sm font-medium text-gray-700 [overflow-wrap:anywhere] dark:text-gray-300',
+      'mb-1 block text-xs font-medium text-ink-2 [overflow-wrap:anywhere]',
       ambiguous ? token.raw : token.label
     );
     label.htmlFor = id;
     const input = element(
       'input',
-      `h-11 w-full rounded-md border-2 border-gray-300 bg-white px-3 text-base text-gray-900 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 ${FOCUS_RING}`
+      `h-9 w-full rounded-control border border-line bg-canvas px-2.5 text-sm text-ink ${FOCUS_RING}`
     );
     input.type = 'text';
     input.id = id;
@@ -336,7 +339,7 @@ export function setFavoriteState(control: HTMLElement, isFavorite: boolean): voi
   const label = isFavorite ? t('actions.removeFavorite') : t('actions.addFavorite');
   control.setAttribute('aria-label', label);
   control.title = label;
-  control.querySelector('svg')?.classList.toggle('fill-amber-500', isFavorite);
+  control.querySelector('svg')?.classList.toggle('fill-warning', isFavorite);
 }
 
 function menuItems(prompt: PromptResponse, handlers: PromptViewHandlers): PaneMenuItem[] {
@@ -369,34 +372,37 @@ function createActions(
 ): HTMLDivElement {
   const actions = element(
     'div',
-    'pane-actions flex shrink-0 items-center gap-2 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:order-first max-lg:h-15 max-lg:border-b max-lg:border-gray-200 max-lg:bg-white max-lg:px-2 max-lg:dark:border-gray-700 max-lg:dark:bg-gray-800'
+    'pane-actions flex shrink-0 items-center gap-1.5 max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:order-first max-lg:h-11 max-lg:border-b max-lg:border-line max-lg:bg-surface max-lg:px-3'
   );
   actions.appendChild(backButton(viewTitle, handlers.onBack));
 
   if (itemPermissions(prompt).isOwner) {
-    const favorite = button(
-      `favorite-btn flex h-11 w-11 items-center justify-center rounded-md text-amber-600 hover:bg-gray-200 dark:text-amber-400 dark:hover:bg-gray-700 lg:h-10 lg:w-10 ${FOCUS_RING}`
+    // The same star as the row's: its click asks for the opposite of what it
+    // shows, the app stores that value, and the answer is what it shows after.
+    const favorite = createFavoriteControl(
+      String(prompt.id),
+      Boolean(prompt.favorite),
+      handlers.onFavoriteToggle
     );
-    favorite.dataset.id = String(prompt.id);
     favorite.dataset.paneFocus = 'favorite';
-    favorite.appendChild(icon(STAR_PATH, 'h-5 w-5'));
-    setFavoriteState(favorite, Boolean(prompt.favorite));
-    favorite.addEventListener('click', handlers.onToggleFavorite);
     actions.appendChild(favorite);
   }
 
-  // Below `lg`, Copy is pinned to the bottom of the screen (FR-048).
+  // Below `lg`, Copy is pinned to the bottom of the screen (FR-048). It copies
+  // through the same action as the row, so both share one code path.
   const copyBar = element(
     'div',
-    'pane-copy max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:border-gray-200 max-lg:bg-white max-lg:p-4 max-lg:dark:border-gray-700 max-lg:dark:bg-gray-800'
+    'pane-copy max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:border-t max-lg:border-line max-lg:bg-surface max-lg:p-3'
   );
   const copy = button(`copy-btn ${PRIMARY_BUTTON} max-lg:w-full max-lg:text-base`);
   copy.dataset.id = String(prompt.id);
   copy.dataset.paneFocus = 'copy';
   const copyLabel = element('span', '', t('actions.copy'));
   copyLabel.dataset.copyLabel = '';
-  copy.append(icon(ICONS.copy, 'h-5 w-5'), copyLabel);
-  copy.addEventListener('click', handlers.onCopy);
+  copy.append(icon(COPY_PATH, 'h-5 w-5'), copyLabel);
+  copy.addEventListener('click', () => {
+    void handlers.onCopyPrompt();
+  });
   copyBar.appendChild(copy);
   actions.appendChild(copyBar);
 
@@ -412,8 +418,10 @@ export function createPromptView(
 ): HTMLElement {
   const article = element(
     'article',
-    // 840 px less the 40 px gutters leaves the 760 px reading column (FR-047).
-    'pane-article mx-auto flex w-full max-w-[840px] flex-col pb-24 lg:px-10 lg:pb-10'
+    // The panel is 600 px wide; keep a comfortable reading column inside it.
+    // Below `lg` a fixed Copy bar sits at the bottom (FR-048): keep the last
+    // line clear of it, including the home indicator on phones.
+    'pane-article mx-auto flex w-full max-w-[600px] flex-col px-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10'
   );
   article.dataset.id = String(prompt.id);
 
@@ -421,11 +429,11 @@ export function createPromptView(
   // wrapper dissolves so the actions become the Back bar above the title.
   const header = element(
     'div',
-    'max-lg:contents lg:sticky lg:top-0 lg:z-10 lg:flex lg:items-start lg:gap-4 lg:bg-gray-50 lg:pb-3 lg:pt-6 lg:dark:bg-gray-900'
+    'max-lg:contents lg:sticky lg:top-0 lg:z-10 lg:flex lg:items-start lg:gap-3 lg:bg-surface lg:pb-3 lg:pt-5'
   );
   header.append(
     heading(
-      'min-w-0 flex-1 text-2xl font-semibold leading-tight text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100 max-lg:px-4 max-lg:pt-4',
+      'min-w-0 flex-1 text-lg font-semibold leading-tight tracking-[-0.02em] text-ink [overflow-wrap:anywhere] max-lg:px-4 max-lg:pt-4',
       prompt.title
     ),
     createActions(prompt, viewTitle, handlers)
@@ -438,14 +446,11 @@ export function createPromptView(
   const content = createContent(prompt.prompt, tokens, values);
   if (tokens.length > 0) body.appendChild(createPlaceholderForm(tokens, values, content));
 
-  const box = element(
-    'div',
-    'mt-6 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800 lg:p-6'
-  );
+  const box = element('div', 'mt-6 rounded-card border border-line bg-canvas p-4');
   box.append(
     element(
       'p',
-      'text-xs font-medium text-gray-600 dark:text-gray-300',
+      'text-[11px] font-medium text-muted-ink',
       t('library.pane.promptLength', { count: prompt.prompt.length })
     ),
     content
@@ -456,21 +461,31 @@ export function createPromptView(
   return article;
 }
 
-export function createSkillView(skill: SkillSummary, onOpen: () => void): HTMLElement {
-  const article = element('article', 'pane-skill mx-auto w-full max-w-[760px] p-8');
+export function createSkillView(
+  skill: SkillSummary,
+  onOpen: () => void,
+  onFavorite: (next: boolean) => Promise<boolean | null>
+): HTMLElement {
+  const article = element('article', 'pane-skill mx-auto w-full max-w-[600px] p-6');
   const header = element('div', 'flex flex-wrap items-start gap-4');
   const names = element('div', 'min-w-0 flex-1');
   names.append(
     createTypeBadge('skill'),
-    heading(
-      'mt-2 text-2xl font-semibold text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100',
-      skill.title
-    )
+    heading('mt-2 text-lg font-semibold text-ink [overflow-wrap:anywhere]', skill.title)
   );
+  const controls = element('div', 'flex flex-wrap items-center gap-2');
+  if (itemPermissions(skill).isOwner) {
+    // Same star as everywhere else: it shows the stored flag and its click
+    // stores the opposite through the skills' own metadata.
+    const favorite = createFavoriteControl(String(skill.id), Boolean(skill.favorite), onFavorite);
+    favorite.dataset.paneFocus = 'favorite';
+    controls.appendChild(favorite);
+  }
   const open = button(`skill-open-btn ${PRIMARY_BUTTON}`, t('library.skill.open'));
   open.dataset.paneFocus = 'open';
   open.addEventListener('click', onOpen);
-  header.append(names, open);
+  controls.appendChild(open);
+  header.append(names, controls);
 
   const updated = formatDateTime(skill.updated_at ?? skill.created_at);
   const facts = [
@@ -486,17 +501,17 @@ export function createSkillView(skill: SkillSummary, onOpen: () => void): HTMLEl
     header,
     element(
       'p',
-      'skill-description mt-3 max-w-[60ch] text-base text-gray-700 [overflow-wrap:anywhere] dark:text-gray-300',
+      'skill-description mt-3 max-w-[60ch] text-[13px] text-ink-2 [overflow-wrap:anywhere]',
       skill.description || t('skills.detail.noDescription')
     ),
     element(
       'p',
-      'mt-3 text-sm text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300',
+      'mt-3 text-xs text-muted-ink [overflow-wrap:anywhere]',
       facts.filter(Boolean).join(' · ')
     ),
     element(
       'p',
-      'mt-8 rounded-md border border-dashed border-gray-300 p-3 text-sm text-gray-600 dark:border-gray-600 dark:text-gray-300',
+      'mt-8 rounded-control border border-dashed border-line-strong p-3 text-xs text-muted-ink',
       t('library.skill.note')
     )
   );

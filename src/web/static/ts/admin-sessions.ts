@@ -151,7 +151,7 @@ function displaySessions(): void {
   if (filteredSessions.length === 0) {
     // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
     tableBody.innerHTML =
-      '<tr><td colspan="7" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400">No active sessions found</td></tr>';
+      '<tr><td colspan="7" class="px-6 py-4 text-center text-muted-ink dark:text-muted-ink">No active sessions found</td></tr>';
     return;
   }
 
@@ -164,11 +164,11 @@ function displaySessions(): void {
       const userId = session.userId || '';
       const sessionId = session.id;
       const rowClass = session.is_current
-        ? 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900'
-        : 'hover:bg-gray-50 dark:hover:bg-gray-800';
+        ? 'bg-accent-soft hover:bg-accent-soft dark:bg-canvas dark:hover:bg-canvas'
+        : 'hover:bg-canvas dark:hover:bg-canvas';
       const textClass = session.is_current ? 'font-semibold' : '';
       const currentBadge = session.is_current
-        ? html`<span class="ml-2 px-2 py-1 bg-blue-700 text-white text-xs rounded font-medium"
+        ? html`<span class="ml-2 px-2 py-1 bg-accent-solid text-white text-xs rounded font-medium"
             >${t('admin.sessions.currentBadge')}</span
           >`
         : '';
@@ -176,51 +176,41 @@ function displaySessions(): void {
       return html`
         <tr class="${raw(rowClass)}">
           <td
-            class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 ${raw(
+            class="px-6 py-4 whitespace-nowrap text-sm font-medium text-ink ${raw(
               textClass
-            )} dark:text-gray-100"
+            )} dark:text-ink"
           >
             ${username} ${raw(currentBadge)}
           </td>
           <td
-            class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 ${raw(
-              textClass
-            )} dark:text-gray-300"
+            class="px-6 py-4 whitespace-nowrap text-sm text-ink-2 ${raw(textClass)} dark:text-ink"
           >
             ${ipAddress}
           </td>
           <td
-            class="px-6 py-4 text-sm text-gray-700 max-w-xs truncate ${raw(
-              textClass
-            )} dark:text-gray-300"
+            class="px-6 py-4 text-sm text-ink-2 max-w-xs truncate ${raw(textClass)} dark:text-ink"
             title="${userAgent}"
           >
             ${truncateText(userAgent, 50)}
           </td>
           <td
-            class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 ${raw(
-              textClass
-            )} dark:text-gray-300"
+            class="px-6 py-4 whitespace-nowrap text-sm text-ink-2 ${raw(textClass)} dark:text-ink"
           >
             ${formatDate(session.created_at)}
           </td>
           <td
-            class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 ${raw(
-              textClass
-            )} dark:text-gray-300"
+            class="px-6 py-4 whitespace-nowrap text-sm text-ink-2 ${raw(textClass)} dark:text-ink"
           >
             ${formatDate(session.last_used_at)}
           </td>
           <td
-            class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 ${raw(
-              textClass
-            )} dark:text-gray-300"
+            class="px-6 py-4 whitespace-nowrap text-sm text-ink-2 ${raw(textClass)} dark:text-ink"
           >
             ${formatDate(session.expires_at)}
           </td>
           <td class="px-6 py-4 whitespace-nowrap text-sm">
             <button
-              class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs font-medium focus:outline-2 focus:outline-red-500 focus:outline-offset-1"
+              class="px-3 py-1 bg-danger-soft text-danger rounded hover:bg-danger-solid hover:text-white text-xs font-medium focus:outline-2 focus:outline-danger focus:outline-offset-1"
               data-revoke-user-id="${userId}"
               data-revoke-session-id="${sessionId}"
               data-revoke-username="${username}"
@@ -380,7 +370,7 @@ async function loadAllSessions(): Promise<void> {
   if (tableBody) {
     // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
     tableBody.innerHTML =
-      '<tr><td colspan="7" class="px-6 py-4 text-center text-gray-500 dark:text-gray-400"><div>Loading...</div></td></tr>';
+      '<tr><td colspan="7" class="px-6 py-4 text-center text-muted-ink dark:text-muted-ink"><div>Loading...</div></td></tr>';
   }
 
   try {
@@ -413,7 +403,7 @@ async function loadAllSessions(): Promise<void> {
     if (tableBody) {
       // eslint-disable-next-line no-restricted-properties -- static markup, no interpolation
       tableBody.innerHTML =
-        '<tr><td colspan="7" class="px-6 py-4 text-center text-red-600">Error loading sessions</td></tr>';
+        '<tr><td colspan="7" class="px-6 py-4 text-center text-danger">Error loading sessions</td></tr>';
     }
   }
 }

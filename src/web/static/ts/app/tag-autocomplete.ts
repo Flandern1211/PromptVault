@@ -71,6 +71,9 @@ export function syncHiddenTags(): void {
     return;
   }
   hidden.value = selectedTags.join(', ');
+  // Chips are changed programmatically, so the form never sees a native input
+  // event. Emit one so the editor label and discard guard read the real state.
+  hidden.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 export function renderTagChips(): void {
@@ -421,7 +424,7 @@ function showTagAutocomplete(filteredTags: TagInfo[]): void {
   if (filteredTags.length === 0) {
     // Show "No matching tags" message
     const noResults = document.createElement('div');
-    noResults.className = 'px-4 py-3 text-sm text-gray-500 text-center';
+    noResults.className = 'px-4 py-3 text-sm text-muted-ink text-center';
     noResults.textContent = 'No matching tags';
     autocompleteDiv.appendChild(noResults);
   } else {
@@ -432,18 +435,18 @@ function showTagAutocomplete(filteredTags: TagInfo[]): void {
 
       const item = document.createElement('div');
       item.className =
-        'tag-autocomplete-item px-4 py-2 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center justify-between';
+        'tag-autocomplete-item px-4 py-2 cursor-pointer hover:bg-canvas dark:hover:bg-canvas transition-colors flex items-center justify-between';
       item.dataset.index = String(index);
       item.dataset.tagName = tagName;
 
       const nameSpan = document.createElement('span');
-      nameSpan.className = 'text-sm text-gray-900 dark:text-gray-100';
+      nameSpan.className = 'text-sm text-ink dark:text-ink';
       nameSpan.textContent = tagName;
       item.appendChild(nameSpan);
 
       if (tagCount !== null) {
         const countSpan = document.createElement('span');
-        countSpan.className = 'text-xs text-gray-500';
+        countSpan.className = 'text-xs text-muted-ink';
         countSpan.textContent = `(${tagCount})`;
         item.appendChild(countSpan);
       }
@@ -553,13 +556,13 @@ function highlightTagItem(index: number): void {
 
   // Remove previous highlight
   autocompleteDiv.querySelectorAll('.tag-autocomplete-item').forEach((item) => {
-    item.classList.remove('highlighted', 'bg-blue-50', 'dark:bg-blue-950');
+    item.classList.remove('highlighted', 'bg-accent-soft', 'dark:bg-canvas');
   });
 
   // Add new highlight
   const items = autocompleteDiv.querySelectorAll('.tag-autocomplete-item');
   if (items[index]) {
-    items[index].classList.add('highlighted', 'bg-blue-50', 'dark:bg-blue-950');
+    items[index].classList.add('highlighted', 'bg-accent-soft', 'dark:bg-canvas');
     // Scroll into view if needed
     items[index].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }

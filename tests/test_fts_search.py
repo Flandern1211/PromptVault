@@ -10,6 +10,7 @@ whole module is skipped with a clear message rather than failing.
 
 import sqlite3
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import text
@@ -198,6 +199,69 @@ class TestSortPrecedenceAndPagination:
         assert all(
             context is None for _, context in repo.search(query="term", ranked=False)
         )
+
+    def test_non_ranked_order_breaks_updated_at_ties_by_id(
+        self, fts_dialect_matrix: Session
+    ):
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        created = [
+            _make_prompt(
+                session,
+                user,
+                category,
+                title=f"Tie {index}",
+                prompt="tie body",
+            )
+            for index in range(3)
+        ]
+        same_update = datetime(2026, 1, 1, tzinfo=UTC)
+        for prompt in created:
+            prompt.updated_at = same_update
+        session.commit()
+
+        repo = PromptRepository(session)
+        page = repo.search(query="tie", ranked=False, limit=2, offset=0)
+        next_page = repo.search(query="tie", ranked=False, limit=2, offset=2)
+
+        assert [prompt.id for prompt, _ in page] == [created[2].id, created[1].id]
+        assert [prompt.id for prompt, _ in next_page] == [created[0].id]
+
+    def test_browse_and_unranked_search_share_one_order(
+        self, fts_dialect_matrix: Session
+    ):
+        """Both paths order by updated_at (undated last), then id."""
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        category = _make_category(session)
+        prompts = [
+            _make_prompt(
+                session, user, category, title=f"Order {index}", prompt="order body"
+            )
+            for index in range(4)
+        ]
+        timed = datetime(2026, 2, 1, tzinfo=UTC)
+        # Two share a timestamp (id decides), two were never updated (go last,
+        # newest id first) even though one of them was created most recently.
+        prompts[0].updated_at = timed
+        prompts[1].updated_at = timed
+        prompts[2].updated_at = None
+        prompts[3].updated_at = None
+        prompts[3].created_at = datetime(2030, 1, 1, tzinfo=UTC)
+        session.commit()
+
+        repo = PromptRepository(session)
+        expected = [prompts[1].id, prompts[0].id, prompts[3].id, prompts[2].id]
+        browse, _total = repo.search_page(limit=10, offset=0)
+        search = repo.search(query="order", ranked=False)
+
+        assert [prompt.id for prompt, _ in browse] == expected
+        assert [prompt.id for prompt, _ in search] == expected
+        # A page boundary follows the same order: no id appears twice.
+        first, _ = repo.search_page(limit=2, offset=0)
+        second, _ = repo.search_page(limit=2, offset=2)
+        assert [p.id for p, _ in first] + [p.id for p, _ in second] == expected
 
     def test_ranked_pagination_no_duplicates_or_skips(
         self, fts_dialect_matrix: Session

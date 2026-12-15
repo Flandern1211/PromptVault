@@ -23,7 +23,7 @@ content="Manage Categories - Create and organize categories to structure your pr
 <script src="https://unpkg.com/i18next-browser-languagedetector@7.2.0/i18nextBrowserLanguageDetector.min.js"></script>
 <script src="https://unpkg.com/i18next-http-backend@2.4.2/i18nextHttpBackend.min.js"></script>
 </head>
-<body class="bg-gray-50 min-h-screen dark:bg-gray-900">
+<body class="bg-canvas min-h-screen dark:bg-canvas">
 <div class="min-h-screen flex flex-col">
 <a href="#main-content" class="skip-link" data-i18n="nav.skipToMainContent">Skip to main content</a>
 <svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
@@ -47,16 +47,18 @@ content="Manage Categories - Create and organize categories to structure your pr
 <symbol id="shell-icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="shell-icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
 <symbol id="shell-icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="shell-icon-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2Z"/></symbol>
+<symbol id="shell-icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
 <symbol id="shell-icon-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
 <symbol id="shell-icon-docs" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5"/></symbol>
 <symbol id="shell-icon-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
 </defs>
 </svg>
-<header class="relative z-30 border-b border-gray-200 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" role="banner">
-<div class="mx-auto flex h-15 items-stretch gap-3 px-4 md:h-16 md:px-4 lg:gap-6 lg:px-6">
+<header class="relative z-30 border-b border-line bg-canvas text-ink dark:border-line dark:bg-canvas dark:text-ink" role="banner">
+<div class="mx-auto flex h-12 items-stretch gap-3 px-4 lg:px-5">
 <a
 href="/"
-class="flex items-center gap-3 self-center rounded-lg text-xl font-bold whitespace-nowrap text-gray-900 hover:text-gray-900 dark:text-gray-100 dark:hover:text-gray-100"
+class="flex items-center gap-2 self-center rounded-control text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink hover:text-ink dark:text-ink dark:hover:text-ink"
 aria-label="PromptVault home"
 data-i18n="[aria-label]accessibility.labels.home"
 >
@@ -64,7 +66,7 @@ data-i18n="[aria-label]accessibility.labels.home"
 src="/static/images/promptvault_logo_frontend.webp"
 alt=""
 aria-hidden="true"
-class="h-10 w-10 shrink-0 rounded-lg border-2 border-gray-400 dark:border-gray-600"
+class="h-7 w-7 shrink-0 rounded-[5px] border border-line-strong"
 />
 <span class="hidden xl:inline" data-shell-brand-name>PromptVault</span>
 </a>
@@ -73,7 +75,7 @@ class="h-10 w-10 shrink-0 rounded-lg border-2 border-gray-400 dark:border-gray-6
 <li class="flex">
 <a
 href="/"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-library"></use></svg><span data-i18n="nav.views.library">Library</span>
 </a>
@@ -81,7 +83,7 @@ class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 
 <li class="flex">
 <a
 href="/favorites"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-star"></use></svg><span data-i18n="nav.views.favorites">Favorites</span>
 </a>
@@ -89,7 +91,7 @@ class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 
 <li class="flex">
 <a
 href="/shared"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-inbox"></use></svg><span data-i18n="nav.views.sharedWithMe">Shared with me</span>
 </a>
@@ -97,7 +99,7 @@ class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 
 <li class="flex">
 <a
 href="/skills"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
 >
 <svg class="hidden h-5 w-5 lg:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-skill"></use></svg><span data-i18n="nav.views.skills">Skills</span>
 </a>
@@ -112,20 +114,20 @@ id="new-menu-btn"
 aria-haspopup="menu"
 aria-expanded="false"
 aria-controls="new-menu"
-class="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-md bg-blue-700 px-3.5 text-sm font-semibold text-white hover:bg-blue-800 md:h-10 md:px-3 dark:bg-blue-600 dark:hover:bg-blue-500 forced-colors:[border:1px_solid_ButtonText]"
+class="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-control bg-accent-solid px-2.5 text-xs font-semibold text-white shadow-raised hover:bg-accent-solid-hover forced-colors:[border:1px_solid_ButtonText] md:h-8"
 >
-<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-plus"></use></svg><span data-i18n="nav.new">New</span><svg class="hidden h-5 w-5 md:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-down"></use></svg>
+<svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-plus"></use></svg><span data-i18n="nav.new">New</span><svg class="hidden h-3.5 w-3.5 md:block shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-down"></use></svg>
 </button>
 <div
 id="new-menu"
 role="menu"
 aria-labelledby="new-menu-btn"
-class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 min-w-48"
+class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-48 rounded-card border border-line bg-surface p-1.5 text-ink shadow-popover min-w-48"
 >
-<a href="/?new=prompt" role="menuitem" class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<a href="/?new=prompt" role="menuitem" class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold">
 <span data-i18n="nav.newPrompt">New Prompt</span>
 </a>
-<a href="/?new=skill" role="menuitem" class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<a href="/?new=skill" role="menuitem" class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold">
 <span data-i18n="nav.importSkill">Import skill</span>
 </a>
 </div>
@@ -134,7 +136,7 @@ class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg bor
 <button
 type="button"
 id="settings-menu-btn"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
 aria-expanded="false"
 aria-controls="settings-menu"
 data-section="current"
@@ -143,15 +145,15 @@ data-section="current"
 </button>
 <ul
 id="settings-menu"
-class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-48 rounded-card border border-line bg-surface p-1.5 text-ink shadow-popover"
 aria-label="Settings"
 data-i18n="[aria-label]accessibility.labels.settingsMenu"
 >
-<li class="px-3 pb-1 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.organize">Organize</li>
+<li class="px-2 pb-1 pt-2 text-[11px] font-medium text-muted-ink" data-i18n="nav.organize">Organize</li>
 <li>
 <a
 href="/manage-categories"
-class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold"
 data-requires-online
 aria-current="page"
 >
@@ -161,7 +163,7 @@ aria-current="page"
 <li>
 <a
 href="/manage-tags"
-class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-tag"></use></svg><span data-i18n="nav.tags">Tags</span>
@@ -170,17 +172,17 @@ data-requires-online
 <li>
 <a
 href="/?open=trash"
-class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-trash"></use></svg><span data-i18n="trash.title">Trash</span>
 </a>
 </li>
-<li aria-hidden="true" class="my-1.5 h-px bg-gray-200 dark:bg-gray-700"></li>
+<li aria-hidden="true" class="my-1.5 h-px bg-line"></li>
 <li>
 <a
 href="/import-export"
-class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-swap"></use></svg><span data-i18n="nav.importExport">Import/Export</span>
@@ -189,7 +191,7 @@ data-requires-online
 <li>
 <a
 href="/backup-management"
-class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-db"></use></svg><span data-i18n="nav.backupManagement">Backups</span>
@@ -198,7 +200,7 @@ data-requires-online
 <li>
 <a
 href="/auth/profile"
-class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg><span data-i18n="nav.profile">Profile</span>
@@ -207,24 +209,24 @@ data-requires-online
 <li id="admin-btn" data-admin-only hidden>
 <a
 href="/admin/users"
-class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-shield"></use></svg><span data-i18n="nav.admin">Admin</span>
 </a>
 </li>
-<li aria-hidden="true" class="my-1.5 h-px bg-gray-200 dark:bg-gray-700"></li>
+<li aria-hidden="true" class="my-1.5 h-px bg-line"></li>
 <li>
 <a
 href="http://localhost:7876"
-class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold"
 data-docs-portal-link
 target="_blank"
 rel="noopener noreferrer"
 aria-label="Documentation (opens the documentation site)"
 data-i18n="[aria-label]nav.documentationExternal"
 >
-<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-docs"></use></svg><span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-gray-600 dark:text-gray-400"><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-ext"></use></svg></span>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-docs"></use></svg><span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-muted-ink"><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-ext"></use></svg></span>
 </a>
 </li>
 </ul>
@@ -233,57 +235,57 @@ data-i18n="[aria-label]nav.documentationExternal"
 <button
 type="button"
 id="account-menu-btn"
-class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-md border-b-2 border-transparent px-2 lg:px-3 text-sm font-medium text-gray-700 dark:text-gray-300 aria-[current=page]:border-blue-700 aria-[current=page]:font-semibold aria-[current=page]:text-gray-900 data-[section=current]:border-blue-700 data-[section=current]:font-semibold data-[section=current]:text-gray-900 dark:aria-[current=page]:border-blue-300 dark:aria-[current=page]:text-gray-100 dark:data-[section=current]:border-blue-300 dark:data-[section=current]:text-gray-100 forced-colors:aria-[current=page]:[border-bottom-color:Highlight] forced-colors:data-[section=current]:[border-bottom-color:Highlight] h-full hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+class="flex items-center gap-2 -mb-px whitespace-nowrap rounded-t-control border-b-2 border-transparent px-2 text-xs font-medium text-ink-2 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink data-[section=current]:border-accent data-[section=current]:font-semibold data-[section=current]:text-ink hover:bg-hover hover:text-ink lg:px-3 h-full hover:bg-hover hover:text-ink"
 aria-expanded="false"
 aria-controls="account-menu"
 >
-<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gray-400 bg-gray-100 text-gray-900 dark:border-gray-500 dark:bg-gray-700 dark:text-gray-100" aria-hidden="true"><svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg></span>
+<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line bg-raised text-ink-2" aria-hidden="true"><svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg></span>
 <span class="sr-only xl:not-sr-only" data-i18n="nav.account">Account</span>
 <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-down"></use></svg>
 </button>
 <div
 id="account-menu"
 role="group"
-class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-68 rounded-lg border border-gray-200 bg-white p-1.5 text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+class="hidden absolute right-0 top-[calc(100%+4px)] z-50 min-w-48 rounded-card border border-line bg-surface p-1.5 text-ink shadow-popover"
 aria-label="Account"
 data-i18n="[aria-label]accessibility.labels.accountMenu"
 >
 <div class="flex items-center gap-3 px-3 py-2">
-<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gray-400 bg-gray-100 dark:border-gray-500 dark:bg-gray-700" aria-hidden="true"><svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg></span>
+<span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-strong bg-raised dark:border-faint dark:bg-canvas" aria-hidden="true"><svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg></span>
 <div class="min-w-0">
 <p id="account-user-name" class="truncate text-sm font-semibold leading-tight" data-i18n="nav.account">Account</p>
-<p id="account-user-role" class="truncate text-xs text-gray-600 empty:hidden dark:text-gray-400"></p>
+<p id="account-user-role" class="truncate text-xs text-ink-2 empty:hidden dark:text-muted-ink"></p>
 </div>
 </div>
-<div class="my-1.5 h-px bg-gray-200 dark:bg-gray-700" role="presentation"></div>
+<div class="my-1.5 h-px bg-line" role="presentation"></div>
 <ul>
 <li>
 <a
 href="/auth/profile"
-class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700"
+class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg><span data-i18n="nav.profile">Profile</span>
 </a>
 </li>
 </ul>
-<p class="px-3 pb-1 pt-2 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.language">Language</p>
+<p class="px-2 pb-1 pt-2 text-[11px] font-medium text-muted-ink" data-i18n="nav.language">Language</p>
 <div role="group" aria-label="Language" data-i18n="[aria-label]accessibility.labels.language">
-<button type="button" lang="en" data-lang="en" aria-pressed="false" class="language-option group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<button type="button" lang="en" data-lang="en" aria-pressed="false" class="language-option group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold">
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-globe"></use></svg><span>English</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
 </button>
-<button type="button" lang="fr" data-lang="fr" aria-pressed="false" class="language-option group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<button type="button" lang="fr" data-lang="fr" aria-pressed="false" class="language-option group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold">
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-globe"></use></svg><span>Français</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
 </button>
-<button type="button" lang="es" data-lang="es" aria-pressed="false" class="language-option group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<button type="button" lang="es" data-lang="es" aria-pressed="false" class="language-option group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold">
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-globe"></use></svg><span>Español</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
 </button>
-<button type="button" lang="de" data-lang="de" aria-pressed="false" class="language-option group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<button type="button" lang="de" data-lang="de" aria-pressed="false" class="language-option group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold">
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-globe"></use></svg><span>Deutsch</span><span class="ml-auto hidden shrink-0 group-aria-pressed:inline-flex" data-shell-check><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-check"></use></svg></span>
 </button>
 </div>
-<div class="my-1.5 h-px bg-gray-200 dark:bg-gray-700" role="presentation"></div>
-<button type="button" id="logout-btn" class="group flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-gray-900 hover:bg-gray-100 aria-[current]:font-semibold aria-pressed:font-semibold dark:text-gray-100 dark:hover:bg-gray-700">
+<div class="my-1.5 h-px bg-line" role="presentation"></div>
+<button type="button" id="logout-btn" class="group flex min-h-8 w-full items-center gap-2 rounded-control px-2 text-left text-xs font-medium text-ink hover:bg-hover aria-[current]:font-semibold aria-pressed:font-semibold">
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-logout"></use></svg><span data-i18n="nav.logout">Log out</span>
 </button>
 </div>
@@ -291,7 +293,7 @@ data-requires-online
 <button
 type="button"
 id="mobile-menu-toggle"
-class="inline-flex h-11 w-11 items-center justify-center rounded-md bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 self-center md:hidden"
+class="inline-flex h-11 w-11 items-center justify-center rounded-control text-muted-ink hover:bg-hover hover:text-ink md:h-8 md:w-8 self-center md:hidden"
 aria-label="Open menu"
 aria-haspopup="dialog"
 aria-expanded="false"
@@ -310,14 +312,14 @@ role="dialog"
 aria-modal="true"
 aria-labelledby="mobile-sidebar-title"
 inert
-class="fixed inset-y-0 right-0 z-50 flex w-81 max-w-[85vw] translate-x-full flex-col border-l border-gray-200 bg-white text-gray-900 shadow-xl transition-transform duration-300 ease-in-out motion-reduce:transition-none md:hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+class="fixed inset-y-0 right-0 z-50 flex w-81 max-w-[85vw] translate-x-full flex-col border-l border-line-strong bg-surface text-ink shadow-panel transition-transform duration-200 ease-out motion-reduce:transition-none md:hidden"
 >
-<div class="flex h-15 shrink-0 items-center justify-between border-b border-gray-200 pl-4 pr-2 dark:border-gray-700">
+<div class="flex h-15 shrink-0 items-center justify-between border-b border-line pl-4 pr-2">
 <h2 id="mobile-sidebar-title" class="text-lg font-semibold" data-i18n="nav.menu">Menu</h2>
 <button
 type="button"
 id="sidebar-close"
-class="inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+class="inline-flex h-11 w-11 items-center justify-center rounded-control hover:bg-hover"
 aria-label="Close sidebar"
 data-i18n="[aria-label]accessibility.labels.closeSidebar"
 >
@@ -330,7 +332,7 @@ data-i18n="[aria-label]accessibility.labels.closeSidebar"
 <li>
 <a
 href="/"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-library"></use></svg><span data-i18n="nav.views.library">Library</span>
 </a>
@@ -338,7 +340,7 @@ class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left t
 <li>
 <a
 href="/favorites"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-star"></use></svg><span data-i18n="nav.views.favorites">Favorites</span>
 </a>
@@ -346,7 +348,7 @@ class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left t
 <li>
 <a
 href="/shared"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-inbox"></use></svg><span data-i18n="nav.views.sharedWithMe">Shared with me</span>
 </a>
@@ -354,20 +356,20 @@ class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left t
 <li>
 <a
 href="/skills"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-skill"></use></svg><span data-i18n="nav.views.skills">Skills</span>
 </a>
 </li>
 </ul>
 <div role="group" aria-labelledby="drawer-settings-label">
-<p id="drawer-settings-label" class="px-2 pb-0.5 pt-2.5 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.settings">Settings</p>
-<p class="px-2 pb-0.5 pt-2.5 text-xs font-medium text-gray-600 dark:text-gray-400 pt-1" data-i18n="nav.organize">Organize</p>
+<p id="drawer-settings-label" class="px-2 pb-0.5 pt-2.5 text-[11px] font-medium text-muted-ink" data-i18n="nav.settings">Settings</p>
+<p class="px-2 pb-0.5 pt-2.5 text-[11px] font-medium text-muted-ink pt-1" data-i18n="nav.organize">Organize</p>
 <ul>
 <li>
 <a
 href="/manage-categories"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 data-requires-online
 aria-current="page"
 >
@@ -377,7 +379,7 @@ aria-current="page"
 <li>
 <a
 href="/manage-tags"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-tag"></use></svg><span data-i18n="nav.tags">Tags</span>
@@ -386,7 +388,7 @@ data-requires-online
 <li>
 <a
 href="/?open=trash"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-trash"></use></svg><span data-i18n="trash.title">Trash</span>
@@ -397,7 +399,7 @@ data-requires-online
 <li>
 <a
 href="/import-export"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-swap"></use></svg><span data-i18n="nav.importExport">Import/Export</span>
@@ -406,7 +408,7 @@ data-requires-online
 <li>
 <a
 href="/backup-management"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-db"></use></svg><span data-i18n="nav.backupManagement">Backups</span>
@@ -415,7 +417,7 @@ data-requires-online
 <li>
 <a
 href="/auth/profile"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-user"></use></svg><span data-i18n="nav.profile">Profile</span>
@@ -424,7 +426,7 @@ data-requires-online
 <li id="admin-btn-mobile" data-admin-only hidden>
 <a
 href="/admin/users"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 data-requires-online
 >
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-shield"></use></svg><span data-i18n="nav.admin">Admin</span>
@@ -433,7 +435,7 @@ data-requires-online
 </ul>
 </div>
 <div role="group" aria-labelledby="drawer-account-label">
-<p id="drawer-account-label" class="px-2 pb-0.5 pt-2.5 text-xs font-medium text-gray-600 dark:text-gray-400" data-i18n="nav.account">Account</p>
+<p id="drawer-account-label" class="px-2 pb-0.5 pt-2.5 text-[11px] font-medium text-muted-ink" data-i18n="nav.account">Account</p>
 <div role="group" aria-label="Language" data-i18n="[aria-label]accessibility.labels.language" class="grid grid-cols-4 gap-1 px-2 pb-1.5 pt-0.5">
 <button
 type="button"
@@ -441,7 +443,7 @@ lang="en"
 data-lang="en"
 aria-pressed="false"
 aria-label="English"
-class="language-option inline-flex h-11 items-center justify-center rounded-md border border-gray-400 bg-white text-sm font-medium text-gray-900 aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-blue-50 aria-pressed:font-bold dark:border-gray-500 dark:bg-gray-800 dark:text-gray-100 dark:aria-pressed:border-gray-100 dark:aria-pressed:bg-blue-900/40"
+class="language-option inline-flex h-11 items-center justify-center rounded-md border border-line bg-surface text-sm font-medium text-ink aria-pressed:border-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-bold"
 >EN</button>
 <button
 type="button"
@@ -449,7 +451,7 @@ lang="fr"
 data-lang="fr"
 aria-pressed="false"
 aria-label="Français"
-class="language-option inline-flex h-11 items-center justify-center rounded-md border border-gray-400 bg-white text-sm font-medium text-gray-900 aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-blue-50 aria-pressed:font-bold dark:border-gray-500 dark:bg-gray-800 dark:text-gray-100 dark:aria-pressed:border-gray-100 dark:aria-pressed:bg-blue-900/40"
+class="language-option inline-flex h-11 items-center justify-center rounded-md border border-line bg-surface text-sm font-medium text-ink aria-pressed:border-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-bold"
 >FR</button>
 <button
 type="button"
@@ -457,7 +459,7 @@ lang="es"
 data-lang="es"
 aria-pressed="false"
 aria-label="Español"
-class="language-option inline-flex h-11 items-center justify-center rounded-md border border-gray-400 bg-white text-sm font-medium text-gray-900 aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-blue-50 aria-pressed:font-bold dark:border-gray-500 dark:bg-gray-800 dark:text-gray-100 dark:aria-pressed:border-gray-100 dark:aria-pressed:bg-blue-900/40"
+class="language-option inline-flex h-11 items-center justify-center rounded-md border border-line bg-surface text-sm font-medium text-ink aria-pressed:border-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-bold"
 >ES</button>
 <button
 type="button"
@@ -465,12 +467,12 @@ lang="de"
 data-lang="de"
 aria-pressed="false"
 aria-label="Deutsch"
-class="language-option inline-flex h-11 items-center justify-center rounded-md border border-gray-400 bg-white text-sm font-medium text-gray-900 aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-blue-50 aria-pressed:font-bold dark:border-gray-500 dark:bg-gray-800 dark:text-gray-100 dark:aria-pressed:border-gray-100 dark:aria-pressed:bg-blue-900/40"
+class="language-option inline-flex h-11 items-center justify-center rounded-md border border-line bg-surface text-sm font-medium text-ink aria-pressed:border-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-bold"
 >DE</button>
 </div>
 <ul>
 <li>
-<button type="button" id="logout-btn-mobile" class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]">
+<button type="button" id="logout-btn-mobile" class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]">
 <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-logout"></use></svg><span data-i18n="nav.logout">Log out</span>
 </button>
 </li>
@@ -480,14 +482,14 @@ class="language-option inline-flex h-11 items-center justify-center rounded-md b
 <li>
 <a
 href="http://localhost:7876"
-class="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[0.9375rem] font-medium text-gray-900 hover:bg-gray-100 aria-[current]:bg-blue-50 aria-[current]:font-semibold dark:text-gray-100 dark:hover:bg-gray-700 dark:aria-[current]:bg-blue-900/40 forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
+class="group flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-left text-[13px] font-medium text-ink hover:bg-hover aria-[current]:bg-active aria-[current]:font-semibold forced-colors:aria-[current]:[outline:2px_solid_Highlight]"
 data-docs-portal-link
 target="_blank"
 rel="noopener noreferrer"
 aria-label="Documentation (opens the documentation site)"
 data-i18n="[aria-label]nav.documentationExternal"
 >
-<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-docs"></use></svg><span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-gray-600 dark:text-gray-400"><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-ext"></use></svg></span>
+<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-docs"></use></svg><span data-i18n="nav.documentation">Documentation</span><span class="ml-auto shrink-0 text-muted-ink"><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#shell-icon-ext"></use></svg></span>
 </a>
 </li>
 </ul>
@@ -499,16 +501,16 @@ id="main-content"
 role="main"
 class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full"
 >
-<h1 class="text-3xl font-bold text-gray-900 mb-2 dark:text-gray-100" data-i18n="categories.manage">
+<h1 class="text-3xl font-bold text-ink mb-2 dark:text-ink" data-i18n="categories.manage">
 Manage Categories
 </h1>
 <div class="mb-6">
-<p class="text-gray-700 dark:text-gray-300" data-i18n="categories.manageDesc">
+<p class="text-ink-2 dark:text-ink" data-i18n="categories.manageDesc">
 Create, edit, and remove categories across all prompts.
 </p>
 </div>
-<section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-<h2 class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="categories.createTitle">
+<section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
+<h2 class="text-lg font-semibold text-ink mb-4 dark:text-ink" data-i18n="categories.createTitle">
 Create Category
 </h2>
 <form id="category-create-form" class="space-y-4">
@@ -523,7 +525,7 @@ tabindex="-1"
 <div>
 <label
 for="category-create-name"
-class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
 >Name</label
 >
 <input
@@ -533,12 +535,12 @@ type="text"
 placeholder="Name"
 data-i18n-placeholder="management.namePlaceholder"
 aria-describedby="category-create-name-error"
-class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
 required
 />
 <p
 id="category-create-name-error"
-class="text-red-600 text-xs mt-1"
+class="text-danger text-xs mt-1"
 role="alert"
 aria-live="assertive"
 ></p>
@@ -546,7 +548,7 @@ aria-live="assertive"
 <div>
 <label
 for="category-create-description"
-class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
 >Description</label
 >
 <input
@@ -556,11 +558,11 @@ type="text"
 placeholder="Description"
 data-i18n-placeholder="management.descriptionPlaceholder"
 aria-describedby="category-create-description-error"
-class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
 />
 <p
 id="category-create-description-error"
-class="text-red-600 text-xs mt-1"
+class="text-danger text-xs mt-1"
 role="alert"
 aria-live="assertive"
 ></p>
@@ -568,7 +570,7 @@ aria-live="assertive"
 <div>
 <label
 for="category-create-color"
-class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300"
+class="block text-sm font-medium text-ink-2 mb-2 dark:text-ink"
 >Color</label
 >
 <div id="category-create-color-picker-container">
@@ -580,11 +582,11 @@ type="text"
 placeholder="Color token or hex"
 data-i18n-placeholder="management.colorPlaceholder"
 aria-describedby="category-create-color-error"
-class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
 />
 <p
 id="category-create-color-error"
-class="text-red-600 text-xs mt-1"
+class="text-danger text-xs mt-1"
 role="alert"
 aria-live="assertive"
 ></p>
@@ -603,7 +605,7 @@ data-i18n="[aria-label]management.pickColor"
 <button
 type="submit"
 name="create_category"
-class="px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.create"
 >
 Create
@@ -611,9 +613,9 @@ Create
 </div>
 </form>
 </section>
-<section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
+<section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
 <div class="flex items-center justify-between mb-4">
-<h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="categories.listTitle">
+<h2 class="text-lg font-semibold text-ink dark:text-ink" data-i18n="categories.listTitle">
 Categories
 </h2>
 <div class="relative w-full md:w-64">
@@ -626,10 +628,10 @@ placeholder="Search categories..."
 aria-label="Search categories"
 data-i18n-placeholder="management.searchCategoriesPlaceholder"
 data-i18n="[aria-label]management.searchCategoriesPlaceholder"
-class="w-full pl-3 pr-10 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+class="w-full pl-3 pr-10 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
 />
 <svg
-class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none w-5 h-5 transition-colors"
+class="absolute right-3 top-1/2 -translate-y-1/2 text-muted-ink pointer-events-none w-5 h-5 transition-colors"
 fill="none"
 stroke="currentColor"
 viewBox="0 0 24 24"
@@ -650,20 +652,20 @@ d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
 id="categories-empty-state"
 class="hidden text-center py-12"
 >
-<div class="text-4xl text-gray-400 mb-4" aria-hidden="true">📁</div>
+<div class="text-4xl text-muted-ink mb-4" aria-hidden="true">📁</div>
 <h3
-class="text-lg font-semibold text-gray-700 mb-2 dark:text-gray-300"
+class="text-lg font-semibold text-ink-2 mb-2 dark:text-ink"
 data-i18n="emptyStates.noCategories.title"
 >
 No categories yet
 </h3>
-<p class="text-sm text-gray-700 mb-4 dark:text-gray-300" data-i18n="emptyStates.noCategories.description">
+<p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="emptyStates.noCategories.description">
 Create your first category to organize your prompts
 </p>
 <button
 type="button"
 onclick="document.getElementById('category-create-name').focus()"
-class="px-6 py-3 text-base font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+class="px-6 py-3 text-base font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="emptyStates.noCategories.action"
 >
 Create Category
@@ -676,7 +678,7 @@ Categories Management - Complete category inventory showing ID, name, descriptio
 color coding, usage count across prompts, and edit/delete actions for each category
 </caption>
 <thead>
-<tr class="text-left text-gray-700 border-b dark:text-gray-300">
+<tr class="text-left text-ink-2 border-b dark:text-ink">
 <th scope="col" class="py-2 pr-4" data-i18n="management.select">Select</th>
 <th scope="col" class="py-2 pr-4" data-i18n="management.id">ID</th>
 <th scope="col" class="py-2 pr-4" data-i18n="management.name">Name</th>
@@ -703,7 +705,7 @@ Actions
 type="button"
 id="category-save-all-btn"
 name="save_all_categories"
-class="px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.saveAll"
 >
 Save All
@@ -712,7 +714,7 @@ Save All
 type="button"
 id="category-selection-merge-btn"
 name="merge_selected_categories"
-class="px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+class="px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.mergeSelected"
 >
 Merge Selected
@@ -721,20 +723,20 @@ Merge Selected
 type="button"
 id="category-selection-find-replace-btn"
 name="find_replace_selected_categories"
-class="px-4 py-2 text-sm font-medium bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+class="px-4 py-2 text-sm font-medium bg-accent-soft text-accent rounded-lg hover:bg-accent-soft transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.findReplaceSelected"
 >
 Find/Replace Selected
 </button>
 </div>
 </section>
-<section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-<h2 class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="management.bulkActions">
+<section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
+<h2 class="text-lg font-semibold text-ink mb-4 dark:text-ink" data-i18n="management.bulkActions">
 Bulk Actions
 </h2>
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-<div class="border-t border-gray-300 pt-4 dark:border-gray-600">
-<h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="actions.merge">Merge</h3>
+<div class="border-t border-line-strong pt-4 dark:border-line-strong">
+<h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="actions.merge">Merge</h3>
 <div
 id="category-merge-error-summary"
 class="validation-error-banner"
@@ -751,17 +753,17 @@ aria-describedby="category-merge-target-help category-merge-target-error"
 placeholder="Target ID"
 data-i18n-placeholder="management.targetIdPlaceholder"
 data-i18n="[aria-label]management.targetIdPlaceholder"
-class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
 />
 <p
 id="category-merge-target-error"
-class="text-red-600 text-xs mt-1"
+class="text-danger text-xs mt-1"
 role="alert"
 aria-live="assertive"
 ></p>
 <p
 id="category-merge-target-help"
-class="text-xs text-gray-700 dark:text-gray-300"
+class="text-xs text-ink-2 dark:text-ink"
 data-i18n="management.mergeTargetHelp"
 >
 Target is the category that remains after merge.
@@ -774,17 +776,17 @@ aria-describedby="category-merge-sources-help category-merge-sources-error"
 placeholder="Source IDs (comma-separated)"
 data-i18n-placeholder="management.sourceIdsPlaceholder"
 data-i18n="[aria-label]management.sourceIdsPlaceholder"
-class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
 />
 <p
 id="category-merge-sources-error"
-class="text-red-600 text-xs mt-1"
+class="text-danger text-xs mt-1"
 role="alert"
 aria-live="assertive"
 ></p>
 <p
 id="category-merge-sources-help"
-class="text-xs text-gray-700 dark:text-gray-300"
+class="text-xs text-ink-2 dark:text-ink"
 data-i18n="management.mergeSourcesHelp"
 >
 Sources will be merged into the target and removed.
@@ -793,15 +795,15 @@ Sources will be merged into the target and removed.
 type="button"
 id="category-merge-btn"
 name="merge_categories"
-class="w-full px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.merge"
 >
 Merge
 </button>
 </div>
 </div>
-<div class="border-t border-gray-300 pt-4 dark:border-gray-600">
-<h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="actions.findReplace">
+<div class="border-t border-line-strong pt-4 dark:border-line-strong">
+<h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="actions.findReplace">
 Find & Replace
 </h3>
 <div
@@ -820,11 +822,11 @@ aria-describedby="category-find-error"
 placeholder="Find name"
 data-i18n-placeholder="management.findPlaceholder"
 data-i18n="[aria-label]management.findPlaceholder"
-class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
 />
 <p
 id="category-find-error"
-class="text-red-600 text-xs mt-1"
+class="text-danger text-xs mt-1"
 role="alert"
 aria-live="assertive"
 ></p>
@@ -836,11 +838,11 @@ aria-describedby="category-replace-error"
 placeholder="Replace name"
 data-i18n-placeholder="management.replacePlaceholder"
 data-i18n="[aria-label]management.replacePlaceholder"
-class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
 />
 <p
 id="category-replace-error"
-class="text-red-600 text-xs mt-1"
+class="text-danger text-xs mt-1"
 role="alert"
 aria-live="assertive"
 ></p>
@@ -848,15 +850,15 @@ aria-live="assertive"
 type="button"
 id="category-find-replace-btn"
 name="find_replace_categories"
-class="w-full px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.replace"
 >
 Replace
 </button>
 </div>
 </div>
-<div class="border-t border-gray-300 pt-4 dark:border-gray-600">
-<h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="actions.bulkDelete">
+<div class="border-t border-line-strong pt-4 dark:border-line-strong">
+<h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="actions.bulkDelete">
 Bulk Delete
 </h3>
 <div
@@ -875,23 +877,23 @@ aria-describedby="category-bulk-delete-ids-error"
 placeholder="IDs (comma-separated)"
 data-i18n-placeholder="management.idsPlaceholder"
 data-i18n="[aria-label]management.idsPlaceholder"
-class="w-full px-3 py-2 text-sm border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent placeholder-gray-700 dark:placeholder-gray-400 disabled:bg-gray-50 disabled:text-gray-700 disabled:cursor-not-allowed dark:border-gray-600 text-gray-900 dark:text-gray-100"
+class="w-full px-3 py-2 text-sm border border-line-strong rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent placeholder-muted-ink dark:placeholder-faint disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed dark:border-line-strong text-ink dark:text-ink"
 />
 <p
 id="category-bulk-delete-ids-error"
-class="text-red-600 text-xs mt-1"
+class="text-danger text-xs mt-1"
 role="alert"
 aria-live="assertive"
 ></p>
 <label
 for="category-bulk-delete-force"
-class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+class="flex items-center gap-2 text-sm text-ink-2 dark:text-ink"
 >
 <input
 id="category-bulk-delete-force"
 type="checkbox"
 name="bulk_delete_force"
-class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+class="size-6 rounded text-accent focus:ring-2 focus:ring-accent focus:ring-offset-2"
 />
 <span data-i18n="management.forceDelete">Force delete (remove from prompts)</span>
 </label>
@@ -899,7 +901,7 @@ class="size-6 rounded text-blue-500 focus:ring-2 focus:ring-blue-500 focus:ring-
 type="button"
 id="category-bulk-delete-btn"
 name="bulk_delete_categories"
-class="w-full px-4 py-2 text-sm font-semibold bg-red-600 text-white rounded-lg hover:bg-red-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+class="w-full px-4 py-2 text-sm font-semibold bg-danger-solid text-white rounded-lg hover:bg-danger-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2"
 data-i18n="actions.delete"
 >
 Delete
@@ -912,49 +914,49 @@ Delete
 type="button"
 id="category-undo-btn"
 name="undo_action"
-class="px-4 py-2 text-sm font-medium bg-gray-200 text-gray-900 rounded-lg hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+class="px-4 py-2 text-sm font-medium bg-active text-ink rounded-lg hover:bg-active transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 dark:bg-canvas dark:text-ink dark:hover:bg-canvas"
 data-i18n="actions.undo"
 >
 Undo
 </button>
 </div>
 </section>
-<section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
+<section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
 <div class="flex items-center justify-between mb-4">
-<h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100" data-i18n="management.importExport">
+<h2 class="text-lg font-semibold text-ink dark:text-ink" data-i18n="management.importExport">
 Import & Export
 </h2>
-<span class="text-xs text-gray-700 dark:text-gray-300" data-i18n="management.importExportHint"
+<span class="text-xs text-ink-2 dark:text-ink" data-i18n="management.importExportHint"
 >JSON only</span
 >
 </div>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-<div class="border-t border-gray-300 pt-4 dark:border-gray-600">
+<div class="border-t border-line-strong pt-4 dark:border-line-strong">
 <div class="flex items-center justify-between mb-2">
-<h3 class="text-sm font-semibold text-gray-800 dark:text-gray-100" data-i18n="management.exportTitle">
+<h3 class="text-sm font-semibold text-ink dark:text-ink" data-i18n="management.exportTitle">
 Export
 </h3>
-<span class="text-xs text-gray-700 dark:text-gray-300">.json</span>
+<span class="text-xs text-ink-2 dark:text-ink">.json</span>
 </div>
-<p class="text-sm text-gray-700 mb-4 dark:text-gray-300" data-i18n="management.exportDesc">
+<p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="management.exportDesc">
 Download your category definitions.
 </p>
 <button
 type="button"
 id="category-export-btn"
 name="export_categories"
-class="w-full px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.export"
 >
 Export JSON
 </button>
 </div>
-<div class="border-t border-gray-300 pt-4 dark:border-gray-600">
+<div class="border-t border-line-strong pt-4 dark:border-line-strong">
 <div class="flex items-center justify-between mb-2">
-<h3 class="text-sm font-semibold text-gray-800 dark:text-gray-100" data-i18n="management.importTitle">
+<h3 class="text-sm font-semibold text-ink dark:text-ink" data-i18n="management.importTitle">
 Import
 </h3>
-<span class="text-xs text-gray-700 dark:text-gray-300">.json</span>
+<span class="text-xs text-ink-2 dark:text-ink">.json</span>
 </div>
 <div
 id="category-import-error-summary"
@@ -963,16 +965,16 @@ role="alert"
 aria-live="polite"
 tabindex="-1"
 ></div>
-<p class="text-sm text-gray-700 mb-4 dark:text-gray-300" data-i18n="management.importDesc">
+<p class="text-sm text-ink-2 mb-4 dark:text-ink" data-i18n="management.importDesc">
 Upload a JSON file to create or update categories.
 </p>
 <div class="flex flex-col gap-3">
-<div id="category-import-file-help" class="text-xs text-gray-700 dark:text-gray-300">
+<div id="category-import-file-help" class="text-xs text-ink-2 dark:text-ink">
 <p>Supported format: JSON (.json)</p>
 </div>
 <label
 for="category-import-file"
-class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 bg-white px-3 py-4 text-sm text-gray-700 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300"
+class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-3 py-4 text-sm text-ink-2 dark:bg-canvas dark:border-line-strong dark:text-ink"
 >
 <span data-i18n="management.importDrop">Choose a JSON file</span>
 <input
@@ -981,12 +983,12 @@ name="import_file"
 type="file"
 accept="application/json"
 aria-describedby="category-import-file-help category-import-file-error"
-class="text-xs text-gray-700 dark:text-gray-300"
+class="text-xs text-ink-2 dark:text-ink"
 />
 </label>
 <p
 id="category-import-file-error"
-class="text-red-600 text-xs mt-1"
+class="text-danger text-xs mt-1"
 role="alert"
 aria-live="assertive"
 ></p>
@@ -994,7 +996,7 @@ aria-live="assertive"
 type="button"
 id="category-import-btn"
 name="import_categories"
-class="w-full px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+class="w-full px-4 py-2 text-sm font-semibold bg-accent-solid text-white rounded-lg hover:bg-accent-solid-hover transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
 data-i18n="actions.import"
 >
 Import
@@ -1003,76 +1005,76 @@ Import
 </div>
 </div>
 </section>
-<section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-<h2 class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="management.analytics">
+<section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
+<h2 class="text-lg font-semibold text-ink mb-4 dark:text-ink" data-i18n="management.analytics">
 Analytics
 </h2>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-<div class="border-b border-gray-200 p-4 dark:border-gray-600">
-<div class="text-sm text-blue-800 dark:text-blue-200" data-i18n="management.total">Total Categories</div>
-<div id="category-analytics-total" class="text-2xl font-semibold text-blue-900 dark:text-blue-200">
+<div class="border-b border-line p-4 dark:border-line-strong">
+<div class="text-sm text-accent dark:text-accent" data-i18n="management.total">Total Categories</div>
+<div id="category-analytics-total" class="text-2xl font-semibold text-accent dark:text-accent">
 0
 </div>
 </div>
-<div class="border-b border-gray-200 p-4 dark:border-gray-600">
-<div class="text-sm text-emerald-800 dark:text-emerald-200" data-i18n="management.used">Used</div>
-<div id="category-analytics-used" class="text-2xl font-semibold text-emerald-900 dark:text-emerald-200">
+<div class="border-b border-line p-4 dark:border-line-strong">
+<div class="text-sm text-success dark:text-success" data-i18n="management.used">Used</div>
+<div id="category-analytics-used" class="text-2xl font-semibold text-success dark:text-success">
 0
 </div>
 </div>
-<div class="border-b border-gray-200 p-4 dark:border-gray-600">
-<div class="text-sm text-amber-800 dark:text-amber-200" data-i18n="management.unused">Unused</div>
-<div id="category-analytics-unused" class="text-2xl font-semibold text-amber-900 dark:text-amber-200">
+<div class="border-b border-line p-4 dark:border-line-strong">
+<div class="text-sm text-warning dark:text-warning" data-i18n="management.unused">Unused</div>
+<div id="category-analytics-unused" class="text-2xl font-semibold text-warning dark:text-warning">
 0
 </div>
 </div>
 </div>
 <div>
-<h3 class="text-sm font-semibold text-gray-700 mb-2 dark:text-gray-300" data-i18n="management.top">
+<h3 class="text-sm font-semibold text-ink-2 mb-2 dark:text-ink" data-i18n="management.top">
 Top Categories
 </h3>
-<ul id="category-analytics-top" class="text-sm text-gray-700 space-y-1 dark:text-gray-300"></ul>
+<ul id="category-analytics-top" class="text-sm text-ink-2 space-y-1 dark:text-ink"></ul>
 </div>
 </section>
-<section class="bg-white rounded-lg shadow p-6 mb-6 dark:bg-gray-800">
-<h2 class="text-lg font-semibold text-gray-900 mb-4 dark:text-gray-100" data-i18n="management.orphans">
+<section class="bg-surface rounded-lg shadow p-6 mb-6 dark:bg-canvas">
+<h2 class="text-lg font-semibold text-ink mb-4 dark:text-ink" data-i18n="management.orphans">
 Orphans
 </h2>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-<div class="border-t border-gray-300 pt-4 dark:border-gray-600">
-<h3 class="font-semibold text-gray-800 mb-3 dark:text-gray-100" data-i18n="categories.unusedTitle">
+<div class="border-t border-line-strong pt-4 dark:border-line-strong">
+<h3 class="font-semibold text-ink mb-3 dark:text-ink" data-i18n="categories.unusedTitle">
 Unused categories
 </h3>
-<p class="text-sm text-gray-700 mb-3 dark:text-gray-300">
+<p class="text-sm text-ink-2 mb-3 dark:text-ink">
 <span data-i18n="categories.unusedLabel">Unused categories:</span>
 <strong id="category-unused-count">0</strong>
 </p>
 <ul
 id="category-unused-list"
-class="text-sm text-gray-700 space-y-1 max-h-48 overflow-y-auto dark:text-gray-300"
+class="text-sm text-ink-2 space-y-1 max-h-48 overflow-y-auto dark:text-ink"
 ></ul>
 </div>
-<div class="border-t border-gray-300 pt-4 dark:border-gray-600">
+<div class="border-t border-line-strong pt-4 dark:border-line-strong">
 <h3
-class="font-semibold text-gray-800 mb-3 dark:text-gray-100"
+class="font-semibold text-ink mb-3 dark:text-ink"
 data-i18n="categories.orphanPromptsTitle"
 >
 Prompts without a category
 </h3>
-<p class="text-sm text-gray-700 mb-3 dark:text-gray-300">
+<p class="text-sm text-ink-2 mb-3 dark:text-ink">
 <span data-i18n="categories.orphans">Prompts without a category:</span>
 <strong id="category-orphans-count">0</strong>
 </p>
 <div class="mt-3">
 <h4
-class="text-sm font-semibold text-gray-700 mb-2 dark:text-gray-300"
+class="text-sm font-semibold text-ink-2 mb-2 dark:text-ink"
 data-i18n="management.promptDetails"
 >
 Prompt details
 </h4>
 <ul
 id="category-orphans-details"
-class="text-sm text-gray-700 space-y-1 max-h-48 overflow-y-auto dark:text-gray-300"
+class="text-sm text-ink-2 space-y-1 max-h-48 overflow-y-auto dark:text-ink"
 ></ul>
 </div>
 </div>
@@ -1082,15 +1084,15 @@ class="text-sm text-gray-700 space-y-1 max-h-48 overflow-y-auto dark:text-gray-3
 <footer
 role="contentinfo"
 aria-label="Site footer"
-class="mt-auto border-t border-gray-200 bg-gray-50 dark:bg-gray-900 dark:border-gray-700"
+class="mt-auto border-t border-line bg-canvas dark:bg-canvas dark:border-line-strong"
 >
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-<div class="flex flex-col gap-3 text-sm text-gray-600 dark:text-gray-400">
+<div class="flex flex-col gap-3 text-sm text-ink-2 dark:text-muted-ink">
 <p>
 PromptVault is licensed under
 <a
 href="https://www.mozilla.org/en-US/MPL/2.0/"
-class="text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200 underline"
+class="text-accent hover:text-accent dark:text-accent dark:text-accent underline"
 target="_blank"
 rel="noopener noreferrer"
 >Mozilla Public License 2.0</a
@@ -1098,14 +1100,14 @@ rel="noopener noreferrer"
 </p>
 <a
 href="https://github.com/Medenor/PromptVault"
-class="inline-flex items-center gap-2 text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200 transition"
+class="inline-flex items-center gap-2 text-accent hover:text-accent dark:text-accent dark:text-accent transition"
 target="_blank"
 rel="noopener noreferrer"
 >
 <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
 <span data-i18n="footer.sourceCode">Source code on GitHub</span>
 </a>
-<span class="text-gray-600 dark:text-gray-300">vVERSION</span>
+<span class="text-ink-2 dark:text-ink">vVERSION</span>
 </div>
 </div>
 </footer>

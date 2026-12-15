@@ -16,7 +16,7 @@ import { createModal } from '@/components/modal';
 
 function makeMessageNode(message: string): HTMLParagraphElement {
   const p = document.createElement('p');
-  p.className = 'text-sm text-gray-700 dark:text-gray-300';
+  p.className = 'text-sm text-ink-2 dark:text-ink';
   p.textContent = message;
   return p;
 }

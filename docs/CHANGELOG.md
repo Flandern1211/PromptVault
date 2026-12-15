@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The library has a new look: a 48 px bar with a search box and theme toggle, a workspace sidebar, a compact list grouped by when each prompt was last updated, and a one-click copy on every row. Each row shows a one-line preview of the prompt, and New and Edit open a panel attached to the right edge instead of a centred card, so the list stays in view.
+
+- **API:** list and search pages no longer carry the prompt body: `prompt` is `null` in every item and a short `preview` stands in for it, so read `GET /api/prompts/{id}` for the text. This is a deliberate breaking change for API clients written against the old list shape, and it is documented in `docs/agents/api.md`.
+
+- **API:** `PUT /api/prompts/{id}/favorite` takes `{"favorite": true|false}` and stores that value, so a retried request cannot flip the flag back; a request without a body still toggles it.
+
+- The library list shows rows in the order the server sends, so loading the next page continues the same order instead of re-sorting the first page on top of it.
+
+- Every other page moved to the same Linear palette and type scale: page backgrounds, cards, inputs, tables and buttons now use the indigo accent, the new neutral greys and a compact 13 px base (a 12/14/16 px scale in tables, forms and document pages) in both light and dark themes, and the keyboard focus ring is a 2 px accent outline everywhere.
+
 ### Fixed
+
+- A prompt saved without a readable date shows “No date” in its row and gets its own “No date” band last, instead of being listed under “Older”.
+
+- The library keeps its place under the keyboard: un-favouriting the focused row moves focus to the next row (the previous one, or the main region, when it was the last), and a prompt that cannot be fetched for editing is marked and announced instead of failing silently. Copying a skill row copies its `SKILL.md` instead of asking the prompt API for it.
 
 - Search treats punctuation inside a word as a word boundary, so `code-review` finds "code review" instead of "codereview" (#242).
 

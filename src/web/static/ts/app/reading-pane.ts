@@ -12,12 +12,14 @@
  * dropped, so the pane always shows the latest selection (FR-014).
  */
 
-import type { ItemResponse, PromptResponse } from '@/types';
+import type { ItemResponse, PromptResponse, PromptSummary } from '@/types';
+import type { PromptId } from './types';
 import type { PaneState, SelectionChange, SelectionState } from '@/types/library-selection';
 import { APIRequestError, apiGet } from '@/utils/api';
 import { t } from '@/utils/i18n';
+import { showNotification } from '@/utils/notifications';
 import { substitutePlaceholders } from '@/utils/placeholders';
-import { isSkillItem } from '@/skills/skill-api';
+import { getSkill, getSkillFileContent, isSkillItem } from '@/skills/skill-api';
 import {
   announceSelection,
   clearSelection,
@@ -37,6 +39,7 @@ import {
   type PromptViewHandlers,
 } from './pane-views';
 import { copyPromptText } from './prompt-crud';
+import { promptIdKey } from './favorite-control';
 import { promptCache, removeListItem } from './prompt-list';
 import { reportAppIssue } from './shared';
 
@@ -162,14 +165,87 @@ function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
   const actions = () => getItemActionHandlers();
   return {
     onBack: goBack,
-    onCopy: () => copyPromptText(substitutePlaceholders(prompt.prompt, values), id),
-    onToggleFavorite: () => actions()?.onToggleFavorite(prompt),
+    onCopy: () => copyPromptText(substitutePlaceholders(prompt.prompt ?? '', values), id),
+    onCopyPrompt: () => actions()?.onCopy(id, 'prompt') ?? Promise.resolve(false),
+    onToggleFavorite: async () => {
+      await actions()?.onToggleFavorite(prompt);
+    },
+    onFavoriteToggle: (next) =>
+      actions()?.onFavoriteToggle('prompt', id, next) ?? Promise.resolve(null),
     onEdit: () => actions()?.onEdit(id),
     onCopyWithVersion: () => actions()?.onCopyWithVersion(id, new Map(values)),
     onHistory: () => actions()?.onShowHistory(prompt.id, prompt.title),
     onShare: () => actions()?.onShare(prompt),
     onDelete: () => actions()?.onDelete(id),
   };
+}
+
+/** Copy from a row through the same full-body and placeholder path as the pane. */
+export async function copyRowPrompt(
+  id: PromptId,
+  kind: 'prompt' | 'skill' = 'prompt'
+): Promise<boolean> {
+  try {
+    if (kind === 'skill') return await copyRowSkill(id);
+    const current = currentItem;
+    const samePrompt = Boolean(
+      current &&
+      !isSkillItem(current) &&
+      String(current.id) === String(id) &&
+      typeof current.prompt === 'string'
+    );
+    const prompt = samePrompt
+      ? (current as PromptResponse)
+      : await apiGet<PromptResponse>(`/api/prompts/${id}`);
+    const copyValues = samePrompt ? values : new Map<string, string>();
+    return await copyPromptText(substitutePlaceholders(prompt.prompt ?? '', copyValues), id);
+  } catch (error) {
+    reportAppIssue('copyRowPrompt', error, { promptId: id });
+    showNotification(t('messages.copyFailed'), 'error');
+    return false;
+  }
+}
+
+/**
+ * A skill has no prompt body: copy its SKILL.md, the entry point of the
+ * package, through the skills API rather than the prompt endpoint.
+ */
+async function copyRowSkill(id: PromptId): Promise<boolean> {
+  const skill = await getSkill(Number(id));
+  const entry =
+    skill.files.find((file) => file.path === 'SKILL.md') ??
+    skill.files.find((file) => file.is_text);
+  if (!entry) {
+    showNotification(t('messages.copyFailed'), 'error');
+    return false;
+  }
+  const file = await getSkillFileContent(skill.id, entry.path);
+  if (!file.is_text || typeof file.text !== 'string') {
+    showNotification(t('messages.copyFailed'), 'error');
+    return false;
+  }
+  return copyPromptText(file.text, id);
+}
+
+/** Copy what a fetched or saved item knows into the row the list keeps. */
+function syncRowSummary(id: string, item: ItemResponse): void {
+  const cached = promptCache[id];
+  if (!cached || cached === item) return;
+  const next = { ...cached } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(item)) {
+    if (value !== undefined) next[key] = value;
+  }
+  promptCache[id] = next as unknown as ItemResponse;
+}
+
+/** The item on screen in the pane, if any (the list cache may not hold it). */
+export function currentPaneItem(): ItemResponse | null {
+  return currentItem;
+}
+
+/** The pane needs the body; a list summary alone is replaced by the fetched prompt. */
+function isFullPrompt(item: ItemResponse): item is PromptResponse {
+  return !isSkillItem(item) && typeof item.prompt === 'string';
 }
 
 function showPrompt(prompt: PromptResponse): void {
@@ -183,9 +259,18 @@ function showSkill(item: ItemResponse): void {
     return;
   }
   currentItem = item;
+  // The summary is a selection too: the pane overlays the list on wide screens.
+  document.body.setAttribute(OPEN_ATTRIBUTE, '');
+  currentSkillId = String(item.id);
   show(
     'skill-summary',
-    createSkillView(item, () => getItemActionHandlers()?.onOpenSkill(item.id))
+    createSkillView(
+      item,
+      () => getItemActionHandlers()?.onOpenSkill(item.id),
+      (next) =>
+        getItemActionHandlers()?.onFavoriteToggle('skill', String(item.id), next) ??
+        Promise.resolve(null)
+    )
   );
 }
 
@@ -210,7 +295,7 @@ async function load(selection: SelectionState): Promise<void> {
   try {
     const item = await fetchItem(ref);
     if (token !== paneToken) return;
-    if (isSkillItem(item)) {
+    if (!isFullPrompt(item)) {
       showNotFound();
       return;
     }
@@ -231,10 +316,32 @@ async function load(selection: SelectionState): Promise<void> {
 
 /** Offline, a prompt listed from the cache can still be read and copied. */
 function showUnreachable(ref: string): void {
-  const cached = promptCache[ref];
-  if (cached && !isSkillItem(cached)) showPrompt(cached);
-  else if (!navigator.onLine) showNotFound(true);
+  const cached = promptCache[promptIdKey(ref)];
+  if (cached && isFullPrompt(cached)) showPrompt(cached);
+  // A list summary has no body, but its preview is still something to read.
+  else if (cached && !navigator.onLine && !isSkillItem(cached)) {
+    showOfflineSummary(cached);
+  } else if (!navigator.onLine) showNotFound(true);
   else showLoadError();
+}
+
+/** Offline: the summary of a prompt the device cannot reach, but can still show. */
+function showOfflineSummary(item: PromptSummary): void {
+  // A prompt read before going offline keeps its whole body as the preview.
+  const preview = (isFullPrompt(item) ? item.prompt : item.preview) ?? '';
+  const paneItem = promptCache[promptIdKey(item.id)];
+  if (paneItem) currentItem = paneItem;
+  show(
+    'offline-not-found',
+    createMessageView({
+      icon: 'notFound',
+      title: item.title,
+      body: t('offline.unavailableOffline'),
+      ...(preview ? { preview } : {}),
+      action: { label: t('actions.retry'), onClick: () => void load(getSelection()) },
+      back: backOptions(),
+    })
+  );
 }
 
 /** Try again once the prompt may be reachable. */
@@ -264,8 +371,13 @@ export async function refreshPane(): Promise<void> {
     // An unchanged item keeps its DOM, so focus and scroll are left alone.
     if (currentItem && JSON.stringify(item) === JSON.stringify(currentItem)) return;
     if (kind === 'skill-summary') showSkill(item);
-    else if (isSkillItem(item)) showNotFound();
-    else showPrompt(item);
+    else if (!isFullPrompt(item)) showNotFound();
+    else {
+      showPrompt(item);
+      // The body just fetched is what the row now holds too, preview included,
+      // so a copy from the row reads the saved text and not the old one.
+      syncRowSummary(ref, item);
+    }
   } catch (error) {
     if (token !== paneToken) return;
     if (error instanceof APIRequestError && error.status === 404) {
@@ -279,12 +391,58 @@ export async function refreshPane(): Promise<void> {
   }
 }
 
+/** The skill summary on screen, so a favourite toggle can refresh it. */
+let currentSkillId: string | null = null;
+
+/** Reflect a skill favourite stored from the pane or a row. */
+export function setPaneSkillFavorite(id: string, favorite: boolean): void {
+  if (currentSkillId !== id) return;
+  const cached = promptCache[id];
+  if (cached) cached.favorite = favorite;
+  if (currentItem && String(currentItem.id) === id && currentItem.favorite !== favorite) {
+    currentItem = { ...currentItem, favorite };
+  }
+  redraw();
+}
+
+/**
+ * Follow a summary the list refetched after a save: the pane keeps the body
+ * it already has, and takes everything the summary knows is newer.
+ */
+export function syncPaneSummary(id: string, summary: ItemResponse): void {
+  if (!currentItem || String(currentItem.id) !== id) return;
+  const merged = { ...currentItem } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(summary)) {
+    if (value !== undefined) merged[key] = value;
+  }
+  currentItem = merged as unknown as ItemResponse;
+  redraw();
+}
+
 /** Reflect a favourite toggle made from the pane. */
 export function setPaneFavorite(id: string, favorite: boolean): void {
   if (!currentItem || String(currentItem.id) !== id) return;
-  currentItem.favorite = favorite;
+  // The pane follows the list rather than a copy of its own: one store, so a
+  // summary the list refetched (or dropped) is never overridden from here.
+  const cached = promptCache[id];
+  const source = cached ?? currentItem;
+  source.favorite = favorite;
+  currentItem = { ...currentItem, favorite };
+  // A row taken out of the list (unfavourited in Favorites, then favourited
+  // again) is not in the view any more; the pane follows the stored flag.
+  if (!cached) removeIfOutsideView(id, favorite);
+  // The pane holds at most one favourite control: the prompt's or the skill's.
   const control = pane()?.querySelector<HTMLElement>('.favorite-btn');
   if (control) setFavoriteState(control, favorite);
+}
+
+/** Leave a pane-only item that the current view would no longer list. */
+function removeIfOutsideView(id: string, favorite: boolean): void {
+  const { view, ref } = getSelection();
+  // Only the Favorites view is decided by the flag; Skills and Shared with me
+  // do not change membership with it.
+  if (view !== 'favorites' || ref === null || String(ref) !== id) return;
+  if (!favorite) removeListItem(id);
 }
 
 /** Called after each list render, with whether the view itself has no items. */
@@ -392,7 +550,7 @@ function onPaneKeydown(event: KeyboardEvent): void {
 
 /** Redraw the current state, for example after a language change. */
 function redraw(): void {
-  if (paneState === 'ready' && currentItem && !isSkillItem(currentItem)) showPrompt(currentItem);
+  if (paneState === 'ready' && currentItem && isFullPrompt(currentItem)) showPrompt(currentItem);
   else if (paneState === 'skill-summary' && currentItem) showSkill(currentItem);
   else if (paneState === 'nothing-selected') showNothingSelected();
   else if (paneState === 'not-found') showNotFound();
@@ -405,6 +563,7 @@ export function initReadingPane(): void {
   cancelPending();
   values.clear();
   currentItem = null;
+  currentSkillId = null;
   listIsEmpty = false;
   document.body.removeAttribute(OPEN_ATTRIBUTE);
   // The pane restores the list position itself.
