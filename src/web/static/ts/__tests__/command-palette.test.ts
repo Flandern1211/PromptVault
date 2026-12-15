@@ -93,8 +93,13 @@ function pressShortcut(init: KeyboardEventInit): KeyboardEvent {
 describe('command palette', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
-    window.localStorage.clear();
-    window.sessionStorage.clear();
+    for (const storage of [window.localStorage, window.sessionStorage]) {
+      try {
+        storage?.clear();
+      } catch {
+        // Some jsdom setups leave web storage unavailable; tests still mount their own state.
+      }
+    }
   });
 
   afterEach(() => {

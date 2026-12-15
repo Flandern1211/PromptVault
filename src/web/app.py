@@ -5,6 +5,7 @@
 import os
 import time
 from collections import defaultdict, deque
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 from urllib.parse import quote
@@ -376,7 +377,9 @@ async def log_frontend_error(entry: FrontendLogEntry, request: Request):
 MAX_SELECTED_REF_LENGTH = 64
 
 
-def _taxonomy_counts(prompts: dict[str, Any]) -> tuple[dict[str, int], dict[str, int]]:
+def _taxonomy_counts(
+    prompts: Mapping[Any, Any],
+) -> tuple[dict[str, int], dict[str, int]]:
     """Count visible prompts per category and per tag for the sidebar rail."""
     category_counts: dict[str, int] = {}
     tag_counts: dict[str, int] = {}
