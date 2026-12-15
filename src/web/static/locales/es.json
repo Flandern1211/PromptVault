@@ -280,6 +280,7 @@
   },
   "prompt": {
     "editorTitle": "Crear/Editar prompt",
+    "saved": "Guardado",
     "unsavedChangesTitle": "¿Descartar los cambios sin guardar?",
     "unsavedChangesMessage": "Si sales del editor, se perderán los cambios en este prompt.",
     "keepEditing": "Seguir editando",

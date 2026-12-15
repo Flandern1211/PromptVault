@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { adminCredentials, login, test } from '../e2e/fixtures/auth';
-import { openPaneMenu, openPrompt, pane, promptAction } from '../e2e/helpers/library';
+import { openPaneMenu, pane, promptAction } from '../e2e/helpers/library';
 
 // Refresh rotates this session's tokens, so use a separate login.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -28,6 +28,12 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await login(page, adminCredentials);
   await page.locator('#new-menu-btn').click();
   await page.locator('#new-prompt-btn').click();
+  await expect(page).toHaveURL(/\/prompts\/new$/);
+  await page.reload();
+  await expect(editor).toBeVisible();
+  await expect(page.locator('#library-sidebar')).toHaveAttribute('inert', '');
+  await expect(page.locator('#library-list-column')).toHaveAttribute('inert', '');
+  await expect(page.locator('#new-menu-btn')).toBeDisabled();
   const tagsInput = page.locator('#prompt-tags-input');
   await expect(tagsInput).toHaveAccessibleName(/tags/i);
   await page.locator('label[for="prompt-tags-input"]').click();
@@ -38,16 +44,33 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
   await save.click();
   await expect(editor).toBeHidden();
   await expect(card(originalTitle)).toBeVisible();
+  await expect(page).toHaveURL(/\/prompts\/\d+$/);
+  await expect(pane(page).locator('.pane-content')).toHaveText(originalContent);
+  await expect(
+    page.locator('[data-notification-type="success"]').getByText('Saved', { exact: true })
+  ).toBeVisible();
+  const readUrl = page.url();
 
   await promptAction(page, originalTitle, '.edit-btn');
+  await expect(page).toHaveURL(`${readUrl}/edit`);
+  await page.reload();
+  await expect(title).toHaveValue(originalTitle);
+  await expect(content).toHaveValue(originalContent);
   await title.fill(updatedTitle);
   await content.fill(updatedContent);
   await note.fill(updatedNote);
-  await save.click();
+  await page.locator('#account-menu-btn').click();
+  await page.locator('#account-menu [data-lang="fr"]').click();
+  await editor.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(
+    page.locator('[data-notification-type="success"]').getByText('Enregistré', { exact: true })
+  ).toBeVisible();
+  await page.locator('#account-menu-btn').click();
+  await page.locator('#account-menu [data-lang="en"]').click();
   await expect(editor).toBeHidden();
   const updatedCard = card(updatedTitle);
   await expect(updatedCard).toBeVisible();
-  await openPrompt(page, updatedTitle);
+  await expect(page).toHaveURL(readUrl);
   await expect(pane(page).locator('.pane-content')).toHaveText(updatedContent);
   await expect(card(originalTitle)).toHaveCount(0);
 
@@ -85,12 +108,15 @@ test('creates, versions, restores and discards edits to a prompt', async ({ page
 
   await promptAction(page, originalTitle, '.edit-btn');
   await expect(content).toHaveValue(originalContent);
+  await expect(page).toHaveURL(`${readUrl}/edit`);
   await content.fill('An unsaved draft');
   await page.locator('#cancel-btn-edit-modal').click();
   const discard = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
   await expect(discard).toBeVisible();
   await discard.getByRole('button', { name: 'Discard changes', exact: true }).click();
   await expect(editor).toBeHidden();
+
+  await expect(page).toHaveURL(readUrl);
 
   // The prompt's address brings the pane back after a reload.
   await page.reload();

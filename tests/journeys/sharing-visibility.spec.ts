@@ -7,7 +7,7 @@ import { expect, type Page } from '@playwright/test';
 import { createRegularUser, login, test } from '../e2e/fixtures/auth';
 import { openPaneMenu, openPrompt, pane, paneTitle, promptAction } from '../e2e/helpers/library';
 
-test('shares a private prompt with read access and revokes it', async ({
+test('shares a private prompt, changes read access to edit, and revokes it', async ({
   page,
   browser,
   baseURL,
@@ -60,6 +60,26 @@ test('shares a private prompt with read access and revokes it', async ({
     await promptAction(page, title, '.share-btn');
     const grant = shareDialog.getByRole('listitem').filter({ hasText: reader.username });
     await expect(grant).toContainText('Can view');
+    await readerPage.goto(`${promptPath}/edit`);
+    await expect(readerPage).toHaveURL(new URL(promptPath, readerPage.url()).href);
+    await expect(readerPage.locator('#prompt-editor')).toBeHidden();
+
+    await shareDialog.getByRole('combobox', { name: /search by username/i }).fill(reader.username);
+    await shareDialog.getByRole('option', { name: reader.username, exact: true }).click();
+    await shareDialog.locator('#share-modal-permission-select').selectOption('edit');
+    await shareDialog.getByRole('button', { name: 'Grant access', exact: true }).click();
+    await expect(shareDialog).toBeHidden();
+
+    await readerPage.reload();
+    await openPaneMenu(readerPage);
+    await pane(readerPage).locator('.edit-btn').click();
+    await expect(readerPage).toHaveURL(/\/shared\/prompts\/\d+\/edit$/);
+    await readerPage.locator('#prompt-content').fill('Edited by a grantee.');
+    const editor = readerPage.locator('#prompt-editor');
+    await editor.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(pane(readerPage).locator('.pane-content')).toHaveText('Edited by a grantee.');
+
+    await promptAction(page, title, '.share-btn');
     await grant.getByRole('button', { name: 'Revoke', exact: true }).click();
     await expect(grant).toHaveCount(0);
 

@@ -384,7 +384,11 @@ def _login_redirect_url(path: str) -> str:
 
 
 def _library_page(
-    request: Request, view: LibraryView, selected_ref: str | None = None
+    request: Request,
+    view: LibraryView,
+    selected_ref: str | None = None,
+    *,
+    editing: bool = False,
 ) -> Response:
     """Render one library view (``index.html``) or redirect when it is not available.
 
@@ -403,6 +407,7 @@ def _library_page(
         request: FastAPI request object
         view: Which library view to render
         selected_ref: Raw last segment of a prompt address, if this is one
+        editing: Whether the address opens the prompt editor
 
     Returns:
         RedirectResponse to the library for ``shared`` in anonymous mode, or to
@@ -419,6 +424,10 @@ def _library_page(
             url = "/"
             if selected_ref is not None:
                 url = f"/prompts/{quote(selected_ref, safe='')}"
+            elif editing:
+                url = "/prompts/new"
+            if editing and selected_ref is not None:
+                url += "/edit"
             return RedirectResponse(url=url, status_code=302)
         assert data_service is not None, "configure_services() must run before requests"
         prompts = data_service.load_prompts()
@@ -505,6 +514,36 @@ async def shared_page(request: Request):
 async def skills_page(request: Request):
     """Library view: skills. Same access rules as ``/``."""
     return _library_page(request, "skills")
+
+
+@app.get("/prompts/new", response_class=HTMLResponse)
+async def new_prompt_page(request: Request):
+    return _library_page(request, "library", editing=True)
+
+
+@app.get("/favorites/prompts/new", response_class=HTMLResponse)
+async def new_favorite_prompt_page(request: Request):
+    return _library_page(request, "favorites", editing=True)
+
+
+@app.get("/shared/prompts/new", response_class=HTMLResponse)
+async def new_shared_prompt_page(request: Request):
+    return _library_page(request, "shared", editing=True)
+
+
+@app.get("/prompts/{ref}/edit", response_class=HTMLResponse)
+async def edit_prompt_page(request: Request, ref: str):
+    return _library_page(request, "library", selected_ref=ref, editing=True)
+
+
+@app.get("/favorites/prompts/{ref}/edit", response_class=HTMLResponse)
+async def edit_favorite_prompt_page(request: Request, ref: str):
+    return _library_page(request, "favorites", selected_ref=ref, editing=True)
+
+
+@app.get("/shared/prompts/{ref}/edit", response_class=HTMLResponse)
+async def edit_shared_prompt_page(request: Request, ref: str):
+    return _library_page(request, "shared", selected_ref=ref, editing=True)
 
 
 @app.get("/prompts/{ref}", response_class=HTMLResponse)

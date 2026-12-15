@@ -199,7 +199,11 @@ describe('announcements', () => {
 });
 
 describe('popstate order', () => {
-  const overlays = { closeVersionHistory: vi.fn(), handleEditorPopState: vi.fn() };
+  const overlays = {
+    closeVersionHistory: vi.fn(),
+    handleEditorPopState: vi.fn(),
+    openAddressedEditor: vi.fn(() => false),
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();

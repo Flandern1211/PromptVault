@@ -278,6 +278,7 @@
   },
   "prompt": {
     "editorTitle": "Prompt erstellen/bearbeiten",
+    "saved": "Gespeichert",
     "unsavedChangesTitle": "Ungespeicherte Änderungen verwerfen?",
     "unsavedChangesMessage": "Wenn Sie den Editor verlassen, gehen Ihre Änderungen verloren.",
     "keepEditing": "Weiter bearbeiten",

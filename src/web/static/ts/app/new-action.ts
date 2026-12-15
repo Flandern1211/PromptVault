@@ -7,9 +7,9 @@
 /**
  * "New" from every page (spec 012, research R14).
  *
- * The editor and the skill import live on the library page, so the shell's New
- * menu on other pages links to `/?new=prompt` and `/?new=skill`. On load the
- * library reads that `new` query parameter, runs the same handler as the
+ * The shell links to `/?new=skill` for skill imports from other pages. The
+ * library also accepts the legacy `/?new=prompt` address. On load it reads the
+ * `new` query parameter, runs the same handler as the
  * matching New menu button, then removes the parameter with
  * `history.replaceState` so a reload or Back does not trigger it again.
  */

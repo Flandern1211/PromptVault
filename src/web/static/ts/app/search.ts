@@ -6,11 +6,9 @@
 
 import { debounce } from '@/utils/debounce';
 import { closeSearchOverlay, isSearchOverlayOpen } from '@/search-overlay';
-import { closeMobileDrawer } from '@/mobile-nav';
 import { hideElement, toggleElement } from './shared';
 import { syncFilterListsRovingTabindex } from './keyboard-nav';
-import { loadPrompts, performSearch, requestPromptEditorClose } from './prompt-list';
-import { hasUnsavedPromptChanges } from './prompt-editor-guard';
+import { loadPrompts, performSearch } from './prompt-list';
 import { searchState } from './prompt-filters';
 import { applyViewBaseFilter, currentLibraryView } from './library-view';
 
@@ -95,12 +93,7 @@ export function setupSearchEventListeners(clearAllFilters: () => void): void {
 }
 
 function applyFilterChange(action: () => void): void {
-  if (hasUnsavedPromptChanges()) {
-    // Release mobile focus traps before the discard dialog opens.
-    closeMobileDrawer();
-    closeSearchOverlay();
-  }
-  requestPromptEditorClose(action);
+  if (!document.body.hasAttribute('data-prompt-editing')) action();
 }
 
 function checkboxFilterHandler(
@@ -173,7 +166,7 @@ function handleSearchInput(event: Event): void {
     return;
   }
   const searchTerm = target.value;
-  if (hasUnsavedPromptChanges()) target.value = searchState.searchTerm;
+  if (document.body.hasAttribute('data-prompt-editing')) target.value = searchState.searchTerm;
   applyFilterChange(() => {
     target.value = searchTerm;
     searchState.searchTerm = searchTerm;

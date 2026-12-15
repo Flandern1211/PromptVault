@@ -32,7 +32,15 @@ import {
 } from './prompt-editor-guard';
 import { createListRow, findRowLink, markOpenRow } from './list-row';
 import { currentLibraryView, viewBaseFilter } from './library-view';
-import { getSelection, isValidRef, popEditorEntry, subscribeSelection } from './library-selection';
+import {
+  getSelection,
+  isValidRef,
+  readEditorAddress,
+  leaveEditorAddress,
+  pushEditorAddress,
+  subscribeSelection,
+  syncSelectionFromLocation,
+} from './library-selection';
 import { selectedPromptIds, updateBulkActionsUI } from './bulk-actions';
 import { syncFiltersToolbar } from './filters-toolbar';
 
@@ -250,35 +258,65 @@ export function setEditorClosedCallback(callback: () => void): void {
   editorClosedCallback = callback;
 }
 
-export function closePromptEditor(): void {
-  const promptEditor = document.getElementById('prompt-editor');
-  if (!promptEditor || promptEditor.classList.contains('hidden')) {
-    return;
+const EDITOR_INERT_IDS = [
+  'library-sidebar',
+  'library-list-column',
+  'library-filters-panel',
+  'mobile-search-overlay',
+  'reading-pane',
+  'new-menu-btn',
+  'new-menu',
+  'mobile-search-toggle',
+];
+
+export function setPromptEditorVisible(visible: boolean): void {
+  document.body.toggleAttribute('data-prompt-editing', visible);
+  toggleElement(document.getElementById('prompt-editor'), visible);
+  toggleElement(document.getElementById('reading-pane'), !visible);
+  for (const id of EDITOR_INERT_IDS) {
+    document.getElementById(id)?.toggleAttribute('inert', visible);
   }
+  document.getElementById('new-menu-btn')?.toggleAttribute('disabled', visible);
+  if (visible) {
+    window.scrollTo(0, 0);
+    document.getElementById('prompt-editor-title')?.focus({ preventScroll: true });
+  }
+}
+
+export function closePromptEditor(savedRef?: string): void {
+  const promptEditor = document.getElementById('prompt-editor');
+  if (!promptEditor || promptEditor.classList.contains('hidden')) return;
+
+  const address = readEditorAddress();
+  const returnRef = address?.ref ?? history.state?.editorReturnRef ?? null;
   endPromptEditorSession();
-  hideElement(promptEditor);
-  showElement(document.getElementById('library-layout'));
+  setPromptEditorVisible(false);
   showElement(document.getElementById('prompts-list'));
   showElement(document.getElementById('pull-refresh-toolbar'));
   setPaginationControlsVisible(true);
-  if (history.state?.modal === 'editor') popEditorEntry();
+  if (address) leaveEditorAddress(savedRef ?? returnRef);
+  else syncSelectionFromLocation();
   editorClosedCallback?.();
 }
 
-export function requestPromptEditorClose(afterClose?: () => void): void {
-  void confirmPromptEditorDiscard(() => {
-    closePromptEditor();
-    afterClose?.();
-  });
+export function requestPromptEditorClose(): void {
+  void confirmPromptEditorDiscard(closePromptEditor);
 }
 
 export function handlePromptEditorPopState(): void {
-  const editor = document.getElementById('prompt-editor');
-  if (!editor || editor.classList.contains('hidden') || history.state?.modal === 'editor') return;
-  // Back already moved to the list entry. Restore the editor entry before
-  // asking so that Keep editing also preserves the next Back action.
-  if (hasUnsavedPromptChanges()) history.pushState({ modal: 'editor' }, '');
-  requestPromptEditorClose();
+  if (readEditorAddress()) return;
+  if (!hasUnsavedPromptChanges()) {
+    closePromptEditor();
+    return;
+  }
+
+  // Put the draft address back before prompting, so Keep editing preserves Back.
+  const ref = document.getElementById('prompt-form')?.dataset.id ?? null;
+  pushEditorAddress(ref);
+  void confirmPromptEditorDiscard(() => {
+    endPromptEditorSession();
+    history.back();
+  });
 }
 
 /** Desktop sidebar and mobile Filters panel buttons that reset every filter. */

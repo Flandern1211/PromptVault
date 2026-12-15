@@ -3,10 +3,11 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
 
 {% macro prompt_editor(categories) %}
 <!-- Prompt Editor (hidden by default) -->
-<div id="prompt-editor" class="hidden">
-  <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 max-w-4xl mx-auto">
-    <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6" data-i18n="prompt.editorTitle">Create/Edit Prompt</h2>
-    <form id="prompt-form" class="space-y-4" novalidate>
+<section id="prompt-editor" aria-labelledby="prompt-editor-title" class="hidden min-w-0 h-dvh lg:h-full lg:min-h-0 lg:col-start-2 lg:row-start-1">
+  <div class="bg-white dark:bg-gray-800 h-full flex flex-col max-w-4xl mx-auto">
+    <h2 id="prompt-editor-title" tabindex="-1" class="text-2xl font-bold text-gray-900 dark:text-gray-100 px-4 pt-4 sm:px-6" data-i18n="nav.newPrompt">New Prompt</h2>
+    <form id="prompt-form" class="flex min-h-0 flex-1 flex-col" novalidate>
+      <div class="min-h-0 flex-1 overflow-y-auto space-y-4 px-4 py-4 sm:px-6">
       <div
         id="validation-error-banner"
         class="validation-error-banner"
@@ -122,7 +123,7 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
           <button
             type="button"
             id="suggest-tags-btn"
-            class="px-4 py-2 text-sm font-medium rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+            class="min-h-11 px-4 py-2 text-sm font-medium rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
             data-i18n="actions.suggestTags"
           >
             Suggest Tags
@@ -199,19 +200,19 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
       </details>
 
 
-      <!-- Actions -->
-      <div class="flex gap-2 items-center justify-end pt-2">
+      </div>
+      <div class="flex shrink-0 gap-2 items-center justify-end border-t border-gray-200 dark:border-gray-700 px-4 py-3 sm:px-6">
         <button
           type="button"
           id="cancel-btn-edit-modal"
-          class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+          class="min-h-11 px-4 py-2 text-sm font-medium rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-300 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
           data-i18n="actions.cancel"
         >
           Cancel
         </button>
         <button
           type="submit"
-          class="px-4 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+          class="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
           data-i18n="actions.save"
         >
           Save
@@ -219,5 +220,5 @@ the MPL was not distributed with this file, You can obtain one at https://mozill
       </div>
     </form>
   </div>
-</div>
+</section>
 {% endmacro %}
