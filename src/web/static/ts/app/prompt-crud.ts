@@ -303,14 +303,20 @@ async function writeTextToClipboardRaw(text: string): Promise<void> {
   const textArea = document.createElement('textarea');
   textArea.value = text;
   textArea.setAttribute('readonly', '');
-  textArea.className = 'clipboard-helper';
+  textArea.className = 'clipboard-helper fixed left-0 top-0 h-px w-px opacity-0';
+  const previousFocus =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const scrollX = window.scrollX;
+  const scrollY = window.scrollY;
   document.body.appendChild(textArea);
   try {
-    textArea.focus();
+    textArea.focus({ preventScroll: true });
     textArea.select();
     if (!document.execCommand('copy')) throw new Error('Clipboard copy was rejected');
   } finally {
-    document.body.removeChild(textArea);
+    textArea.remove();
+    previousFocus?.focus({ preventScroll: true });
+    window.scrollTo(scrollX, scrollY);
   }
 }
 

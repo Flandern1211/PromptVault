@@ -8,9 +8,6 @@
   'skills': 'No skills yet. Use New, then Import skill, to add one.'
 } %}
 <!doctype html>
-<!-- This Source Code Form is subject to the terms of the Mozilla Public
-     License, v. 2.0. If a copy of the MPL was not distributed with this
-     file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <html lang="en">
   <head>
     {% import "macros/scripts.html" as scripts %}
@@ -100,7 +97,6 @@
     {% import "macros/index_mobile_drawer.html" as index_mobile_drawer %}
     {% import "macros/index_prompt_list.html" as index_prompt_list %}
     {% import "macros/index_prompt_editor.html" as index_prompt_editor %}
-    {% import "macros/index_footer.html" as index_footer %}
     {% import "macros/version_history_modal.html" as version_history_modal %}
     {% import "macros/diff_modal.html" as diff_modal %}
     {% import "macros/revert_confirmation_modal.html" as revert_confirmation_modal %}
@@ -374,8 +370,6 @@
           {{ index_prompt_editor.prompt_editor(categories) }}
         </main>
       </div>
-
-      {{ index_footer.site_footer() }}
     </div>
 
     {{ version_history_modal.version_history_modal() }}

@@ -79,6 +79,8 @@ function makePrompt(overrides: Partial<PromptResponse> = {}): PromptResponse {
 
 afterEach(() => {
   endPromptEditorSession();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('editor save state', () => {
@@ -215,6 +217,25 @@ describe('copyPromptText', () => {
     expect(await copyPromptText('the body', '1')).toBe(false);
 
     expect(showNotificationMock).toHaveBeenCalledWith('messages.copyFailed', 'error', 2500);
+  });
+
+  it('keeps the current scroll and focus when the clipboard fallback is used', async () => {
+    Object.assign(navigator, { clipboard: undefined });
+    document.execCommand = vi.fn(() => true);
+    const button = document.querySelector<HTMLButtonElement>('.copy-btn')!;
+    button.focus();
+    Object.defineProperty(window, 'scrollX', { configurable: true, value: 10 });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 20 });
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    expect(await copyPromptText('the body', '1')).toBe(true);
+
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(scrollTo).toHaveBeenCalledWith(10, 20);
+    expect(document.querySelector('.clipboard-helper')).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 });
 
