@@ -34,6 +34,15 @@ def main() -> None:
     assert (
         workflow.count(normalized) == 1
     ), "Only the build-time normalization may lowercase the repo"
+    assert (
+        'scp "${ssh_options[@]}"' not in workflow
+    ), "scp must not reuse ssh_options: scp -p preserves timestamps instead of setting the port"
+    assert (
+        workflow.count('scp "${scp_options[@]}"') == 2
+    ), "Both archive upload and log download must use dedicated scp options"
+    assert (
+        workflow.count('-P "$port"') == 2
+    ), "Every scp invocation must set its port with uppercase -P"
 
 
 if __name__ == "__main__":
