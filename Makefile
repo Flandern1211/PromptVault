@@ -29,7 +29,6 @@ endif
 # Recipe-time variables
 # ------------------------------------------------------------------------------
 PYTHON           := .venv/bin/python
-PIP              := .venv/bin/pip
 VENV_DIR         := .venv
 BACKEND_PORT     ?= 7870
 FRONTEND_PORT    ?= 7873
@@ -109,7 +108,9 @@ install-backend: ## Install backend dependencies (create .venv if needed)
 		echo "Creating virtual environment in $(VENV_DIR)/ ..."; \
 		python3 -m venv $(VENV_DIR); \
 	fi
-	$(PIP) install -e ".[test,dev,setup]"
+	@# A venv made by `uv venv` has no pip; add it rather than fail.
+	@$(PYTHON) -m pip --version >/dev/null 2>&1 || { echo "No pip in $(VENV_DIR)/ (e.g. created by uv) — installing it..."; $(PYTHON) -m ensurepip --upgrade; }
+	$(PYTHON) -m pip install -e ".[test,dev,setup]"
 
 install-frontend: ## Install frontend dependencies (npm ci)
 	npm ci
