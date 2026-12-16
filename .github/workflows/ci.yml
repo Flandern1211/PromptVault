@@ -123,6 +123,9 @@ jobs:
       - name: Check production Compose settings
         run: python3 scripts/check_compose_env.py
 
+      - name: Check production workflow image tags
+        run: python3 scripts/check_deploy_workflow.py
+
       - name: Test
         run: make test
 

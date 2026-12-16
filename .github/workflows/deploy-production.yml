@@ -36,7 +36,8 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
+      # Keep the registry path lowercase for both Docker build tags and remote pulls.
+      IMAGE_REPOSITORY: ''
       IMAGE_TAG: ${{ github.sha }}
       PROD_HOST: ${{ secrets.PROD_HOST }}
       PROD_USER: ${{ secrets.PROD_USER }}
@@ -58,6 +59,7 @@ jobs:
             fi
           done
           echo "DEPLOY_MODE=${{ github.event.inputs.mode || 'deploy' }}" >> "$GITHUB_ENV"
+          echo "IMAGE_REPOSITORY=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
       - name: Checkout release
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -112,7 +114,7 @@ jobs:
           port=$(cat ~/.ssh/prod_port)
           [[ "$path" =~ ^/home/[A-Za-z0-9._/-]+$ && "$path" != *'..'* ]] \
             || { echo "::error::PROD_PATH must be a safe absolute path under /home/."; exit 1; }
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:${IMAGE_TAG}"
+          image="${IMAGE_REPOSITORY}:${IMAGE_TAG}"
           archive="/tmp/promptvault-${IMAGE_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
           remote_log=".deploy/logs/deploy-${IMAGE_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-deploy.log"
           ssh_options=(-i "$HOME/.ssh/prod_key" -p "$port" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
