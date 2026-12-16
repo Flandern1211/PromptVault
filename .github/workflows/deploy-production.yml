@@ -1,0 +1,152 @@
+name: Deploy production
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+on:
+  push:
+    branches: [deploy/production]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Deploy the selected commit, or roll back to the last successful image'
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/deploy/production'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/deploy/production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
+      IMAGE_TAG: ${{ github.sha }}
+      PROD_HOST: ${{ secrets.PROD_HOST }}
+      PROD_USER: ${{ secrets.PROD_USER }}
+      PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+      PROD_PORT: ${{ secrets.PROD_PORT }}
+      PROD_PATH: ${{ secrets.PROD_PATH }}
+    steps:
+      - name: Require the protected production branch
+        run: |
+          set -Eeuo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/deploy/production" ]]; then
+            echo "::error::Production deployments must run from deploy/production."
+            exit 1
+          fi
+          for name in PROD_HOST PROD_USER PROD_SSH_KEY PROD_PATH; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing production environment secret: $name"
+              exit 1
+            fi
+          done
+          echo "DEPLOY_MODE=${{ github.event.inputs.mode || 'deploy' }}" >> "$GITHUB_ENV"
+
+      - name: Checkout release
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3.3.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push commit-addressed image
+        uses: docker/build-push-action@263435318d578bda8c8e1aba522b9224324e0c # v6.18.0
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_REPOSITORY }}:${{ env.IMAGE_TAG }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Create release archive
+        if: env.DEPLOY_MODE == 'deploy'
+        run: |
+          mkdir -p .deploy-artifact
+          git archive --format=tar.gz --output=.deploy-artifact/source.tar.gz HEAD
+          sha256sum .deploy-artifact/source.tar.gz > .deploy-artifact/source.tar.gz.sha256
+
+      - name: Configure SSH
+        id: configure
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$PROD_SSH_KEY" > ~/.ssh/prod_key
+          chmod 600 ~/.ssh/prod_key
+          printf '%s\n' "$PROD_HOST" > ~/.ssh/prod_host
+          printf '%s\n' "$PROD_USER" > ~/.ssh/prod_user
+          printf '%s\n' "$PROD_PATH" > ~/.ssh/prod_path
+          printf '%s\n' "${PROD_PORT:-22}" > ~/.ssh/prod_port
+
+      - name: Deploy with backup and automatic rollback
+        run: |
+          set -Eeuo pipefail
+          host=$(cat ~/.ssh/prod_host)
+          user=$(cat ~/.ssh/prod_user)
+          path=$(cat ~/.ssh/prod_path)
+          port=$(cat ~/.ssh/prod_port)
+          [[ "$path" =~ ^/home/[A-Za-z0-9._/-]+$ && "$path" != *'..'* ]] \
+            || { echo "::error::PROD_PATH must be a safe absolute path under /home/."; exit 1; }
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:${IMAGE_TAG}"
+          archive="/tmp/promptvault-${IMAGE_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
+          remote_log=".deploy/logs/deploy-${IMAGE_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-deploy.log"
+          ssh_options=(-i "$HOME/.ssh/prod_key" -p "$port" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
+          scp "${ssh_options[@]}" .deploy-artifact/source.tar.gz "${user}@${host}:${archive}"
+          if [[ "$DEPLOY_MODE" == "rollback" ]]; then
+            ssh "${ssh_options[@]}" "${user}@${host}" \
+              "cd '$path' && bash scripts/deploy_production.sh rollback"
+          else
+            ssh "${ssh_options[@]}" "${user}@${host}" \
+              "mkdir -p '$path' && cd '$path' && bash -s -- deploy '$image' '$IMAGE_TAG' '$archive'" \
+              < scripts/deploy_production.sh
+          fi
+
+      - name: Preserve deployment logs
+        if: always() && steps.configure.outcome == 'success'
+        run: |
+          set -Eeuo pipefail
+          host=$(cat ~/.ssh/prod_host)
+          user=$(cat ~/.ssh/prod_user)
+          path=$(cat ~/.ssh/prod_path)
+          port=$(cat ~/.ssh/prod_port)
+          archive="/tmp/promptvault-${IMAGE_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
+          remote_log=".deploy/logs/deploy-${IMAGE_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-deploy.log"
+          ssh_options=(-i "$HOME/.ssh/prod_key" -p "$port" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
+          mkdir -p deployment-logs
+          scp "${ssh_options[@]}" "${user}@${host}:${path}/${remote_log}" deployment-logs/ \
+            || echo "::warning::Could not download remote deployment log."
+          ssh "${ssh_options[@]}" "${user}@${host}" "rm -f '$archive'" || true
+
+      - name: Upload deployment logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: production-deploy-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: deployment-logs/
+          if-no-files-found: ignore
+          retention-days: 30
