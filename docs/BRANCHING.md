@@ -1,15 +1,16 @@
 # Branching and Production Promotion
+
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 
 ## Policy
 
-| Branch | Purpose | Direct push | Deployment |
-| --- | --- | --- | --- |
-| `main` | Stable development integration branch | Forbidden | None |
-| `feature/*`, `fix/*`, `ci-cd/*` | Reviewed work | Allowed on the work branch | None |
-| `deploy/production` | Immutable promotion of an approved `main` commit | Forbidden | Production only |
+| Branch                          | Purpose                                          | Direct push                | Deployment      |
+| ------------------------------- | ------------------------------------------------ | -------------------------- | --------------- |
+| `main`                          | Stable development integration branch            | Forbidden                  | None            |
+| `feature/*`, `fix/*`, `ci-cd/*` | Reviewed work                                    | Allowed on the work branch | None            |
+| `deploy/production`             | Immutable promotion of an approved `main` commit | Forbidden                  | Production only |
 
 1. All changes to `main` go through a pull request. At least one approval and all
    required CI checks (`lint`, `test`, `test-postgres`, `build`) must pass. The
