@@ -1,13 +1,13 @@
 name: CI
 
-# No push-to-main trigger: the PR run already tested the change. Use workflow_dispatch to
-# re-run everything on a branch.
 on:
   push:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
+  # The production workflow calls this file so a promotion cannot bypass checks.
+  workflow_call:
 
 # Only the latest push to a PR runs.
 concurrency:
@@ -18,8 +18,8 @@ permissions:
   contents: read
 
 jobs:
-  # Keep the workflow running for docs-only changes so skipped jobs still report
-  # a successful conclusion if they become required checks.
+  # All PRs and main pushes run lint, tests and the production image build.
+  # The filter only controls the advisory browser suite.
   changes:
     name: changes
     runs-on: ubuntu-latest
@@ -48,8 +48,8 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Same ignore list the workflow used to carry in `paths-ignore`.
-          code_files=$(git diff --name-only "$range" | grep -vE '(\.md$|^docs/|^docs-portal/|^specs/|^\.specify/)' || true)
+          # Docs-only changes skip browser tests; workflow/config changes must not.
+          code_files=$(git diff --name-only "$range" | grep -vE '(^docs/|^docs-portal/|^specs/|^\.specify/|\.md$)' || true)
           if [ -n "$code_files" ]; then
             echo "Code changes detected:"; echo "$code_files"
             echo "code=true" >> "$GITHUB_OUTPUT"
@@ -126,13 +126,35 @@ jobs:
       - name: Test
         run: make test
 
+  build:
+    name: build
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+      - name: Build production image (frontend + backend)
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: promptvault:ci-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
   # End-to-end browser coverage is visible on each code change, but remains
   # advisory until branch protection is explicitly updated.
   e2e:
     name: e2e
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    # Ubuntu 26.04's preinstalled Microsoft apt source currently returns 403,
+    # which breaks Playwright's --with-deps bootstrap on that image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout

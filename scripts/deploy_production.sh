@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+# Remote-only deployment entry point. Never run this against a local dev stack.
+set -Eeuo pipefail
+
+MODE="${1:-}"
+IMAGE_REF="${2:-}"
+IMAGE_SHA="${3:-}"
+SOURCE_ARCHIVE="${4:-}"
+LOG_NAME="deploy-${IMAGE_SHA:-manual}-${DEPLOY_RUN_ID:-local}-${MODE:-unknown}.log"
+STATE_DIR=".deploy"
+LOG_DIR="${STATE_DIR}/logs"
+LOG_FILE="${LOG_DIR}/${LOG_NAME}"
+MUTATED=false
+BACKUP_DIR=""
+
+log() { printf '[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
+die() { log "ERROR: $*"; exit 1; }
+
+if [[ "$MODE" != "deploy" && "$MODE" != "rollback" ]]; then
+    echo "Usage: $0 deploy <image-ref> <commit-sha> <source-archive>" >&2
+    echo "       $0 rollback" >&2
+    exit 2
+fi
+for command in docker tar gzip sha256sum; do
+    command -v "$command" >/dev/null || die "Required command not found: $command"
+done
+[[ -f .env ]] || die ".env is required; restore the existing production file, never generate it here."
+[[ -f docker-compose.yml ]] || die "docker-compose.yml is required in $PWD."
+[[ -f secrets/jwt/private_key.pem && -f secrets/jwt/public_key.pem ]] || die "Existing JWT keys are required in secrets/jwt/."
+mkdir -p "$LOG_DIR" "$STATE_DIR"
+exec > >(tee -a "$LOG_FILE") 2>&1
+
+compose() {
+    local files=(-f docker-compose.yml)
+    if [[ -f "${STATE_DIR}/release.yml" ]]; then
+        files+=(-f "${STATE_DIR}/release.yml")
+    fi
+    docker compose --env-file .env "${files[@]}" "$@"
+}
+
+capture_previous() {
+    mkdir -p "${STATE_DIR}/previous"
+    if [[ -f "${STATE_DIR}/successful-image" ]]; then
+        cp "${STATE_DIR}/successful-image" "${STATE_DIR}/previous/image"
+    else
+        # Bootstrap from the currently running container on the first deployment.
+        docker inspect promptvault-web --format '{{.Config.Image}}' > "${STATE_DIR}/previous/image" \
+            || die "No successful-image state and no running promptvault-web; cannot establish a rollback target."
+    fi
+    cp docker-compose.yml "${STATE_DIR}/previous/docker-compose.yml"
+    docker image inspect "$(cat "${STATE_DIR}/previous/image")" >/dev/null \
+        || die "Previous image is unavailable locally; pull it before enabling automatic rollback."
+}
+
+health_check() {
+    log "Waiting for /api/health (up to 180 seconds)."
+    for ((attempt = 1; attempt <= 30; attempt++)); do
+        if compose exec -T web curl --fail --silent --show-error --max-time 5 http://localhost:8001/api/health >/dev/null; then
+            log "Health check passed."
+            return 0
+        fi
+        sleep 6
+    done
+    log "Health check failed."
+    return 1
+}
+
+backup() {
+    BACKUP_DIR="data/backups/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-${IMAGE_SHA:-manual}"
+    mkdir -p "$BACKUP_DIR"
+    log "Verifying PostgreSQL before backup."
+    compose exec -T db pg_isready -U promptvault -d promptvault >/dev/null
+    log "Backing up PostgreSQL, data, assets, JWT keys and configuration to $BACKUP_DIR."
+    compose exec -T db pg_dump -U promptvault -d promptvault --format=custom \
+        | gzip > "${BACKUP_DIR}/promptvault.sql.gz"
+    gzip -t "${BACKUP_DIR}/promptvault.sql.gz"
+    tar --exclude='./data/backups' -czf "${BACKUP_DIR}/files.tar.gz" .env data assets secrets/jwt
+    cp docker-compose.yml "${BACKUP_DIR}/docker-compose.yml"
+    sha256sum "${BACKUP_DIR}/promptvault.sql.gz" "${BACKUP_DIR}/files.tar.gz" \
+        > "${BACKUP_DIR}/SHA256SUMS"
+    log "Backup completed and verified. Backups stay on the production host."
+}
+
+apply_previous() {
+    cp "${STATE_DIR}/previous/docker-compose.yml" docker-compose.yml
+    printf 'services:\n  web:\n    image: %s\n' "$(cat "${STATE_DIR}/previous/image")" \
+        > "${STATE_DIR}/release.yml"
+}
+
+rollback() {
+    local original_status=$?
+    trap - ERR
+    set +e
+    log "Deployment failed (status $original_status); rolling back without restoring or deleting data."
+    if [[ ! -f "${STATE_DIR}/previous/image" || ! -f "${STATE_DIR}/previous/docker-compose.yml" ]]; then
+        log "No rollback snapshot is available. Manual intervention is required."
+        exit "$original_status"
+    fi
+    if apply_previous && compose up -d --no-build --wait --wait-timeout 180 web && health_check; then
+        log "Rollback succeeded. Database was not downgraded or restored; verify schema compatibility."
+        compose logs --no-color --tail=200 web || true
+        exit 1
+    fi
+    log "Automatic rollback failed. Preserve logs and follow docs/DEPLOYMENT_RUNBOOK.md."
+    compose logs --no-color --tail=200 web || true
+    exit 1
+}
+trap rollback ERR
+
+case "$MODE" in
+    deploy)
+        [[ -n "$IMAGE_REF" && -n "$IMAGE_SHA" && -n "$SOURCE_ARCHIVE" ]] || die "Image reference, commit SHA and source archive are required."
+        [[ "$IMAGE_SHA" =~ ^[0-9a-f]{40}$ ]] || die "Commit SHA must be a full lowercase Git SHA."
+        [[ -f "$SOURCE_ARCHIVE" ]] || die "Source archive not found: $SOURCE_ARCHIVE"
+        log "Preflight for $IMAGE_REF ($IMAGE_SHA)."
+        compose config --quiet
+        backup
+        capture_previous
+        log "Pulling immutable release image."
+        docker pull "$IMAGE_REF"
+        staging="${STATE_DIR}/release-${IMAGE_SHA}"
+        rm -rf "$staging"
+        mkdir -p "$staging"
+        tar -xzf "$SOURCE_ARCHIVE" -C "$staging"
+        [[ -f "${staging}/docker-compose.yml" ]] || die "Release archive has no docker-compose.yml."
+        MUTATED=true
+        cp "${staging}/docker-compose.yml" docker-compose.yml
+        mkdir -p scripts
+        cp "${staging}/scripts/deploy_production.sh" scripts/deploy_production.sh
+        printf 'services:\n  web:\n    image: %s\n' "$IMAGE_REF" > "${STATE_DIR}/release.yml"
+        log "Starting the release; named volumes and bind mounts are unchanged."
+        compose up -d --no-build --wait --wait-timeout 180 web
+        log "Applying database migrations."
+        compose exec -T web alembic upgrade head
+        health_check
+        printf '%s\n' "$IMAGE_REF" > "${STATE_DIR}/successful-image"
+        printf '%s\n' "$IMAGE_SHA" > "${STATE_DIR}/successful-sha"
+        log "Deployment succeeded. Backup: $BACKUP_DIR"
+        ;;
+    rollback)
+        [[ -f "${STATE_DIR}/previous/image" && -f "${STATE_DIR}/previous/docker-compose.yml" ]] \
+            || die "No previous release snapshot exists."
+        MUTATED=true
+        apply_previous
+        compose up -d --no-build --wait --wait-timeout 180 web
+        health_check
+        log "Manual rollback succeeded; no data or schema was restored."
+        ;;
+esac
