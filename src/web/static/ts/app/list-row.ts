@@ -185,13 +185,14 @@ function actionButton(label: string, path: string, className: string): HTMLButto
   return button;
 }
 
-/** Any list item can be copied; only a prompt the viewer may edit can be favourited. */
+/** Any list item can be copied; only the owner can favourite an item. */
 function createRowActions(item: ItemResponse): HTMLDivElement {
   const actions = element('div', 'row-actions flex shrink-0 items-center justify-end gap-0.5 pr-1');
-  // Same rule and the same control as the pane's star: a read-only Shared
-  // with me row has none. The star renders the stored flag, its click stores
-  // the opposite, and the answer reaches every star of the item.
-  if (itemPermissions(item).canEdit) {
+  // Same rule and the same control as the pane's star: favourites belong to
+  // the owner, so a shared/edit-only user has none. The star renders the
+  // stored flag, its click stores the opposite, and the answer reaches every
+  // star of the item.
+  if (itemPermissions(item).isOwner) {
     const kind = isSkillItem(item) ? 'skill' : 'prompt';
     // A row's star names its prompt; the pane's label stays generic.
     const favorite = createFavoriteControl(

@@ -8,7 +8,13 @@ import type { PromptResponse } from '@/types';
 import { deleteSkill, isSkillItem, updateSkill } from '@/skills/skill-api';
 import { setTranslatedText, t, tUnsafe } from '@/utils/i18n';
 import type { TranslationKey } from '@/types/i18n';
-import { APIRequestError, apiDeleteWithHeaders, apiFetch, apiGet } from '@/utils/api';
+import {
+  APIRequestError,
+  apiDeleteWithHeaders,
+  apiFetch,
+  apiFormWithHeaders,
+  apiGet,
+} from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import { notifyTrashMove } from './trash-undo';
 import { confirmAsync } from '@/utils/dialogs';
@@ -229,64 +235,55 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
   setEditorSaveState('saving');
   setSaveButtonSaving(true);
   try {
-    let url = '/api/prompts';
-    let method = 'POST';
+    const method = isEditMode && promptId ? 'PUT' : 'POST';
+    const url = method === 'PUT' ? `/api/prompts/${promptId}` : '/api/prompts';
 
-    if (isEditMode && promptId) {
-      url = `/api/prompts/${promptId}`;
-      method = 'PUT';
-    }
+    const { data: responseData, headers } = await apiFormWithHeaders<{
+      error?: string;
+      prompt_id?: number;
+    }>(method, url, formData);
 
-    const response = await fetch(url, {
-      method: method,
-      body: formData,
-    });
-
-    const responseData = (await response.json()) as { error?: string; prompt_id?: number };
-
-    if (response.ok) {
-      const downgraded = response.headers.get('X-Version-Downgrade') === 'true';
-      showNotification(
-        t(downgraded ? 'version.downgradeWarning' : 'messages.saved'),
-        downgraded ? 'warning' : 'success'
-      );
-      if (getPromptEditorSession() === session) {
-        session.baseline = submittedFields;
-        setEditorSaveState(hasUnsavedPromptChanges() ? 'dirty' : 'idle');
-        if (!isEditMode && responseData.prompt_id !== undefined) {
-          form.dataset.mode = 'edit';
-          form.dataset.id = String(responseData.prompt_id);
-        }
-        // Keep edits made after submission and honor any pending exit decision.
-        if (!hasUnsavedPromptChanges() && !isConfirmingPromptDiscard()) {
-          closePromptEditor();
-        }
+    const downgraded = headers.get('X-Version-Downgrade') === 'true';
+    showNotification(
+      t(downgraded ? 'version.downgradeWarning' : 'messages.saved'),
+      downgraded ? 'warning' : 'success'
+    );
+    if (getPromptEditorSession() === session) {
+      session.baseline = submittedFields;
+      setEditorSaveState(hasUnsavedPromptChanges() ? 'dirty' : 'idle');
+      if (!isEditMode && responseData.prompt_id !== undefined) {
+        form.dataset.mode = 'edit';
+        form.dataset.id = String(responseData.prompt_id);
       }
-      // Clear version cache for this prompt since a new version was created
-      clearVersionCache(promptId);
-      const callbacks = requireCallbacks();
-      // Preserve filter state when refreshing the list
-      void callbacks.loadPrompts();
-      // The pane still holds the body as it was before this save; copy from
-      // the row would otherwise read the old text.
-      callbacks.onItemChanged?.();
-      void loadAvailableTags(); // Refresh tag counts for autocomplete
-      void callbacks.loadTags(); // Refresh sidebar tag list
-    } else {
-      setEditorSaveState('error');
-      showNotification(
-        `${t('messages.error')}: ${responseData.error || t('messages.unknownError')}`,
-        'error'
-      );
-      if (response.status === 404 && promptId) requireCallbacks().onItemGone?.(promptId);
+      // Keep edits made after submission and honor any pending exit decision.
+      if (!hasUnsavedPromptChanges() && !isConfirmingPromptDiscard()) {
+        closePromptEditor();
+      }
     }
+    // Clear version cache for this prompt since a new version was created
+    clearVersionCache(promptId);
+    const callbacks = requireCallbacks();
+    // Preserve filter state when refreshing the list
+    void callbacks.loadPrompts();
+    // The pane still holds the body as it was before this save; copy from
+    // the row would otherwise read the old text.
+    callbacks.onItemChanged?.();
+    void loadAvailableTags(); // Refresh tag counts for autocomplete
+    void callbacks.loadTags(); // Refresh sidebar tag list
   } catch (error) {
     setEditorSaveState('error');
+    reportIfGone(error, promptId ?? '');
     reportAppIssue('savePrompt', error, {
       mode: isEditMode ? 'edit' : 'create',
       promptId: promptId || null,
     });
-    showNotification(t('messages.error'), 'error');
+    const errorMessage =
+      error instanceof APIRequestError && error.error.detail
+        ? typeof error.error.detail === 'string'
+          ? error.error.detail
+          : ''
+        : '';
+    showNotification(`${t('messages.error')}${errorMessage ? `: ${errorMessage}` : ''}`, 'error');
   } finally {
     session.saving = false;
     setSaveButtonSaving(false);

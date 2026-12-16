@@ -16,11 +16,13 @@ vi.mock('i18next', () => ({
 const apiFetchMock = vi.fn();
 const apiDeleteWithHeadersMock = vi.fn();
 const apiGetMock = vi.fn();
+const apiFormWithHeadersMock = vi.fn();
 vi.mock('@/utils/api', async (importOriginal) => ({
   APIRequestError: (await importOriginal<typeof import('@/utils/api')>()).APIRequestError,
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
   apiDeleteWithHeaders: (...args: unknown[]) => apiDeleteWithHeadersMock(...args),
   apiGet: (...args: unknown[]) => apiGetMock(...args),
+  apiFormWithHeaders: (...args: unknown[]) => apiFormWithHeadersMock(...args),
 }));
 
 const confirmAsyncMock = vi.fn();
@@ -259,6 +261,8 @@ describe('copyPromptWithVersion', () => {
 describe('deletePrompt', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
+    apiFormWithHeadersMock.mockReset();
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
     setPromptEditorRefreshCallbacks(makeCallbacks());
   });
@@ -401,16 +405,15 @@ describe('handlePromptSubmit', () => {
   });
 
   it('shows Saving on the button itself and emits one downgrade warning', async () => {
-    let resolveFetch!: (response: Response) => void;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        () =>
-          new Promise<Response>((resolve) => {
-            resolveFetch = resolve;
-          })
-      )
+    let resolveSubmit!: (value: { data: { prompt_id: number }; headers: Headers }) => void;
+    apiFormWithHeadersMock.mockImplementationOnce(
+      () =>
+        new Promise<{ data: { prompt_id: number }; headers: Headers }>((resolve) => {
+          resolveSubmit = resolve;
+        })
     );
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
     const form = document.getElementById('prompt-form') as HTMLFormElement;
     const event = new SubmitEvent('submit', { bubbles: true, cancelable: true });
     Object.defineProperty(event, 'currentTarget', { value: form });
@@ -419,18 +422,40 @@ describe('handlePromptSubmit', () => {
     expect(button.disabled).toBe(true);
     expect(button.querySelector('span')?.textContent).toBe('prompt.saving');
 
-    resolveFetch(
-      new Response(JSON.stringify({ prompt_id: 1 }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json', 'X-Version-Downgrade': 'true' },
-      })
+    expect(apiFormWithHeadersMock).toHaveBeenCalledWith(
+      'POST',
+      '/api/prompts',
+      expect.any(FormData)
     );
+    expect(fetchMock).not.toHaveBeenCalled();
+    resolveSubmit({
+      data: { prompt_id: 1 },
+      headers: new Headers({ 'Content-Type': 'application/json', 'X-Version-Downgrade': 'true' }),
+    });
     await pending;
 
     expect(button.disabled).toBe(false);
     expect(button.querySelector('span')?.textContent).toBe('actions.save');
     expect(showNotificationMock).toHaveBeenCalledTimes(1);
     expect(showNotificationMock).toHaveBeenCalledWith('version.downgradeWarning', 'warning');
+  });
+
+  it('reports a gone prompt through the shared API error path', async () => {
+    const gone = vi.fn();
+    setPromptEditorRefreshCallbacks({ ...makeCallbacks(), onItemGone: gone });
+    apiFormWithHeadersMock.mockRejectedValueOnce(
+      new APIRequestError(404, { detail: 'prompt not found' })
+    );
+    const form = document.getElementById('prompt-form') as HTMLFormElement;
+    form.dataset.mode = 'edit';
+    form.dataset.id = '7';
+    const event = new SubmitEvent('submit', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'currentTarget', { value: form });
+
+    await handlePromptSubmit(event);
+
+    expect(gone).toHaveBeenCalledWith('7');
+    expect(showNotificationMock).toHaveBeenCalledWith('messages.error: prompt not found', 'error');
   });
 });
 
