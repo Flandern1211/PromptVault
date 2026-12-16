@@ -134,6 +134,10 @@ function showNothingSelected(): void {
 
 /** The same state for unknown, forbidden, trashed and malformed references. */
 function showNotFound(offline = false): void {
+  if (offline && currentItem && !isSkillItem(currentItem)) {
+    showOfflineSummary(currentItem as PromptSummary);
+    return;
+  }
   currentItem = null;
   show(
     offline ? 'offline-not-found' : 'not-found',
@@ -163,19 +167,23 @@ function showLoadError(): void {
 function promptHandlers(prompt: PromptResponse): PromptViewHandlers {
   const id = String(prompt.id);
   const actions = () => getItemActionHandlers();
+  const latest = (): PromptResponse =>
+    currentItem && String(currentItem.id) === id && isFullPrompt(currentItem)
+      ? currentItem
+      : prompt;
   return {
     onBack: goBack,
-    onCopy: () => copyPromptText(substitutePlaceholders(prompt.prompt ?? '', values), id),
+    onCopy: () => copyPromptText(substitutePlaceholders(latest().prompt ?? '', values), id),
     onCopyPrompt: () => actions()?.onCopy(id, 'prompt') ?? Promise.resolve(false),
     onToggleFavorite: async () => {
-      await actions()?.onToggleFavorite(prompt);
+      await actions()?.onToggleFavorite(latest());
     },
     onFavoriteToggle: (next) =>
       actions()?.onFavoriteToggle('prompt', id, next) ?? Promise.resolve(null),
     onEdit: () => actions()?.onEdit(id),
     onCopyWithVersion: () => actions()?.onCopyWithVersion(id, new Map(values)),
-    onHistory: () => actions()?.onShowHistory(prompt.id, prompt.title),
-    onShare: () => actions()?.onShare(prompt),
+    onHistory: () => actions()?.onShowHistory(latest().id, latest().title),
+    onShare: () => actions()?.onShare(latest()),
     onDelete: () => actions()?.onDelete(id),
   };
 }
@@ -227,15 +235,29 @@ async function copyRowSkill(id: PromptId): Promise<boolean> {
   return copyPromptText(file.text, id);
 }
 
+/** Merge a fresher item or list summary without erasing a loaded prompt body. */
+function mergeItemSummary<T extends ItemResponse>(current: T, summary: ItemResponse): T {
+  const merged = { ...current } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(summary)) {
+    // List responses deliberately omit the body. A summary must not erase the
+    // full prompt already loaded in the pane.
+    if (
+      key === 'prompt' &&
+      value === null &&
+      'prompt' in current &&
+      typeof current.prompt === 'string'
+    )
+      continue;
+    if (value !== undefined) merged[key] = value;
+  }
+  return merged as T;
+}
+
 /** Copy what a fetched or saved item knows into the row the list keeps. */
 function syncRowSummary(id: string, item: ItemResponse): void {
   const cached = promptCache[id];
   if (!cached || cached === item) return;
-  const next = { ...cached } as Record<string, unknown>;
-  for (const [key, value] of Object.entries(item)) {
-    if (value !== undefined) next[key] = value;
-  }
-  promptCache[id] = next as unknown as ItemResponse;
+  promptCache[id] = mergeItemSummary(cached, item);
 }
 
 /** The item on screen in the pane, if any (the list cache may not hold it). */
@@ -305,8 +327,10 @@ async function load(selection: SelectionState): Promise<void> {
   } catch (error) {
     if (token !== paneToken) return;
     if (error instanceof APIRequestError) {
-      if (error.status === 404) handleItemGone(ref);
-      else showLoadError();
+      if (error.status === 404) {
+        currentItem = null;
+        handleItemGone(ref);
+      } else showLoadError();
       return;
     }
     reportAppIssue('loadPromptForPane', error, { promptId: ref }, 'warning');
@@ -381,6 +405,7 @@ export async function refreshPane(): Promise<void> {
   } catch (error) {
     if (token !== paneToken) return;
     if (error instanceof APIRequestError && error.status === 404) {
+      currentItem = null;
       if (kind === 'skill-summary') clearSelection();
       else handleItemGone(ref);
       return;
@@ -411,11 +436,7 @@ export function setPaneSkillFavorite(id: string, favorite: boolean): void {
  */
 export function syncPaneSummary(id: string, summary: ItemResponse): void {
   if (!currentItem || String(currentItem.id) !== id) return;
-  const merged = { ...currentItem } as Record<string, unknown>;
-  for (const [key, value] of Object.entries(summary)) {
-    if (value !== undefined) merged[key] = value;
-  }
-  currentItem = merged as unknown as ItemResponse;
+  currentItem = mergeItemSummary(currentItem, summary);
   redraw();
 }
 

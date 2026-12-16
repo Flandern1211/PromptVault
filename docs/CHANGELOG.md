@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The library has a new look: a 48 px bar with a search box and theme toggle, a workspace sidebar, a compact list grouped by when each prompt was last updated, and a one-click copy on every row. Each row shows a one-line preview of the prompt, and New and Edit open a panel attached to the right edge instead of a centred card, so the list stays in view.
+- The library has a new look: a 64 px bar with a search box and theme toggle, a 240 px workspace sidebar, a compact list grouped by when each prompt was last updated, and a one-click copy on every row. Each row shows a one-line preview of the prompt, and New and Edit open a panel attached to the right edge instead of a centred card, so the list stays in view.
+
+- Desktop readers and editors now use 16 px sans-serif prompt text, a 24 px page/pane title and a roomier reading column. A remembered Compact view toggle hides secondary row metadata, while version comparison, sharing and Skill details share the same bordered, low-radius dialog surfaces in light and dark themes.
 
 - **API:** list and search pages no longer carry the prompt body: `prompt` is `null` in every item and a short `preview` stands in for it, so read `GET /api/prompts/{id}` for the text. This is a deliberate breaking change for API clients written against the old list shape, and it is documented in `docs/agents/api.md`.
 
@@ -20,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every other page moved to the same Linear palette and type scale: page backgrounds, cards, inputs, tables and buttons now use the indigo accent, the new neutral greys and a compact 13 px base (a 12/14/16 px scale in tables, forms and document pages) in both light and dark themes, and the keyboard focus ring is a 2 px accent outline everywhere.
 
 ### Fixed
+
+- Desktop review follow-ups: rapid favourite clicks keep their own requested state, refreshed lists drop hidden bulk selections, list summaries no longer erase a loaded prompt body, offline summaries survive language changes, and Ctrl/Cmd+S saves the open prompt editor.
 
 - A prompt saved without a readable date shows “No date” in its row and gets its own “No date” band last, instead of being listed under “Older”.
 

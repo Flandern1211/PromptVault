@@ -1605,9 +1605,9 @@
   body[data-pane-open] #reading-pane {
     position: relative;
     flex: none;
-    width: min(600px, 45%);
+    width: min(760px, 48%);
     min-height: 0;
-    border-left: 1px solid var(--color-line-strong);
+    border-left: 1px solid var(--color-line);
     background: var(--color-surface);
   }
 }

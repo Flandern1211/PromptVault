@@ -16,11 +16,13 @@ vi.mock('i18next', () => ({
 const apiFetchMock = vi.fn();
 const apiDeleteWithHeadersMock = vi.fn();
 const apiGetMock = vi.fn();
+const apiFormWithHeadersMock = vi.fn();
 vi.mock('@/utils/api', async (importOriginal) => ({
   APIRequestError: (await importOriginal<typeof import('@/utils/api')>()).APIRequestError,
   apiFetch: (...args: unknown[]) => apiFetchMock(...args),
   apiDeleteWithHeaders: (...args: unknown[]) => apiDeleteWithHeadersMock(...args),
   apiGet: (...args: unknown[]) => apiGetMock(...args),
+  apiFormWithHeaders: (...args: unknown[]) => apiFormWithHeadersMock(...args),
 }));
 
 const confirmAsyncMock = vi.fn();
@@ -48,6 +50,7 @@ import { promptCache } from '../prompt-list';
 import { endPromptEditorSession, startPromptEditorSession } from '../prompt-editor-guard';
 import { setSelectedTags } from '../tag-autocomplete';
 import { APIRequestError } from '@/utils/api';
+import { updateStaticTranslations } from '@/utils/i18n';
 import type { PromptResponse } from '@/types/api/responses';
 
 function makeCallbacks(): PromptEditorRefreshCallbacks {
@@ -76,6 +79,8 @@ function makePrompt(overrides: Partial<PromptResponse> = {}): PromptResponse {
 
 afterEach(() => {
   endPromptEditorSession();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('editor save state', () => {
@@ -138,6 +143,21 @@ describe('editor save state', () => {
     expect(label.dataset.state).toBe('dirty');
   });
 
+  it('keeps the dirty state translated after a language refresh', () => {
+    const form = document.getElementById('prompt-form') as HTMLFormElement;
+    const title = form.querySelector<HTMLInputElement>('input[name="title"]')!;
+    title.value = 'Changed';
+    syncEditorSaveState();
+    const label = document.getElementById('editor-save-state')!;
+    expect(label.dataset.state).toBe('dirty');
+    expect(label.dataset.i18n).toBe('prompt.editorDirty');
+
+    updateStaticTranslations();
+    expect(label.dataset.state).toBe('dirty');
+    expect(label.dataset.i18n).toBe('prompt.editorDirty');
+    expect(label.textContent).toBe('prompt.editorDirty');
+  });
+
   it('tracks tag chips and their removal through the hidden field', () => {
     const form = document.getElementById('prompt-form') as HTMLFormElement;
     form.addEventListener('input', syncEditorSaveState);
@@ -198,6 +218,25 @@ describe('copyPromptText', () => {
 
     expect(showNotificationMock).toHaveBeenCalledWith('messages.copyFailed', 'error', 2500);
   });
+
+  it('keeps the current scroll and focus when the clipboard fallback is used', async () => {
+    Object.assign(navigator, { clipboard: undefined });
+    document.execCommand = vi.fn(() => true);
+    const button = document.querySelector<HTMLButtonElement>('.copy-btn')!;
+    button.focus();
+    Object.defineProperty(window, 'scrollX', { configurable: true, value: 10 });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 20 });
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    expect(await copyPromptText('the body', '1')).toBe(true);
+
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(scrollTo).toHaveBeenCalledWith(10, 20);
+    expect(document.querySelector('.clipboard-helper')).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
 });
 
 describe('copyPromptWithVersion', () => {
@@ -243,6 +282,8 @@ describe('copyPromptWithVersion', () => {
 describe('deletePrompt', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
+    apiFormWithHeadersMock.mockReset();
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
     setPromptEditorRefreshCallbacks(makeCallbacks());
   });
@@ -385,16 +426,15 @@ describe('handlePromptSubmit', () => {
   });
 
   it('shows Saving on the button itself and emits one downgrade warning', async () => {
-    let resolveFetch!: (response: Response) => void;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        () =>
-          new Promise<Response>((resolve) => {
-            resolveFetch = resolve;
-          })
-      )
+    let resolveSubmit!: (value: { data: { prompt_id: number }; headers: Headers }) => void;
+    apiFormWithHeadersMock.mockImplementationOnce(
+      () =>
+        new Promise<{ data: { prompt_id: number }; headers: Headers }>((resolve) => {
+          resolveSubmit = resolve;
+        })
     );
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
     const form = document.getElementById('prompt-form') as HTMLFormElement;
     const event = new SubmitEvent('submit', { bubbles: true, cancelable: true });
     Object.defineProperty(event, 'currentTarget', { value: form });
@@ -403,18 +443,40 @@ describe('handlePromptSubmit', () => {
     expect(button.disabled).toBe(true);
     expect(button.querySelector('span')?.textContent).toBe('prompt.saving');
 
-    resolveFetch(
-      new Response(JSON.stringify({ prompt_id: 1 }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json', 'X-Version-Downgrade': 'true' },
-      })
+    expect(apiFormWithHeadersMock).toHaveBeenCalledWith(
+      'POST',
+      '/api/prompts',
+      expect.any(FormData)
     );
+    expect(fetchMock).not.toHaveBeenCalled();
+    resolveSubmit({
+      data: { prompt_id: 1 },
+      headers: new Headers({ 'Content-Type': 'application/json', 'X-Version-Downgrade': 'true' }),
+    });
     await pending;
 
     expect(button.disabled).toBe(false);
     expect(button.querySelector('span')?.textContent).toBe('actions.save');
     expect(showNotificationMock).toHaveBeenCalledTimes(1);
     expect(showNotificationMock).toHaveBeenCalledWith('version.downgradeWarning', 'warning');
+  });
+
+  it('reports a gone prompt through the shared API error path', async () => {
+    const gone = vi.fn();
+    setPromptEditorRefreshCallbacks({ ...makeCallbacks(), onItemGone: gone });
+    apiFormWithHeadersMock.mockRejectedValueOnce(
+      new APIRequestError(404, { detail: 'prompt not found' })
+    );
+    const form = document.getElementById('prompt-form') as HTMLFormElement;
+    form.dataset.mode = 'edit';
+    form.dataset.id = '7';
+    const event = new SubmitEvent('submit', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'currentTarget', { value: form });
+
+    await handlePromptSubmit(event);
+
+    expect(gone).toHaveBeenCalledWith('7');
+    expect(showNotificationMock).toHaveBeenCalledWith('messages.error: prompt not found', 'error');
   });
 });
 
@@ -464,14 +526,15 @@ describe('setFavorite', () => {
     ]);
   });
 
-  it('puts the stored flag back when the request fails', async () => {
-    promptCache['1'] = makePrompt({ favorite: true });
-    const apply = painter('1');
+  it('puts the shown flag back when the first request fails', async () => {
+    promptCache['3'] = makePrompt({ id: 3, favorite: true });
+    const apply = vi.fn();
     apiFetchMock.mockRejectedValueOnce(new Error('failed'));
 
-    expect(await setFavorite('1', 'prompt', apply)).toBe(true);
+    expect(await setFavorite('3', 'prompt', apply)).toBe(true);
 
-    // The click asked for false; the flag it started from comes back.
+    // The click asked for false; with no earlier server answer, the flag it
+    // started from comes back.
     expect(apply.mock.calls).toEqual([[false], [true]]);
     expect(callbacks.onItemGone).not.toHaveBeenCalled();
   });
@@ -502,6 +565,54 @@ describe('setFavorite', () => {
     ]);
   });
 
+  it('keeps each queued click baseline and target after optimistic painting', async () => {
+    promptCache['1'] = makePrompt({ favorite: false });
+    const apply = painter('1');
+    const resolvers: Array<(value: { favorite: boolean }) => void> = [];
+    apiFetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => resolvers.push(resolve as (value: { favorite: boolean }) => void))
+    );
+
+    const first = setFavorite('1', 'prompt', apply, { before: false, target: true });
+    apply(true);
+    const second = setFavorite('1', 'prompt', apply, { before: true, target: false });
+    await vi.waitFor(() => expect(resolvers).toHaveLength(1));
+    resolvers[0]?.({ favorite: true });
+    expect(await first).toBe(true);
+    await vi.waitFor(() => expect(resolvers).toHaveLength(2));
+    resolvers[1]?.({ favorite: false });
+    expect(await second).toBe(false);
+
+    expect(apiFetchMock.mock.calls.map((call) => (call[1] as { body: string }).body)).toEqual([
+      JSON.stringify({ favorite: true }),
+      JSON.stringify({ favorite: false }),
+    ]);
+  });
+
+  it('does not count an earlier settled click as pending after three rapid clicks', async () => {
+    promptCache['1'] = makePrompt({ favorite: false });
+    const apply = painter('1');
+    const resolvers: Array<(value: { favorite: boolean }) => void> = [];
+    apiFetchMock.mockImplementation(
+      () =>
+        new Promise((resolve) => resolvers.push(resolve as (value: { favorite: boolean }) => void))
+    );
+
+    const first = setFavorite('1', 'prompt', apply, { before: false, target: true });
+    const second = setFavorite('1', 'prompt', apply, { before: true, target: false });
+    const third = setFavorite('1', 'prompt', apply, { before: false, target: true });
+    await vi.waitFor(() => expect(resolvers).toHaveLength(1));
+    resolvers[0]?.({ favorite: true });
+    expect(await first).toBe(true);
+    await vi.waitFor(() => expect(resolvers).toHaveLength(2));
+    resolvers[1]?.({ favorite: false });
+    expect(await second).toBe(false);
+    await vi.waitFor(() => expect(resolvers).toHaveLength(3));
+    resolvers[2]?.({ favorite: true });
+    expect(await third).toBe(true);
+  });
+
   it('a click queued behind a failed one keeps its own value', async () => {
     promptCache['1'] = makePrompt({ favorite: false });
     const apply = painter('1');
@@ -519,9 +630,9 @@ describe('setFavorite', () => {
     const first = setFavorite('1', 'prompt', apply);
     const second = setFavorite('1', 'prompt', apply);
 
-    // The failed click puts the flag back; the click waiting behind it still
-    // asks for what it was clicked with, not for the flag put back.
-    expect(await first).toBe(false);
+    // The failed click has no authoritative value; the click waiting behind it
+    // still asks for what it was clicked with, not for the flag put back.
+    expect(await first).toBeNull();
     await vi.waitFor(() => expect(resolvers).toHaveLength(1));
     resolvers[0]?.resolve({ favorite: true });
     expect(await second).toBe(true);
@@ -529,6 +640,20 @@ describe('setFavorite', () => {
       method: 'PUT',
       body: JSON.stringify({ favorite: true }),
     });
+  });
+
+  it('rolls a final failure back to the last server-confirmed value', async () => {
+    promptCache['1'] = makePrompt({ favorite: false });
+    const apply = painter('1');
+    apiFetchMock.mockResolvedValueOnce({ favorite: true });
+    expect(await setFavorite('1', 'prompt', apply, { before: false, target: true })).toBe(true);
+
+    // The next click starts from an optimistic value that the server never
+    // confirmed. Its failure must restore the last confirmed true value.
+    apply(false);
+    apiFetchMock.mockRejectedValueOnce(new Error('failed'));
+    expect(await setFavorite('1', 'prompt', apply, { before: false, target: true })).toBe(true);
+    expect(apply).toHaveBeenLastCalledWith(true);
   });
 
   it('reports a prompt that is gone', async () => {

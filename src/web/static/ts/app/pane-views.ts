@@ -251,7 +251,7 @@ function createContent(
 ): HTMLDivElement {
   const text = element(
     'div',
-    'pane-content mt-3 max-w-[68ch] whitespace-pre-wrap text-[13px] leading-[1.75] text-ink [overflow-wrap:anywhere]'
+    'pane-content mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-[1.6] text-ink [overflow-wrap:anywhere]'
   );
   if (tokens.length === 0) {
     text.textContent = content;
@@ -312,7 +312,7 @@ function createPlaceholderForm(
     label.htmlFor = id;
     const input = element(
       'input',
-      `h-9 w-full rounded-control border border-line bg-canvas px-2.5 text-sm text-ink ${FOCUS_RING}`
+      `h-10 w-full rounded-control border border-line bg-canvas px-2.5 text-base text-ink ${FOCUS_RING}`
     );
     input.type = 'text';
     input.id = id;
@@ -421,7 +421,7 @@ export function createPromptView(
     // The panel is 600 px wide; keep a comfortable reading column inside it.
     // Below `lg` a fixed Copy bar sits at the bottom (FR-048): keep the last
     // line clear of it, including the home indicator on phones.
-    'pane-article mx-auto flex w-full max-w-[600px] flex-col px-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-10'
+    'pane-article mx-auto flex w-full max-w-[720px] flex-col px-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-8 lg:pb-10'
   );
   article.dataset.id = String(prompt.id);
 
@@ -433,7 +433,7 @@ export function createPromptView(
   );
   header.append(
     heading(
-      'min-w-0 flex-1 text-lg font-semibold leading-tight tracking-[-0.02em] text-ink [overflow-wrap:anywhere] max-lg:px-4 max-lg:pt-4',
+      'min-w-0 flex-1 text-2xl font-semibold leading-[1.3] tracking-[-0.02em] text-ink [overflow-wrap:anywhere] max-lg:px-4 max-lg:pt-4',
       prompt.title
     ),
     createActions(prompt, viewTitle, handlers)
@@ -466,12 +466,12 @@ export function createSkillView(
   onOpen: () => void,
   onFavorite: (next: boolean) => Promise<boolean | null>
 ): HTMLElement {
-  const article = element('article', 'pane-skill mx-auto w-full max-w-[600px] p-6');
+  const article = element('article', 'pane-skill mx-auto w-full max-w-[720px] p-6 lg:p-8');
   const header = element('div', 'flex flex-wrap items-start gap-4');
   const names = element('div', 'min-w-0 flex-1');
   names.append(
     createTypeBadge('skill'),
-    heading('mt-2 text-lg font-semibold text-ink [overflow-wrap:anywhere]', skill.title)
+    heading('mt-2 text-2xl font-semibold text-ink [overflow-wrap:anywhere]', skill.title)
   );
   const controls = element('div', 'flex flex-wrap items-center gap-2');
   if (itemPermissions(skill).isOwner) {

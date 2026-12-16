@@ -8,7 +8,13 @@ import type { PromptResponse } from '@/types';
 import { deleteSkill, isSkillItem, updateSkill } from '@/skills/skill-api';
 import { setTranslatedText, t, tUnsafe } from '@/utils/i18n';
 import type { TranslationKey } from '@/types/i18n';
-import { APIRequestError, apiDeleteWithHeaders, apiFetch, apiGet } from '@/utils/api';
+import {
+  APIRequestError,
+  apiDeleteWithHeaders,
+  apiFetch,
+  apiFormWithHeaders,
+  apiGet,
+} from '@/utils/api';
 import { showNotification } from '@/utils/notifications';
 import { notifyTrashMove } from './trash-undo';
 import { confirmAsync } from '@/utils/dialogs';
@@ -120,6 +126,7 @@ function setEditorSaveStateLabel(key: TranslationKey, state?: string): void {
   const label = document.getElementById('editor-save-state');
   if (!label) return;
   label.textContent = t(key);
+  label.dataset.i18n = key;
   label.dataset.state = state ?? key;
 }
 
@@ -228,64 +235,55 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
   setEditorSaveState('saving');
   setSaveButtonSaving(true);
   try {
-    let url = '/api/prompts';
-    let method = 'POST';
+    const method = isEditMode && promptId ? 'PUT' : 'POST';
+    const url = method === 'PUT' ? `/api/prompts/${promptId}` : '/api/prompts';
 
-    if (isEditMode && promptId) {
-      url = `/api/prompts/${promptId}`;
-      method = 'PUT';
-    }
+    const { data: responseData, headers } = await apiFormWithHeaders<{
+      error?: string;
+      prompt_id?: number;
+    }>(method, url, formData);
 
-    const response = await fetch(url, {
-      method: method,
-      body: formData,
-    });
-
-    const responseData = (await response.json()) as { error?: string; prompt_id?: number };
-
-    if (response.ok) {
-      const downgraded = response.headers.get('X-Version-Downgrade') === 'true';
-      showNotification(
-        t(downgraded ? 'version.downgradeWarning' : 'messages.saved'),
-        downgraded ? 'warning' : 'success'
-      );
-      if (getPromptEditorSession() === session) {
-        session.baseline = submittedFields;
-        setEditorSaveState(hasUnsavedPromptChanges() ? 'dirty' : 'idle');
-        if (!isEditMode && responseData.prompt_id !== undefined) {
-          form.dataset.mode = 'edit';
-          form.dataset.id = String(responseData.prompt_id);
-        }
-        // Keep edits made after submission and honor any pending exit decision.
-        if (!hasUnsavedPromptChanges() && !isConfirmingPromptDiscard()) {
-          closePromptEditor();
-        }
+    const downgraded = headers.get('X-Version-Downgrade') === 'true';
+    showNotification(
+      t(downgraded ? 'version.downgradeWarning' : 'messages.saved'),
+      downgraded ? 'warning' : 'success'
+    );
+    if (getPromptEditorSession() === session) {
+      session.baseline = submittedFields;
+      setEditorSaveState(hasUnsavedPromptChanges() ? 'dirty' : 'idle');
+      if (!isEditMode && responseData.prompt_id !== undefined) {
+        form.dataset.mode = 'edit';
+        form.dataset.id = String(responseData.prompt_id);
       }
-      // Clear version cache for this prompt since a new version was created
-      clearVersionCache(promptId);
-      const callbacks = requireCallbacks();
-      // Preserve filter state when refreshing the list
-      void callbacks.loadPrompts();
-      // The pane still holds the body as it was before this save; copy from
-      // the row would otherwise read the old text.
-      callbacks.onItemChanged?.();
-      void loadAvailableTags(); // Refresh tag counts for autocomplete
-      void callbacks.loadTags(); // Refresh sidebar tag list
-    } else {
-      setEditorSaveState('error');
-      showNotification(
-        `${t('messages.error')}: ${responseData.error || t('messages.unknownError')}`,
-        'error'
-      );
-      if (response.status === 404 && promptId) requireCallbacks().onItemGone?.(promptId);
+      // Keep edits made after submission and honor any pending exit decision.
+      if (!hasUnsavedPromptChanges() && !isConfirmingPromptDiscard()) {
+        closePromptEditor();
+      }
     }
+    // Clear version cache for this prompt since a new version was created
+    clearVersionCache(promptId);
+    const callbacks = requireCallbacks();
+    // Preserve filter state when refreshing the list
+    void callbacks.loadPrompts();
+    // The pane still holds the body as it was before this save; copy from
+    // the row would otherwise read the old text.
+    callbacks.onItemChanged?.();
+    void loadAvailableTags(); // Refresh tag counts for autocomplete
+    void callbacks.loadTags(); // Refresh sidebar tag list
   } catch (error) {
     setEditorSaveState('error');
+    reportIfGone(error, promptId ?? '');
     reportAppIssue('savePrompt', error, {
       mode: isEditMode ? 'edit' : 'create',
       promptId: promptId || null,
     });
-    showNotification(t('messages.error'), 'error');
+    const errorMessage =
+      error instanceof APIRequestError
+        ? error.message
+        : error instanceof Error
+          ? error.message
+          : '';
+    showNotification(`${t('messages.error')}${errorMessage ? `: ${errorMessage}` : ''}`, 'error');
   } finally {
     session.saving = false;
     setSaveButtonSaving(false);
@@ -305,14 +303,20 @@ async function writeTextToClipboardRaw(text: string): Promise<void> {
   const textArea = document.createElement('textarea');
   textArea.value = text;
   textArea.setAttribute('readonly', '');
-  textArea.className = 'clipboard-helper';
+  textArea.className = 'clipboard-helper fixed left-0 top-0 h-px w-px opacity-0';
+  const previousFocus =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const scrollX = window.scrollX;
+  const scrollY = window.scrollY;
   document.body.appendChild(textArea);
   try {
-    textArea.focus();
+    textArea.focus({ preventScroll: true });
     textArea.select();
     if (!document.execCommand('copy')) throw new Error('Clipboard copy was rejected');
   } finally {
-    document.body.removeChild(textArea);
+    textArea.remove();
+    previousFocus?.focus({ preventScroll: true });
+    window.scrollTo(scrollX, scrollY);
   }
 }
 
@@ -504,22 +508,15 @@ export { restoreListItem };
 
 /** Toggles of one item run in order, so a fast double click cannot reorder them. */
 const favoriteQueues = new Map<string, Promise<unknown>>();
-/**
- * Per item, whether a click is waiting behind the request in flight. That
- * waiting click computes its value only once the request has stored its
- * result, so it never asks for a value the server already holds.
- */
-const favoriteQueued = new Set<string>();
 /** The last value the server stored for an item, when its answer said so. */
 const favoriteStored = new Map<string, boolean>();
-/**
- * The flag each click started from, recorded when the click is made. The
- * star and the row show the new value at once, so a click waiting in the
- * queue reads this instead of what is on screen, and a failed request that
- * puts the old value back cannot steer the next click into asking for the
- * value the server already holds.
- */
-const favoriteAsked = new Map<string, boolean>();
+
+export interface FavoriteIntent {
+  /** The flag shown when the click happened, before optimistic painting. */
+  before: boolean;
+  /** The explicit value this click asked the server to store. */
+  target: boolean;
+}
 
 /** One id per item: the star, the row and the pane may each pass a number or its string form. */
 function favoriteKey(id: PromptId, kind: 'prompt' | 'skill'): string {
@@ -547,20 +544,20 @@ function shownFavorite(id: PromptId, kind: 'prompt' | 'skill'): boolean | undefi
 export async function setFavorite(
   id: PromptId,
   kind: 'prompt' | 'skill',
-  apply: (favorite: boolean) => void
+  apply: (favorite: boolean) => void,
+  intent?: FavoriteIntent
 ): Promise<boolean | null> {
   const key = favoriteKey(id, kind);
   const previous = favoriteQueues.get(key);
-  if (previous) favoriteQueued.add(key);
-  // The click is answered by the flag its star showed when it was made, not
-  // by what is on screen when its turn comes: the star and the row already
-  // show the new value, and a failed request may have put the old one back.
-  const asked = shownFavorite(id, kind) ?? favoriteStored.get(key) ?? false;
+  const shown = shownFavorite(id, kind);
+  const confirmed = favoriteStored.get(key);
+  // Capture both values before the optimistic paint. `shown` may already be
+  // the clicked-into value, so it is not proof of a server-confirmed flag.
+  const before = intent?.before ?? shown ?? confirmed ?? false;
+  const serverConfirmed = confirmed ?? before;
+  const target = intent?.target ?? !before;
+  let settled = false;
   const run = (previous ?? Promise.resolve()).then(async (): Promise<boolean | null> => {
-    const before = favoriteAsked.get(key) ?? asked;
-    const target = !before;
-    favoriteAsked.delete(key);
-    favoriteQueued.delete(key);
     apply(target);
     try {
       const response =
@@ -574,28 +571,25 @@ export async function setFavorite(
       const stored = typeof response?.favorite === 'boolean' ? response.favorite : target;
       favoriteStored.set(key, stored);
       if (stored !== target) apply(stored);
+      settled = true;
       return stored;
     } catch (error) {
       reportAppIssue('setFavorite', error, { promptId: id });
       showNotification(t('messages.error'), 'error');
       reportIfGone(error, id);
-      favoriteAsked.delete(key);
+      settled = true;
       // A click already waiting behind this one still decides the final value.
-      if (favoriteQueued.has(key)) return null;
-      // Put back what was on screen before this click.
-      apply(before);
-      return before;
+      if (favoriteQueues.get(key) !== run) return null;
+      // Roll back to the last value the server confirmed, not an older
+      // optimistic value that a queued click may already have replaced.
+      const rollback = favoriteStored.get(key) ?? serverConfirmed;
+      apply(rollback);
+      return rollback;
     }
   });
   favoriteQueues.set(key, run);
-  // The click ran against this flag; a click waiting behind it starts there.
-  favoriteAsked.set(key, asked);
-  try {
-    return await run;
-  } finally {
-    if (favoriteQueues.get(key) === run) {
-      favoriteQueues.delete(key);
-      favoriteQueued.delete(key);
-    }
-  }
+  return run.finally(() => {
+    if (!settled) return;
+    if (favoriteQueues.get(key) === run) favoriteQueues.delete(key);
+  });
 }

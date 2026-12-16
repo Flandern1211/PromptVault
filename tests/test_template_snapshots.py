@@ -138,3 +138,20 @@ class TestTemplateSnapshots:
             f"snapshot at {snapshot_path}. If this change is intentional, "
             "delete the snapshot file and re-run to regenerate it."
         )
+
+    def test_index_omits_site_footer_and_template_license_comment(
+        self,
+        registered_user_with_client: dict[str, object],
+    ) -> None:
+        client: TestClient = registered_user_with_client["client"]  # type: ignore[assignment]
+        access_token = registered_user_with_client["access_token"]
+        response = client.get(
+            "/",
+            cookies={"access_token": access_token},
+            follow_redirects=False,
+        )
+
+        assert response.status_code == 200
+        assert 'role="contentinfo"' not in response.text.lower()
+        assert "Mozilla Public License 2.0" not in response.text
+        assert "Source Code Form is subject to" not in response.text

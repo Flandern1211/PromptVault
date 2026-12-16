@@ -280,7 +280,7 @@ function createVersionItem(
 ): HTMLDivElement {
   const div = document.createElement('div');
   div.className =
-    'version-item bg-surface dark:bg-canvas border border-line dark:border-line-strong rounded-lg p-4 cursor-pointer hover:bg-canvas dark:hover:bg-canvas transition-colors';
+    'version-item bg-canvas dark:bg-canvas border border-line dark:border-line-strong rounded-card p-4 cursor-pointer hover:bg-canvas dark:hover:bg-canvas transition-colors';
   div.dataset.versionId = version.version_id;
   div.dataset.navLabel = version.message;
   div.setAttribute('role', 'button');

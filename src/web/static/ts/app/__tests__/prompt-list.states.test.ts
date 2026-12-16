@@ -20,6 +20,7 @@ const apiGet = vi.fn();
 vi.mock('@/utils/api', () => ({ apiGet: (...args: unknown[]) => apiGet(...args) }));
 
 import { searchState } from '../prompt-filters';
+import { selectedPromptIds } from '../bulk-actions';
 import {
   loadMorePrompts,
   loadPrompts,
@@ -63,6 +64,7 @@ async function load(ids: number[]): Promise<void> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  selectedPromptIds.clear();
   Object.assign(searchState, {
     searchTerm: '',
     category: 'all',
@@ -78,7 +80,40 @@ beforeEach(() => {
     <div id="search-empty-state" class="hidden">
       <h2 id="search-empty-title"></h2><p id="search-empty-filters"></p>
     </div>
+    <input type="checkbox" id="select-all-checkbox" />
     <ul id="prompts-list"></ul>`;
+});
+
+describe('bulk selection after a refresh', () => {
+  it('drops ids that the refreshed query no longer contains', async () => {
+    await load([1, 2]);
+    selectedPromptIds.add(1).add(2);
+
+    await load([2]);
+
+    expect([...selectedPromptIds]).toEqual([2]);
+    expect(
+      (document.getElementById('select-all-checkbox') as HTMLInputElement | null)?.checked
+    ).toBe(true);
+  });
+});
+
+describe('browse rendering', () => {
+  it('keeps the server order without a second renderer or client comparator', async () => {
+    apiGet.mockResolvedValueOnce({
+      prompts: {
+        '1': { ...item(1), updated_at: '2026-01-01T00:00:00Z' },
+        '2': { ...item(2), updated_at: '2026-02-01T00:00:00Z' },
+      },
+      order: ['1', '2'],
+      has_next: false,
+      total_count: 2,
+    });
+
+    await loadPrompts();
+
+    expect(listRowIds()).toEqual(['1', '2']);
+  });
 });
 
 describe('date bands on daylight-saving days', () => {

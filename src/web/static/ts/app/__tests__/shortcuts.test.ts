@@ -20,9 +20,11 @@ function actions(overrides: Partial<LibraryShortcutActions> = {}): LibraryShortc
     promptTitle: () => 'Seven',
     showVersionHistory: vi.fn(),
     showNewPromptForm: vi.fn(),
+    saveEditor: vi.fn(),
     requestPromptEditorClose: vi.fn(),
     isConfirmingDiscard: () => false,
     isEditorOpen: () => false,
+    hasOpenModal: () => false,
     notifySelectPromptFirst: vi.fn(),
     ...overrides,
   };
@@ -89,7 +91,70 @@ describe('library keyboard shortcuts', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
-  it('keeps only Escape while the editor is open', () => {
+  it('saves the open editor with Ctrl/Cmd+S and keeps the press to itself', () => {
+    const context = actions({ isEditorOpen: () => true });
+    const event = press({ key: 's', code: 'KeyS', ctrlKey: true });
+
+    expect(runLibraryShortcut(event, context)).toBe(true);
+    expect(context.saveEditor).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(true);
+
+    const meta = actions({ isEditorOpen: () => true });
+    expect(
+      runLibraryShortcut(
+        press({ key: 'S', code: 'KeyS', metaKey: true }, document.getElementById('field')!),
+        meta
+      )
+    ).toBe(true);
+    expect(meta.saveEditor).toHaveBeenCalledTimes(1);
+  });
+
+  it('consumes Ctrl/Cmd+S during discard confirmation without saving or invoking the browser', () => {
+    const context = actions({ isConfirmingDiscard: () => true, isEditorOpen: () => true });
+    for (const init of [
+      { key: 's', code: 'KeyS', ctrlKey: true },
+      { key: 'S', code: 'KeyS', metaKey: true },
+    ]) {
+      const event = press(init, document.getElementById('field')!);
+      expect(runLibraryShortcut(event, context)).toBe(true);
+      expect(event.defaultPrevented).toBe(true);
+    }
+    expect(context.saveEditor).not.toHaveBeenCalled();
+  });
+
+  it('blocks Ctrl/Cmd+S while another modal is open', () => {
+    const context = actions({ isEditorOpen: () => true, hasOpenModal: () => true });
+    const event = press({ key: 's', code: 'KeyS', ctrlKey: true });
+
+    expect(runLibraryShortcut(event, context)).toBe(true);
+    expect(context.saveEditor).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('blocks Ctrl/Cmd+S when the event originates inside an overlay', () => {
+    const overlay = document.createElement('div');
+    overlay.setAttribute('role', 'menu');
+    document.body.appendChild(overlay);
+    const context = actions({
+      isEditorOpen: () => true,
+      isOverlayTarget: (target) => target === overlay,
+    });
+    const event = press({ key: 's', code: 'KeyS', ctrlKey: true }, overlay);
+
+    expect(runLibraryShortcut(event, context)).toBe(true);
+    expect(context.saveEditor).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('does not save when the editor is closed', () => {
+    const context = actions();
+    expect(runLibraryShortcut(press({ key: 's', code: 'KeyS', ctrlKey: true }), context)).toBe(
+      false
+    );
+    expect(context.saveEditor).not.toHaveBeenCalled();
+  });
+
+  it('keeps other library shortcuts inactive while the editor is open', () => {
     const context = actions({ isEditorOpen: () => true });
     expect(runLibraryShortcut(press({ key: '/', code: 'Slash' }), context)).toBe(false);
     // Escape still closes the editor.

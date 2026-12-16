@@ -909,6 +909,7 @@
       "fallbackNoteBody": "Algunos atajos solo están disponibles en la página principal de prompts.",
       "shortcutListMove": "Recorrer la lista de la biblioteca; el panel de lectura la sigue",
       "shortcutListEnter": "En la lista, leer el prompt seleccionado o abrir el skill seleccionado",
+      "shortcutSave": "Guardar el editor de prompts abierto",
       "shortcutPaneEscape": "En el panel de lectura, volver a la lista"
     }
   },
@@ -1219,6 +1220,10 @@
       "month": "Últimos 30 días",
       "older": "Anteriores",
       "undated": "Sin fecha"
+    },
+    "density": {
+      "compact": "Vista compacta",
+      "comfortable": "Vista cómoda"
     }
   },
   "commandPalette": {

@@ -525,10 +525,42 @@ class TestListUsers:
         assert "page" in data
         assert "page_size" in data
         assert "total_pages" in data
+        assert all("deletion_requested_at" in user for user in data["users"])
 
         # Verify at least admin user is in list
         assert data["total"] >= 1
         assert isinstance(data["users"], list)
+
+    def test_list_users_serializes_deletion_requested_at(
+        self,
+        admin_client: TestClient,
+        admin_auth_headers: dict[str, str],
+        regular_user: dict[str, Any],
+        test_db_session_admin: Session,
+    ):
+        """A pending account deletion is visible to the admin table."""
+        requested_at = datetime.now(UTC)
+        user = test_db_session_admin.get(User, regular_user["id"])
+        assert user is not None
+        user.deletion_requested_at = requested_at
+        test_db_session_admin.commit()
+
+        response = admin_client.get(
+            "/api/admin/users?search=regularuser",
+            headers=admin_auth_headers,
+        )
+
+        assert response.status_code == 200
+        listed = next(
+            item
+            for item in response.json()["users"]
+            if item["id"] == regular_user["id"]
+        )
+        assert listed["deletion_requested_at"] is not None
+        assert (
+            datetime.fromisoformat(listed["deletion_requested_at"]).replace(tzinfo=UTC)
+            == requested_at
+        )
 
     def test_list_users_pagination(
         self,
@@ -708,6 +740,7 @@ class TestGetUser:
         assert "last_login" in data
         assert "failed_login_attempts" in data
         assert "locked_until" in data
+        assert "deletion_requested_at" in data
         assert "password_changed_at" in data
         assert "session_count" in data
 

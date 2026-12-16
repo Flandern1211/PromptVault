@@ -8,9 +8,6 @@
   'skills': 'No skills yet. Use New, then Import skill, to add one.'
 } %}
 <!doctype html>
-<!-- This Source Code Form is subject to the terms of the Mozilla Public
-     License, v. 2.0. If a copy of the MPL was not distributed with this
-     file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <html lang="en">
   <head>
     {% import "macros/scripts.html" as scripts %}
@@ -100,7 +97,6 @@
     {% import "macros/index_mobile_drawer.html" as index_mobile_drawer %}
     {% import "macros/index_prompt_list.html" as index_prompt_list %}
     {% import "macros/index_prompt_editor.html" as index_prompt_editor %}
-    {% import "macros/index_footer.html" as index_footer %}
     {% import "macros/version_history_modal.html" as version_history_modal %}
     {% import "macros/diff_modal.html" as diff_modal %}
     {% import "macros/revert_confirmation_modal.html" as revert_confirmation_modal %}
@@ -134,12 +130,12 @@
             {{ index_mobile_drawer.filters_panel(categories, tags) }}
           </div>
 
-          <div id="library-layout" class="flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-4rem)] lg:flex-none lg:flex-row lg:overflow-hidden">
-            <div id="library-list-column" class="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas lg:w-full">
+          <div id="library-layout" class="group flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-4rem)] lg:flex-none lg:flex-row lg:overflow-hidden">
+            <div id="library-list-column" class="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas lg:w-full lg:basis-[46%] lg:min-w-[360px]">
               <!-- List header -->
-              <div id="library-list-header" class="border-b border-line px-4 pb-3 pt-4 sm:px-6 lg:px-7">
+              <div id="library-list-header" class="border-b border-line px-4 pb-3 pt-4 sm:px-6 lg:px-6 lg:pb-3 lg:pt-5">
                 <div id="library-list-title" class="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <h1 id="library-view-title" class="text-2xl font-semibold tracking-[-0.02em] text-ink">
+                  <h1 id="library-view-title" class="text-2xl font-semibold leading-[1.3] tracking-[-0.02em] text-ink">
                     <span data-i18n="views.{{ library_view }}.title">{{ view_titles[library_view] }}</span>
                   </h1>
                   <!-- Result count: filled by the client (views.resultCount) after each search or filter change; announced politely, focus does not move -->
@@ -201,21 +197,34 @@
                     <span data-i18n="library.toolbar.sortedBy">Sorted by</span>
                     <strong class="font-medium text-ink-2" data-i18n="library.toolbar.sortedByUpdated">Last updated</strong>
                   </p>
-                  <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 ml-auto lg:max-xl:hidden">
-                    <label for="item-type-filter" class="text-xs text-ink-2" data-i18n="filters.itemType.label">Type</label>
-                    <select
-                      id="item-type-filter"
-                      class="item-type-filter h-8 rounded-control border border-line bg-surface px-2 text-xs text-ink focus-ring"
+                  <div class="ml-auto flex items-center gap-2">
+                    <button
+                      type="button"
+                      id="library-density-toggle"
+                      class="hidden h-8 items-center gap-1.5 rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink-2 hover:bg-raised focus-ring lg:inline-flex"
+                      aria-pressed="false"
+                      aria-label="Compact view"
+                      data-i18n="[aria-label]library.density.compact"
                     >
-                      <option value="all" selected data-i18n="filters.itemType.all">All</option>
-                      <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
-                      <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
-                    </select>
+                      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                      <span data-density-label data-i18n="library.density.compact">Compact view</span>
+                    </button>
+                    <div id="item-type-control" class="{% if library_view == 'skills' %}hidden {% endif %}flex items-center gap-2 lg:max-xl:hidden">
+                      <label for="item-type-filter" class="text-xs text-ink-2" data-i18n="filters.itemType.label">Type</label>
+                      <select
+                        id="item-type-filter"
+                        class="item-type-filter h-8 rounded-control border border-line bg-surface px-2 text-xs text-ink focus-ring"
+                      >
+                        <option value="all" selected data-i18n="filters.itemType.all">All</option>
+                        <option value="prompt" data-i18n="filters.itemType.prompt">Prompts</option>
+                        <option value="skill" data-i18n="filters.itemType.skill">Skills</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div id="library-list-scroll" class="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+              <div id="library-list-scroll" class="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-3 lg:pb-4">
                 <h2 class="sr-only">Search Results</h2>
                 <div
                   id="search-results-info"
@@ -361,8 +370,6 @@
           {{ index_prompt_editor.prompt_editor(categories) }}
         </main>
       </div>
-
-      {{ index_footer.site_footer() }}
     </div>
 
     {{ version_history_modal.version_history_modal() }}

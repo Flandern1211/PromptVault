@@ -64,7 +64,7 @@ export function createShareModal(
   function renderGrant(share: ShareResponse): void {
     const row = document.createElement('li');
     row.className =
-      'flex items-center justify-between text-sm px-2 py-1 rounded bg-canvas dark:bg-canvas';
+      'flex items-center justify-between gap-3 rounded-card border border-line bg-canvas px-3 py-2 text-sm text-ink';
 
     const label = document.createElement('span');
     label.textContent = `${share.grantee.username} — ${t(`sharing.permission.${share.permission}`)}`;
@@ -168,7 +168,7 @@ export function createShareModal(
   pickerInput.placeholder = t('sharing.picker_placeholder');
   pickerInput.autocomplete = 'off';
   pickerInput.className =
-    'w-full px-3 py-2 rounded-md bg-raised border-2 border-line focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent transition-all duration-200 dark:bg-canvas dark:border-faint dark:focus:bg-canvas';
+    'w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-base text-ink placeholder:text-muted-ink focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:bg-surface dark:border-line-strong dark:text-ink';
   pickerInput.setAttribute('role', 'combobox');
   pickerInput.setAttribute('aria-expanded', 'false');
   pickerInput.setAttribute('aria-autocomplete', 'list');

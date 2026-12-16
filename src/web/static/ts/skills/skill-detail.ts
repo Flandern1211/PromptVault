@@ -92,7 +92,7 @@ export function openSkillDetail(
 
   const panel = document.createElement('div');
   panel.className =
-    'skill-detail-panel relative mx-auto my-0 md:my-8 max-w-6xl bg-surface dark:bg-canvas md:rounded-lg shadow-popover p-4 md:p-6 min-h-full md:min-h-0';
+    'skill-detail-panel relative mx-auto my-0 md:my-8 max-w-6xl bg-surface p-0 md:p-6 min-h-full md:min-h-0 rounded-panel border border-line shadow-modal';
   overlay.appendChild(panel);
 
   const trap = createFocusTrap(overlay, { manageFocus: false });
@@ -161,7 +161,7 @@ export function openSkillDetail(
       label.textContent = labelText;
       element.value = value;
       element.className =
-        'w-full rounded-lg border border-line-strong dark:border-line-strong bg-surface dark:bg-canvas text-ink dark:text-ink px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+        'w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-base text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-focus';
       inputs[name] = element;
       wrapper.append(label, element);
       form.appendChild(wrapper);
@@ -280,7 +280,7 @@ export function openSkillDetail(
     const heading = document.createElement('h2');
     heading.id = `skill-detail-title-${skill.id}`;
     heading.className =
-      'skill-title text-2xl font-bold text-ink dark:text-ink break-words flex items-center flex-wrap gap-2';
+      'skill-title text-2xl font-bold leading-[1.3] text-ink dark:text-ink break-words flex items-center flex-wrap gap-2';
     heading.append(document.createTextNode(skill.title), createTypeBadge('skill'));
     overlay.setAttribute('aria-labelledby', heading.id);
     titleBlock.appendChild(heading);
@@ -375,7 +375,7 @@ export function openSkillDetail(
     instructionsHeading.className = 'text-lg font-semibold text-ink dark:text-ink mb-2';
     instructionsHeading.textContent = t('skills.detail.instructions');
     const body = document.createElement('div');
-    body.className = 'skill-instructions max-w-none text-sm text-ink dark:text-ink';
+    body.className = 'skill-instructions max-w-none text-base leading-[1.6] text-ink dark:text-ink';
     // eslint-disable-next-line no-restricted-properties -- instructions_html is sanitised server-side (markdown-it with raw HTML off, then nh3 allow-list)
     body.innerHTML = html`${raw(skill.instructions_html)}`;
     instructions.append(instructionsHeading, body);

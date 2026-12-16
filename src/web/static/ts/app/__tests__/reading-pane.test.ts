@@ -41,6 +41,7 @@ import { setItemActionHandlers, type ItemActionHandlers } from '../list-row';
 import { promptCache } from '../prompt-list';
 import {
   copyRowPrompt,
+  currentPaneItem,
   getPaneState,
   handleItemGone,
   initReadingPane,
@@ -48,6 +49,7 @@ import {
   refreshPane,
   setPaneFavorite,
   setPaneListEmpty,
+  syncPaneSummary,
 } from '../reading-pane';
 
 const handlers: ItemActionHandlers = {
@@ -208,6 +210,11 @@ describe('pane states', () => {
     expect(pane().textContent).toContain('Write an email about the launch');
     expect(pane().querySelector('.pane-offline-preview')).not.toBeNull();
     expect(find('.pane-action').textContent).toBe('actions.retry');
+
+    document.dispatchEvent(new CustomEvent('language-changed'));
+    expect(getPaneState()).toBe('offline-not-found');
+    expect(pane().textContent).toContain('Draft email');
+    expect(pane().textContent).toContain('Write an email about the launch');
   });
 
   it('offers a retry when the server fails', async () => {
@@ -622,6 +629,46 @@ describe('after actions', () => {
     await open(prompt());
     clearSelection();
     expect(getPaneState()).toBe('nothing-selected');
+  });
+
+  it('keeps the loaded body when a list summary arrives', async () => {
+    await open(prompt());
+    syncPaneSummary('1', {
+      ...prompt(),
+      title: 'Updated title',
+      prompt: null,
+    } as unknown as PromptResponse);
+
+    expect(find('.pane-title').textContent).toBe('Updated title');
+    expect(find('.pane-content').textContent).toContain('For [AUDIENCE]');
+  });
+
+  it('uses the latest merged prompt in pane action handlers', async () => {
+    await open(prompt());
+    syncPaneSummary('1', {
+      ...prompt(),
+      title: 'Updated title',
+      prompt: 'Updated body for [AUDIENCE].',
+    } as unknown as PromptResponse);
+
+    find<HTMLButtonElement>('.share-btn').click();
+    expect(handlers.onShare).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Updated title', prompt: 'Updated body for [AUDIENCE].' })
+    );
+    find<HTMLButtonElement>('.history-btn').click();
+    expect(handlers.onShowHistory).toHaveBeenLastCalledWith(1, 'Updated title');
+  });
+
+  it('clears the current item after a refresh returns not found', async () => {
+    await open(prompt());
+    apiGet.mockRejectedValueOnce(notFound());
+    await refreshPane();
+
+    expect(getPaneState()).toBe('not-found');
+    expect(currentPaneItem()).toBeNull();
+    document.dispatchEvent(new CustomEvent('language-changed'));
+    expect(getPaneState()).toBe('not-found');
+    expect(pane().textContent).not.toContain('Blog post outline');
   });
 
   it('redraws in the new language', async () => {

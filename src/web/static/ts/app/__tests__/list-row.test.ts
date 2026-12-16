@@ -150,13 +150,19 @@ describe('row content', () => {
   });
 
   it.each(['read', 'edit'] as const)(
-    'offers favourite to an %s grant but not to a read-only one',
+    'offers no favourite to a %s-only shared user, who only owns the copy action',
     (permission) => {
       const row = createListRow(prompt({ permission }), 'shared', false);
-      expect(row.querySelector('.favorite-btn') === null).toBe(permission === 'read');
+      expect(row.querySelector('.favorite-btn')).toBeNull();
       expect(row.querySelector('.copy-btn')).not.toBeNull();
     }
   );
+
+  it('offers the favourite to the owner', () => {
+    const row = createListRow(prompt({ permission: 'owner' }), 'shared', false);
+    expect(row.querySelector('.favorite-btn')).not.toBeNull();
+    expect(row.querySelector('.copy-btn')).not.toBeNull();
+  });
 
   it('copies through the shared row handler without selecting the row', async () => {
     const row = createListRow(prompt(), 'library', false);

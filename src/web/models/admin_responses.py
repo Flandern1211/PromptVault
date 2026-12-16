@@ -40,6 +40,7 @@ class UserDetailResponse(UserResponse):
         last_login: Last successful login timestamp (admin-only)
         failed_login_attempts: Failed login counter (admin-only)
         locked_until: Account lockout expiration (admin-only)
+        deletion_requested_at: Account deletion request timestamp (admin-only)
         password_changed_at: Last password change timestamp (admin-only)
         session_count: Number of active sessions (admin-only)
 
@@ -74,6 +75,11 @@ class UserDetailResponse(UserResponse):
     locked_until: datetime | None = Field(
         default=None,
         description="Account lockout expiration timestamp",
+        examples=[None, "2025-12-02T11:30:00Z"],
+    )
+    deletion_requested_at: datetime | None = Field(
+        default=None,
+        description="Account deletion request timestamp",
         examples=[None, "2025-12-02T11:30:00Z"],
     )
     password_changed_at: datetime | None = Field(

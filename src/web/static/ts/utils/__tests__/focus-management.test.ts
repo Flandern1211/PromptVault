@@ -309,6 +309,22 @@ describe('getFocusableElements', () => {
     expect(canReceiveFocus(document.getElementById('parked')!)).toBe(false);
     expect(isElementVisible(document.getElementById('hidden')!)).toBe(false);
   });
+
+  it('excludes visibility:hidden controls even when they have a layout box', () => {
+    document.body.innerHTML = `
+      <div id="box">
+        <button id="visible">Visible</button>
+        <button id="invisible" style="visibility: hidden">Invisible</button>
+      </div>`;
+    const box = document.getElementById('box')!;
+    const invisible = document.getElementById('invisible')!;
+    vi.spyOn(invisible, 'getClientRects').mockReturnValue([
+      { x: 0, y: 0, width: 10, height: 10, top: 0, left: 0, right: 10, bottom: 10 },
+    ] as unknown as DOMRectList);
+
+    expect(isElementVisible(invisible)).toBe(false);
+    expect(getFocusableElements(box).map((element) => element.id)).toEqual(['visible']);
+  });
 });
 
 describe('createFocusTrap', () => {

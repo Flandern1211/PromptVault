@@ -403,7 +403,7 @@ async function sendForm<T>(
   url: string,
   formData: FormData,
   _isRetry = false
-): Promise<T> {
+): Promise<{ data: T; headers: Headers }> {
   const response = await fetch(url, {
     method,
     credentials: 'include',
@@ -445,21 +445,38 @@ async function sendForm<T>(
     throw new APIRequestError(response.status, error);
   }
 
-  return (await response.json()) as T;
+  return { data: (await response.json()) as T, headers: response.headers };
+}
+
+/**
+ * Send FormData and keep the response headers, for callers that read a
+ * server annotation such as X-Version-Downgrade.
+ */
+export async function apiFormWithHeaders<T>(
+  method: 'POST' | 'PUT',
+  url: string,
+  formData: FormData,
+  isRetry = false
+): Promise<{ data: T; headers: Headers }> {
+  return sendForm<T>(method, url, formData, isRetry);
 }
 
 /**
  * POST with FormData (for file uploads) with automatic token refresh
  */
-export function apiPostForm<T>(url: string, formData: FormData, _isRetry = false): Promise<T> {
-  return sendForm<T>('POST', url, formData, _isRetry);
+export async function apiPostForm<T>(
+  url: string,
+  formData: FormData,
+  _isRetry = false
+): Promise<T> {
+  return (await sendForm<T>('POST', url, formData, _isRetry)).data;
 }
 
 /**
  * PUT with FormData (for file uploads) with automatic token refresh
  */
-export function apiPutForm<T>(url: string, formData: FormData, _isRetry = false): Promise<T> {
-  return sendForm<T>('PUT', url, formData, _isRetry);
+export async function apiPutForm<T>(url: string, formData: FormData, _isRetry = false): Promise<T> {
+  return (await sendForm<T>('PUT', url, formData, _isRetry)).data;
 }
 
 /**

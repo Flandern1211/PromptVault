@@ -94,11 +94,16 @@ describe('a dialog opened over the editor', () => {
   it('opens normally outside the editor', () => {
     editor().classList.add('hidden');
     closeEditorPanel();
-    const modal = createModal({ title: 'Share', content: 'x' });
+    const modal = createModal({ title: 'Share', content: 'x', overEditor: true });
     document.body.appendChild(modal.element);
     modal.open();
+    // With no editor hold to borrow, the modal makes the page inert itself.
+    expect(document.querySelector('header[role="banner"]')?.hasAttribute('inert')).toBe(true);
+    expect(document.getElementById('main-content')?.hasAttribute('inert')).toBe(true);
     modal.close();
     expect(pane().hasAttribute('inert')).toBe(false);
     expect(document.body.hasAttribute('inert')).toBe(false);
+    expect(document.querySelector('header[role="banner"]')?.hasAttribute('inert')).toBe(false);
+    expect(document.getElementById('main-content')?.hasAttribute('inert')).toBe(false);
   });
 });

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-/* global window, document */
+/* global window, document, CustomEvent */
 
 (() => {
   const key = 'promptvault.theme';
@@ -13,6 +13,11 @@
     document.documentElement.classList.toggle(
       'dark',
       preference === 'dark' || (preference === 'system' && system.matches)
+    );
+    window.dispatchEvent(
+      new CustomEvent('promptvault:theme-changed', {
+        detail: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light' },
+      })
     );
   }
 

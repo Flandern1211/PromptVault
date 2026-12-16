@@ -36,10 +36,12 @@ import {
 } from './prompt-list';
 import { isConfirmingPromptDiscard } from './prompt-editor-guard';
 import { isEditorPanelOpen, trapEditorPanelFocus } from './editor-panel';
+import { hasOpenOverlay, isOverlayTarget } from './overlay-state';
 import { runLibraryShortcut } from './keyboard-shortcuts';
 import { initThemeToggle } from './theme-toggle';
 import { openSkillImportDialog } from '@/skills/skill-import';
 import { initFiltersPanel } from './filters-panel';
+import { initLibraryDensity, restoreLibraryDensity } from './library-density';
 import { bindImportSkillTriggers, initNewMenu } from './new-menu';
 import { consumeNewActionParam } from './new-action';
 import { loadCategories, loadTags, searchState } from './prompt-filters';
@@ -168,9 +170,15 @@ function handleKeyboardShortcuts(event: KeyboardEvent): void {
     promptTitle: rowTitle,
     showVersionHistory: (id, title) => showVersionHistoryModal(id, title),
     showNewPromptForm,
+    saveEditor: () => {
+      const form = document.getElementById('prompt-form');
+      if (form instanceof HTMLFormElement) form.requestSubmit();
+    },
     requestPromptEditorClose: () => requestPromptEditorClose(),
     isConfirmingDiscard: isConfirmingPromptDiscard,
     isEditorOpen: isEditorPanelOpen,
+    hasOpenModal: hasOpenOverlay,
+    isOverlayTarget,
     notifySelectPromptFirst: () => showNotification(t('messages.selectPromptFirst'), 'info'),
   });
 }
@@ -222,6 +230,7 @@ function showKeyboardShortcutsHelpModal(): void {
         <li>
           <strong>Alt + Shift + H</strong>: ${t('accessibility.keyboardHelp.shortcutHistory')}
         </li>
+        <li><strong>Ctrl/Cmd + S</strong>: ${t('accessibility.keyboardHelp.shortcutSave')}</li>
         <li>
           <strong>Alt + Shift + N</strong>: ${t('accessibility.keyboardHelp.shortcutNewPrompt')}
         </li>
@@ -328,6 +337,7 @@ function setupEventListeners(): void {
 
   // Collapsible Filters panel for narrow screens (spec 012) — see filters-panel.ts
   initFiltersPanel();
+  initLibraryDensity();
 
   // Keep the prompt editor's fields visible above the on-screen keyboard (FR-005)
   initKeyboardSafeScroll(['#prompt-title', '#prompt-content']);
@@ -638,6 +648,13 @@ async function initializeApp(): Promise<void> {
 
 // Wire cross-module callbacks before anything runs.
 wireLibraryCallbacks();
+
+// Apply the saved density before i18n hydration or the first list render.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => restoreLibraryDensity(), { once: true });
+} else {
+  restoreLibraryDensity();
+}
 
 // Mobile navigation drawer (hamburger, close, backdrop, focus trap) lives in
 // mobile-nav.ts — see initMobileNav() wired in setupEventListeners() above.
