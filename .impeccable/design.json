@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T09:41:25.493Z",
+  "generatedAt": "2026-12-16T00:00:00.000Z",
   "title": "Design System: PromptVault",
   "extensions": {
     "colorMeta": {
@@ -202,7 +202,7 @@
       "One action color (blue); green marks skills and success, amber marks secondary emphasis and warnings.",
       "One typeface in five weights.",
       "Visible, high-contrast keyboard focus everywhere.",
-      "Light and dark parity."
+      "Light and dark parity, chosen as System, Light or Dark."
     ],
     "rules": [
       {
@@ -268,6 +268,16 @@
       {
         "name": "The User List Rule",
         "body": "The list precedes statistics and policy. At widths below 1024px rows reflow and actions wrap.",
+        "section": "components"
+      },
+      {
+        "name": "The Observability Table Rule",
+        "body": "Admin Observability is one bordered table in a focusable, horizontally scrolling region. Routes are monospace row headers and figures are right-aligned tabular numerals.",
+        "section": "components"
+      },
+      {
+        "name": "The Quiet Paging Rule",
+        "body": "Further library rows load as the list end comes into view. A polite count line reports progress and a red alert line with retry reports failure.",
         "section": "components"
       }
     ],

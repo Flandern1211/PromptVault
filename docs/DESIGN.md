@@ -131,7 +131,9 @@ components:
 - Put the users list before statistics and policy settings. Below 1024px each table row wraps into a record, keeping the role, status, and actions in view.
 - Use outlined category chips with neutral fills. Use full borders on notices, cap prose at about 72ch, and change color on hover while keeping controls at a stable size.
 - In prompt text, highlight placeholders still to fill in amber and filled values in blue.
-- Reuse shared components, translate new copy, and check light and dark modes.
+- Show admin Observability as one table in a focusable, scrolling region: monospace routes, right-aligned tabular figures.
+- Load further library rows as the list end comes into view, with a polite count line and an alert line when loading fails.
+- Reuse shared components, translate new copy, and check light and dark modes. Dark follows the System, Light or Dark profile choice.
 
 [Full design guide](.impeccable/design-full.md)
 

@@ -124,7 +124,7 @@ components:
 
 PromptVault looks like a well-kept library: flat, legible, and unhurried. Content leads. Chrome recedes. One blue marks what you can act on, and everything else stays in gray and white (or their night equivalents). It is an Operate surface, used daily by people who may not be technical, so scanability and predictability beat expression.
 
-The system is Tailwind v4 utilities over a small set of tokens: one humanist sans (Outfit), two corner radii, hairline borders, tonal fills. Surfaces are flat. Depth is reserved for things that float above the page. Dark mode follows the OS preference and swaps surfaces for a stack of gray-900, gray-800 and gray-700 without changing the structure.
+The system is Tailwind v4 utilities over a small set of tokens: one humanist sans (Outfit), two corner radii, hairline borders, tonal fills. Surfaces are flat. Depth is reserved for things that float above the page. Dark mode follows the profile's System, Light or Dark choice (System tracks the OS) and swaps surfaces for a stack of gray-900, gray-800 and gray-700 without changing the structure.
 
 **Key Characteristics:**
 
@@ -132,7 +132,7 @@ The system is Tailwind v4 utilities over a small set of tokens: one humanist san
 - One action color (blue); green marks skills and success, amber marks secondary emphasis and warnings.
 - One typeface in five weights; hierarchy comes from size and weight.
 - Visible, high-contrast keyboard focus everywhere.
-- Light and dark parity, driven by `prefers-color-scheme` and a `.dark` class.
+- Light and dark parity, driven by the saved System, Light or Dark preference, which `theme.js` applies as a `.dark` class before first paint.
 
 ## Colors
 
@@ -245,6 +245,7 @@ Quiet and predictable: each control looks the same wherever it appears.
 - **Open row:** Tint Blue fill and a full 1px blue outline (blue-900 at 40% at night), with `aria-current`. Never a side bar.
 - **Ticked row:** a filled checkbox only, so bulk selection never looks like the open row. While anything is ticked, the bulk toolbar takes the place of the list header.
 - **Keyboard:** one row is in the tab order; Up, Down, Home and End move it and the pane follows.
+- **Paging:** the next page of rows loads on its own as the list end comes into view. A centered line under the list gives the count (`aria-live="polite"`, 14px, gray-600), and a failed load shows a red `role="alert"` line there with a retry. The page-size control stays beneath it and wraps on narrow widths.
 
 ### Reading Pane
 
@@ -260,7 +261,7 @@ One server-rendered shell macro (`../../src/web/templates/macros/app_shell.html`
 - **Top-level controls:** the four primary items, New, one Settings trigger and one Account trigger, and nothing else.
 - **New:** Action Blue with white text in the library when the pane offers no primary action. Neutral when the page or pane owns the primary action. It has a 6px radius, 14px semibold, 40px high (44px below 768px), with a plus icon and, from 768px, a chevron. It opens a short menu: New Prompt and Import skill. On library views those two items are the existing buttons; on every other page they are links to `/prompts/new` and `/?new=skill`. In forced-colors mode it gains a 1px ButtonText border.
 - **Settings and Account:** bar-style disclosure triggers, not filled buttons: icon, label and a small chevron, with the same hover and current cues as primary items. The Account trigger leads with a 28px round user mark (Mist fill, 1px gray-400 border); with authentication off it becomes a Language trigger with a globe. The labels show from 1280px; between 768px and 1279px they are screen-reader-only text, so the trigger is icon-only and its accessible name is unchanged.
-- **Admin sections band:** on `/admin/*` only, at every width, directly under the bar: Mist fill (gray-700 at night), 1px Hairline top border, an "Admin" label (from 768px) and Users and Sessions as bar-style items. Below 768px they are two equal 48px tabs.
+- **Admin sections band:** on `/admin/*` only, at every width, directly under the bar: Mist fill (gray-700 at night), 1px Hairline top border, an "Admin" label (from 768px) and Users, Sessions and Observability as bar-style items. Below 768px they are three equal 48px tabs, and a long label wraps instead of widening the band.
 - **Skip link:** first tab stop on every page; Link Navy fill, white text, 6px radius, clipped away until focused.
 - **Icons:** one inline SVG sprite per page, 20px, 1.75px stroke, `currentColor`, always decorative (`aria-hidden`); no icon font and no glyph characters.
 
@@ -273,7 +274,7 @@ One server-rendered shell macro (`../../src/web/templates/macros/app_shell.html`
 - **Menu panels:** right-aligned 4px below the trigger, Paper (Night Surface), 1px Hairline, 8px radius, 6px padding, `shadow-lg`, 272px minimum width (New menu 192px). Rows are 40px high with 6px radius, 12px gap, 14px medium text; hover fills gray-100 (gray-700 at night). Group labels ("Organize", "Language") are 12px medium gray-600 in sentence case. Current row: semibold plus a trailing check icon. Pressed language row: check icon.
 - **Keyboard:** Enter or Space opens a menu and focus stays on the trigger; arrows, Home and End move between items; Escape closes and returns focus to the trigger; Tab leaves without a trap; an outside click closes. Online-only destinations carry `data-requires-online` and stay real links.
 - **Mobile (below 768px):** a compact bar replaces the desktop bar: logo mark, a search toggle (library views only), New, and a 44px square menu button (Mist fill, 6px radius). The primary nav and both menus are hidden. The menu button opens a drawer sliding from the right: 324px wide (85vw at most), Paper (Night Surface), 1px Hairline left border, `shadow-xl`, a 50% black scrim, 300ms ease-in-out slide that is removed under reduced motion. It is a modal dialog with a focus trap, Escape and outside-tap close, and `inert` while closed.
-- **Drawer content:** the same destinations, groups and order as the desktop bar: primary items, the Settings group (Organize, then Import/Export, Backups, Profile, Admin), Account (a four-up segmented EN, FR, ES, DE control and Log out) and Documentation. Rows are at least 44px high, 15px medium. Current row: Tint Blue fill (blue-900 at 40% at night), semibold, trailing check icon, and a 2px `Highlight` outline in forced-colors mode. On admin pages the Admin row expands into indented Users and Sessions rows.
+- **Drawer content:** the same destinations, groups and order as the desktop bar: primary items, the Settings group (Organize, then Import/Export, Backups, Profile, Admin), Account (a four-up segmented EN, FR, ES, DE control and Log out) and Documentation. Rows are at least 44px high, 15px medium. Current row: Tint Blue fill (blue-900 at 40% at night), semibold, trailing check icon, and a 2px `Highlight` outline in forced-colors mode. On admin pages the Admin row expands into indented Users, Sessions and Observability rows.
 - **In-page tabs (outside the shell):** a 2px bottom border: blue-500 with blue-600 text when active, transparent with gray-600 text otherwise (gray-300 border on hover).
 
 ### Trash
@@ -289,6 +290,8 @@ The reading pane’s History tab pairs a version timeline with an inline snapsho
 Backups keeps creation and the available list visible. Maintenance, scheduling, encryption, cloud storage, and statistics use native disclosures with a chevron. Create Backup is blue. Cleanup and deletion use the danger role. Row-level Restore and other supporting controls are neutral. Warning notices have a full border and prose stays within about 72ch.
 
 Admin Users puts filters and the user list before statistics and two-factor policy. Below 1024px, each row reflows into a record with the username and email above the role, status, and wrapping action buttons. The table keeps its column headers for assistive technology.
+
+Admin Observability shows endpoint traffic for the last 24 hours as one table inside a keyboard-focusable, horizontally scrolling region with a hairline border and an 8px radius. Routes are monospace row headers, figures are right-aligned with tabular numerals, and the header row is a Mist band. The window and last-refresh time sit above the table. Partial-data notices use an amber tint. Unavailable and empty states are bordered messages in place of the table.
 
 ### Modal
 
