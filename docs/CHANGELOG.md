@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Organize** (`/organize`) shows categories and tags side by side. Each can be renamed, recoloured, deleted and created, and **Merge into…** merges ticked rows into a target picked from a list. Undo reverses the last change. The sidebar **Edit** buttons open the same list in a dialog, one **Categories & tags** entry replaces the two management links in the Settings menu, drawer and sidebar, and the Import/Export counts now match the sidebar. The old management tables lost their `role="option"` rows, which failed the accessibility checks, and the scrollable lists can take keyboard focus and have an accessible name (#273, #159, #182).
+
+- `make gallery` regenerates the README screenshots in `docs/images/gallery` from a disposable copy of the app filled with synthetic demo data. `GALLERY_ARGS='--only main_page,trash'` refreshes selected shots, and nothing touches `data/` or the running stack (`scripts/refresh_gallery.py`).
+
 - The library loads the next page as you reach the end of the list, and **Load More** stays as the fallback. A **Showing X of Y** line above the page-size control reports how many prompts are loaded out of the total. If a page fails to load, a message offers a retry (#54).
 
 - **Admin → Observability** shows 24 hours of endpoint traffic, estimated p95 latency, and 4xx and 5xx counts. It flags gaps in collection and unavailable data. The application also logs slow database executions using the configurable `DB_SLOW_QUERY_THRESHOLD_MS` setting (#222).
@@ -32,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Users can delete their own account (`DELETE /api/auth/me`) from a danger zone on the profile page. It re-authenticates with the password (plus a 2FA code when enabled), revokes all sessions, removes the user's share grants, leaves their prompts ownerless and refuses the last active admin (#234).
 
 ### Changed
+
+- Docker Compose now forwards the documented application settings from the selected environment file to the `web` container: authentication and password policy, session limits, rate limits, email, `TOTP_ENCRYPTION_KEY`, the cloud backup passphrase, skill limits and `BACKUP_STORAGE_QUOTA_BYTES`. Before, only `ENVIRONMENT`, `LOG_LEVEL`, `DISABLE_RATE_LIMITING`, the JWT lifetimes and `POSTGRES_PASSWORD` got through. Compose still supplies the database and Redis URLs, the data directory and the JWT key paths. **Upgrade note:** settings that were ignored until now start to apply when Compose recreates `web`, so review your production environment file first. The deployment guide explains how to keep a separate `.env.production`, and CI renders the Compose file to check the forwarding (`scripts/check_compose_env.py`) (#253, #247).
+
+- Signed-in library pages no longer load every prompt on the server before rendering. The page fetches its list through the access-checked API, and the signed-out library still renders prompts on the server (#256, #216).
+
+- `fastapi>=0.165.2` is required and the `opentelemetry-api<1.46` cap is gone. The lock file moves to fastapi 0.168.1 and opentelemetry-api 1.46.1 (#291, #183).
 
 - `GET /api/backups` and `GET /api/backup-audit-log` cap `limit` at 200 (default 50, minimum 1) and reject a negative `offset` with `422`. Previously any `limit` was accepted, so scripts that requested more than 200 rows at once must page through the results instead (#54).
 

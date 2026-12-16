@@ -58,6 +58,7 @@ COMPOSE          := docker compose
         test test-backend test-postgres test-frontend e2e \
         lint lint-backend lint-frontend lint-fix check-file-sizes \
         build build-frontend build-image \
+        gallery \
         release-prepare release-prepare-dry-run release release-dry-run \
         docs
 
@@ -172,6 +173,9 @@ dev: ## Start backend + frontend dev servers concurrently (Ctrl-C to stop)
 
 e2e: check-deps ## Run disposable browser journeys (E2E_ARGS passes Playwright options)
 	@$(PYTHON) scripts/run_e2e.py
+
+gallery: check-deps ## Regenerate the README screenshots in docs/images/gallery (GALLERY_ARGS e.g. '--only main_page')
+	@$(PYTHON) scripts/refresh_gallery.py $(GALLERY_ARGS)
 
 test-backend: ## Run backend test suite with coverage (python3 -m pytest)
 	$(BACKEND_TEST_CMD)

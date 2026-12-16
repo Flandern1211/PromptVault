@@ -734,7 +734,8 @@ docker images | grep promptvault
 # Run with SQLite database
 docker run -d \
   --name promptvault \
-  -p 8001:8000 \
+  -p 8001:8001 \
+  -e PORT=8001 \
   -v $(pwd)/data:/app/data \
   -e DATABASE_URL=sqlite:///./data/promptvault.db \
   promptvault:latest
@@ -763,7 +764,8 @@ docker run -d \
 docker run -d \
   --name promptvault \
   --link promptvault-db:db \
-  -p 8001:8000 \
+  -p 8001:8001 \
+  -e PORT=8001 \
   -v $(pwd)/data:/app/data \
   -e DATABASE_URL=postgresql://promptvault:secure_password@db:5432/promptvault \
   promptvault:latest
@@ -834,9 +836,11 @@ LOG_LEVEL=DEBUG
 createdb -U postgres promptvault
 
 # Create user
-psql -U postgres -c "CREATE USER promptvault WITH PASSWORD 'secure_password';"
+psql -U postgres -c "CREATE USER promptvault WITH CREATEDB PASSWORD 'secure_password';"
 psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE promptvault TO promptvault;"
 ```
+
+`CREATEDB` matters only when you restore a backup made before 1.19.0 (before Trash existed). PromptVault upgrades such a backup in a temporary database first, and the restore stops with an error if the role lacks the privilege. The Docker Compose database role already has it. For an existing role, run `ALTER ROLE promptvault CREATEDB;`.
 
 **SQLite:**
 
@@ -892,17 +896,18 @@ uvicorn src.web.app:app --host 0.0.0.0 --port 8003 --workers 4
 
 ### Optional Variables
 
-| Variable                | Description                                  | Default       |
-| ----------------------- | -------------------------------------------- | ------------- |
-| `DB_POOL_SIZE`          | Connection pool size (PostgreSQL only)       | `20`          |
-| `DB_POOL_TIMEOUT`       | Pool timeout in seconds                      | `30`          |
-| `DB_POOL_RECYCLE`       | Connection recycle time in seconds           | `3600`        |
-| `DB_ECHO`               | Enable SQL query logging                     | `false`       |
-| `ENVIRONMENT`           | Environment (development/testing/production) | `development` |
-| `LOG_LEVEL`             | Logging level                                | `INFO`        |
-| `AUDIT_LOG_LEVEL`       | Audit log level                              | `INFO`        |
-| `DATA_DIR`              | Data directory path                          | `./data`      |
-| `DISABLE_RATE_LIMITING` | Disable rate limiting (dev/test only)        | `false`       |
+| Variable                     | Description                                                    | Default                |
+| ---------------------------- | -------------------------------------------------------------- | ---------------------- |
+| `DB_POOL_SIZE`               | Connection pool size (PostgreSQL only)                         | `20`                   |
+| `DB_POOL_TIMEOUT`            | Pool timeout in seconds                                        | `30`                   |
+| `DB_POOL_RECYCLE`            | Connection recycle time in seconds                             | `3600`                 |
+| `DB_ECHO`                    | Enable SQL query logging                                       | `false`                |
+| `ENVIRONMENT`                | Environment (development/testing/production)                   | `development`          |
+| `LOG_LEVEL`                  | Logging level                                                  | `INFO`                 |
+| `AUDIT_LOG_LEVEL`            | Audit log level                                                | `INFO`                 |
+| `DATA_DIR`                   | Data directory path                                            | `./data`               |
+| `BACKUP_STORAGE_QUOTA_BYTES` | Backup storage quota used by monitoring, which warns above 90% | `10737418240` (10 GiB) |
+| `DISABLE_RATE_LIMITING`      | Disable rate limiting (dev/test only)                          | `false`                |
 
 `DB_SLOW_QUERY_THRESHOLD_MS` defaults to `500` milliseconds. Set it to `0` to
 disable slow-query logging.
@@ -1087,7 +1092,7 @@ sudo -u postgres psql
 
 # Run SQL commands
 CREATE DATABASE promptvault;
-CREATE USER promptvault WITH ENCRYPTED PASSWORD 'secure_password';
+CREATE USER promptvault WITH CREATEDB ENCRYPTED PASSWORD 'secure_password';
 GRANT ALL PRIVILEGES ON DATABASE promptvault TO promptvault;
 \q
 ```
@@ -1195,8 +1200,8 @@ from src.services.prompt_data_service_db import PromptDataService
 PromptVault includes a health check endpoint at `/api/health`:
 
 ```bash
-# Check health
-curl http://localhost:8003/api/health
+# Check health (Docker and Compose publish port 8001; use 8003 for the uvicorn commands above)
+curl http://localhost:8001/api/health
 
 # Expected response (the timestamp differs)
 {
@@ -1309,7 +1314,7 @@ kill -9 <PID>
 
 # Or use different port in docker-compose.yml
 ports:
-  - "8002:8000"
+  - "8002:8001"
 ```
 
 #### 5. Docker Volume Permissions

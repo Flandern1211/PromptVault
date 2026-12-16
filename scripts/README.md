@@ -81,6 +81,21 @@ gunzip -c data/backups/promptvault-pre-deploy-TIMESTAMP.sql.gz | \
 docker-compose up -d web
 ```
 
+## README Screenshots
+
+**Scripts**: `refresh_gallery.py`, `capture_gallery.mjs`, `seed_gallery.py`
+
+Regenerates the screenshots in `docs/images/gallery` (see `make gallery`). It starts a disposable copy of the app on port 18771 with synthetic demo data, so it needs `make install` first and never touches `data/` or the running Docker stack.
+
+```bash
+make gallery                                         # every screenshot
+make gallery GALLERY_ARGS='--only main_page,trash'   # selected screenshots
+python3 scripts/refresh_gallery.py --list            # screenshot names
+python3 scripts/refresh_gallery.py --output /tmp/preview   # write elsewhere to review first
+```
+
+Add `--skip-build` to reuse the existing `dist/`. Review the images before committing them: the demo content is synthetic, but the layout is the real UI.
+
 ## Recommended Deployment Flow
 
 ```bash

@@ -23,8 +23,17 @@
 <a href="https://www.mozilla.org/en-US/MPL/2.0/">
   <img src="https://img.shields.io/badge/MPL--2.0-blue?style=for-the-badge&logo=mozilla&logoColor=white" alt="MPL-2.0 License">
 </a>
+<a href="https://github.com/Medenor/PromptVault/releases">
+  <img src="https://img.shields.io/github/v/release/Medenor/PromptVault?style=for-the-badge&logo=github&logoColor=white" alt="Latest release">
+</a>
+<a href="https://github.com/Medenor/PromptVault/actions/workflows/ci.yml">
+  <img src="https://img.shields.io/github/actions/workflow/status/Medenor/PromptVault/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI status">
+</a>
 <a href="https://www.python.org/">
   <img src="https://img.shields.io/badge/Python-3.14%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.14+">
+</a>
+<a href="https://nodejs.org/">
+  <img src="https://img.shields.io/badge/Node.js-26%2B-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 26+">
 </a>
 <a href="https://www.typescriptlang.org/">
   <img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
@@ -33,7 +42,13 @@
   <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI">
 </a>
 <a href="https://vitejs.dev/">
-  <img src="https://img.shields.io/badge/Vite-5.x-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite">
+  <img src="https://img.shields.io/badge/Vite-8.x-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite">
+</a>
+<a href="https://tailwindcss.com/">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
+</a>
+<a href="https://www.postgresql.org/">
+  <img src="https://img.shields.io/badge/PostgreSQL-15%2B-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 15+">
 </a>
 <a href="https://www.docker.com/">
   <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker">
@@ -44,11 +59,17 @@
 <a href="https://vitest.dev/">
   <img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest">
 </a>
+<a href="https://playwright.dev/">
+  <img src="https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white" alt="Playwright">
+</a>
 <a href="https://eslint.org/">
   <img src="https://img.shields.io/badge/ESLint-4B32C3?style=for-the-badge&logo=eslint&logoColor=white" alt="ESLint">
 </a>
 <a href="https://prettier.io/">
   <img src="https://img.shields.io/badge/Prettier-F7B93E?style=for-the-badge&logo=prettier&logoColor=white" alt="Prettier">
+</a>
+<a href="https://docs.astral.sh/ruff/">
+  <img src="https://img.shields.io/badge/Ruff-D7FF64?style=for-the-badge&logo=ruff&logoColor=black" alt="Ruff">
 </a>
 <a href="https://github.com/psf/black">
   <img src="https://img.shields.io/badge/Code%20Style-Black-000000?style=for-the-badge&logo=python&logoColor=white" alt="Code style: Black">
@@ -121,7 +142,8 @@ Exact test counts and coverage percentages aren't pinned here since they change 
 - [FastAPI](https://fastapi.tiangolo.com/) - Modern web framework
 - [Uvicorn](https://www.uvicorn.org/) - High-performance ASGI server
 - [TypeScript](https://www.typescriptlang.org/) - Frontend logic
-- [Vite](https://vitejs.dev/) - Frontend build and dev server
+- [Vite](https://vitejs.dev/) - Frontend build and dev server (needs [Node.js](https://nodejs.org/) 26+)
+- [Tailwind CSS](https://tailwindcss.com/) v4 - Utility-first styling
 - [Jinja2](https://jinja.palletsprojects.com/) - Template engine
 - [SQLAlchemy](https://www.sqlalchemy.org/) - Database ORM
 - [PostgreSQL](https://www.postgresql.org/) / [SQLite](https://www.sqlite.org/) - Database backends
@@ -131,6 +153,7 @@ Exact test counts and coverage percentages aren't pinned here since they change 
 - [PyJWT](https://pyjwt.readthedocs.io/) - JWT token authentication with ES256
 - [slowapi](https://github.com/laurents/slowapi) - Rate limiting for authentication endpoints
 - [Vitest](https://vitest.dev/) - Frontend unit tests and coverage
+- [Playwright](https://playwright.dev/) - Browser journeys and accessibility checks
 - [ESLint](https://eslint.org/) / [Prettier](https://prettier.io/) - Frontend linting and formatting
 
 ### Architecture
@@ -161,7 +184,7 @@ PromptVault includes a robust, Git-like version control system for all prompts, 
 - **Automatic Versioning**: Every update to a prompt automatically creates a new version with complete metadata
 - **Unique Version Identifiers**: Each prompt version is assigned a UUID for reliable tracking
 - **Detailed Metadata**: Every version tracks essential metadata including timestamp, author, and commit message
-- **Version History View**: A dedicated modal dialog allows users to browse a prompt's complete version history with all commits and details
+- **Version History View**: The reading pane's **History** tab lists dated snapshots with author and commit message. Select one to compare it with the version before it
 - **Diff Visualization**: Easily compare any two versions to see precise changes in prompt content, title, category, and tags with color-coded highlighting
 - **Revert Functionality**: Users can safely revert a prompt to any previous version, which creates a new commit reflecting the reverted state (history is never lost)
 - **Keyboard Shortcuts**: Quick access with Alt+Shift+H to open version history
@@ -171,7 +194,7 @@ For detailed usage instructions, see [Version Control Documentation](docs/VERSIO
 
 ### Data Backup System
 
-Backups are created automatically before risky operations (deletes, import replace) and pre-restore, or on demand/schedule from the `/backup-management` page. They support at-rest encryption (Argon2id-derived AES-256-GCM), optional upload to S3-compatible storage, SHA-256 integrity checksums, gzip compression, configurable retention cleanup, and an append-only audit log.
+Backups are created automatically before a Replace import and before every restore, or on demand/schedule from the `/backup-management` page. Administrators can download any stored backup. They support at-rest encryption (Argon2id-derived AES-256-GCM), optional upload to S3-compatible storage, SHA-256 integrity checksums, gzip compression, configurable retention cleanup, and an append-only audit log.
 
 For technical details, see the [Database Specification](docs/SPECS/SPEC_DATABASE.md) and [003-enhanced-backup-restore](specs/003-enhanced-backup-restore/) spec.
 
@@ -189,7 +212,7 @@ PromptVault stores **skills** next to your prompts. A skill is a folder of instr
 
 - **Import** a skill from a `.zip` archive with **New ▾ → Import skill**, with an optional category and tags. The archive is read in memory only: nothing in it is ever extracted to disk or executed. Format problems are shown as warnings instead of blocking the import.
 - **Browse** skills in the prompt list (with a "Skill" badge and an All / Prompts / Skills filter): a skill opens in the reading pane with the rendered instructions, a file tree, a file viewer and **Copy SKILL.md**.
-- **Manage** a skill: edit its details, replace its files with a new archive, delete it, or **download** it as a standard `.zip`.
+- **Manage** a skill: edit its details, replace its files with a new archive, move it to Trash, or **download** it as a standard `.zip`.
 - Skills are **full-text searchable**, tagged and categorized like prompts, and **included in database backups**.
 - Not available for skills yet: version history, sharing, placeholders, and the bulk Import/Export page (which covers prompts only).
 - Upload limits are configurable with the `SKILL_*` settings (see [`.env.example`](.env.example)).
@@ -262,10 +285,10 @@ Admin dashboard for user management with filters, role badges, and quick actions
 
 <br><br>
 
-#### 9. Category and tags management
+#### 9. Organize Categories and Tags
 
-<img src="docs/images/gallery/promptvaul_category_management.jpg" alt="Category Management" width="90%"><br/>
-Category and tags management interface with color pickers, hierarchization (for tags), organization, statistics and bulk actions.
+<img src="docs/images/gallery/promptvault_organize.jpg" alt="Organize page with categories and tags side by side" width="90%"><br/>
+Categories and tags side by side: rename, recolour, merge into another entry, delete, and Undo. A **Health and tools** section lists unused entries.
 
 <br><br>
 
@@ -290,10 +313,10 @@ The drawer brings library views, settings, and account controls together below 7
 
 <br><br>
 
-#### 12. Tag Management (Mobile)
+#### 12. Organize (Mobile)
 
-<img src="docs/images/gallery/mobile/promptvaul_tag_management_mobile.jpg" alt="PromptVault Tag Management on Mobile" width="40%"><br/>
-Tag management interface adapted for touch.
+<img src="docs/images/gallery/mobile/promptvault_organize_mobile.jpg" alt="PromptVault Organize page on Mobile" width="40%"><br/>
+Categories and tags stack in one column, with the same actions adapted for touch.
 
 #### Backups and Admin Users (390 px)
 
@@ -310,6 +333,7 @@ Tag management interface adapted for touch.
 ### Prerequisites
 
 - Python 3.14+
+- Node.js 26+ (to build the frontend from source; the Docker image builds it for you)
 - PostgreSQL 15+ (for production) or SQLite 3.x (for development)
 - Docker and Docker Compose (recommended for production deployment)
 - Git
@@ -323,7 +347,8 @@ Get PromptVault running in under 5 minutes with our automated setup wizard:
 git clone https://github.com/Medenor/PromptVault.git
 cd PromptVault
 
-# Run the setup wizard
+# Install the wizard's dependencies, then run it
+pip install -e ".[setup]"
 python scripts/setup/setup.py
 ```
 
@@ -491,14 +516,16 @@ PORT=8001 python3 run_web.py
 - **Authentication & Authorization**: Multi-user support with JWT tokens, role-based access control (viewer, editor, admin), and session management
 - **Prompt Management**: Create, edit, delete, and organize prompts through an intuitive web interface
 - **Dynamic Placeholders**: Prompts containing `[NAME]` or `{NAME}` tokens show a fill-in form on Copy — filled values are substituted, unfilled tokens are copied as-is
-- **Bulk Operations**: Multi-select prompts with checkboxes and delete multiple prompts in a single operation with automatic backups
+- **Bulk Operations**: **Select** mode adds checkboxes to the library to tag, move to a category, or delete many prompts at once
+- **Trash**: Deleted prompts and skills stay in Trash for 30 days with Undo, and come back with their versions and shares
 - **Version Control**: Git-like versioning system with full history tracking, diff visualization, and safe revert functionality
 - **Prompt Sharing**: Grant teammates `read` or `edit` access to individual prompts, with a "Shared with me" filter and share badges
-- **Categories & Tags**: Organize prompts with categories and tags for easy discovery
+- **Categories & Tags**: Organize prompts with categories and tags. The **Organize** page renames, recolours and merges them, with Undo
 - **Search & Filter**: Find prompts quickly with advanced filtering and search capabilities
 - **Import/Export**: Support for CSV, Markdown, and JSON formats with preview functionality
 - **Data Backup System**: Comprehensive backup and restoration with automatic pre-operation backups, manual/scheduled backups, encryption, S3-compatible cloud upload, cleanup, and compression
-- **Security**: Argon2id password hashing, ES256 JWT tokens, rate limiting, account lockout, password reset flow
+- **Security**: Argon2id password hashing, ES256 JWT tokens, optional TOTP two-factor authentication, rate limiting, account lockout, password reset flow with operator recovery
+- **Administration**: User and session management, two-factor reset, endpoint observability (traffic, p95 latency, error counts), backup downloads, and self-service account deletion
 - **Mobile-Responsive UI & PWA**: Installable Progressive Web App with offline support, touch gestures, and a mobile-first navigation drawer (see below)
 - **Multi-language Support**: Internationalization with English, French, Spanish, and German (authentication UI in English)
 - **Validation & Monitoring**: End-to-end validation/sanitization across API, server, and client with `/api/validation/stats` metrics (see below)

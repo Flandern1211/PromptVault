@@ -86,6 +86,14 @@ Override ports: `BACKEND_PORT=9000 make dev` or `FRONTEND_PORT=3000 make dev`.
 | `build-frontend` | `npm run build` (compiled assets in `dist/static/`).     |
 | `build-image`    | `docker compose build web` (production container image). |
 
+### README Screenshots
+
+| Target    | Description                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `gallery` | Regenerate `docs/images/gallery` from a disposable app with demo data. `GALLERY_ARGS='--only main_page,trash'` limits it. |
+
+`make gallery` builds the frontend, starts a fresh app on port 18771 with its own database, JWT keys and data directory, then captures every screenshot the README uses. It never touches `data/`, `data-dev/` or the Docker stack, and it replaces the gallery files only if every capture succeeded. Run `python3 scripts/refresh_gallery.py --list` to see the screenshot names. To add or change a shot, edit the `SHOTS` list in `scripts/capture_gallery.mjs`.
+
 ### Releasing
 
 A release has two steps. Neither one touches the production `docker-compose.yml` stack.
