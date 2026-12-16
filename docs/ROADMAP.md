@@ -37,11 +37,10 @@ _Rebuilt 2026-12-15 from the current `main` (v1.20.0 plus the unreleased changes
 
 ## Now
 
-The audit of 2026-12 left two open bugs. Close them before starting new features.
+The audit of 2026-12 left one open bug. Close it before starting new features.
 
 - **Audit trail for tags and categories** — create, update, delete, merge, bulk and undo write no audit entry (`SEC-003` of `SPEC_TAG_CATEGORY_MANAGEMENT`). [#280](https://github.com/Medenor/PromptVault/issues/280).
-- **Legacy JSON migration script** — `migrate_json_to_db.py` fails on the current schema and is not idempotent, yet `README.md` and `docs/DEPLOYMENT.md` still tell users to run it. Decide to repair or retire it first. [#281](https://github.com/Medenor/PromptVault/issues/281).
-- **Close the spec audit** — #239 stays open until #280 and #281 are resolved. [#239](https://github.com/Medenor/PromptVault/issues/239).
+- **Close the spec audit** — #239 stays open until #280 is resolved. [#239](https://github.com/Medenor/PromptVault/issues/239).
 - **Housekeeping** — close [#54](https://github.com/Medenor/PromptVault/issues/54), delivered by PR #286, and cut the next release from the unreleased changelog.
 
 ## Next

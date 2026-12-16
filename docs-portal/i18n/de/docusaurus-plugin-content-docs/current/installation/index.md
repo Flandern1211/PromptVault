@@ -58,9 +58,6 @@ docker-compose exec web alembic upgrade head
 
 # Standard-Admin-Benutzer anlegen
 docker-compose exec web python scripts/create_admin_user.py
-
-# (Optional) Vorhandene JSON-Daten migrieren
-docker-compose exec web python scripts/migrate_json_to_db.py
 ```
 
 `.env.example` ist eine Entwicklungsvorlage (`ENVIRONMENT=development`), und Docker Compose reicht einige ihrer Werte an die Container weiter. Legen Sie für einen Produktionsserver stattdessen eine separate `.env.production` an: siehe [Produktions-Umgebungsdatei](production-setup.md).

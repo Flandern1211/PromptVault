@@ -3,7 +3,7 @@ id: spec-database-migration
 title: PromptVault Relational Database Migration
 version: 2.0.0
 date_created: 2025-11-29
-last_updated: 2026-12-09
+last_updated: 2026-12-16
 owner: medenor
 tags: [database, functional, migration, storage, api]
 status: published
@@ -21,13 +21,13 @@ This specification defines the functional behavior and constraints of the Prompt
 ### 2.1 Purpose
 
 - Define a normative, technology-agnostic data model and behavior for relational storage of prompts.
-- Specify how existing JSON-based data MUST be migrated to the relational data store.
+- Record that the one-off JSON-to-database import was retired (#281).
 - Preserve existing externally visible behavior (API contracts, IDs, and semantics).
 - Provide a basis for implementation, testing, and future extensions.
 
 ### 2.2 In Scope
 
-- Migration of prompt data from JSON storage to a relational database.
+- Relational storage of prompt data (the JSON import path is retired, see 4.2).
 - Functional behavior for:
   - Prompt creation, retrieval, update, and deletion (soft delete to Trash, restore, permanent deletion and scheduled purge).
   - Version history and versioning behavior.
@@ -105,13 +105,8 @@ Normative keywords (MUST, MUST NOT, SHOULD, SHOULD NOT, MAY) follow RFC 2119.
 
 ### 4.2 Data Migration
 
-- **REQ-MIG-001**: The system **MUST** provide an automated migration process that reads prompts from the JSON source and writes them into the relational database.
-- **REQ-MIG-002**: The migration process **MUST** preserve all prompts, their version histories, categories, tags, favorite status, and relevant timestamps.
-- **REQ-MIG-003**: The migration process **MUST** preserve existing prompt IDs from the JSON source.
-- **REQ-MIG-004**: The migration process **MUST** be idempotent: re-running the migration with the same input data **MUST NOT** create duplicate logical prompts or versions.
-- **REQ-MIG-005**: The migration process **MUST** provide a dry-run mode that validates the input data and reports what would change without modifying the database.
-- **REQ-MIG-006**: The migration process **MUST** produce a summary report of processed records, successes, and failures.
-- **REQ-MIG-007**: The migration process **MUST NOT** commit partial data when a fatal error occurs in a batch that is intended to be atomic.
+**Retired (#281).** The JSON-to-database import script was removed because JSON file storage no longer exists as a supported source and the script no longer worked on the current schema. REQ-MIG-001 to REQ-MIG-007 are withdrawn; the identifiers are not reused. REQ-DS-006 (stable, unique prompt IDs) still applies to the database itself.
+
 
 ### 4.3 CRUD Operations
 
@@ -203,8 +198,8 @@ Normative keywords (MUST, MUST NOT, SHOULD, SHOULD NOT, MAY) follow RFC 2119.
 
 ### 4.11 Error-Handling Requirements
 
-- **ERR-001**: If the migration encounters malformed JSON or invalid data for a given prompt, the system **MUST** log the error, skip the invalid record, and continue processing other records, unless configured to fail-fast.
-- **ERR-002**: If a duplicate Prompt ID is encountered during migration, the system **MUST** treat it as a conflict and **MUST NOT** create a second prompt with the same ID.
+- **ERR-001**: *Retired (#281).* It covered the JSON migration script.
+- **ERR-002**: *Retired (#281).* It covered the JSON migration script.
 - **ERR-003**: In case of a database error during a transactional operation, the system **MUST** roll back all changes in that transaction and return a failure status.
 - **ERR-004**: Operations on non-existent Prompt IDs **MUST** return a standardized “not found” error.
 - **ERR-005**: Requests with invalid input payloads (e.g., missing required fields, invalid types) **MUST** result in a standardized “validation error” response.
@@ -647,20 +642,7 @@ Secrets in these entities (password hashes, reset tokens, TOTP secrets, recovery
 
 Each acceptance criterion references one or more requirements.
 
-- **AC-001 (Migration Completeness)**:  
-  Given a valid JSON source with N prompts and associated metadata,  
-  When the migration (REQ-MIG-001–REQ-MIG-006) is executed in normal mode,  
-  Then exactly N prompts with corresponding versions, categories, tags, and preserved IDs (REQ-DS-006, REQ-MIG-002, REQ-MIG-003) MUST exist in the database and all invariants in section 5 MUST hold.
-
-- **AC-002 (Migration Idempotence)**:  
-  Given the same JSON source and an already migrated database,  
-  When the migration is re-run in idempotent mode,  
-  Then no duplicate prompts, versions, categories, or tags MUST be created (REQ-MIG-004).
-
-- **AC-003 (Migration Dry-Run)**:  
-  Given a valid JSON source,  
-  When the migration is executed in dry-run mode,  
-  Then no database changes MUST occur, and a report of intended changes MUST be generated (REQ-MIG-005).
+- **AC-001 to AC-003**: *Retired (#281).* They covered the JSON migration script (completeness, idempotence, dry-run).
 
 - **AC-004 (Create Prompt)**:  
   Given a valid create request,  
@@ -751,7 +733,7 @@ Each acceptance criterion references one or more requirements.
 
 ## 8. Test Requirements (NOT test implementation)
 
-- **TEST-REQ-001**: All migration scenarios, including success, dry-run, idempotence, invalid data, and duplicate IDs, **MUST** be validated (REQ-MIG-001–REQ-MIG-007, ERR-001–ERR-003).
+- **TEST-REQ-001**: *Retired (#281).* It covered the JSON migration script.
 - **TEST-REQ-002**: All CRUD operations **MUST** be tested for normal behavior, invalid input, and boundary conditions (REQ-CRUD-001–REQ-CRUD-012, ERR-004–ERR-005), including the Trash lifecycle: delete, bulk delete atomicity, restore, undo, permanent delete conflict, the 30-day purge boundary and audit events.
 - **TEST-REQ-003**: Search and filtering behavior **MUST** be validated for:
   - Single and combined filters.
@@ -785,10 +767,7 @@ Each acceptance criterion references one or more requirements.
   When tags are normalized according to a chosen naming rule,  
   Then tag merging MUST preserve all prompt associations and usage counts (REQ-CT-004, INV-006, INV-008).
 
-- **Example 2 (Invalid JSON Record)**:  
-  Given a JSON file where one prompt record is missing required fields,  
-  When migration is executed,  
-  Then that record MUST be skipped with a logged validation error (ERR-001), and other valid records MUST still be migrated (REQ-MIG-001, REQ-MIG-006).
+- **Example 2**: *Retired (#281).* It covered the JSON migration script.
 
 - **Example 3 (Large Dataset)**:  
   Given 10,000 prompts, each with multiple versions and tags,  

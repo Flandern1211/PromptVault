@@ -19,8 +19,7 @@ Notes:
     - Uses the same PromptDataService.add_new_prompt() path the app uses,
       so category/tag get-or-create and versioning behave exactly as in
       normal usage (this is not a raw-SQL insert).
-    - Prompts are attributed to a "system" user (auto-created if missing),
-      matching the existing migrate_json_to_db.py convention.
+    - Prompts are attributed to a "system" user (auto-created if missing).
     - Roughly 1 in 5 seeded prompts is marked as a favorite, and titles
       include a mix of a few repeating keywords so the search/filter UI
       also has something interesting to page through.

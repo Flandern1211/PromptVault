@@ -362,9 +362,6 @@ docker-compose exec web alembic upgrade head
 
 # Create default admin user
 docker-compose exec web python scripts/create_admin_user.py
-
-# (Optional) Migrate existing JSON data
-docker-compose exec web python scripts/migrate_json_to_db.py
 ```
 
 Then open your browser to `http://localhost:8001` and login with your admin credentials.

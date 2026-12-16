@@ -17,7 +17,6 @@ This guide covers deploying PromptVault with database support using Docker, Dock
 - [Manual Deployment](#manual-deployment)
 - [Environment Configuration](#environment-configuration)
 - [Database Setup](#database-setup)
-- [Migration from JSON](#migration-from-json)
 - [Health Checks](#health-checks)
 - [Troubleshooting](#troubleshooting)
 
@@ -573,9 +572,6 @@ docker-compose ps
 ```bash
 # Run database migrations
 docker-compose exec web alembic upgrade head
-
-# (Optional) Migrate from JSON
-docker-compose exec web python scripts/migrate_json_to_db.py
 ```
 
 ### 4. Access Application
@@ -859,22 +855,7 @@ alembic upgrade head
 python -c "from src.db.session import engine; from src.db.base import Base; print(Base.metadata.tables.keys())"
 ```
 
-### 5. Migrate from JSON (Optional)
-
-If you have existing JSON data:
-
-```bash
-# Backup existing data
-cp data/prompts.json data/prompts.json.backup
-
-# Run migration script
-python scripts/migrate_json_to_db.py
-
-# Verify migration
-python scripts/test_db_operations.py
-```
-
-### 6. Start Application
+### 5. Start Application
 
 ```bash
 # Development mode (with auto-reload)
@@ -1138,57 +1119,6 @@ mkdir -p data
 
 # Run migrations
 alembic upgrade head
-```
-
----
-
-## Migration from JSON
-
-If you have existing JSON data in `data/prompts.json`, follow these steps:
-
-### 1. Backup Existing Data
-
-```bash
-# Backup JSON file
-cp data/prompts.json data/prompts.json.backup
-
-# Backup database (if exists)
-python scripts/backup_db.py
-```
-
-### 2. Run Migration Script
-
-```bash
-# Dry run (verify without changes)
-python scripts/migrate_json_to_db.py --dry-run
-
-# Actual migration
-python scripts/migrate_json_to_db.py
-
-# Verbose output
-python scripts/migrate_json_to_db.py --verbose
-```
-
-### 3. Verify Migration
-
-```bash
-# Test database operations
-python scripts/test_db_operations.py
-
-# Check prompt count
-python -c "from src.services.prompt_data_service_db import PromptDataService; svc = PromptDataService(); print(f'Total prompts: {len(svc.load_prompts())}')"
-```
-
-### 4. Switch Application to Database
-
-Update your application configuration to use the database-backed service:
-
-```python
-# Before (JSON)
-from src.services.prompt_data_service import PromptDataService
-
-# After (Database)
-from src.services.prompt_data_service_db import PromptDataService
 ```
 
 ---

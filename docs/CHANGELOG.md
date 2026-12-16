@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- `scripts/migrate_json_to_db.py` and its README and deployment-guide instructions. JSON file storage ended when the database backend arrived, and the script failed on the current schema (it could not create its system user, and a second run broke on duplicate IDs). Its tests are removed with it (#281).
+
 - The tag hierarchy screen, category ordering, analytics, bulk delete by ID and find-and-replace have no screen any more. The API routes `POST /api/categories/bulk-delete`, `/find-replace` and `/reorder`, `POST /api/tags/bulk-delete` and `/find-replace`, and `GET /api/categories/analytics` and `/api/tags/analytics` are removed; scripts that call them will get 404 or 405. The `sort_order`, `parent_tag_id` and `description` fields stay in the database and in import/export, so existing data and export files keep working (#274).
 
 ### Fixed
