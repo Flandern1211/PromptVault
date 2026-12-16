@@ -140,13 +140,21 @@ class TestGetLog:
         assert result["total"] == 1
 
     def test_entries_ordered_newest_first(self, audit_service, patched_db_session):
-        import time
+        from src.db.models.backup_audit_log import AuditLogEntry
 
-        audit_service.log(operation="op1", outcome="success")
-        time.sleep(1.1)
         audit_service.log(operation="op2", outcome="success")
-        time.sleep(1.1)
+        audit_service.log(operation="op1", outcome="success")
         audit_service.log(operation="op3", outcome="success")
+
+        # occurred_at has one-second resolution on SQLite; space the entries
+        # explicitly (inserted out of order) instead of sleeping between them.
+        base = datetime.now(UTC)
+        with patched_db_session() as session:
+            for offset, op in enumerate(["op1", "op2", "op3"]):
+                session.query(AuditLogEntry).filter_by(operation=op).update(
+                    {"occurred_at": base + timedelta(seconds=offset)}
+                )
+            session.commit()
 
         result = audit_service.get_log()
         ops = [e["operation"] for e in result["entries"]]

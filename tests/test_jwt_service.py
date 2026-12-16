@@ -26,8 +26,8 @@ Target: 100% code coverage of JWTService
 import base64
 import shutil
 import tempfile
-import time
 import uuid
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -50,6 +50,24 @@ from jwt.exceptions import (
 
 from src.config.auth_config import AuthConfig
 from src.services.auth.jwt_service import JWTService
+
+
+@contextmanager
+def _issued_seconds_ago(seconds: float):
+    """Issue tokens inside this block as if `seconds` had already passed.
+
+    JWTService stamps iat/exp from datetime.now(UTC); validation compares
+    against the real clock. Backdating issuance replaces a real sleep.
+    """
+
+    class _PastDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.now(tz) - timedelta(seconds=seconds)
+
+    with patch("src.services.auth.jwt_service.datetime", _PastDatetime):
+        yield
+
 
 # ============================================================================
 # FIXTURES
@@ -783,10 +801,9 @@ class TestAccessTokenValidation:
             service._private_key = jwt_service_with_temp_keys._load_private_key()
             service._public_key = jwt_service_with_temp_keys._load_public_key()
 
-            token = service.generate_access_token(**sample_user_data)
-
-            # Wait for token to expire
-            time.sleep(2)
+            # Issued 2s ago with a 1s lifetime: already expired
+            with _issued_seconds_ago(2):
+                token = service.generate_access_token(**sample_user_data)
 
             with pytest.raises(ExpiredSignatureError):
                 service.validate_access_token(token)
@@ -1025,10 +1042,9 @@ class TestRefreshTokenValidation:
             family_id = str(uuid.uuid4())
             jti = str(uuid.uuid4())
 
-            token = service.generate_refresh_token(user_id, family_id, jti)
-
-            # Wait for token to expire
-            time.sleep(2)
+            # Issued 2s ago with a 1s lifetime: already expired
+            with _issued_seconds_ago(2):
+                token = service.generate_refresh_token(user_id, family_id, jti)
 
             with pytest.raises(ExpiredSignatureError):
                 service.validate_refresh_token(token)
@@ -1204,10 +1220,9 @@ class TestDecodeTokenUnsafe:
             service._private_key = jwt_service_with_temp_keys._load_private_key()
             service._public_key = jwt_service_with_temp_keys._load_public_key()
 
-            token = service.generate_access_token(**sample_user_data)
-
-            # Wait for expiration
-            time.sleep(2)
+            # Issued 2s ago with a 1s lifetime: already expired
+            with _issued_seconds_ago(2):
+                token = service.generate_access_token(**sample_user_data)
 
             # Should succeed (no validation)
             claims = service.decode_token_unsafe(token)
@@ -1390,11 +1405,11 @@ class TestIsTokenExpired:
             # Token should not be expired yet
             assert service.is_token_expired(token) is False
 
-            # Wait for expiration
-            time.sleep(2)
+            # The same lifetime issued 2s ago is expired
+            with _issued_seconds_ago(2):
+                old_token = service.generate_access_token(**sample_user_data)
 
-            # Token should now be expired
-            assert service.is_token_expired(token) is True
+            assert service.is_token_expired(old_token) is True
 
     def test_is_token_expired_about_to_expire(
         self, jwt_service_with_temp_keys, sample_user_data
@@ -1412,10 +1427,9 @@ class TestIsTokenExpired:
             service._private_key = jwt_service_with_temp_keys._load_private_key()
             service._public_key = jwt_service_with_temp_keys._load_public_key()
 
-            token = service.generate_access_token(**sample_user_data)
-
-            # Wait 2 seconds (still valid)
-            time.sleep(2)
+            # Issued 2s ago with a 3s lifetime: still valid
+            with _issued_seconds_ago(2):
+                token = service.generate_access_token(**sample_user_data)
 
             # Should still be valid
             assert service.is_token_expired(token) is False
@@ -1635,8 +1649,9 @@ class TestEdgeCases:
             claims = service.validate_access_token(token)
             assert claims["sub"] == sample_user_data["user_id"]
 
-            # Wait until close to expiration but not expired yet
-            time.sleep(1.5)
+            # Close to expiration but not expired yet: issued 1.5s ago
+            with _issued_seconds_ago(1.5):
+                token = service.generate_access_token(**sample_user_data)
 
             # Should still be valid (not expired yet)
             claims = service.validate_access_token(token)

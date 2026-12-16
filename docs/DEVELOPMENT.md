@@ -63,11 +63,11 @@ Override ports: `BACKEND_PORT=9000 make dev` or `FRONTEND_PORT=3000 make dev`.
 
 ### Testing (US2)
 
-| Target          | Description                                                           |
-| --------------- | --------------------------------------------------------------------- |
-| `test`          | Run backend + frontend test suites. Fails if either fails.            |
-| `test-backend`  | Run `python3 -m pytest` (coverage gate: 85% via `pytest.ini`).        |
-| `test-frontend` | Run `npm run test:unit:coverage` (thresholds via `vitest.config.ts`). |
+| Target          | Description                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `test`          | Run backend + frontend test suites. Fails if either fails.                                                           |
+| `test-backend`  | Run `python3 -m pytest -n auto` in parallel (coverage gate: 85% via `pytest.ini`; `PYTEST_WORKERS=0` runs serially). |
+| `test-frontend` | Run `npm run test:unit:coverage` (thresholds via `vitest.config.ts`).                                                |
 
 ### Linting & Formatting (US3)
 
