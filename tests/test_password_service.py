@@ -127,6 +127,7 @@ class TestHashPassword:
         assert isinstance(hash_result, str)
         assert len(hash_result) > 0
 
+    @pytest.mark.real_argon2
     def test_hash_format_argon2id(self, password_service):
         """Test that hash uses Argon2id algorithm (PHC string format)."""
         password = "Test!Password123"
@@ -873,6 +874,7 @@ class TestEdgeCases:
         assert service._hasher is not None
         assert isinstance(service._hasher, PasswordHasher)
 
+    @pytest.mark.real_argon2
     def test_hasher_parameters(self, password_service):
         """Test that hasher uses correct OWASP parameters."""
         hasher = password_service._hasher

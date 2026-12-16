@@ -21,6 +21,9 @@ pip install -e .[test]
 # Run backend test suite (use python3 -m pytest to ensure correct version)
 python3 -m pytest
 
+# Same, across all CPU cores (what make test-backend runs)
+python3 -m pytest -n auto
+
 # Run backend coverage report
 python3 -m pytest --cov=src --cov-report=html:htmlcov
 
@@ -37,6 +40,8 @@ npm run test:unit:coverage
 > **Important:** Always use `python3 -m pytest` instead of `pytest` directly to ensure the correct pytest version and dependencies are used. This avoids version conflicts with globally installed packages.
 
 > **Tip:** You can also use `make test` to run both backend and frontend suites with their coverage gates in one command. See [docs/DEVELOPMENT.md](DEVELOPMENT.md) for all available `make` targets.
+
+> **Parallel runs:** `make test` and `make test-backend` run the backend suite with pytest-xdist (`-n auto`). Tests must not share state: use the in-memory database fixtures, `tmp_path`, and `monkeypatch`. Set `PYTEST_WORKERS=0` to run in one process, for example when debugging with `pdb`. `make test-postgres` stays serial because its tests share one database.
 
 ## Test Suite Gates
 
@@ -263,7 +268,12 @@ This means you can:
 
 - `test_db_engine` - In-memory SQLite with thread-safe configuration
 - `test_db_session` - Session with automatic rollback
-- `reset_database` - Smart database reset (autouse)
+
+#### Speed Fixtures (autouse)
+
+- `fast_password_hashing` - Lowers the Argon2id cost so creating users and logging in stays fast. Mark a test `@pytest.mark.real_argon2` to keep the production parameters.
+- `no_redis_probe` - Skips the Redis connection probe in `create_limiter()`, which otherwise retries for about 3.6 s when no Redis is running.
+- Avoid real `time.sleep()` waits for expiry or timestamps: backdate the value (see `_issued_seconds_ago` in `tests/test_jwt_service.py`) or patch the clock (see `fake_clock` in `tests/setup/utils/test_docker_utils.py`).
 
 #### Model Fixtures
 

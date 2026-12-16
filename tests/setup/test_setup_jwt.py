@@ -16,11 +16,13 @@ Tests cover:
 """
 
 import datetime
+import itertools
 import os
 import shutil
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import jwt
@@ -40,6 +42,24 @@ from scripts.setup.setup_jwt import (
     validate_key_pair,
     write_keys,
 )
+
+
+def _ticking_clock():
+    """Patch setup_jwt's datetime module so each now() call is one second later.
+
+    Backup directories are named to the second; this gives each backup a
+    distinct name without sleeping between regenerations.
+    """
+    start = datetime.datetime(2026, 1, 1, 12, 0, 0)
+    ticks = itertools.count()
+
+    class _Ticking(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return start + datetime.timedelta(seconds=next(ticks))
+
+    fake_module = SimpleNamespace(datetime=_Ticking, timedelta=datetime.timedelta)
+    return patch("scripts.setup.setup_jwt.datetime", fake_module)
 
 
 class TestGenerateKeyPair:
@@ -349,14 +369,10 @@ class TestBackupKeys:
         private_pem, _ = generate_key_pair()
         private_path.write_bytes(private_pem)
 
-        # Create first backup
-        backup_dir1 = backup_keys(self.temp_dir, self.console)
-
-        # Wait a moment and create second backup
-        import time
-
-        time.sleep(1)
-        backup_dir2 = backup_keys(self.temp_dir, self.console)
+        # Create two backups one (virtual) second apart
+        with _ticking_clock():
+            backup_dir1 = backup_keys(self.temp_dir, self.console)
+            backup_dir2 = backup_keys(self.temp_dir, self.console)
 
         assert backup_dir1 != backup_dir2
         assert backup_dir1.exists()
@@ -1123,10 +1139,8 @@ class TestJWTKeyRegeneration:
             assert public_pem2 == public_pem1
 
     def test_multiple_backups_create_unique_directories(self):
-        """Test that multiple regenerations with delays create unique backup directories."""
-        import time
-
-        with self.runner.isolated_filesystem() as temp_dir:
+        """Test that multiple regenerations create unique backup directories."""
+        with self.runner.isolated_filesystem() as temp_dir, _ticking_clock():
             self.temp_dir = temp_dir
             output_dir = Path(temp_dir) / "secrets" / "jwt"
             output_dir.mkdir(parents=True)
@@ -1164,14 +1178,8 @@ class TestJWTKeyRegeneration:
                     assert (first_backup / "private_key.pem").exists()
                     assert (first_backup / "public_key.pem").exists()
 
-                # Add a delay to ensure unique timestamps on next iteration
-                time.sleep(1.1)
-
-            # After first regeneration, there should be 1 backup
-            assert backup_count_after_each[0] == 1
-            # After delays, subsequent regenerations should create unique backups
-            # Total backups should be 3 (or more if we created unique ones each time)
-            assert backup_count_after_each[-1] >= 1
+            # Each regeneration creates its own backup directory
+            assert backup_count_after_each == [1, 2, 3]
 
             # Verify at least one backup exists
             all_backups = list(output_dir.glob("backup_*"))
