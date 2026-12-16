@@ -63,6 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The audit log now records who created, updated, deleted, merged, bulk-edited, or imported tags and categories. Entries contain operation metadata and omit tag names, category names, and prompt content (#280).
+
 - Password recovery supports opt-in encrypted SMTP and an interactive operator command for instances without email. Both recovery methods preserve existing 2FA and revoke prior sessions. Temporary passwords must be changed before accessing the app (#39).
 
 - Backup settings expand on demand, and the admin user list keeps role, status, and actions readable on phones. Primary actions, category chips, and notices follow the Quiet Archive design system (#157).
