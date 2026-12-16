@@ -223,8 +223,10 @@ Not applicable. Any transition not listed MUST be considered invalid.
     (orphan reports, orphan assignment); administrators are not.
 
 - **SEC-003 — Auditability**  
-  The system **MUST** record audit events for create, update, delete, merge, bulk, and undo
-  operations.
+  The system **MUST** record one metadata-only audit event per successful create, update,
+  delete, merge, bulk assignment or update, and definition import operation. Events include
+  the actor, action, resource type, resource ID when applicable, and bulk counts. Undo follows
+  SPEC_TRASH KD-006.
 
 ### 5.3 Non-Functional Requirements (NFR-\*\*\*)
 

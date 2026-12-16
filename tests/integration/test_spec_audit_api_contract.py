@@ -218,27 +218,118 @@ class TestImportRejectsBadFiles:
 class TestTagAndCategoryAudit:
     """SPEC_TAG_CATEGORY_MANAGEMENT SEC-003: tag and category writes are audited."""
 
-    @pytest.mark.xfail(
-        strict=True, reason="#280: the tag and category routers never audit-log"
-    )
-    @pytest.mark.parametrize(
-        ("path", "needle"),
-        [("/api/tags", "tag"), ("/api/categories", "categor")],
-    )
-    def test_creating_one_writes_an_audit_event(self, api, tmp_path, path, needle):
+    @pytest.mark.parametrize("kind", ["tag", "category"])
+    def test_management_audit_events(self, api, tmp_path, kind):
         log_dir = tmp_path / "logs"
         logging_service.configure_logging(
             log_dir=str(log_dir), environment="test", force=True
         )
         headers = api.make_user("audit-editor-id", "audit_editor", role="editor")
-
-        response = api.client.post(path, headers=headers, json={"name": "audited"})
-
-        assert response.status_code in (200, 201), response.text
+        path = f"/api/{kind}s" if kind == "tag" else "/api/categories"
+        prompt = _create(api, headers, prompt="private prompt body")
+        assert prompt.status_code == 201
+        prompt_ids = [prompt.json()["prompt_id"]]
         audit_file = log_dir / "audit.log"
-        events = (
-            [json.loads(line) for line in audit_file.read_text().splitlines() if line]
-            if audit_file.exists()
-            else []
+
+        def events():
+            return [
+                event
+                for line in audit_file.read_text().splitlines()
+                if line and (event := json.loads(line)).get("resource_type") == kind
+            ]
+
+        def request(
+            method, suffix, action=None, resource_id=None, payload=None, **counts
+        ):
+            previous = len(events())
+            response = api.client.request(
+                method, f"{path}{suffix}", headers=headers, json=payload
+            )
+            assert response.is_success, response.text
+            recorded = events()[previous:]
+            if action is None:
+                assert recorded == []
+                return response
+            (event,) = recorded
+            expected_id = response.json()["id"] if action == "create" else resource_id
+            assert event["actor"] == "audit_editor"
+            assert event["action"] == f"{kind}.{action}"
+            assert event["status"] == "success"
+            assert event["resource_id"] == str(expected_id)
+            for key, count in counts.items():
+                assert event[key] == count
+            serialized = json.dumps(event)
+            assert "private-name" not in serialized
+            assert "private prompt body" not in serialized
+            return response
+
+        target = request("POST", "", "create", payload={"name": "private-name-target"})
+        target_id = target.json()["id"]
+        source = request("POST", "", "create", payload={"name": "private-name-source"})
+        source_id = source.json()["id"]
+        request("GET", "/manage")
+        request(
+            "PUT",
+            f"/{source_id}",
+            "update",
+            source_id,
+            {"name": "private-name-renamed"},
         )
-        assert [e for e in events if needle in e.get("action", "")]
+        request("POST", "/undo")
+        request(
+            "POST",
+            "/import",
+            "import",
+            "none",
+            {
+                "items": [
+                    {"name": "private-name-imported"},
+                    {"name": "private-name-target"},
+                ]
+            },
+            created_count=1,
+            updated_count=1,
+        )
+        request(
+            "POST",
+            "/merge",
+            "merge",
+            target_id,
+            {"source_ids": [source_id], "target_id": target_id, "confirm": True},
+            affected_count=1,
+        )
+        if kind == "tag":
+            request(
+                "POST",
+                "/bulk-update",
+                "bulk_update",
+                "none",
+                {
+                    "prompt_ids": prompt_ids,
+                    "add": ["private-name-target"],
+                    "confirm": True,
+                },
+                affected_count=1,
+            )
+        else:
+            request(
+                "POST",
+                "/assign-orphans",
+                "assign_orphans",
+                target_id,
+                {
+                    "prompt_ids": prompt_ids,
+                    "category": "private-name-target",
+                    "confirm": True,
+                },
+                affected_count=1,
+            )
+            request(
+                "POST",
+                "/assign-prompts",
+                "assign_prompts",
+                "none",
+                {"prompt_ids": prompt_ids, "category": None},
+                affected_count=1,
+            )
+        request("DELETE", f"/{target_id}?confirm=true&force=true", "delete", target_id)

@@ -18,6 +18,7 @@ from src.db.models.user import User
 from src.db.repositories.category_repository import CategoryRepository
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.session import get_db
+from src.services.logging_service import logging_service
 from src.services.undo_service import UndoService
 from src.web.dependencies.auth import (
     get_editor_or_admin_or_bypass,
@@ -128,6 +129,12 @@ async def create_category(
         sort_order=payload.sort_order,
     )
     db.commit()
+    logging_service.log_audit_event(
+        action="category.create",
+        resource_type="category",
+        resource_id=str(category.id),
+        actor=user.username if user else "anonymous",
+    )
     db.refresh(category)
     usage_count = category_repo.count_usage(category.id)
     return _category_response(category, usage_count)
@@ -164,6 +171,12 @@ async def update_category(
     updates = payload.model_dump(exclude_unset=True)
     category = category_repo.update(category_id, **updates)
     db.commit()
+    logging_service.log_audit_event(
+        action="category.update",
+        resource_type="category",
+        resource_id=str(category_id),
+        actor=user.username if user else "anonymous",
+    )
     db.refresh(category)
     usage_count = category_repo.count_usage(category_id)
     undo_service.push(
@@ -219,6 +232,12 @@ async def delete_category(
 
     category_repo.delete(category_id)
     db.commit()
+    logging_service.log_audit_event(
+        action="category.delete",
+        resource_type="category",
+        resource_id=str(category_id),
+        actor=user.username if user else "anonymous",
+    )
     undo_service.push(
         user_id=user.id if user else None,
         entity_type="category",
@@ -280,6 +299,13 @@ async def merge_categories(
         )
     merged = category_repo.merge_categories(payload.source_ids, payload.target_id)
     db.commit()
+    logging_service.log_audit_event(
+        action="category.merge",
+        resource_type="category",
+        resource_id=str(payload.target_id),
+        actor=user.username if user else "anonymous",
+        affected_count=merged,
+    )
     if sources_payload:
         undo_service.push(
             user_id=user.id if user else None,
@@ -380,6 +406,13 @@ async def assign_category_orphans(
     affected = category_repo.assign_prompts(payload.prompt_ids, category.id)
 
     db.commit()
+    logging_service.log_audit_event(
+        action="category.assign_orphans",
+        resource_type="category",
+        resource_id=str(category.id),
+        actor=user.username if user else "anonymous",
+        affected_count=affected,
+    )
     return BulkActionResponse(success=True, affected=affected)
 
 
@@ -425,6 +458,13 @@ async def assign_prompts_category(
     for prompt in prompts:
         prompt.category_id = category_id
     db.commit()
+    logging_service.log_audit_event(
+        action="category.assign_prompts",
+        resource_type="category",
+        resource_id=str(category_id) if category_id is not None else "none",
+        actor=user.username if user else "anonymous",
+        affected_count=len(prompts),
+    )
     return BulkActionResponse(success=True, affected=len(prompts))
 
 
@@ -536,4 +576,12 @@ async def import_categories(
         created += 1
 
     db.commit()
+    logging_service.log_audit_event(
+        action="category.import",
+        resource_type="category",
+        resource_id="none",
+        actor=user.username if user else "anonymous",
+        created_count=created,
+        updated_count=updated,
+    )
     return BulkActionResponse(success=True, affected=created + updated)
