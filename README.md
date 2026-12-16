@@ -20,69 +20,27 @@
 <div align="center">
 <br />
 
-<a href="https://www.mozilla.org/en-US/MPL/2.0/">
-  <img src="https://img.shields.io/badge/MPL--2.0-blue?style=for-the-badge&logo=mozilla&logoColor=white" alt="MPL-2.0 License">
-</a>
-<a href="https://github.com/Medenor/PromptVault/releases">
-  <img src="https://img.shields.io/github/v/release/Medenor/PromptVault?style=for-the-badge&logo=github&logoColor=white" alt="Latest release">
-</a>
-<a href="https://github.com/Medenor/PromptVault/actions/workflows/ci.yml">
-  <img src="https://img.shields.io/github/actions/workflow/status/Medenor/PromptVault/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI status">
-</a>
-<a href="https://www.python.org/">
-  <img src="https://img.shields.io/badge/Python-3.14%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.14+">
-</a>
-<a href="https://nodejs.org/">
-  <img src="https://img.shields.io/badge/Node.js-26%2B-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 26+">
-</a>
-<a href="https://www.typescriptlang.org/">
-  <img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
-</a>
-<a href="https://fastapi.tiangolo.com/">
-  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI">
-</a>
-<a href="https://vitejs.dev/">
-  <img src="https://img.shields.io/badge/Vite-8.x-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite">
-</a>
-<a href="https://tailwindcss.com/">
-  <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
-</a>
-<a href="https://www.postgresql.org/">
-  <img src="https://img.shields.io/badge/PostgreSQL-15%2B-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 15+">
-</a>
-<a href="https://www.docker.com/">
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker">
-</a>
-<a href="https://docs.pytest.org/">
-  <img src="https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white" alt="Pytest">
-</a>
-<a href="https://vitest.dev/">
-  <img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest">
-</a>
-<a href="https://playwright.dev/">
-  <img src="https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white" alt="Playwright">
-</a>
-<a href="https://eslint.org/">
-  <img src="https://img.shields.io/badge/ESLint-4B32C3?style=for-the-badge&logo=eslint&logoColor=white" alt="ESLint">
-</a>
-<a href="https://prettier.io/">
-  <img src="https://img.shields.io/badge/Prettier-F7B93E?style=for-the-badge&logo=prettier&logoColor=white" alt="Prettier">
-</a>
-<a href="https://docs.astral.sh/ruff/">
-  <img src="https://img.shields.io/badge/Ruff-D7FF64?style=for-the-badge&logo=ruff&logoColor=black" alt="Ruff">
-</a>
-<a href="https://github.com/psf/black">
-  <img src="https://img.shields.io/badge/Code%20Style-Black-000000?style=for-the-badge&logo=python&logoColor=white" alt="Code style: Black">
-</a>
-<a href="https://github.com/Medenor/PromptVault/issues">
-  <img src="https://img.shields.io/badge/PRs-Welcome-brightgreen?style=for-the-badge&logo=git&logoColor=white" alt="Pull Requests Welcome">
-</a>
-<a href="https://github.com/Medenor/PromptVault/">
-  <img src="https://img.shields.io/badge/Hosted%20on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Hosted on GitHub">
-</a>
-<a href="https://github.com/Medenor">
-  <img src="https://img.shields.io/badge/%3C%2F%3E%20with%20%E2%99%A5%20by-Medenor-ff1414?style=for-the-badge" alt="Created with love by Medenor">
-</a>
+<a href="https://www.mozilla.org/en-US/MPL/2.0/"><img src="https://img.shields.io/badge/MPL--2.0-blue?style=for-the-badge&logo=mozilla&logoColor=white" alt="MPL-2.0 License"></a>
+<a href="https://github.com/Medenor/PromptVault/releases"><img src="https://img.shields.io/github/v/release/Medenor/PromptVault?style=for-the-badge&logo=github&logoColor=white" alt="Latest release"></a>
+<a href="https://github.com/Medenor/PromptVault/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Medenor/PromptVault/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI status"></a>
+<a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.14%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.14+"></a>
+<a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-26%2B-5FA04E?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 26+"></a>
+<a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"></a>
+<a href="https://fastapi.tiangolo.com/"><img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"></a>
+<a href="https://vitejs.dev/"><img src="https://img.shields.io/badge/Vite-8.x-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite"></a>
+<a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4"></a>
+<a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-15%2B-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 15+"></a>
+<a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"></a>
+<a href="https://docs.pytest.org/"><img src="https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white" alt="Pytest"></a>
+<a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest"></a>
+<a href="https://playwright.dev/"><img src="https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white" alt="Playwright"></a>
+<a href="https://eslint.org/"><img src="https://img.shields.io/badge/ESLint-4B32C3?style=for-the-badge&logo=eslint&logoColor=white" alt="ESLint"></a>
+<a href="https://prettier.io/"><img src="https://img.shields.io/badge/Prettier-F7B93E?style=for-the-badge&logo=prettier&logoColor=white" alt="Prettier"></a>
+<a href="https://docs.astral.sh/ruff/"><img src="https://img.shields.io/badge/Ruff-D7FF64?style=for-the-badge&logo=ruff&logoColor=black" alt="Ruff"></a>
+<a href="https://github.com/psf/black"><img src="https://img.shields.io/badge/Code%20Style-Black-000000?style=for-the-badge&logo=python&logoColor=white" alt="Code style: Black"></a>
+<a href="https://github.com/Medenor/PromptVault/issues"><img src="https://img.shields.io/badge/PRs-Welcome-brightgreen?style=for-the-badge&logo=git&logoColor=white" alt="Pull Requests Welcome"></a>
+<a href="https://github.com/Medenor/PromptVault/"><img src="https://img.shields.io/badge/Hosted%20on-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" alt="Hosted on GitHub"></a>
+<a href="https://github.com/Medenor"><img src="https://img.shields.io/badge/%3C%2F%3E%20with%20%E2%99%A5%20by-Medenor-ff1414?style=for-the-badge" alt="Created with love by Medenor"></a>
 </div>
 
 <details open="open">
