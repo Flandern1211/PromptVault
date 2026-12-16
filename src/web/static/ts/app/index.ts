@@ -230,6 +230,7 @@ function showKeyboardShortcutsHelpModal(): void {
         <li>
           <strong>Alt + Shift + H</strong>: ${t('accessibility.keyboardHelp.shortcutHistory')}
         </li>
+        <li><strong>Ctrl/Cmd + S</strong>: ${t('accessibility.keyboardHelp.shortcutSave')}</li>
         <li>
           <strong>Alt + Shift + N</strong>: ${t('accessibility.keyboardHelp.shortcutNewPrompt')}
         </li>

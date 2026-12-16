@@ -115,12 +115,23 @@ const SHORTCUTS = [focusSearchShortcut, historyShortcut, newPromptShortcut, esca
 const INPUT_OWNED_KEYS = new Set(['Enter', ' ', 'Escape', 'Tab', 'Backspace', 'Delete', '/', '?']);
 
 export function runLibraryShortcut(event: KeyboardEvent, actions: LibraryShortcutActions): boolean {
+  const savePress =
+    (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 's';
   // Escape in the search box clears it; Enter and Space press the button under
   // focus. The editor itself already keeps every key but Escape.
-  if (isTypingTarget(event.target) && INPUT_OWNED_KEYS.has(event.key)) return false;
+  if (isTypingTarget(event.target) && INPUT_OWNED_KEYS.has(event.key) && !savePress) return false;
   // Another handler already took this press.
   if (event.defaultPrevented) return false;
-  if (actions.isConfirmingDiscard()) return false;
+  if (actions.isConfirmingDiscard()) {
+    // While the discard dialog owns input, Ctrl/Cmd+S must not reach the
+    // browser's own Save Page action, even if focus sits in a field.
+    if (savePress) {
+      event.preventDefault();
+      event.stopPropagation();
+      return true;
+    }
+    return false;
+  }
   // Save is the one non-Escape shortcut the modal editor owns.
   if (saveEditorShortcut({ event, actions })) {
     event.preventDefault();

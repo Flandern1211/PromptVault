@@ -278,11 +278,11 @@ export async function handlePromptSubmit(event: SubmitEvent): Promise<void> {
       promptId: promptId || null,
     });
     const errorMessage =
-      error instanceof APIRequestError && error.error.detail
-        ? typeof error.error.detail === 'string'
-          ? error.error.detail
-          : ''
-        : '';
+      error instanceof APIRequestError
+        ? error.message
+        : error instanceof Error
+          ? error.message
+          : '';
     showNotification(`${t('messages.error')}${errorMessage ? `: ${errorMessage}` : ''}`, 'error');
   } finally {
     session.saving = false;
@@ -545,10 +545,10 @@ export async function setFavorite(
   const previous = favoriteQueues.get(key);
   const shown = shownFavorite(id, kind);
   const confirmed = favoriteStored.get(key);
-  if (shown !== undefined && confirmed === undefined) favoriteStored.set(key, shown);
-  // Capture each click before it enters the queue. Optimistic callers pass the
-  // pre-paint snapshot; legacy callers can still derive it from what is shown.
+  // Capture both values before the optimistic paint. `shown` may already be
+  // the clicked-into value, so it is not proof of a server-confirmed flag.
   const before = intent?.before ?? shown ?? confirmed ?? false;
+  const serverConfirmed = confirmed ?? before;
   const target = intent?.target ?? !before;
   let settled = false;
   const run = (previous ?? Promise.resolve()).then(async (): Promise<boolean | null> => {
@@ -576,7 +576,7 @@ export async function setFavorite(
       if (favoriteQueues.get(key) !== run) return null;
       // Roll back to the last value the server confirmed, not an older
       // optimistic value that a queued click may already have replaced.
-      const rollback = favoriteStored.get(key) ?? before;
+      const rollback = favoriteStored.get(key) ?? serverConfirmed;
       apply(rollback);
       return rollback;
     }

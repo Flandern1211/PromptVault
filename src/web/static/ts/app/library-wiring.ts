@@ -113,18 +113,13 @@ function toggleItemFavorite(
     item.favorite = favorite;
     if (kind === 'skill') setPaneSkillFavorite(id, favorite);
     else setPaneFavorite(id, favorite);
-    // The pane can hold a different object from the list cache after a summary
-    // merge. Always synchronize its star with the value the queue painted.
-    const paneItem = currentPaneItem();
-    if (paneItem && String(paneItem.id) === id && paneItem.favorite !== favorite) {
-      if (kind === 'skill') setPaneSkillFavorite(id, favorite);
-      else setPaneFavorite(id, favorite);
-    }
     updateListItem(id, { favorite });
   };
   paint(next);
   return setFavorite(id, kind, paint, { before, target: next }).then((stored) => {
-    if (stored === null || !isLatest()) return stored;
+    const latest = isLatest();
+    if (latest) favoriteVersions.delete(versionKey);
+    if (stored === null || !latest) return stored;
     // Taken out of the Favorites view while the first click was in flight,
     // then favourited again: put the row back. Only a view that filters on
     // the flag does this; elsewhere a missing row is the page's own doing.

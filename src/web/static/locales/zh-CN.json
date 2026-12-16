@@ -957,6 +957,7 @@
       "fallbackNoteBody": "部分快捷键仅在提示词主页面可用。",
       "shortcutListMove": "在文库列表中移动，阅读窗格随之跟随",
       "shortcutListEnter": "在列表中阅读所选提示词或打开所选技能",
+      "shortcutSave": "保存已打开的提示词编辑器",
       "shortcutPaneEscape": "在阅读窗格中返回列表"
     }
   },

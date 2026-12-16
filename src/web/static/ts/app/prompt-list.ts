@@ -104,9 +104,28 @@ interface AppliedQuery {
 }
 
 let appliedQuery: AppliedQuery | null = null;
+/** Selection ids loaded beyond page 1 for the current query. */
+let selectedPageIds = new Set<string>();
 // Identity of the request that owns the list. Applying a new query bumps it;
 // any earlier response or failure is then ignored.
 let requestToken = 0;
+
+/** Whether a refresh is for the same filters and mode as the loaded query. */
+function sameQuery(first: AppliedQuery | null, second: AppliedQuery): boolean {
+  if (!first || first.mode !== second.mode || first.pageSize !== second.pageSize) return false;
+  const a = first.filters;
+  const b = second.filters;
+  return (
+    a.searchTerm === b.searchTerm &&
+    a.category === b.category &&
+    a.tag === b.tag &&
+    a.favorites === b.favorites &&
+    a.sharedWithMe === b.sharedWithMe &&
+    a.caseSensitive === b.caseSensitive &&
+    a.partial === b.partial &&
+    a.itemType === b.itemType
+  );
+}
 
 function queryUrl(query: AppliedQuery, page: number): string {
   return query.mode === 'search'
@@ -146,6 +165,7 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
   const narrowed = hasActiveFilters(filters) || filters.caseSensitive || filters.partial;
   const mode = !options.forceBrowse && narrowed ? 'search' : 'browse';
   const query: AppliedQuery = { filters, pageSize: paginationState.pageSize, mode };
+  const keepingSelection = sameQuery(appliedQuery, query);
   const token = ++requestToken;
   appliedQuery = query;
   paginationState = createInitialPaginationState(filters, query.pageSize);
@@ -160,7 +180,11 @@ export async function refreshPrompts(options: { forceBrowse?: boolean } = {}): P
     paginationState.hasNext = data.has_next;
     promptCache = mergePrompts({}, data.prompts || {}, 'replace');
     promptOrder = orderOfPage(data, promptCache);
-    pruneSelection(Object.keys(promptCache));
+    const stillAvailable = keepingSelection
+      ? new Set([...Object.keys(promptCache), ...selectedPageIds])
+      : Object.keys(promptCache);
+    if (!keepingSelection) selectedPageIds = new Set();
+    pruneSelection(stillAvailable);
     setListBusy(false);
     // Rows decide whether there is more to load; the control follows them.
     updateLoadMoreControl();
@@ -251,6 +275,7 @@ export async function loadMorePrompts(): Promise<void> {
     const incomingOrder = orderOfPage(data, promptCache);
     promptOrder = [...promptOrder.filter((id) => promptCache[id])];
     for (const id of incomingOrder) if (!promptOrder.includes(id)) promptOrder.push(id);
+    for (const id of incomingOrder) if (selectedPromptIds.has(Number(id))) selectedPageIds.add(id);
     renderPrompts(promptCache);
   } catch (error) {
     if (token !== requestToken) return;

@@ -80,13 +80,13 @@ const FOCUS_OUTLINE =
 // Rows sit flat on the canvas and lift onto the raised surface with the
 // raised shadow on hover or keyboard focus (Linear row lift).
 const ROW_CLASS =
-  'prompt-item list-row group relative flex touch-pan-y items-center rounded-control border border-transparent transition-[background-color,border-color,box-shadow] duration-100 hover:border-line hover:bg-surface hover:shadow-raised focus-within:bg-surface focus-within:shadow-raised';
+  'prompt-item list-row group relative flex touch-pan-y items-center rounded-control border border-transparent transition-[background-color,border-color,box-shadow] duration-100 hover:border-line hover:bg-surface hover:shadow-raised focus-within:bg-surface focus-within:shadow-raised lg:group-data-[density=compact]:min-h-10';
 // The open row is marked on the <li> (aria-current plus its own highlight),
 // so a list without :has() still shows which prompt the pane is showing.
 const OPEN_ROW_CLASS = ['bg-accent-soft!', 'border-accent/30!', 'shadow-none!'];
 // Only browsers with :has() get the accent icon; the rest keep it muted.
 const STATUS_CLASS = `status-icon grid h-4 w-4 shrink-0 place-items-center text-muted-ink transition-colors ${typeof CSS === 'undefined' || CSS.supports('selector(:has(*))') ? 'group-has-[[aria-current=true]]:text-accent' : ''}`;
-const LINK_CLASS = `row-link flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-2 pr-1 text-left text-ink no-underline hover:text-ink lg:pl-3 ${FOCUS_OUTLINE}`;
+const LINK_CLASS = `row-link flex min-h-14 w-full min-w-0 flex-1 items-center gap-3 rounded-control py-2 pl-2 pr-1 text-left text-ink no-underline hover:text-ink lg:pl-3 lg:group-data-[density=compact]:min-h-10 lg:group-data-[density=compact]:py-1 ${FOCUS_OUTLINE}`;
 
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -263,7 +263,11 @@ function createRowActions(item: ItemResponse): HTMLDivElement {
 /** The two text lines of a row, plus a search snippet when there is one. */
 function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): void {
   const heading = element('span', 'flex min-w-0 items-center gap-2');
-  const title = element('span', 'row-title truncate text-[13px] font-medium text-ink', item.title);
+  const title = element(
+    'span',
+    'row-title truncate text-[13px] font-medium text-ink lg:group-data-[density=compact]:text-sm',
+    item.title
+  );
   title.id = titleId;
   heading.appendChild(title);
   if (item.favorite) {
@@ -276,7 +280,7 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
 
   const meta = element(
     'span',
-    'row-meta mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px]'
+    'row-meta mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-[11px] lg:group-data-[density=compact]:mt-0'
   );
   if (isSkillItem(item)) {
     const badge = createTypeBadge('skill');
@@ -285,17 +289,20 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
   }
   if (item.category) {
     const category = createPill('category', item.category, item.category_color);
-    category.classList.add('min-w-0', 'truncate');
+    category.classList.add('min-w-0', 'truncate', 'lg:group-data-[density=compact]:hidden');
     meta.appendChild(category);
   }
   const tags = item.tags ?? [];
   for (const name of tags.slice(0, 3)) {
     const tag = createPill('tag', name, item.tag_colors?.[name]);
-    tag.classList.add('min-w-0', 'truncate');
+    tag.classList.add('min-w-0', 'truncate', 'lg:group-data-[density=compact]:hidden');
     meta.appendChild(tag);
   }
   if (tags.length > 3) {
-    const more = element('span', 'row-more-tags shrink-0 font-medium text-muted-ink');
+    const more = element(
+      'span',
+      'row-more-tags shrink-0 font-medium text-muted-ink lg:group-data-[density=compact]:hidden'
+    );
     const count = tags.length - 3;
     const visible = element('span', '', `+${count}`);
     visible.setAttribute('aria-hidden', 'true');
@@ -310,7 +317,7 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
   if (preview) {
     const line = element(
       'span',
-      'row-preview mt-0.5 block truncate font-mono text-[11.5px] leading-4 text-muted-ink'
+      'row-preview mt-0.5 block truncate font-mono text-[11.5px] leading-4 text-muted-ink lg:group-data-[density=compact]:hidden'
     );
     line.textContent = preview.replace(/\s+/g, ' ').trim();
     if (!isSkillItem(item)) line.setAttribute('aria-hidden', 'true');
@@ -320,7 +327,7 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
   if (item.match_context) {
     const snippet = element(
       'span',
-      'prompt-match-context mt-0.5 line-clamp-2 text-[11px] italic text-ink-2'
+      'prompt-match-context mt-0.5 line-clamp-2 text-[11px] italic text-ink-2 lg:group-data-[density=compact]:hidden'
     );
     appendSnippet(snippet, item.match_context);
     body.appendChild(snippet);

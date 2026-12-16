@@ -39,6 +39,12 @@ const PANE_LABEL: FavoriteLabel = (favorite) =>
 
 /** Each star keeps the label grammar of the surface that created it. */
 const favoriteLabels = new WeakMap<HTMLElement, FavoriteLabel>();
+/** Latest click sequence for an item; stale responses must not repaint it. */
+const favoriteClickTokens = new Map<string, number>();
+
+function currentClickToken(id: PromptId): number {
+  return favoriteClickTokens.get(promptIdKey(id)) ?? 0;
+}
 
 /** Reflect the stored favourite flag on every star of one item. */
 export function setFavoriteEverywhere(
@@ -82,6 +88,8 @@ export function createFavoriteControl(
   setFavoriteEverywhere(id, favorite);
   control.addEventListener('click', () => {
     const wanted = !isFavoriteShown(control);
+    const clickToken = currentClickToken(id) + 1;
+    favoriteClickTokens.set(promptIdKey(id), clickToken);
     // The star follows the click at once; the answer puts back the stored
     // flag when the request was refused.
     const paint = (favoriteNow: boolean): void => {
@@ -94,6 +102,7 @@ export function createFavoriteControl(
     paint(wanted);
     setFavoriteEverywhere(id, wanted);
     void toggle(wanted).then((stored) => {
+      if (currentClickToken(id) !== clickToken) return;
       // The answer is the stored flag; a refusal shows the old one back.
       const shown = stored ?? !wanted;
       paint(shown);

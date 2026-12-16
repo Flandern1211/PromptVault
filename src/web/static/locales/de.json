@@ -907,6 +907,7 @@
       "fallbackNoteBody": "Einige Kurzbefehle sind nur auf der Hauptseite der Prompts verfügbar.",
       "shortcutListMove": "Durch die Bibliotheksliste gehen; der Lesebereich folgt",
       "shortcutListEnter": "In der Liste den ausgewählten Prompt lesen oder den Skill öffnen",
+      "shortcutSave": "Geöffneten Prompt-Editor speichern",
       "shortcutPaneEscape": "Im Lesebereich zurück zur Liste"
     }
   },

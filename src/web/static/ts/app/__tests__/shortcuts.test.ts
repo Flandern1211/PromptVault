@@ -109,6 +109,19 @@ describe('library keyboard shortcuts', () => {
     expect(meta.saveEditor).toHaveBeenCalledTimes(1);
   });
 
+  it('consumes Ctrl/Cmd+S during discard confirmation without saving or invoking the browser', () => {
+    const context = actions({ isConfirmingDiscard: () => true, isEditorOpen: () => true });
+    for (const init of [
+      { key: 's', code: 'KeyS', ctrlKey: true },
+      { key: 'S', code: 'KeyS', metaKey: true },
+    ]) {
+      const event = press(init, document.getElementById('field')!);
+      expect(runLibraryShortcut(event, context)).toBe(true);
+      expect(event.defaultPrevented).toBe(true);
+    }
+    expect(context.saveEditor).not.toHaveBeenCalled();
+  });
+
   it('blocks Ctrl/Cmd+S while another modal is open', () => {
     const context = actions({ isEditorOpen: () => true, hasOpenModal: () => true });
     const event = press({ key: 's', code: 'KeyS', ctrlKey: true });

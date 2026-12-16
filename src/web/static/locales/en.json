@@ -943,6 +943,7 @@
       "fallbackNoteBody": "Some shortcuts are only available on the main prompts page.",
       "shortcutListMove": "Move through the library list; the reading pane follows",
       "shortcutListEnter": "In the list, read the selected prompt or open the selected skill",
+      "shortcutSave": "Save the open prompt editor",
       "shortcutPaneEscape": "In the reading pane, go back to the list"
     }
   },

@@ -909,6 +909,7 @@
       "fallbackNoteBody": "Certains raccourcis ne sont disponibles que sur la page principale des prompts.",
       "shortcutListMove": "Parcourir la liste de la bibliothèque ; le volet de lecture suit",
       "shortcutListEnter": "Dans la liste, lire le prompt sélectionné ou ouvrir le skill sélectionné",
+      "shortcutSave": "Enregistrer l’éditeur de prompt ouvert",
       "shortcutPaneEscape": "Dans le volet de lecture, revenir à la liste"
     }
   },
