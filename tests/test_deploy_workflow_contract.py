@@ -27,6 +27,67 @@ class DeployWorkflowContractTest(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, "scp must not reuse"):
                     check_deploy_workflow.main()
 
+    def test_current_workflow_enforces_backup_and_rollback_safety(self) -> None:
+        check_deploy_workflow.main()
+
+    def test_rejects_redundant_full_verify_job(self) -> None:
+        workflow = check_deploy_workflow.WORKFLOW.read_text(encoding="utf-8")
+        regressed = workflow.replace(
+            "jobs:\n  deploy:",
+            "jobs:\n  verify:\n    uses: ./.github/workflows/ci.yml\n\n  deploy:",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy-production.yml"
+            candidate.write_text(regressed, encoding="utf-8")
+            with patch.object(check_deploy_workflow, "WORKFLOW", candidate):
+                with self.assertRaisesRegex(AssertionError, "must not rerun"):
+                    check_deploy_workflow.main()
+
+    def test_rejects_removed_branch_guard(self) -> None:
+        workflow = check_deploy_workflow.WORKFLOW.read_text(encoding="utf-8")
+        regressed = workflow.replace(
+            "if: github.ref == 'refs/heads/deploy/production'\n    runs-on:",
+            "runs-on:",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy-production.yml"
+            candidate.write_text(regressed, encoding="utf-8")
+            with patch.object(check_deploy_workflow, "WORKFLOW", candidate):
+                with self.assertRaisesRegex(
+                    AssertionError, "retain the branch/ref guard"
+                ):
+                    check_deploy_workflow.main()
+
+    def test_rejects_missing_mutated_guard(self) -> None:
+        script_path = (
+            Path(__file__).resolve().parents[1] / "scripts" / "deploy_production.sh"
+        )
+        script = script_path.read_text(encoding="utf-8")
+        regressed = script.replace(
+            'if [[ "$MUTATED" != "true" ]]; then', "if false; then"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy_production.sh"
+            candidate.write_text(regressed, encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                with patch.object(check_deploy_workflow, "DEPLOY_SCRIPT", candidate):
+                    check_deploy_workflow.main()
+
+    def test_rejects_unsafe_backup_tar_exclude(self) -> None:
+        script_path = (
+            Path(__file__).resolve().parents[1] / "scripts" / "deploy_production.sh"
+        )
+        script = script_path.read_text(encoding="utf-8")
+        regressed = script.replace(
+            "--exclude='./data/backups/pre-deploy-*'", "--exclude='unused'"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy_production.sh"
+            candidate.write_text(regressed, encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                with patch.object(check_deploy_workflow, "DEPLOY_SCRIPT", candidate):
+                    check_deploy_workflow.main()
+
 
 if __name__ == "__main__":
     unittest.main()

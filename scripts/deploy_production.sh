@@ -56,15 +56,49 @@ capture_previous() {
 }
 
 health_check() {
-    log "Waiting for /api/health (up to 180 seconds)."
+    log "Waiting for container /api/health (up to 180 seconds)."
     for ((attempt = 1; attempt <= 30; attempt++)); do
         if compose exec -T web curl --fail --silent --show-error --max-time 5 http://localhost:8001/api/health >/dev/null; then
-            log "Health check passed."
+            log "Container health check passed."
             return 0
         fi
         sleep 6
     done
-    log "Health check failed."
+    log "Container health check failed."
+    return 1
+}
+
+public_health_check() {
+    local url="${PUBLIC_HEALTH_URL:-}"
+    if [[ -z "$url" ]]; then
+        log "PUBLIC_HEALTH_URL is not configured; public reverse-proxy health was not verified."
+        return 0
+    fi
+    log "Waiting for public health endpoint $url (up to 180 seconds)."
+    for ((attempt = 1; attempt <= 30; attempt++)); do
+        if curl --fail --silent --show-error --max-time 10 "$url" >/dev/null; then
+            log "Public health check passed: $url"
+            return 0
+        fi
+        sleep 6
+    done
+    log "Public health check failed: $url"
+    return 1
+}
+
+pull_image() {
+    local attempts=3 delay=5
+    for ((attempt = 1; attempt <= attempts; attempt++)); do
+        if docker pull "$IMAGE_REF"; then
+            docker image inspect "$IMAGE_REF" >/dev/null
+            return 0
+        fi
+        if ((attempt < attempts)); then
+            log "Image pull failed (attempt $attempt/$attempts); retrying in ${delay}s."
+            sleep "$delay"
+            delay=$((delay * 2))
+        fi
+    done
     return 1
 }
 
@@ -77,7 +111,10 @@ backup() {
     compose exec -T db pg_dump -U promptvault -d promptvault --format=custom \
         | gzip > "${BACKUP_DIR}/promptvault.sql.gz"
     gzip -t "${BACKUP_DIR}/promptvault.sql.gz"
-    tar --exclude='./data/backups' -czf "${BACKUP_DIR}/files.tar.gz" .env data assets secrets/jwt
+    tar --exclude='./data/backups/pre-deploy-*' \
+        --exclude="${BACKUP_DIR}/files.tar.gz" \
+        --exclude="${BACKUP_DIR}/SHA256SUMS" \
+        -czf "${BACKUP_DIR}/files.tar.gz" .env data assets secrets/jwt
     cp docker-compose.yml "${BACKUP_DIR}/docker-compose.yml"
     sha256sum "${BACKUP_DIR}/promptvault.sql.gz" "${BACKUP_DIR}/files.tar.gz" \
         > "${BACKUP_DIR}/SHA256SUMS"
@@ -94,12 +131,16 @@ rollback() {
     local original_status=$?
     trap - ERR
     set +e
+    if [[ "$MUTATED" != "true" ]]; then
+        log "Deployment failed before any production state changed (status $original_status); healthy services were left untouched."
+        exit "$original_status"
+    fi
     log "Deployment failed (status $original_status); rolling back without restoring or deleting data."
     if [[ ! -f "${STATE_DIR}/previous/image" || ! -f "${STATE_DIR}/previous/docker-compose.yml" ]]; then
         log "No rollback snapshot is available. Manual intervention is required."
         exit "$original_status"
     fi
-    if apply_previous && compose up -d --no-build --wait --wait-timeout 180 web && health_check; then
+    if apply_previous && compose up -d --no-build --wait --wait-timeout 180 web && health_check && public_health_check; then
         log "Rollback succeeded. Database was not downgraded or restored; verify schema compatibility."
         compose logs --no-color --tail=200 web || true
         exit 1
@@ -120,7 +161,7 @@ case "$MODE" in
         backup
         capture_previous
         log "Pulling immutable release image."
-        docker pull "$IMAGE_REF"
+        pull_image || die "Image pull failed after bounded retries: $IMAGE_REF"
         staging="${STATE_DIR}/release-${IMAGE_SHA}"
         rm -rf "$staging"
         mkdir -p "$staging"
@@ -136,6 +177,7 @@ case "$MODE" in
         log "Applying database migrations."
         compose exec -T web alembic upgrade head
         health_check
+        public_health_check
         printf '%s\n' "$IMAGE_REF" > "${STATE_DIR}/successful-image"
         printf '%s\n' "$IMAGE_SHA" > "${STATE_DIR}/successful-sha"
         log "Deployment succeeded. Backup: $BACKUP_DIR"
@@ -147,6 +189,7 @@ case "$MODE" in
         apply_previous
         compose up -d --no-build --wait --wait-timeout 180 web
         health_check
+        public_health_check
         log "Manual rollback succeeded; no data or schema was restored."
         ;;
 esac
