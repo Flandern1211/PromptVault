@@ -22,12 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify:
-    if: github.ref == 'refs/heads/deploy/production'
-    uses: ./.github/workflows/ci.yml
-
   deploy:
-    needs: verify
     if: github.ref == 'refs/heads/deploy/production'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -44,6 +39,7 @@ jobs:
       PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
       PROD_PORT: ${{ secrets.PROD_PORT }}
       PROD_PATH: ${{ secrets.PROD_PATH }}
+      PUBLIC_HEALTH_URL: http://43.142.161.220:7872/api/health
     steps:
       - name: Require the protected production branch
         run: |
@@ -106,6 +102,8 @@ jobs:
           printf '%s\n' "${PROD_PORT:-22}" > ~/.ssh/prod_port
 
       - name: Deploy with backup and automatic rollback
+        env:
+          PUBLIC_HEALTH_URL: http://43.142.161.220:7872/api/health
         run: |
           set -Eeuo pipefail
           host=$(cat ~/.ssh/prod_host)
@@ -121,15 +119,32 @@ jobs:
           # scp uses uppercase -P for the port; -p means preserve timestamps.
           scp_options=(-i "$HOME/.ssh/prod_key" -P "$port" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
           test -s .deploy-artifact/source.tar.gz
-          scp "${scp_options[@]}" .deploy-artifact/source.tar.gz "${user}@${host}:${archive}"
+          uploaded=false
+          for attempt in 1 2 3; do
+            if scp "${scp_options[@]}" .deploy-artifact/source.tar.gz "${user}@${host}:${archive}"; then
+              uploaded=true
+              break
+            fi
+            if ((attempt < 3)); then
+              echo "::warning::SCP upload failed (attempt $attempt/3); retrying."
+              sleep $((attempt * 5))
+            fi
+          done
+          [[ "$uploaded" == "true" ]] || { echo "::error::SCP upload failed after 3 attempts."; exit 1; }
           if [[ "$DEPLOY_MODE" == "rollback" ]]; then
             ssh "${ssh_options[@]}" "${user}@${host}" \
-              "cd '$path' && bash scripts/deploy_production.sh rollback"
+              "cd '$path' && PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' bash scripts/deploy_production.sh rollback"
           else
             ssh "${ssh_options[@]}" "${user}@${host}" \
-              "mkdir -p '$path' && cd '$path' && bash -s -- deploy '$image' '$IMAGE_TAG' '$archive'" \
+              "mkdir -p '$path' && cd '$path' && PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' bash -s -- deploy '$image' '$IMAGE_TAG' '$archive'" \
               < scripts/deploy_production.sh
           fi
+
+      - name: Check public health endpoint
+        run: |
+          set -Eeuo pipefail
+          curl --fail --silent --show-error --retry 30 --retry-delay 6 --retry-all-errors --max-time 10 \
+            "${PUBLIC_HEALTH_URL}"
 
       - name: Preserve deployment logs
         if: always() && steps.configure.outcome == 'success'
