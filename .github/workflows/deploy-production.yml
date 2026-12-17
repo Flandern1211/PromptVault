@@ -22,12 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verify:
-    if: github.ref == 'refs/heads/deploy/production'
-    uses: ./.github/workflows/ci.yml
-
   deploy:
-    needs: verify
     if: github.ref == 'refs/heads/deploy/production'
     runs-on: ubuntu-latest
     timeout-minutes: 30

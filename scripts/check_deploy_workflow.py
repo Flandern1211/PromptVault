@@ -46,6 +46,21 @@ def main() -> None:
         workflow.count('-P "$port"') == 2
     ), "Every scp invocation must set its port with uppercase -P"
     assert "for attempt in 1 2 3; do" in workflow
+    assert (
+        "  verify:" not in workflow
+    ), "Production deploy must not rerun full verification"
+    assert (
+        "uses: ./.github/workflows/ci.yml" not in workflow
+    ), "Production deploy must reuse CI results from the validated commit"
+    assert (
+        "github.ref == 'refs/heads/deploy/production'" in workflow
+    ), "Production deploy must retain the branch/ref guard"
+    assert (
+        "environment: production" in workflow
+    ), "Production deploy must keep the production environment approval"
+    assert (
+        "github.event.inputs.mode" in workflow
+    ), "Production deploy must retain manual deploy/rollback mode handling"
     assert "MUTATED" in script and 'if [[ "$MUTATED" != "true" ]]; then' in script
     assert "PUBLIC_HEALTH_URL: http://43.142.161.220:7872/api/health" in workflow
     assert "--exclude='./data/backups/pre-deploy-*'" in script
