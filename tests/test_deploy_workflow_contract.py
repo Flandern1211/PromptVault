@@ -27,6 +27,39 @@ class DeployWorkflowContractTest(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, "scp must not reuse"):
                     check_deploy_workflow.main()
 
+    def test_current_workflow_enforces_backup_and_rollback_safety(self) -> None:
+        check_deploy_workflow.main()
+
+    def test_rejects_missing_mutated_guard(self) -> None:
+        script_path = (
+            Path(__file__).resolve().parents[1] / "scripts" / "deploy_production.sh"
+        )
+        script = script_path.read_text(encoding="utf-8")
+        regressed = script.replace(
+            'if [[ "$MUTATED" != "true" ]]; then', "if false; then"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy_production.sh"
+            candidate.write_text(regressed, encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                with patch.object(check_deploy_workflow, "DEPLOY_SCRIPT", candidate):
+                    check_deploy_workflow.main()
+
+    def test_rejects_unsafe_backup_tar_exclude(self) -> None:
+        script_path = (
+            Path(__file__).resolve().parents[1] / "scripts" / "deploy_production.sh"
+        )
+        script = script_path.read_text(encoding="utf-8")
+        regressed = script.replace(
+            "--exclude='./data/backups/pre-deploy-*'", "--exclude='unused'"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy_production.sh"
+            candidate.write_text(regressed, encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                with patch.object(check_deploy_workflow, "DEPLOY_SCRIPT", candidate):
+                    check_deploy_workflow.main()
+
 
 if __name__ == "__main__":
     unittest.main()
