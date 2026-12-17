@@ -118,7 +118,10 @@ jobs:
           archive="/tmp/promptvault-${IMAGE_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
           remote_log=".deploy/logs/deploy-${IMAGE_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-deploy.log"
           ssh_options=(-i "$HOME/.ssh/prod_key" -p "$port" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
-          scp "${ssh_options[@]}" .deploy-artifact/source.tar.gz "${user}@${host}:${archive}"
+          # scp uses uppercase -P for the port; -p means preserve timestamps.
+          scp_options=(-i "$HOME/.ssh/prod_key" -P "$port" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
+          test -s .deploy-artifact/source.tar.gz
+          scp "${scp_options[@]}" .deploy-artifact/source.tar.gz "${user}@${host}:${archive}"
           if [[ "$DEPLOY_MODE" == "rollback" ]]; then
             ssh "${ssh_options[@]}" "${user}@${host}" \
               "cd '$path' && bash scripts/deploy_production.sh rollback"
@@ -139,8 +142,9 @@ jobs:
           archive="/tmp/promptvault-${IMAGE_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
           remote_log=".deploy/logs/deploy-${IMAGE_TAG}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-deploy.log"
           ssh_options=(-i "$HOME/.ssh/prod_key" -p "$port" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
+          scp_options=(-i "$HOME/.ssh/prod_key" -P "$port" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15)
           mkdir -p deployment-logs
-          scp "${ssh_options[@]}" "${user}@${host}:${path}/${remote_log}" deployment-logs/ \
+          scp "${scp_options[@]}" "${user}@${host}:${path}/${remote_log}" deployment-logs/ \
             || echo "::warning::Could not download remote deployment log."
           ssh "${ssh_options[@]}" "${user}@${host}" "rm -f '$archive'" || true
 
