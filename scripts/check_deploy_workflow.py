@@ -1,7 +1,7 @@
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
-"""Static guard for the production image repository's lowercase contract."""
+"""Static guard for the production deployment workflow contract."""
 
 from pathlib import Path
 
@@ -11,6 +11,7 @@ WORKFLOW = (
     / "workflows"
     / "deploy-production.yml"
 )
+DEPLOY_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "deploy_production.sh"
 EXPECTED_NORMALIZATION = (
     'echo "IMAGE_REPOSITORY=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"'
 )
@@ -20,6 +21,7 @@ EXPECTED_REMOTE_IMAGE = 'image="${IMAGE_REPOSITORY}:${IMAGE_TAG}"'
 
 def main() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
+    script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
     assert (
         EXPECTED_NORMALIZATION in workflow
     ), "Production workflow must normalize IMAGE_REPOSITORY to lowercase before build"
@@ -43,6 +45,26 @@ def main() -> None:
     assert (
         workflow.count('-P "$port"') == 2
     ), "Every scp invocation must set its port with uppercase -P"
+    assert "for attempt in 1 2 3; do" in workflow
+    assert (
+        "  verify:" not in workflow
+    ), "Production deploy must not rerun full verification"
+    assert (
+        "uses: ./.github/workflows/ci.yml" not in workflow
+    ), "Production deploy must reuse CI results from the validated commit"
+    assert (
+        "github.ref == 'refs/heads/deploy/production'" in workflow
+    ), "Production deploy must retain the branch/ref guard"
+    assert (
+        "environment: production" in workflow
+    ), "Production deploy must keep the production environment approval"
+    assert (
+        "github.event.inputs.mode" in workflow
+    ), "Production deploy must retain manual deploy/rollback mode handling"
+    assert "MUTATED" in script and 'if [[ "$MUTATED" != "true" ]]; then' in script
+    assert "PUBLIC_HEALTH_URL: http://43.142.161.220:7872/api/health" in workflow
+    assert "--exclude='./data/backups/pre-deploy-*'" in script
+    assert "public_health_check" in script
 
 
 if __name__ == "__main__":
