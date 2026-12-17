@@ -1,0 +1,32 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+"""Regression tests for the deployment workflow's transfer option contract."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from scripts import check_deploy_workflow
+
+
+class DeployWorkflowContractTest(unittest.TestCase):
+    def test_current_workflow_passes_transfer_contract(self) -> None:
+        check_deploy_workflow.main()
+
+    def test_rejects_ssh_port_option_for_scp(self) -> None:
+        workflow = check_deploy_workflow.WORKFLOW.read_text(encoding="utf-8")
+        regressed = workflow.replace(
+            'scp "${scp_options[@]}"', 'scp "${ssh_options[@]}"'
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy-production.yml"
+            candidate.write_text(regressed, encoding="utf-8")
+            with patch.object(check_deploy_workflow, "WORKFLOW", candidate):
+                with self.assertRaisesRegex(AssertionError, "scp must not reuse"):
+                    check_deploy_workflow.main()
+
+
+if __name__ == "__main__":
+    unittest.main()
