@@ -59,6 +59,7 @@ def _extract_postgres_prompts(path: str) -> list[dict[str, Any]]:
                 row = dict(zip(columns, values, strict=True))
                 if row.get("trashed_at") is not None:
                     continue
+                category_id = row.get("category_id")
                 prompts.append(
                     {
                         "id": int(row["id"] or ""),
@@ -66,9 +67,7 @@ def _extract_postgres_prompts(path: str) -> list[dict[str, Any]]:
                         "prompt": row["prompt"],
                         "note": row.get("note"),
                         "favorite": row.get("favorite") == "t",
-                        "category_id": (
-                            int(row["category_id"]) if row.get("category_id") else None
-                        ),
+                        "category_id": int(category_id) if category_id else None,
                         "semantic_version": row.get("semantic_version"),
                         "item_type": row.get("item_type", "prompt"),
                     }
