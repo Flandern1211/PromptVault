@@ -54,6 +54,55 @@ class SkillDetailResponse(SkillSummary):
         ..., description="Server-sanitised HTML of the SKILL.md body"
     )
     files: list[SkillFileEntry] = Field(default_factory=list)
+    current_version_number: int | None = Field(
+        None, description="Latest version number, or None before any history"
+    )
+    latest_semantic_version: str | None = Field(
+        None, description="Semantic version of the latest snapshot, if any"
+    )
+
+
+class SkillVersionSummary(BaseModel):
+    """One entry of a skill's version history (no files, no SKILL.md text)."""
+
+    version_number: int = Field(..., description="1-based version number")
+    version_id: str = Field(..., description="Stable UUID of this version")
+    parent_version_number: int | None = Field(
+        None, description="Previous version number; null for version 1"
+    )
+    semantic_version: str | None = Field(
+        None, description="MAJOR.MINOR.PATCH from metadata.version, carried forward"
+    )
+    author: str = Field(..., description="Username that made the change")
+    message: str | None = Field(None, description="Short change description")
+    created_at: str | None = Field(None, description="Creation timestamp (ISO)")
+    file_count: int = Field(..., description="Number of files in this version")
+    total_bytes: int = Field(..., description="Sum of file sizes in this version")
+    title: str = Field(..., description="Skill title at this version")
+    source_archive_name: str = Field(..., description="Archive this version came from")
+
+
+class SkillVersionDetailResponse(SkillVersionSummary):
+    """A skill version with its metadata, SKILL.md text and file list."""
+
+    description: str | None = Field(None, description="Frontmatter description")
+    skill_identifier: str = Field(..., description="Identifier at this version")
+    category_id: int | None = Field(None, description="Category id at this version")
+    note: str = Field("", description="Note at this version")
+    tags: list[str] = Field(default_factory=list, description="Tags at this version")
+    favorite: bool = Field(False, description="Favorite flag at this version")
+    format_warnings: list[str] = Field(default_factory=list)
+    files_updated_at: str | None = Field(
+        None, description="Time the files last changed in this version"
+    )
+    skill_md: str = Field("", description="Raw SKILL.md text at this version")
+    files: list[SkillFileEntry] = Field(default_factory=list)
+    is_current: bool = Field(
+        False, description="True when this is the skill's latest version"
+    )
+    can_restore: bool = Field(
+        False, description="Whether the caller may restore this version"
+    )
 
 
 class SkillImportResponse(BaseModel):

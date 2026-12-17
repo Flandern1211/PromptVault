@@ -19,10 +19,11 @@ from typing import IO, Any
 
 from src.config import auth_config
 from src.config.skill_config import SkillSettings, get_skill_settings
-from src.db.models import Prompt, User
+from src.db.models import Prompt, SkillVersion, User
 from src.db.repositories.category_repository import CategoryRepository
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.skill_repository import SkillRepository
+from src.db.repositories.skill_version_repository import SkillVersionRepository
 from src.db.repositories.tag_repository import TagRepository
 from src.db.session import get_db_session
 from src.services.exceptions import ItemIsPromptError
@@ -33,7 +34,18 @@ from src.services.skills.archive_writer import write_skill_archive
 from src.services.skills.errors import SkillArchiveError
 from src.services.skills.frontmatter import SkillMetadata, parse_skill_md
 from src.services.skills.markdown_renderer import render_instructions
-from src.services.skills.serializers import skill_file_entry, skill_summary_dict
+from src.services.skills.serializers import (
+    skill_file_entry,
+    skill_summary_dict,
+    skill_version_detail,
+    skill_version_summary,
+)
+from src.services.skills.versioning import (
+    author_name,
+    build_message,
+    resolve_semantic_version,
+    snapshot_fields,
+)
 from src.services.trash_service import TrashService, publish_trash_audits
 from src.web.validators import (
     MAX_CATEGORY_LENGTH,
@@ -51,16 +63,61 @@ _TAG_SPLIT = re.compile(r",")
 
 
 class SkillLookupError(Exception):
-    """A skill or one of its files does not exist or is not visible.
+    """A skill, one of its files or one of its versions is not found.
 
     Attributes:
-        code: ``SKILL_NOT_FOUND`` or ``FILE_NOT_FOUND`` (API contract codes).
+        code: ``SKILL_NOT_FOUND``, ``FILE_NOT_FOUND`` or
+            ``VERSION_NOT_FOUND`` (API contract codes).
     """
 
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+class SkillVersionLimitError(Exception):
+    """A new version cannot be stored because the skill is at the limit.
+
+    Attributes:
+        code: ``VERSION_LIMIT_REACHED`` (API contract code).
+        message: Developer-facing English description.
+        limit: Configured ``SKILL_MAX_VERSIONS`` value.
+        current: Number of versions the skill has now.
+    """
+
+    def __init__(self, code: str, message: str, limit: int, current: int) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.limit = limit
+        self.current = current
+
+    @property
+    def http_status(self) -> int:
+        """HTTP status for this rejection."""
+        return 409
+
+    def to_detail(self) -> dict[str, Any]:
+        """Return the API's standard error ``detail`` object."""
+        return {
+            "code": self.code,
+            "message": self.message,
+            "offending_entry": None,
+            "limit": self.limit,
+            "current": self.current,
+        }
+
+
+@dataclass(frozen=True)
+class _StoredFile:
+    """A version file ready to be inserted into ``skill_files``."""
+
+    path: str
+    content: bytes
+    size: int
+    sha256: str
+    is_text: bool
 
 
 @dataclass(frozen=True)
@@ -180,7 +237,95 @@ class SkillService:
         detail["note"] = prompt.note or ""
         detail["instructions_html"] = render_instructions(prompt.prompt)
         detail["files"] = [skill_file_entry(f) for f in repo.list_files(prompt.id)]
+        latest = SkillVersionRepository(session).get_latest(prompt.id)
+        detail["current_version_number"] = latest.version_number if latest else None
+        detail["latest_semantic_version"] = latest.semantic_version if latest else None
         return detail
+
+    # ----------------------------------------------------------------- versions
+
+    def _check_version_limit(self, session: Any, prompt: Prompt) -> int | None:
+        """Return the highest version number allowed, or None when under limit.
+
+        Raises:
+            SkillVersionLimitError: The skill already has
+                ``SKILL_MAX_VERSIONS`` versions.
+        """
+        versions = SkillVersionRepository(session)
+        limit = self._settings.max_versions
+        count = versions.count_versions(prompt.id)
+        if count >= limit:
+            logger.info(
+                "Skill version limit reached",
+                extra={
+                    "event": "skill.version.limit_reached",
+                    "skill_id": prompt.id,
+                    "limit": limit,
+                    "current": count,
+                },
+            )
+            raise SkillVersionLimitError(
+                err.VERSION_LIMIT_REACHED,
+                f"Skill has reached the limit of {limit} versions",
+                limit=limit,
+                current=count,
+            )
+        return None
+
+    def _record_snapshot(
+        self,
+        session: Any,
+        prompt: Prompt,
+        *,
+        action: str,
+        semantic_version: str | None,
+        user: User | None,
+        message: str | None = None,
+        version_context: dict[str, Any] | None = None,
+    ) -> SkillVersion:
+        """Append a snapshot of ``prompt``'s current state as a new version.
+
+        The current files are copied into ``skill_version_files`` inside the
+        caller's transaction. The caller must have already flushed the state
+        being snapshotted.
+        """
+        repo = SkillRepository(session)
+        versions = SkillVersionRepository(session)
+        package = repo.get_package(prompt.id)
+        files = repo.list_files(prompt.id)
+        created_at = datetime.now(UTC)
+        fields = snapshot_fields(
+            prompt,
+            package,
+            files=files,
+            semantic_version=semantic_version,
+            author=author_name(user),
+            message=build_message(action, message, **(version_context or {})),
+            created_at=created_at,
+        )
+        version = versions.create_version(prompt.id, **fields)
+        repo.copy_files_to(version.id, prompt.id)
+        return version
+
+    def _backfill_initial_version(
+        self, session: Any, prompt: Prompt, user: User | None
+    ) -> SkillVersion | None:
+        """Write the current state of a never-versioned skill as version 1.
+
+        Existing skills created before versioning have no rows; the first
+        content change snapshots their pre-change state as v1 so there is a
+        version to restore. Returns None when a version already exists.
+        """
+        versions = SkillVersionRepository(session)
+        if versions.get_latest(prompt.id) is not None:
+            return None
+        return self._record_snapshot(
+            session,
+            prompt,
+            action="import",
+            semantic_version=None,
+            user=user,
+        )
 
     # ------------------------------------------------------------------- audit
 
@@ -309,6 +454,14 @@ class SkillService:
             self._store_archive(
                 session, prompt, archive, meta, archive_name, replace=False
             )
+            session.flush()
+            self._record_snapshot(
+                session,
+                prompt,
+                action="import",
+                semantic_version=resolve_semantic_version(meta.metadata_version, None),
+                user=user,
+            )
             detail = self._detail(session, prompt)
             skill_id = prompt.id
 
@@ -325,6 +478,184 @@ class SkillService:
         return detail
 
     # -------------------------------------------------------------------- read
+
+    # ----------------------------------------------------------- version reads
+
+    def _load_version(
+        self, session: Any, prompt: Prompt, version_number: int
+    ) -> SkillVersion:
+        """Return one version of a loaded skill or raise ``VERSION_NOT_FOUND``."""
+        version = SkillVersionRepository(session).get_version(prompt.id, version_number)
+        if version is None:
+            raise SkillLookupError(err.VERSION_NOT_FOUND, "Version not found")
+        return version
+
+    def _can_restore(self, prompt: Prompt, user: User | None) -> bool:
+        """Whether the caller may restore this skill (owner-only, like write)."""
+        if not _auth_enabled():
+            return True
+        return user is not None and prompt.user_id == user.id
+
+    def list_versions(self, skill_id: int, user: User | None) -> list[dict[str, Any]]:
+        """Return a skill's versions, newest first (read access)."""
+        with get_db_session() as session:
+            prompt = self._load_skill(session, skill_id, user, "read")
+            versions = SkillVersionRepository(session).list_versions(prompt.id)
+            return [skill_version_summary(v) for v in versions]
+
+    def get_version_detail(
+        self, skill_id: int, version_number: int, user: User | None
+    ) -> dict[str, Any]:
+        """Return one version with its metadata, ``SKILL.md`` and file list."""
+        with get_db_session() as session:
+            prompt = self._load_skill(session, skill_id, user, "read")
+            repo = SkillVersionRepository(session)
+            version = self._load_version(session, prompt, version_number)
+            latest = repo.get_latest(prompt.id)
+            return skill_version_detail(
+                version,
+                repo.list_files(version.id),
+                is_current=latest is not None and latest.id == version.id,
+                can_restore=self._can_restore(prompt, user),
+            )
+
+    def get_version_file_preview(
+        self, skill_id: int, version_number: int, path: str, user: User | None
+    ) -> dict[str, Any]:
+        """Return a text preview of one file **as it was at a version**.
+
+        Follows the same truncation rule as ``get_file_preview``; binary
+        files return ``text=None`` and ``truncated=False``.
+        """
+        with get_db_session() as session:
+            prompt = self._load_skill(session, skill_id, user, "read")
+            version = self._load_version(session, prompt, version_number)
+            file = SkillVersionRepository(session).get_file(version.id, path)
+            if file is None:
+                raise SkillLookupError(err.FILE_NOT_FOUND, "File not found")
+            if not file.is_text:
+                return {
+                    "path": file.path,
+                    "size": file.size,
+                    "is_text": False,
+                    "truncated": False,
+                    "text": None,
+                }
+            limit = self._settings.text_preview_bytes
+            content = bytes(file.content)
+            text = content[:limit].decode("utf-8", errors="ignore")
+            return {
+                "path": file.path,
+                "size": file.size,
+                "is_text": True,
+                "truncated": len(content) > limit,
+                "text": text,
+            }
+
+    def export_version(
+        self, skill_id: int, version_number: int, user: User | None
+    ) -> SkillExport:
+        """Build the standard-layout zip of one version (timestamp = its own)."""
+        with get_db_session() as session:
+            prompt = self._load_skill(session, skill_id, user, "read")
+            version = self._load_version(session, prompt, version_number)
+            repo = SkillVersionRepository(session)
+            identifier = version.skill_identifier or "skill"
+            stamp = version.files_updated_at or version.created_at
+            archive = write_skill_archive(
+                identifier, repo.iter_file_contents(version.id), stamp
+            )
+        size = archive.seek(0, 2)
+        archive.seek(0)
+        return SkillExport(identifier=identifier, archive=archive, size=size)
+
+    def restore_version(
+        self, skill_id: int, version_number: int, user: User | None
+    ) -> dict[str, Any]:
+        """Restore a skill to a previous version's content (append-style).
+
+        The target version's metadata and files are copied back into the
+        current tables and a new version recording that state is appended.
+        History is never rewritten, so the restored state gets its own version
+        number. A skill in Trash is not visible here and cannot be restored
+        until it is restored from Trash.
+
+        Raises:
+            SkillLookupError: Unknown skill or version, or not allowed
+                (``write`` access: owner only, even for administrators).
+            ItemIsPromptError: The id is a prompt the caller can see.
+            SkillVersionLimitError: The skill already has ``SKILL_MAX_VERSIONS``
+                versions.
+        """
+        with get_db_session() as session:
+            prompt = self._load_skill(session, skill_id, user, "write")
+            target = self._load_version(session, prompt, version_number)
+            self._check_version_limit(session, prompt)
+            source = SkillVersionRepository(session)
+            live = SkillRepository(session)
+
+            if live.get_package(prompt.id) is None:
+                raise SkillLookupError(err.SKILL_NOT_FOUND, "Skill not found")
+            live.delete_files(prompt.id)
+            session.expire(prompt, ["skill_files"])
+
+            for file in source.list_files(target.id):
+                live.insert_files(
+                    prompt.id,
+                    [
+                        _StoredFile(
+                            path=file.path,
+                            content=bytes(file.content),
+                            size=file.size,
+                            sha256=file.sha256,
+                            is_text=bool(file.is_text),
+                        )
+                    ],
+                )
+            live.upsert_package(
+                prompt.id,
+                skill_identifier=target.skill_identifier,
+                description=target.description,
+                total_bytes=target.total_bytes,
+                file_count=target.file_count,
+                format_warnings=list(target.format_warnings or []),
+                source_archive_name=target.source_archive_name,
+                files_updated_at=target.files_updated_at,
+            )
+            prompt.title = target.title
+            prompt.category_id = target.category_id
+            prompt.note = target.note or ""
+            prompt.favorite = bool(target.favorite)
+            prompt.prompt = target.prompt or ""
+            prompt.tags = TagRepository(session).get_or_create_many(
+                list(target.tags or [])
+            )
+            prompt.updated_at = datetime.now(UTC)
+            session.flush()
+            session.refresh(prompt)
+            self._record_snapshot(
+                session,
+                prompt,
+                action="restore",
+                semantic_version=target.semantic_version,
+                user=user,
+                version_context={"version_number": version_number},
+            )
+            detail = self._detail(session, prompt)
+
+        # Audit only once the transaction has committed (FR-025a).
+        logging_service.log_audit_event(
+            action="skill.version.restore",
+            resource_type="skill",
+            resource_id=str(skill_id),
+            actor=user.username if user else None,
+            source_version=version_number,
+            new_version=detail.get("current_version_number"),
+            skill_identifier=detail.get("skill_identifier"),
+            file_count=detail.get("file_count"),
+            total_bytes=detail.get("total_bytes"),
+        )
+        return detail
 
     def get_skill_detail(self, skill_id: int, user: User | None) -> dict[str, Any]:
         """Return a skill's metadata, sanitised instructions and file list."""
@@ -454,9 +785,14 @@ class SkillService:
         none is. Title, note, favorite, category and tags are kept; the
         description and identifier are refreshed from the new ``SKILL.md``.
 
+        A new version snapshot is appended. Skills created before versioning
+        get their current state written as version 1 first (lazy backfill).
+
         Raises:
             SkillLookupError: Unknown or not owned by the caller.
             SkillArchiveError: The archive was rejected (skill is unchanged).
+            SkillVersionLimitError: The skill already has ``SKILL_MAX_VERSIONS``
+                versions; nothing changed.
         """
         with get_db_session() as session:
             self._load_skill(session, skill_id, user, "write")
@@ -471,12 +807,30 @@ class SkillService:
 
         with get_db_session() as session:
             prompt = self._load_skill(session, skill_id, user, "write")
+            latest = SkillVersionRepository(session).get_latest(prompt.id)
+            self._check_version_limit(session, prompt)
+            # Existing skills with no history: snapshot the current state as
+            # version 1 before the change, so the first replace can be undone.
+            if latest is None:
+                self._backfill_initial_version(session, prompt, user)
+                latest = SkillVersionRepository(session).get_latest(prompt.id)
+                self._check_version_limit(session, prompt)
+            previous_semantic = latest.semantic_version if latest else None
             self._store_archive(
                 session, prompt, archive, meta, archive_name, replace=True
             )
             prompt.updated_at = datetime.now(UTC)
             session.flush()
             session.refresh(prompt)
+            self._record_snapshot(
+                session,
+                prompt,
+                action="replace",
+                semantic_version=resolve_semantic_version(
+                    meta.metadata_version, previous_semantic
+                ),
+                user=user,
+            )
             detail = self._detail(session, prompt)
 
         # Audit only once the transaction has committed (FR-025a).

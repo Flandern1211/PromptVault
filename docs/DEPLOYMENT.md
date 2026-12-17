@@ -918,6 +918,7 @@ Skills are imported from `.zip` archives. The archive is read in memory and its 
 | `SKILL_MAX_COMPRESSION_RATIO` | Highest compression ratio accepted for an entry over 1 MB | `100`              |
 | `SKILL_TEXT_PREVIEW_BYTES`    | Largest text excerpt returned by the file viewer          | `1048576` (1 MB)   |
 | `SKILL_MAX_SKILL_MD_BYTES`    | Largest accepted `SKILL.md`                               | `1048576` (1 MB)   |
+| `SKILL_MAX_VERSIONS`          | Most versions kept per skill (replace/restore refused at the cap) | `50`       |
 
 Raising the limits makes `pg_dump` and restore slower, because file contents are stored as `BYTEA`. If you serve PromptVault behind a reverse proxy, allow request bodies of at least `SKILL_MAX_UPLOAD_BYTES` plus 64 KB on `/api/skills/*`.
 

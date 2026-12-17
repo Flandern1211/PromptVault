@@ -7,6 +7,7 @@
 import sqlalchemy as sa
 
 FEATURE_TABLES = {"skill_packages", "skill_files"}
+SKILL_VERSION_TABLES = {"skill_versions", "skill_version_files"}
 
 
 def pre_feature_metadata() -> sa.MetaData:
@@ -17,7 +18,7 @@ def pre_feature_metadata() -> sa.MetaData:
     of the ORM metadata with the feature's objects removed.
     """
     copy = pre_trash_metadata()
-    for name in FEATURE_TABLES:
+    for name in FEATURE_TABLES | SKILL_VERSION_TABLES:
         if name in copy.tables:
             copy.remove(copy.tables[name])
     prompts = copy.tables["prompts"]

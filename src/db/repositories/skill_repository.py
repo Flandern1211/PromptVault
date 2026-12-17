@@ -15,7 +15,7 @@ from typing import Any, Protocol
 
 from sqlalchemy.orm import Session, undefer
 
-from src.db.models import SkillFile, SkillPackage
+from src.db.models import SkillFile, SkillPackage, SkillVersionFile
 
 
 class SkillFileData(Protocol):
@@ -150,6 +150,46 @@ class SkillRepository:
                     sha256=file.sha256,
                     is_text=file.is_text,
                     content=file.content,
+                )
+            )
+            count += 1
+        self.session.flush()
+        return count
+
+    def copy_files_to(self, version_pk: int, prompt_id: int) -> int:
+        """Snapshot a skill's current files into a version and return the count.
+
+        Each file's stored metadata (size, sha256, is_text) and bytes are
+        copied row by row, so no more than one file's content is loaded at
+        once.
+        """
+        rows = (
+            self.session.query(
+                SkillFile.path,
+                SkillFile.size,
+                SkillFile.sha256,
+                SkillFile.is_text,
+            )
+            .filter(SkillFile.prompt_id == prompt_id)
+            .order_by(SkillFile.path_folded, SkillFile.path)
+            .all()
+        )
+        count = 0
+        for path, size, sha256, is_text in rows:
+            content = (
+                self.session.query(SkillFile.content)
+                .filter(SkillFile.prompt_id == prompt_id, SkillFile.path == path)
+                .scalar()
+            )
+            self.session.add(
+                SkillVersionFile(
+                    version_id=version_pk,
+                    path=path,
+                    path_folded=path.casefold(),
+                    size=size,
+                    sha256=sha256,
+                    is_text=is_text,
+                    content=bytes(content),
                 )
             )
             count += 1
