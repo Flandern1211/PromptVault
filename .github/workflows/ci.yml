@@ -5,7 +5,8 @@ on:
     branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main]
+    # Promotion PRs target deploy/production; release/** branches also need PR checks.
+    branches: [main, 'release/**', deploy/production]
   # The production workflow calls this file so a promotion cannot bypass checks.
   workflow_call:
 
