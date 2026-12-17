@@ -30,7 +30,11 @@ from fastapi.responses import StreamingResponse
 
 from src.db.models.user import User
 from src.services.skills.errors import SkillArchiveError
-from src.services.skills.skill_service import SkillLookupError, SkillService
+from src.services.skills.skill_service import (
+    SkillLookupError,
+    SkillService,
+    SkillVersionLimitError,
+)
 from src.web.dependencies.auth import (
     get_current_user_or_default,
     get_optional_api_user,
@@ -38,12 +42,14 @@ from src.web.dependencies.auth import (
 )
 from src.web.dependencies.skill_upload import enforce_skill_upload_size
 from src.web.dependencies.trash_session import issue_trash_binding
-from src.web.middleware.rate_limit import expensive_limit, limiter
+from src.web.middleware.rate_limit import expensive_limit, limiter, write_limit
 from src.web.models.skill_requests import SkillUpdateRequest
 from src.web.models.skill_responses import (
     SkillDetailResponse,
     SkillFileContentResponse,
     SkillImportResponse,
+    SkillVersionDetailResponse,
+    SkillVersionSummary,
 )
 from src.web.routers.trash_router import UNDO_HEADER, invalidate_trash_views
 
@@ -248,6 +254,8 @@ async def replace_skill_archive(
         raise _not_found(exc) from exc
     except SkillArchiveError as exc:
         raise _rejected(exc) from exc
+    except SkillVersionLimitError as exc:
+        raise _version_limit(exc) from exc
     return {"skill": skill, "warnings": skill["format_warnings"]}
 
 
@@ -272,3 +280,111 @@ async def delete_skill(
     response.status_code = status.HTTP_204_NO_CONTENT
     response.headers[UNDO_HEADER] = operation_id
     return response
+
+
+def _version_limit(exc: SkillVersionLimitError) -> HTTPException:
+    return HTTPException(status_code=exc.http_status, detail=exc.to_detail())
+
+
+@router.get(
+    "/{skill_id}/versions",
+    response_model=list[SkillVersionSummary],
+    summary="List a skill's versions",
+    responses=_ERROR_RESPONSES,
+)
+async def list_skill_versions(
+    skill_id: int,
+    user: User | None = Depends(get_optional_api_user),
+):
+    """Version history, newest first. Skills without history return ``[]``."""
+    try:
+        return _service().list_versions(skill_id, user)
+    except SkillLookupError as exc:
+        raise _not_found(exc) from exc
+
+
+@router.get(
+    "/{skill_id}/versions/{version_number}",
+    response_model=SkillVersionDetailResponse,
+    summary="One skill version",
+    responses=_ERROR_RESPONSES,
+)
+async def get_skill_version(
+    skill_id: int,
+    version_number: int,
+    user: User | None = Depends(get_optional_api_user),
+):
+    """A version's metadata, SKILL.md text and file list."""
+    try:
+        return _service().get_version_detail(skill_id, version_number, user)
+    except SkillLookupError as exc:
+        raise _not_found(exc) from exc
+
+
+@router.get(
+    "/{skill_id}/versions/{version_number}/files/{path:path}",
+    response_model=SkillFileContentResponse,
+    summary="Text preview of one file in a version",
+    responses=_ERROR_RESPONSES,
+)
+async def get_skill_version_file(
+    skill_id: int,
+    version_number: int,
+    path: str,
+    user: User | None = Depends(get_optional_api_user),
+):
+    """Text of one file as it was at this version, cut to the preview limit."""
+    try:
+        return _service().get_version_file_preview(skill_id, version_number, path, user)
+    except SkillLookupError as exc:
+        raise _not_found(exc) from exc
+
+
+@router.get(
+    "/{skill_id}/versions/{version_number}/download",
+    summary="Export one skill version as a zip archive",
+    responses=_ERROR_RESPONSES,
+)
+async def download_skill_version(
+    skill_id: int,
+    version_number: int,
+    user: User | None = Depends(get_optional_api_user),
+):
+    """Standard-layout ``<skill-id>.zip`` of that version, built per request."""
+    try:
+        export = _service().export_version(skill_id, version_number, user)
+    except SkillLookupError as exc:
+        raise _not_found(exc) from exc
+    return StreamingResponse(
+        _iter_and_close(export.archive),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{export.identifier}.zip"',
+            "Content-Length": str(export.size),
+        },
+    )
+
+
+@router.post(
+    "/{skill_id}/versions/{version_number}/restore",
+    response_model=SkillDetailResponse,
+    summary="Restore a skill to a previous version",
+    responses={
+        **_ERROR_RESPONSES,
+        409: {"description": "Item is a prompt, version limit reached"},
+    },
+)
+@limiter.limit(write_limit)
+async def restore_skill_version(
+    skill_id: int,
+    version_number: int,
+    request: Request,
+    user: User = Depends(get_current_user_or_default),
+):
+    """Append-style restore: copy the version back and add a new version."""
+    try:
+        return _service().restore_version(skill_id, version_number, user)
+    except SkillLookupError as exc:
+        raise _not_found(exc) from exc
+    except SkillVersionLimitError as exc:
+        raise _version_limit(exc) from exc

@@ -589,8 +589,10 @@ def _call(api: SkillApi, method: str, path: str, headers: dict | None = None):
         "category_id",
         "session_id",
         "user_id",
+        "version_number",
     ):
         url = url.replace("{" + name + "}", "1")
+    url = url.replace("{path}", "SKILL.md")
     return api.client.request(method.upper(), url, headers=headers or {})
 
 
@@ -653,6 +655,10 @@ HIDDEN_ITEMS = {
     ("get", "/api/skills/{skill_id}/download"),
     ("get", "/api/skills/{skill_id}/files/content"),
     ("get", "/api/skills/{skill_id}/files/raw"),
+    ("get", "/api/skills/{skill_id}/versions"),
+    ("get", "/api/skills/{skill_id}/versions/{version_number}"),
+    ("get", "/api/skills/{skill_id}/versions/{version_number}/download"),
+    ("get", "/api/skills/{skill_id}/versions/{version_number}/files/{path}"),
 }
 
 QUERIES = {

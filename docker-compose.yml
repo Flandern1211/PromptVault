@@ -150,6 +150,7 @@ services:
       - SKILL_MAX_COMPRESSION_RATIO
       - SKILL_TEXT_PREVIEW_BYTES
       - SKILL_MAX_SKILL_MD_BYTES
+      - SKILL_MAX_VERSIONS
       - USE_VITE_ASSETS
     restart: always
     security_opt:
