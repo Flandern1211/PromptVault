@@ -24,7 +24,7 @@ if [[ "$MODE" != "deploy" && "$MODE" != "rollback" ]]; then
     echo "       $0 rollback" >&2
     exit 2
 fi
-for command in docker tar gzip sha256sum; do
+for command in docker tar gzip sha256sum timeout; do
     command -v "$command" >/dev/null || die "Required command not found: $command"
 done
 [[ -f .env ]] || die ".env is required; restore the existing production file, never generate it here."
@@ -87,16 +87,20 @@ public_health_check() {
 }
 
 pull_image() {
-    local attempts=3 delay=5
+    local attempts="${PULL_ATTEMPTS:-3}"
+    local attempt_timeout="${PULL_ATTEMPT_TIMEOUT_SECONDS:-600}"
+    local delay="${PULL_RETRY_DELAY_SECONDS:-5}"
+    [[ "$attempts" =~ ^[1-9][0-9]*$ ]] || attempts=3
+    [[ "$attempt_timeout" =~ ^[1-9][0-9]*$ ]] || attempt_timeout=600
+    [[ "$delay" =~ ^[0-9]+$ ]] || delay=5
+    log "Image pull budget: $attempts attempt(s), ${attempt_timeout}s per attempt."
     for ((attempt = 1; attempt <= attempts; attempt++)); do
-        if docker pull "$IMAGE_REF"; then
-            docker image inspect "$IMAGE_REF" >/dev/null
-            return 0
+        if timeout --signal=TERM --kill-after=10 "${attempt_timeout}s" docker pull "$IMAGE_REF"; then
+            docker image inspect "$IMAGE_REF" >/dev/null && return 0
         fi
         if ((attempt < attempts)); then
-            log "Image pull failed (attempt $attempt/$attempts); retrying in ${delay}s."
+            log "Image pull failed or timed out (attempt $attempt/$attempts); retrying in ${delay}s."
             sleep "$delay"
-            delay=$((delay * 2))
         fi
     done
     return 1
@@ -149,7 +153,12 @@ rollback() {
     compose logs --no-color --tail=200 web || true
     exit 1
 }
+terminate_handler() {
+    log "Received termination signal during deployment; attempting safe rollback."
+    rollback
+}
 trap rollback ERR
+trap terminate_handler TERM INT HUP
 
 case "$MODE" in
     deploy)
