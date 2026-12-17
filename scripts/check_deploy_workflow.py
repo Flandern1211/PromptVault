@@ -65,6 +65,19 @@ def main() -> None:
     assert "PUBLIC_HEALTH_URL: http://43.142.161.220:7872/api/health" in workflow
     assert "--exclude='./data/backups/pre-deploy-*'" in script
     assert "public_health_check" in script
+    assert (
+        "timeout-minutes: 60" in workflow
+    ), "Deploy job timeout must cover retry budget"
+    assert "PULL_ATTEMPTS: '3'" in workflow
+    assert "PULL_ATTEMPT_TIMEOUT_SECONDS: '600'" in workflow
+    assert "PULL_RETRY_DELAY_SECONDS: '5'" in workflow
+    assert (
+        "timeout --signal=TERM --kill-after=10" in script
+    ), "Each image pull attempt must have a bounded timeout"
+    assert "trap terminate_handler TERM INT HUP" in script
+    assert (
+        "if: always()\n        run: |" in workflow
+    ), "Public health check must run even when deployment fails"
 
 
 if __name__ == "__main__":
