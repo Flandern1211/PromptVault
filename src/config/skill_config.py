@@ -18,6 +18,7 @@ Environment Variables:
         large entry (zip-bomb defence).
     SKILL_TEXT_PREVIEW_BYTES: Largest text excerpt returned by the viewer.
     SKILL_MAX_SKILL_MD_BYTES: Largest accepted ``SKILL.md``.
+    SKILL_MAX_VERSIONS: Largest number of stored versions per skill.
 """
 
 from functools import lru_cache
@@ -50,6 +51,7 @@ class SkillSettings(BaseSettings):
     max_compression_ratio: int = Field(default=100, gt=0)
     text_preview_bytes: int = Field(default=MEGABYTE, gt=0)
     max_skill_md_bytes: int = Field(default=MEGABYTE, gt=0)
+    max_versions: int = Field(default=50, gt=0)
 
 
 @lru_cache

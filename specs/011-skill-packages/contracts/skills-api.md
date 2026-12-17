@@ -108,6 +108,58 @@ Every 400 and 413 above also writes the audit event `skill.import.rejected` or `
 - **204** with an undo operation id in the `X-Undo-Operation-Id` response header (see 013). The skill, its package row and its files are moved to Trash, not removed; they are removed only by permanent deletion or the 30-day purge. Requires a valid token when auth is enabled (401 otherwise); owner or administrator only.
 - **Audit**: `skill.delete` with `lifecycle_action` (`trash`, `delete` or `purge`), `skill_identifier`, `file_count` and `total_bytes`. Restoring writes `skill.restore`.
 
+## Skill versions (added 2026-12-17)
+
+Every content-changing operation appends an immutable snapshot: import writes version 1, archive
+replacement appends the next version, and restore appends a new version too. Metadata edits never
+create versions. Existing skills without history get their pre-change state written as version 1
+before their first replacement (lazy backfill). Versions cannot be deleted.
+
+`semantic_version` is never accepted from a user: it is read from `SKILL.md` frontmatter
+`metadata.version` when it is a valid `MAJOR.MINOR.PATCH` value, otherwise the previous version's
+value carries forward (null when there never was one). `SKILL_MAX_VERSIONS` (default 50) caps how
+many versions one skill may hold.
+
+`SkillSummary` and `SkillDetail` gain `current_version_number` and `latest_semantic_version` (both
+null when the skill has no history yet).
+
+| HTTP | Code | When |
+|---|---|---|
+| 404 | `VERSION_NOT_FOUND` | Unknown version number for this skill |
+| 409 | `VERSION_LIMIT_REACHED` | Replacement or restore at the `SKILL_MAX_VERSIONS` cap; `detail` adds `limit` and `current` |
+
+### `GET /api/skills/{id}/versions` — version list (read access)
+
+- **200**: `[SkillVersionSummary]`, newest first, `[]` without history:
+  `{version_number, version_id, parent_version_number, semantic_version, author, message,
+  created_at, file_count, total_bytes, title, source_archive_name}`.
+
+### `GET /api/skills/{id}/versions/{n}` — one version (read access)
+
+- **200**: `SkillVersionSummary` plus `{description, skill_identifier, category_id, note, tags,
+  favorite, format_warnings, files_updated_at, skill_md, files: [SkillFileEntry], is_current,
+  can_restore}`. **404**: `VERSION_NOT_FOUND`.
+
+### `GET /api/skills/{id}/versions/{n}/files/{path}` — file preview in a version (read access)
+
+- **200**: same shape as `GET /api/skills/{id}/files/content`. **404**: `VERSION_NOT_FOUND` or
+  `FILE_NOT_FOUND`.
+
+### `GET /api/skills/{id}/versions/{n}/download` — version as a zip (read access)
+
+- **200**: standard-layout `application/zip` of that version, built per request. **404**:
+  `VERSION_NOT_FOUND`.
+
+### `POST /api/skills/{id}/versions/{n}/restore` — restore a version (owner only)
+
+- **200**: `SkillDetail` of the restored skill. The version's metadata and files are copied back
+  into the current tables and appended as the next version (history is never rewritten). A skill
+  in Trash is 404 until restored from Trash.
+- **Errors**: 404 `VERSION_NOT_FOUND`, 401 without a token, 404 for non-owners (including
+  administrators), 409 `VERSION_LIMIT_REACHED` at the cap.
+- **Audit**: `skill.version.restore` (`source_version`, `new_version`, `skill_identifier`,
+  `file_count`, `total_bytes`).
+
 ## Changes to existing endpoints
 
 | Endpoint | Change |

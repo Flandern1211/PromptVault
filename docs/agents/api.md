@@ -21,9 +21,15 @@ Full contract: [`specs/011-skill-packages/contracts/skills-api.md`](../../specs/
 - `GET /api/skills/{id}/files/raw?path=` — Exact bytes of one file (`attachment`, `nosniff`, `CSP: sandbox`)
 - `GET /api/skills/{id}/download` — `<skill-identifier>.zip` in the standard layout, built per request
 - `PATCH /api/skills/{id}` — Edit `title`, `category`, `tags`, `note`, `favorite` (never creates a version; other fields are 422)
-- `PUT /api/skills/{id}/archive` — Replace every file (all or nothing; title and user metadata are kept; `skill.replace` / `skill.replace.rejected`)
+- `PUT /api/skills/{id}/archive` — Replace every file (all or nothing; title and user metadata are kept; appends a new version; `skill.replace` / `skill.replace.rejected`; 409 `VERSION_LIMIT_REACHED` at `SKILL_MAX_VERSIONS` versions)
 - `DELETE /api/skills/{id}` — Permanent delete, 204 (`skill.delete`)
-- Access: owner only (404 for everyone else). Administrators can read, download and delete any skill but not edit or replace another user's. A prompt id on these endpoints is 409 `ITEM_IS_PROMPT`; a skill id on prompt-only endpoints (update, versions, revert, sharing, `copy-with-version`) is 409 `ITEM_IS_SKILL`
+- `GET /api/skills/{id}/versions` — Version history, newest first (`[]` until the skill has history). Import writes v1, archive replacement and restore each append one version; metadata edits do not. Existing skills get their pre-change state written as v1 before their first change (lazy backfill)
+- `GET /api/skills/{id}/versions/{n}` — One version: metadata, raw `skill_md`, file list, `is_current`, `can_restore`
+- `GET /api/skills/{id}/versions/{n}/files/{path}` — Text preview of one file as it was at that version
+- `GET /api/skills/{id}/versions/{n}/download` — That version as `<skill-identifier>.zip`
+- `POST /api/skills/{id}/versions/{n}/restore` — Append-style restore: copies the version's metadata and files back to the current tables and appends it as a new version; audit `skill.version.restore`; owner only; 409 `VERSION_LIMIT_REACHED` at the limit. Versions cannot be deleted
+- `semantic_version` is never submitted by a user: it comes from `SKILL.md` frontmatter `metadata.version` when valid, otherwise the previous version's value carries forward (null if there never was one)
+- Access: owner only (404 for everyone else). Administrators can read, download and delete any skill but not edit, replace or restore another user's. A prompt id on these endpoints is 409 `ITEM_IS_PROMPT`; a skill id on prompt-only endpoints (update, versions, revert, sharing, `copy-with-version`) is 409 `ITEM_IS_SKILL`
 
 ## Categorization
 
