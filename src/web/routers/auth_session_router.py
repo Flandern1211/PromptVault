@@ -54,7 +54,12 @@ from src.web.models.auth_responses import (
     TotpChallengeIssuedResponse,
     UserResponse,
 )
-from src.web.routers.auth_shared import get_auth_service, get_jwt_service
+from src.web.routers.auth_shared import (
+    clear_refresh_token_cookie,
+    get_auth_service,
+    get_jwt_service,
+    set_refresh_token_cookie,
+)
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -204,14 +209,8 @@ def login(
         )
 
         # Set refresh token cookie (7 days or 30 days with remember_me)
-        json_response.set_cookie(
-            key="refresh_token",
-            value=result["refresh_token"],
-            httponly=True,
-            secure=False,  # Set to True in production with HTTPS
-            samesite="lax",
-            max_age=refresh_max_age,
-            path="/api/auth",
+        set_refresh_token_cookie(
+            json_response, result["refresh_token"], refresh_max_age
         )
 
         return json_response
@@ -368,14 +367,8 @@ def exchange_2fa_challenge(
             max_age=refresh_max_age,
             path="/",
         )
-        json_response.set_cookie(
-            key="refresh_token",
-            value=result["refresh_token"],
-            httponly=True,
-            secure=False,  # Set to True in production with HTTPS
-            samesite="lax",
-            max_age=refresh_max_age,
-            path="/api/auth",
+        set_refresh_token_cookie(
+            json_response, result["refresh_token"], refresh_max_age
         )
 
         return json_response
@@ -559,14 +552,8 @@ def refresh(
         )
 
         # Set refresh token cookie with remaining session lifetime
-        json_response.set_cookie(
-            key="refresh_token",
-            value=result["refresh_token"],
-            httponly=True,
-            secure=False,  # Set to True in production with HTTPS
-            samesite="lax",
-            max_age=remaining_seconds,
-            path="/api/auth",
+        set_refresh_token_cookie(
+            json_response, result["refresh_token"], remaining_seconds
         )
 
         return json_response
@@ -686,7 +673,7 @@ def logout(
         }
     )
     json_response.delete_cookie(key="access_token", path="/")
-    json_response.delete_cookie(key="refresh_token", path="/api/auth")
+    clear_refresh_token_cookie(json_response)
     return json_response
 
 

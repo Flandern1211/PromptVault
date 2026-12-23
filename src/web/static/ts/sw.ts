@@ -129,7 +129,9 @@ async function precacheLibraryView(
 async function precacheShell(): Promise<void> {
   const cache = await caches.open(STATIC_CACHE);
   const pageResponse = await fetch('/');
-  if (!pageResponse.ok) {
+  // A signed-out visit redirects / to /auth/login; a redirected login page
+  // must never be cached as the app shell under "/".
+  if (!pageResponse.ok || pageResponse.redirected) {
     return;
   }
   await cache.put('/', pageResponse.clone());
@@ -208,7 +210,9 @@ async function networkFirst(request: Request, cacheName: string): Promise<Respon
   const cache = await caches.open(cacheName);
   try {
     const response = await fetch(request);
-    if (response.ok) {
+    // Never cache a followed redirect (e.g. an expired session's 302 to
+    // /auth/login) under the page address the user actually requested.
+    if (response.ok && !response.redirected) {
       await cache.put(request, response.clone());
     }
     return response;

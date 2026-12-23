@@ -29,7 +29,7 @@ from src.web.middleware.rate_limit import (
 )
 from src.web.models.auth_requests import RegisterRequest
 from src.web.models.auth_responses import TokenResponse, UserResponse
-from src.web.routers.auth_shared import get_auth_service
+from src.web.routers.auth_shared import get_auth_service, set_refresh_token_cookie
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -169,14 +169,8 @@ def register(
         )
 
         # Set refresh token cookie (7 days)
-        json_response.set_cookie(
-            key="refresh_token",
-            value=result["refresh_token"],
-            httponly=True,
-            secure=False,  # Set to True in production with HTTPS
-            samesite="lax",
-            max_age=register_cookie_max_age,
-            path="/api/auth",
+        set_refresh_token_cookie(
+            json_response, result["refresh_token"], register_cookie_max_age
         )
 
         # Set status code to 201 for successful registration

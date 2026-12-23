@@ -9,7 +9,7 @@ routers (registration / session / password / profile) can share one canonical
 set of service providers without duplication. Behavior is unchanged.
 """
 
-from fastapi import Depends
+from fastapi import Depends, Response
 from sqlalchemy.orm import Session
 
 from src.config.auth_config import AuthConfig
@@ -28,6 +28,38 @@ from src.services.auth.totp_encryption_service import TotpEncryptionService
 from src.services.auth.totp_policy_service import TotpPolicyService
 from src.services.auth.totp_service import TotpService
 from src.web.dependencies.auth import get_auth_config
+
+# ============================================================================
+# Auth Cookies
+# ============================================================================
+
+# The refresh cookie is scoped to "/" rather than "/api/auth" so server-rendered
+# page routes receive it: a live refresh session keeps the user signed in for
+# first paint even after the 15-minute access token has expired.
+REFRESH_TOKEN_COOKIE_PATH = "/"
+# Retained only to clear cookies issued by releases before the path change.
+LEGACY_REFRESH_TOKEN_COOKIE_PATH = "/api/auth"
+
+
+def set_refresh_token_cookie(response: Response, token: str, max_age: int) -> None:
+    """Set the refresh-token cookie on "/", dropping the legacy path-scoped one."""
+    response.delete_cookie(key="refresh_token", path=LEGACY_REFRESH_TOKEN_COOKIE_PATH)
+    response.set_cookie(
+        key="refresh_token",
+        value=token,
+        httponly=True,
+        secure=False,  # Set to True in production with HTTPS
+        samesite="lax",
+        max_age=max_age,
+        path=REFRESH_TOKEN_COOKIE_PATH,
+    )
+
+
+def clear_refresh_token_cookie(response: Response) -> None:
+    """Delete the refresh-token cookie on both the current and legacy paths."""
+    response.delete_cookie(key="refresh_token", path=REFRESH_TOKEN_COOKIE_PATH)
+    response.delete_cookie(key="refresh_token", path=LEGACY_REFRESH_TOKEN_COOKIE_PATH)
+
 
 # ============================================================================
 # Dependency Injection

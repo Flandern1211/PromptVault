@@ -51,12 +51,12 @@ from fastapi.templating import Jinja2Templates
 from src.config.auth_config import auth_settings
 from src.db.models.user import User
 from src.web.dependencies.auth import (
-    get_admin_user,
-    get_current_active_user,
-    get_editor_or_admin_or_bypass,
+    get_admin_page_user,
+    get_current_page_user,
+    get_editor_or_admin_page_or_bypass,
 )
 from src.web.dependencies.auth import (
-    has_valid_auth_cookie as _has_valid_auth_cookie,
+    has_valid_page_session as _has_valid_page_session,
 )
 from src.web.return_path import return_path_or_root
 from src.web.utils.i18n import localize_html, request_locale
@@ -169,7 +169,7 @@ async def login_page(request: Request):
     # Authenticated users should never get stuck on the login page when
     # navigating through browser history. Redirect them back to the app, to the
     # requested library page when ``next`` names one.
-    if _has_valid_auth_cookie(request):
+    if _has_valid_page_session(request):
         return RedirectResponse(
             url=return_path_or_root(request.query_params.get("next")),
             status_code=302,
@@ -266,7 +266,7 @@ async def reset_password_page(request: Request):
 
 
 @router.get("/auth/profile", response_class=HTMLResponse)
-async def profile_page(request: Request, user: User = Depends(get_current_active_user)):
+async def profile_page(request: Request, user: User = Depends(get_current_page_user)):
     """Serve the user profile page.
 
     This page is protected and requires authentication.
@@ -302,7 +302,7 @@ async def profile_page(request: Request, user: User = Depends(get_current_active
 
 @router.get("/profile", response_class=HTMLResponse)
 async def profile_page_alias(
-    request: Request, user: User = Depends(get_current_active_user)
+    request: Request, user: User = Depends(get_current_page_user)
 ):
     """Alias route for user profile page.
 
@@ -344,7 +344,7 @@ async def profile_page_alias(
 
 @router.get("/manage-categories", response_class=HTMLResponse)
 async def manage_categories_page(
-    request: Request, user: User | None = Depends(get_editor_or_admin_or_bypass)
+    request: Request, user: User | None = Depends(get_editor_or_admin_page_or_bypass)
 ):
     """Serve the category management page (editors and admins, or auth disabled)."""
     return localized_template_response(
@@ -356,7 +356,7 @@ async def manage_categories_page(
 
 @router.get("/manage-tags", response_class=HTMLResponse)
 async def manage_tags_page(
-    request: Request, user: User | None = Depends(get_editor_or_admin_or_bypass)
+    request: Request, user: User | None = Depends(get_editor_or_admin_page_or_bypass)
 ):
     """Serve the tag management page (editors and admins, or auth disabled)."""
     return localized_template_response(
@@ -431,7 +431,9 @@ async def backup_management_page(request: Request):
 
 
 @router.get("/admin/users", response_class=HTMLResponse)
-async def admin_users_page(request: Request, admin: User = Depends(get_admin_user)):
+async def admin_users_page(
+    request: Request, admin: User = Depends(get_admin_page_user)
+):
     """Serve the user management page.
 
     This page is protected and requires admin role.
@@ -466,7 +468,9 @@ async def admin_users_page(request: Request, admin: User = Depends(get_admin_use
 
 
 @router.get("/admin/sessions", response_class=HTMLResponse)
-async def admin_sessions_page(request: Request, admin: User = Depends(get_admin_user)):
+async def admin_sessions_page(
+    request: Request, admin: User = Depends(get_admin_page_user)
+):
     """Serve the session management page.
 
     This page is protected and requires admin role.
