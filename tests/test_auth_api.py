@@ -2120,7 +2120,12 @@ def test_password_reset_link_emails_disabled_by_default_flag():
 
 
 def test_smtp_configured_reset_request_sends_no_token_email_by_default(
-    auth_client, registered_user, test_user_credentials, test_db_session, monkeypatch, caplog
+    auth_client,
+    registered_user,
+    test_user_credentials,
+    test_db_session,
+    monkeypatch,
+    caplog,
 ):
     import smtplib
 
@@ -2467,7 +2472,10 @@ def test_temporary_password_can_open_profile_pages_and_change_password(
     assert auth_client.get("/api/auth/me", headers=headers).status_code == 401
     login = auth_client.post(
         "/api/auth/login",
-        json={"username_or_email": test_user_credentials["username"], "password": new_password},
+        json={
+            "username_or_email": test_user_credentials["username"],
+            "password": new_password,
+        },
     )
     assert login.status_code == 200, login.text
     assert login.json()["password_change_required"] is False
@@ -2483,9 +2491,7 @@ def test_temporary_password_can_logout(
     _access_token, refresh_token = _login_temporary_password_user(
         auth_client, test_db_session, test_user_credentials
     )
-    logout = auth_client.post(
-        "/api/auth/logout", json={"refresh_token": refresh_token}
-    )
+    logout = auth_client.post("/api/auth/logout", json={"refresh_token": refresh_token})
     assert logout.status_code == 200, logout.text
 
     # Refreshing a revoked session fails afterwards.

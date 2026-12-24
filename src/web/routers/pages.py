@@ -110,7 +110,9 @@ def localized_template_response(
     """
     preference = theme_preference_from_request(request, user)
     template_context = {**context, "theme_preference": preference}
-    response = templates.TemplateResponse(request, name, template_context, headers=headers)
+    response = templates.TemplateResponse(
+        request, name, template_context, headers=headers
+    )
     if user is not None and normalize_theme(getattr(user, "theme", None)) is not None:
         apply_theme_cookie(response, preference, request)
     localized = localize_html(

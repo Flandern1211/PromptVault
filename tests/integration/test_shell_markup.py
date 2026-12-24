@@ -318,4 +318,3 @@ def _ancestors(node: Node) -> Iterator[Node]:
     while current is not None:
         yield current
         current = current.parent
-

@@ -381,9 +381,7 @@ def enforce_totp_enrollment_policy(
     password_change_allowed = path in {
         "/api/auth/change-password",
         "/api/auth/logout",
-    } or (
-        request.method == "GET" and path in {"/profile", "/auth/profile"}
-    )
+    } or (request.method == "GET" and path in {"/profile", "/auth/profile"})
     if user.must_change_password and not password_change_allowed:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
