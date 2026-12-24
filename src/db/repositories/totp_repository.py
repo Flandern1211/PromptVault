@@ -18,6 +18,7 @@ from src.db.models.totp_credential import TotpCredential
 from src.db.models.totp_login_challenge import TotpLoginChallenge
 from src.db.models.totp_recovery_code import TotpRecoveryCode
 from src.db.models.totp_role_policy import TotpRolePolicy
+from src.db.repositories.user_repository import UserRepository
 
 
 class TotpRepository:
@@ -291,6 +292,10 @@ class TotpRepository:
         self.session.add(challenge)
         self.session.flush()
         return challenge
+
+    def lock_user_for_challenge_exchange(self, user_id: str) -> None:
+        """Order challenge exchange and session issuance with password recovery."""
+        UserRepository(self.session).lock_for_password_recovery(user_id)
 
     def get_valid_challenge(self, challenge_id: str) -> TotpLoginChallenge | None:
         """Get a login challenge if it is unconsumed and unexpired.

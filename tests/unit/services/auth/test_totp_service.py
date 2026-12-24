@@ -139,6 +139,9 @@ class FakeTotpRepository:
         self.challenges[challenge_id] = challenge
         return challenge
 
+    def lock_user_for_challenge_exchange(self, user_id: str) -> None:
+        """The in-memory repository has no concurrent transactions."""
+
     def get_valid_challenge(self, challenge_id):
         from datetime import UTC, datetime
 

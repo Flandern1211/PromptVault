@@ -72,6 +72,7 @@ def _run_roundtrip_body(cfg: Config, db_url: str) -> None:
     engine = sa.create_engine(db_url)
     Base.metadata.create_all(bind=engine)
     with engine.begin() as conn:
+        conn.execute(sa.text("ALTER TABLE users DROP COLUMN must_change_password"))
         conn.execute(sa.text("DROP TABLE prompt_shares"))
         conn.execute(sa.text("ALTER TABLE prompts DROP COLUMN legacy_public"))
     engine.dispose()

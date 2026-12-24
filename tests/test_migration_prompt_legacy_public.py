@@ -107,6 +107,7 @@ def _seed_pre_legacy_public_schema(db_url: str, cfg: Config) -> None:
     # already declares it (this feature's own addition), so drop it back off
     # the freshly created table — SQLite 3.35+ supports DROP COLUMN natively.
     with engine.begin() as conn:
+        conn.execute(sa.text("ALTER TABLE users DROP COLUMN must_change_password"))
         conn.execute(sa.text("ALTER TABLE prompts DROP COLUMN legacy_public"))
     engine.dispose()
     command.stamp(cfg, PRE_MIGRATION_REVISION)
