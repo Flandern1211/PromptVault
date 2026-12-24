@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import { expect, test } from '@playwright/test';
+import { expect, request as playwrightRequest, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { adminCredentials } from '../e2e/fixtures/auth';
@@ -27,10 +27,41 @@ const LIGHT_CANVAS = 'rgb(247, 248, 250)';
 
 test.use({ locale: 'en-US', trace: 'on', video: 'on' });
 
+async function patchAdminTheme(baseURL: string | undefined, theme: string): Promise<string> {
+  if (!baseURL) throw new Error('baseURL is required');
+  const api = await playwrightRequest.newContext({ baseURL });
+  try {
+    const login = await api.post('/api/auth/login', {
+      data: { username_or_email: adminCredentials.username, password: adminCredentials.password },
+    });
+    expect(login.ok(), 'admin API login failed').toBeTruthy();
+    const { access_token: token } = (await login.json()) as { access_token: string };
+    const headers = { Authorization: `Bearer ${token}` };
+    const current = await api.get('/api/auth/me', { headers });
+    expect(current.ok(), 'reading admin theme failed').toBeTruthy();
+    const previous = ((await current.json()) as { theme?: string }).theme ?? 'system';
+    const patched = await api.patch('/api/auth/me', { headers, data: { theme } });
+    expect(patched.ok(), 'updating admin theme failed').toBeTruthy();
+    return previous;
+  } finally {
+    await api.dispose();
+  }
+}
+
+let previousAdminTheme: string | undefined;
+
+test.afterEach(async ({ baseURL }) => {
+  if (previousAdminTheme !== undefined) {
+    await patchAdminTheme(baseURL, previousAdminTheme);
+    previousAdminTheme = undefined;
+  }
+});
+
 test('zh-CN first paint and navigation never flash English or the light canvas', async ({
   browser,
   baseURL,
 }) => {
+  previousAdminTheme = await patchAdminTheme(baseURL, 'dark');
   const context = await browser.newContext({ baseURL, locale: 'en-US' });
   const page = await context.newPage();
   const output = test.info().outputPath('first-paint-evidence');

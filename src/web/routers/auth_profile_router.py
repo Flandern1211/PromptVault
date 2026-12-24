@@ -11,7 +11,7 @@ behavior are unchanged.
 
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from src.db.models.user import User
 from src.services.auth.auth_service import AuthService
@@ -26,6 +26,7 @@ from src.web.models.auth_responses import (
     UserStatsResponse,
 )
 from src.web.routers.auth_shared import get_auth_service
+from src.web.utils.theme import apply_theme_cookie
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -89,6 +90,8 @@ router = APIRouter(
 )
 def update_profile(
     request_data: UpdateProfileRequest,
+    request: Request,
+    response: Response,
     current_user: User = Depends(get_current_active_user),
     auth_service: AuthService = Depends(get_auth_service),
 ) -> UserResponse:
@@ -116,6 +119,10 @@ def update_profile(
         logger.info(
             f"Profile updated for user: {current_user.username} (ID: {current_user.id})"
         )
+
+        # Keep the theme cookie in sync so the next page renders the saved
+        # preference before first paint, including after logout.
+        apply_theme_cookie(response, updated_user.theme, request)
 
         return UserResponse.model_validate(updated_user)
 

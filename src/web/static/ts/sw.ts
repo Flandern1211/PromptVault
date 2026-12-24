@@ -210,9 +210,17 @@ async function networkFirst(request: Request, cacheName: string): Promise<Respon
   const cache = await caches.open(cacheName);
   try {
     const response = await fetch(request);
+    const directives =
+      response.headers
+        .get('Cache-Control')
+        ?.toLowerCase()
+        .split(',')
+        .map((value) => value.trim()) ?? [];
     // Never cache a followed redirect (e.g. an expired session's 302 to
-    // /auth/login) under the page address the user actually requested.
-    if (response.ok && !response.redirected) {
+    // /auth/login) under the page address the user actually requested, or
+    // explicitly non-cacheable HTML (such as the theme-specific sign-in page).
+    const nonCacheablePage = isNavigationRequest(request) && directives.includes('no-store');
+    if (response.ok && !response.redirected && !nonCacheablePage) {
       await cache.put(request, response.clone());
     }
     return response;

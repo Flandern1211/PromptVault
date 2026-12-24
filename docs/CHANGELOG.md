@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Sign-in and other auth pages now paint the saved dark (or light) theme from the very first frame, including after logout or an expired session, and signing in no longer flips the login screen's background before navigating to the library. The top bar theme toggle also saves to the account and the server-readable theme cookie.
+
 - Desktop review follow-ups: rapid favourite clicks keep their own requested state, refreshed lists drop hidden bulk selections, list summaries no longer erase a loaded prompt body, offline summaries survive language changes, and Ctrl/Cmd+S saves the open prompt editor.
 
 - A prompt saved without a readable date shows “No date” in its row and gets its own “No date” band last, instead of being listed under “Older”.

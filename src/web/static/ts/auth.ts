@@ -416,7 +416,8 @@ async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
 
     if (response.ok && data.access_token && data.refresh_token) {
       storeAuthTokens(data.access_token, data.refresh_token, pendingRememberMe);
-      if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
+      // Persist the account theme for the target page without repainting the current screen.
+      if (data.user?.theme) window.storePromptVaultTheme?.(data.user.theme);
       showNotification(t('auth.login.twoFactorSuccess') || 'Login successful!', 'success');
       setTimeout(() => {
         window.location.href = returnPathFromSearch(window.location.search);
@@ -537,7 +538,8 @@ async function handleLoginSubmit(event: Event): Promise<void> {
         return;
       }
       storeAuthTokens(data.access_token, data.refresh_token, rememberMe);
-      if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
+      // Persist the account theme for the target page without repainting the current screen.
+      if (data.user?.theme) window.storePromptVaultTheme?.(data.user.theme);
 
       if (data.enrollment_required) {
         // Admin-enforced 2FA policy (US4): a session exists, but the user
@@ -700,7 +702,8 @@ async function handleRegisterSubmit(event: Event): Promise<void> {
       }
       localStorage.setItem('access_token', data.access_token);
       localStorage.setItem('refresh_token', data.refresh_token);
-      if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
+      // Persist the account theme for the target page without repainting the current screen.
+      if (data.user?.theme) window.storePromptVaultTheme?.(data.user.theme);
 
       showNotification(t('auth.register.success') || 'Registration successful!', 'success');
 
