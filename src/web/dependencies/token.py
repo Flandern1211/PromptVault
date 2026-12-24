@@ -368,14 +368,23 @@ def enforce_totp_enrollment_policy(
     different dependency. Paths in ``_TOTP_ENROLLMENT_EXEMPT_PATHS`` stay
     reachable so the user can finish enrolling.
 
+    Temporary-password accounts additionally reach GET /profile and
+    /auth/profile so they can see the password form context; every other
+    protected page or API still answers 403.
+
     Raises:
-        HTTPException: 403 when enrollment is required by policy but missing.
+        HTTPException: 403 when enrollment or a password change is required.
     """
     path = _auth_path(request)
-    if user.must_change_password and path not in {
+    # A user on a temporary password may open the self-service profile page
+    # (server-rendered context) and call change-password/logout, nothing else.
+    password_change_allowed = path in {
         "/api/auth/change-password",
         "/api/auth/logout",
-    }:
+    } or (
+        request.method == "GET" and path in {"/profile", "/auth/profile"}
+    )
+    if user.must_change_password and not password_change_allowed:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Change your temporary password before accessing this resource.",

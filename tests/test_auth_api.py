@@ -2391,6 +2391,111 @@ def test_local_operator_reset_restricts_access_until_password_change_and_enrollm
     assert login.json()["enrollment_required"] is True
 
 
+def _login_temporary_password_user(
+    auth_client, test_db_session, test_user_credentials
+) -> tuple[str, str]:
+    from src.db.models.user import User
+
+    user = test_db_session.query(User).one()
+    user.must_change_password = True
+    test_db_session.commit()
+    login = auth_client.post(
+        "/api/auth/login",
+        json={
+            "username_or_email": test_user_credentials["username"],
+            "password": test_user_credentials["password"],
+        },
+    )
+    assert login.status_code == 200, login.text
+    body = login.json()
+    assert body["password_change_required"] is True
+    return body["access_token"], body["refresh_token"]
+
+
+def test_temporary_password_can_open_profile_pages_and_change_password(
+    auth_client, registered_user, test_db_session, test_user_credentials
+):
+    from src.db.models.user import User
+    from src.web.routers import pages
+
+    # The auth_client fixture mounts only API auth routes; include the HTML
+    # pages router to exercise the real /profile and /auth/profile routes.
+    auth_client.app.include_router(pages.router)
+
+    old_password = test_user_credentials["password"]
+    access_token, _refresh_token = _login_temporary_password_user(
+        auth_client, test_db_session, test_user_credentials
+    )
+    headers = {"Authorization": f"Bearer {access_token}"}
+
+    for path in ("/profile", "/auth/profile"):
+        page = auth_client.get(path, headers=headers)
+        assert page.status_code == 200, page.text
+        assert b'id="change-password-form"' in page.content
+        assert b'id="current-password"' in page.content
+        assert b'id="user-username"' in page.content
+
+    # Other protected pages and APIs stay refused while on a temporary password.
+    assert auth_client.get("/manage-categories", headers=headers).status_code == 403
+    me = auth_client.get("/api/auth/me", headers=headers)
+    assert me.status_code == 403
+    assert me.headers["x-password-change-required"] == "true"
+    assert auth_client.get("/api/auth/sessions", headers=headers).status_code == 403
+    assert auth_client.get("/admin/users", headers=headers).status_code == 403
+
+    new_password = "SelfService-New-Pass123!"
+    changed = auth_client.post(
+        "/api/auth/change-password",
+        headers=headers,
+        json={
+            "old_password": old_password,
+            "new_password": new_password,
+            "confirm_new_password": new_password,
+        },
+    )
+    assert changed.status_code == 200, changed.text
+
+    test_db_session.expire_all()
+    user = test_db_session.query(User).one()
+    assert user.must_change_password is False
+    # Release the fixture session before later requests; in-memory SQLite is
+    # shared and teardown cannot roll back a connection closed by a request.
+    test_db_session.rollback()
+    test_db_session.close()
+
+    # Replacing a temporary password revokes its sessions; signing in with the
+    # new password restores normal access everywhere.
+    assert auth_client.get("/api/auth/me", headers=headers).status_code == 401
+    login = auth_client.post(
+        "/api/auth/login",
+        json={"username_or_email": test_user_credentials["username"], "password": new_password},
+    )
+    assert login.status_code == 200, login.text
+    assert login.json()["password_change_required"] is False
+    new_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    assert auth_client.get("/api/auth/me", headers=new_headers).status_code == 200
+    assert auth_client.get("/profile", headers=new_headers).status_code == 200
+    assert auth_client.get("/auth/profile", headers=new_headers).status_code == 200
+
+
+def test_temporary_password_can_logout(
+    auth_client, registered_user, test_db_session, test_user_credentials
+):
+    _access_token, refresh_token = _login_temporary_password_user(
+        auth_client, test_db_session, test_user_credentials
+    )
+    logout = auth_client.post(
+        "/api/auth/logout", json={"refresh_token": refresh_token}
+    )
+    assert logout.status_code == 200, logout.text
+
+    # Refreshing a revoked session fails afterwards.
+    refreshed = auth_client.post(
+        "/api/auth/refresh", json={"refresh_token": refresh_token}
+    )
+    assert refreshed.status_code == 401
+
+
 def test_concurrent_email_reset_submissions_only_one_can_change_password(tmp_path):
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
