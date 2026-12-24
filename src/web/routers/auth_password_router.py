@@ -19,6 +19,7 @@ from src.db.session import get_db
 from src.services.auth.auth_service import AuthService
 from src.services.auth.password_reset_service import PasswordResetService
 from src.services.exceptions import (
+    AccountLockedError,
     InvalidCredentialsError,
     PasswordPolicyError,
     RateLimitExceededError,
@@ -27,6 +28,7 @@ from src.services.exceptions import (
     TokenNotFoundError,
     UserNotFoundError,
 )
+from src.services.logging_service import logging_service
 from src.web.dependencies.auth import (
     get_client_ip,
     get_current_active_user,
@@ -114,6 +116,7 @@ def _mask_email(email: str) -> str:
         401: {
             "description": "Invalid current password or expired token",
         },
+        423: {"description": "Account locked"},
     },
 )
 def change_password(
@@ -151,12 +154,19 @@ def change_password(
             detail="Your password has been updated. All sessions remain active.",
         )
 
-    except InvalidCredentialsError as e:
-        logger.warning(
-            f"Password change failed - incorrect old password for user: {current_user.username}"
+    except (InvalidCredentialsError, AccountLockedError) as e:
+        logging_service.log_audit_event(
+            action="account.password_change_failed",
+            resource_type="user",
+            resource_id=current_user.id,
+            status="failure",
         )
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
+            status_code=(
+                status.HTTP_423_LOCKED
+                if isinstance(e, AccountLockedError)
+                else status.HTTP_401_UNAUTHORIZED
+            ),
             detail=e.user_message,
         ) from e
 

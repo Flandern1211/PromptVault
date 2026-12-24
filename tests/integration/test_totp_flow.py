@@ -357,6 +357,83 @@ class TestDisableAndRegenerateFlow:
             "recovery_codes": confirm_response.json()["recovery_codes"],
         }
 
+    @pytest.mark.parametrize(
+        ("method", "path", "audit_action", "success_status"),
+        [
+            ("POST", "/api/auth/2fa/disable", "2fa.disable_failed", 204),
+            (
+                "POST",
+                "/api/auth/2fa/recovery-codes/regenerate",
+                "2fa.recovery_codes_regenerate_failed",
+                200,
+            ),
+            (
+                "POST",
+                "/api/auth/change-password",
+                "account.password_change_failed",
+                200,
+            ),
+            ("DELETE", "/api/auth/me", "account.self_delete_failed", 204),
+        ],
+    )
+    def test_each_failed_reauth_counts_once_and_four_failures_allow_success(
+        self,
+        auth_client,
+        test_db_engine,
+        monkeypatch,
+        method,
+        path,
+        audit_action,
+        success_status,
+    ):
+        from unittest.mock import Mock
+
+        from sqlalchemy.orm import Session
+
+        from src.db.repositories.user_repository import UserRepository
+        from src.services.logging_service import logging_service
+
+        enrolled = self._register_and_enroll(auth_client)
+        audit = Mock(wraps=logging_service.log_audit_event)
+        monkeypatch.setattr(logging_service, "log_audit_event", audit)
+
+        password_field = "password"
+        if path.endswith("/change-password"):
+            password_field = "old_password"
+            credentials = {
+                "new_password": "NewSecureP@ssw0rd456",
+                "confirm_new_password": "NewSecureP@ssw0rd456",
+            }
+        else:
+            credentials = {"code": enrolled["recovery_codes"][0]}
+
+        for count in range(1, 5):
+            result = auth_client.request(
+                method,
+                path,
+                headers=enrolled["headers"],
+                json={**credentials, password_field: "WrongP@ssw0rd123"},
+            )
+            assert result.status_code == 401, result.text
+            with Session(test_db_engine) as session:
+                user = UserRepository(session).get_by_email_or_username(
+                    enrolled["username"]
+                )
+                assert user is not None
+                assert user.failed_login_attempts == count
+                assert user.locked_until is None
+            assert len(audit.call_args_list) == count
+            assert audit.call_args.kwargs["action"] == audit_action
+            assert audit.call_args.kwargs["status"] == "failure"
+
+        result = auth_client.request(
+            method,
+            path,
+            headers=enrolled["headers"],
+            json={**credentials, password_field: self.LOGIN_PASSWORD},
+        )
+        assert result.status_code == success_status, result.text
+
     def test_enroll_disable_login_shows_no_challenge(self, auth_client: TestClient):
         enrolled = self._register_and_enroll(auth_client)
         code = _next_window_code(enrolled["secret"])
