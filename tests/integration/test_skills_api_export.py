@@ -78,10 +78,11 @@ class TestDownload:
         assert first == second
 
     def test_round_trip_imports_again_without_warnings(
-        self, skill_api, skill_owner, imported
+        self, skill_api, skill_owner, skill_other, imported
     ):
         exported = _download(skill_api, skill_owner, imported["id"]).content
-        again = skill_api.import_zip(exported, skill_owner, filename="pdf-tools.zip")
+        # Identifiers are unique per owner, so re-import into another library.
+        again = skill_api.import_zip(exported, skill_other, filename="pdf-tools.zip")
         assert again.status_code == 201
         body = again.json()
         assert body["warnings"] == []

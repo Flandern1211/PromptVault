@@ -23,17 +23,21 @@ IMPORT_BUDGET_SECONDS = 1.0
 TRIALS = 3
 
 
-def _typical_skill() -> bytes:
-    """Under 1 MB and under 20 files, like a real skill."""
-    entries = [("typical/SKILL.md", bf.SKILL_MD_VALID.replace("pdf-tools", "typical"))]
+def _typical_skill(name: str = "typical") -> bytes:
+    """Under 1 MB and under 20 files, like a real skill.
+
+    ``name`` is the skill identifier; identifiers are unique per owner, so
+    repeated imports need distinct names.
+    """
+    entries = [(f"{name}/SKILL.md", bf.SKILL_MD_VALID.replace("pdf-tools", name))]
     entries += [
-        (f"typical/scripts/s{i}.py", f"# script {i}\n" + "x = 1\n" * 200)
+        (f"{name}/scripts/s{i}.py", f"# script {i}\n" + "x = 1\n" * 200)
         for i in range(8)
     ]
     entries += [
-        (f"typical/references/r{i}.md", "# ref\n" + "text " * 300) for i in range(6)
+        (f"{name}/references/r{i}.md", "# ref\n" + "text " * 300) for i in range(6)
     ]
-    entries.append(("typical/assets/blob.bin", bytes(range(256)) * 200))
+    entries.append((f"{name}/assets/blob.bin", bytes(range(256)) * 200))
     return bf.build_zip(entries)
 
 
@@ -57,11 +61,13 @@ def _best_of(trials: int, action) -> float:
 
 def test_typical_import_is_fast_on_the_server(skill_api, skill_owner):
     """SC-001: server-side import of a typical skill takes under 1 s."""
-    data = _typical_skill()
-    assert len(data) < 1024 * 1024
+    assert len(_typical_skill()) < 1024 * 1024
+    archives = iter([_typical_skill(f"typical-{i}") for i in range(TRIALS)])
 
     def _import():
-        response = skill_api.import_zip(data, skill_owner, filename="typical.zip")
+        response = skill_api.import_zip(
+            next(archives), skill_owner, filename="typical.zip"
+        )
         assert response.status_code == 201, response.text
 
     assert _best_of(TRIALS, _import) < IMPORT_BUDGET_SECONDS
