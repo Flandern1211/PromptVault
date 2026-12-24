@@ -358,6 +358,36 @@ def test_category_create_invalid_name(api_client, api_auth_headers):
     assert response.status_code == 422
 
 
+@pytest.mark.parametrize("kind", ["categories", "tags"])
+def test_clear_color_and_undo(api_client, api_auth_headers, kind):
+    base = f"/api/{kind}"
+    color = "#22c55e"
+    create = api_client.post(
+        base, headers=api_auth_headers, json={"name": "ClearColor", "color": color}
+    )
+    assert create.status_code == 201
+    item_id = create.json()["id"]
+    endpoint = f"{base}/{item_id}"
+
+    empty_update = api_client.put(endpoint, headers=api_auth_headers, json={})
+    assert empty_update.status_code == 422
+
+    update = api_client.put(endpoint, headers=api_auth_headers, json={"color": None})
+    assert update.status_code == 200
+    assert update.json()["color"] is None
+
+    def stored_color():
+        response = api_client.get(f"{base}/manage", headers=api_auth_headers)
+        assert response.status_code == 200
+        return next(
+            item["color"] for item in response.json()["items"] if item["id"] == item_id
+        )
+
+    assert stored_color() is None
+    assert api_client.post(f"{base}/undo", headers=api_auth_headers).status_code == 200
+    assert stored_color().lower() == color
+
+
 def test_category_undo_update(api_client, api_auth_headers):
     create = api_client.post(
         "/api/categories",
