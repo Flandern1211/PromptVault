@@ -81,8 +81,14 @@ class CategoryRepository(BaseRepository[Category]):
                 raise
             return category
 
-    def list_all_with_counts(self) -> Sequence[Any]:
+    def list_all_with_counts(
+        self, visible_to_user_id: str | None = None
+    ) -> Sequence[Any]:
         """Get all categories with prompt counts.
+
+        Args:
+            visible_to_user_id: Count only prompts this user may see
+                (None = every prompt)
 
         Returns:
             List of tuples (category, prompt_count) ordered by name
@@ -90,12 +96,16 @@ class CategoryRepository(BaseRepository[Category]):
         from sqlalchemy import func
 
         from src.db.models import Prompt
+        from src.db.repositories.prompt_repository import PromptRepository
 
+        visible = PromptRepository(self.session).visible_ids_subquery(
+            visible_to_user_id
+        )
         results = (
             self.session.query(Category, func.count(Prompt.id).label("prompt_count"))
             .outerjoin(
                 Prompt,
-                (Prompt.category_id == Category.id) & Prompt.trashed_at.is_(None),
+                (Prompt.category_id == Category.id) & Prompt.id.in_(visible),
             )
             .group_by(Category.id)
             .order_by(Category.name)

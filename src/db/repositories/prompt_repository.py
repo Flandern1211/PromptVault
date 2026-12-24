@@ -229,6 +229,19 @@ class PromptRepository(BaseRepository[Prompt]):
         q = self.active_query()
         return self._apply_visibility_filter(q, user_id, False).all()
 
+    def visible_ids_subquery(self, visible_to_user_id: str | None):
+        """Select the ids of active prompts the user may see.
+
+        Args:
+            visible_to_user_id: Scope as in ``_apply_visibility_filter``
+                (None means every active prompt)
+        """
+        return self._apply_visibility_filter(
+            self.session.query(Prompt.id).filter(Prompt.trashed_at.is_(None)),
+            visible_to_user_id,
+            False,
+        ).scalar_subquery()
+
     def _apply_visibility_filter(
         self,
         q,

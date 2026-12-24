@@ -44,7 +44,11 @@ from src.web.models.tag_category_responses import (
     OrphanPromptItem,
     OrphanPromptsResponse,
 )
-from src.web.routers.prompts_shared import check_prompt_ownership, owned_items_scope
+from src.web.routers.prompts_shared import (
+    check_prompt_ownership,
+    owned_items_scope,
+    prompt_visibility_scope,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +104,7 @@ async def list_categories_manage(
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)
-    results = category_repo.list_all_with_counts()
+    results = category_repo.list_all_with_counts(prompt_visibility_scope(user))
     items = [_category_response(category, count) for category, count in results]
     return CategoryListResponse(items=items)
 
