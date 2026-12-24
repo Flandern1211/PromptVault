@@ -6,8 +6,19 @@
 4. Frontend changes: run `npm run typecheck` (TypeScript changes are not live until compiled) and `npm run lint`.
    For changes to visible or announced text, complete the [internationalization checks](frontend.md#internationalization) before considering the work done.
 5. Run relevant tests (`make test`, or a targeted `python3 -m pytest`/`npm run test:unit` — see [testing.md](testing.md)) before considering the change done.
-6. Update `CHANGELOG.md` with user-facing changes.
+6. Complete the [changelog check](#changelog-check) before opening or marking the PR ready.
 7. For sharing/validation changes: keep `docs/API_VALIDATION_AND_MONITORING.md` and `docs/VALIDATION_TEST_CHECKLIST.md` aligned, and verify client/server validation parity plus `/api/validation/stats` monitoring.
+
+## Changelog check
+
+For each user- or operator-facing change, add an entry to [Unreleased](../CHANGELOG.md#unreleased)
+under the appropriate heading. Describe what changes for the reader and include the issue number
+when available. API behavior and audit logging count even when the UI looks the same.
+
+Check the diff against the target branch before opening the PR, marking it ready, and merging it.
+If a required entry is missing, add it to the same PR and verify the updated head before merging.
+Internal-only changes may omit an entry. Record the reason in the PR description when the omission
+could be unclear to reviewers.
 
 ## Common Pitfalls
 
