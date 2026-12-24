@@ -222,8 +222,10 @@ Login responses carry `enrollment_required: true` when the user's role requires 
 | `/api/auth/me`              | GET    | Get profile                                                       | Yes  |
 | `/api/auth/me`              | PATCH  | Update profile                                                    | Yes  |
 | `/api/auth/me/stats`        | GET    | Get usage stats                                                   | Yes  |
-| `/api/auth/change-password` | POST   | Change password                                                   | Yes  |
+| `/api/auth/change-password` | POST   | Change password and revoke other sessions                         | Yes  |
 | `/api/auth/me`              | DELETE | Delete own account (REQ-AUTH-009) | Yes  |
+
+A password change keeps the session that submitted it. Replacing a temporary password or confirming a password reset revokes every session for the account.
 
 `DELETE /api/auth/me` request: current `password`, plus `code` (TOTP or recovery code) when 2FA is enabled. It returns `401` when re-authentication fails and a client error when the caller is the last active admin.
 

@@ -112,7 +112,8 @@ def _mask_email(email: str) -> str:
     Security Notes:
     - Requires valid access token
     - Current password verification prevents unauthorized changes
-    - Active sessions remain valid after password change
+    - Other sessions are revoked after a password change. Replacing a temporary
+      password revokes every session.
     - Consider forcing re-login for maximum security
     - Failed password verification counts toward login lockout
     """,
@@ -154,6 +155,7 @@ def change_password(
             user_id=current_user.id,
             old_password=request_data.old_password,
             new_password=request_data.new_password,
+            current_family_id=getattr(current_user, "family_id", None),
         )
 
         logger.info(
@@ -303,7 +305,7 @@ def request_password_reset(
     - Token is hashed before database lookup (SHA-256)
     - Single-use enforcement prevents replay attacks
     - Time-limited tokens prevent long-term abuse
-    - All active sessions remain valid (consider forcing logout)
+    - All active sessions are revoked
     - Password reset does not verify old password (by design)
     """,
     responses={

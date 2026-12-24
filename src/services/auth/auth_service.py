@@ -954,6 +954,8 @@ class AuthService:
         user_id: str,
         old_password: str,
         new_password: str,
+        *,
+        current_family_id: str | None = None,
     ) -> bool:
         """Change user password with verification.
 
@@ -961,6 +963,7 @@ class AuthService:
             user_id: User's UUID
             old_password: Current password for verification
             new_password: New password to set
+            current_family_id: Session family to preserve on a regular change
 
         Returns:
             True if password was changed successfully
@@ -974,7 +977,7 @@ class AuthService:
             - Old password must be verified
             - New password validated against policy
             - Password hash updated with timestamp
-            - All user sessions remain active (no forced logout)
+            - Other sessions are revoked, or all sessions for a temporary password
 
         Example:
             >>> auth_service.change_password(
@@ -1021,9 +1024,13 @@ class AuthService:
         # Hash and update password
         new_password_hash = self.password_service.hash_password(new_password)
         self.user_repo.update_password_hash(user_id, new_password_hash)
-        if temporary:
+        if temporary or current_family_id is None:
             self.session_repo.revoke_all_user_sessions(user_id)
-            TotpRepository(self.db).delete_user_login_challenges(user_id)
+        else:
+            self.session_repo.revoke_all_user_sessions(
+                user_id, except_family_id=current_family_id
+            )
+        TotpRepository(self.db).delete_user_login_challenges(user_id)
         self.db.commit()
 
         return True

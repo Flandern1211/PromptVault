@@ -224,21 +224,25 @@ class SessionRepository(BaseRepository[UserSession]):
             return True
         return False
 
-    def revoke_all_user_sessions(self, user_id: str) -> int:
-        """Revoke all sessions for a user.
+    def revoke_all_user_sessions(
+        self, user_id: str, *, except_family_id: str | None = None
+    ) -> int:
+        """Revoke a user's sessions, optionally preserving one family.
 
         Args:
             user_id: User's UUID
+            except_family_id: Session family to preserve
 
         Returns:
             Number of sessions revoked
         """
-        count = (
-            self.session.query(UserSession)
-            .filter(
-                and_(UserSession.user_id == user_id, UserSession.is_revoked == False)
-            )
-            .update({UserSession.is_revoked: True}, synchronize_session=False)
+        sessions = self.session.query(UserSession).filter(
+            UserSession.user_id == user_id, UserSession.is_revoked == False
+        )
+        if except_family_id is not None:
+            sessions = sessions.filter(UserSession.family_id != except_family_id)
+        count = sessions.update(
+            {UserSession.is_revoked: True}, synchronize_session=False
         )
         self.session.flush()
         return count
