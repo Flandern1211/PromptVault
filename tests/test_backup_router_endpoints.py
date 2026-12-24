@@ -960,12 +960,12 @@ class TestBackupListWithFilters:
         try:
             session.add(
                 Backup(
-                    id="b-daily-kind",
+                    id="b-full-kind",
                     backup_type="sqlite_copy",
-                    filename="daily.db",
-                    storage_path=os.path.join(temp_dir, "daily.db"),
+                    filename="full.db",
+                    storage_path=os.path.join(temp_dir, "full.db"),
                     succeeded=True,
-                    backup_kind="daily",
+                    backup_kind="full",
                 )
             )
             session.commit()
@@ -974,7 +974,7 @@ class TestBackupListWithFilters:
 
         resp = api_client.get(
             "/api/backups",
-            params={"kind": "daily"},
+            params={"kind": "full"},
             headers=api_admin_auth_headers,
         )
         assert resp.status_code == 200
