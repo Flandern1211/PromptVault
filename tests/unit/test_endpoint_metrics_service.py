@@ -42,6 +42,24 @@ def test_queue_overflow_and_confirmed_rollback(monkeypatch, caplog):
     assert repo.write.call_count == 2
 
 
+def test_failed_write_logs_the_underlying_cause(caplog):
+    repo = Mock()
+    collector = EndpointMetrics(repo)
+    collector.observe("GET", "/", 200, 1, 2000)
+    try:
+        raise RuntimeError("no such table: endpoint_metrics_minutes")
+    except RuntimeError as cause:
+        failure = RolledBackWrite()
+        failure.__cause__ = cause
+    repo.write.side_effect = [failure, failure]
+    assert not collector._flush()
+    record = next(
+        r for r in caplog.records if r.event == "endpoint_metrics.write_failed"
+    )
+    assert record.exc_info is not None
+    assert "no such table: endpoint_metrics_minutes" in caplog.text
+
+
 def test_unknown_commit_is_not_replayed_and_gap_is_carried_forward():
     repo = Mock()
     collector = EndpointMetrics(repo)

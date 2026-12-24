@@ -217,6 +217,7 @@ class EndpointMetrics:
                     else "outcome uncertain"
                 ),
                 len(batch),
+                exc_info=error,
                 extra={"event": "endpoint_metrics.write_failed"},
             )
             with self._lock:

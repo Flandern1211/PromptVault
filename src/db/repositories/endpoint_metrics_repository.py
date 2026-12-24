@@ -82,9 +82,9 @@ class EndpointMetricsRepository:
             raise RolledBackWrite
         try:
             connection = self.engine.connect()
-        except Exception:
+        except Exception as error:
             # Checkout and connection failures occur before a transaction exists.
-            raise RolledBackWrite from None
+            raise RolledBackWrite from error
         with connection.execution_options(**{METRICS_WRITE: True}) as conn:
             transaction = conn.begin()
             timeout_ms = WRITE_TIMEOUT_MS
@@ -133,9 +133,9 @@ class EndpointMetricsRepository:
                             max(histogram_count, minute_count) == EXPIRY_BATCH
                         )
                     check_budget()
-                except Exception:
+                except Exception as error:
                     transaction.rollback()
-                    raise RolledBackWrite from None
+                    raise RolledBackWrite from error
                 # A commit failure can mean the server committed but the reply was lost.
                 transaction.commit()
                 return more_expired
