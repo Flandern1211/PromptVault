@@ -312,7 +312,7 @@ async def update_prompt(
     category: str = Form(""),
     tags: str = Form(""),
     commit_message: str = Form("Edited"),
-    semantic_version: str = Form(""),
+    semantic_version: str | None = Form(None),
     user: User = Depends(get_current_user_or_default),
     db: Session = Depends(get_db),
 ):
@@ -325,7 +325,8 @@ async def update_prompt(
         category: New category
         tags: New tags (comma-separated)
         commit_message: Change note (optional, defaults to "Edited")
-        semantic_version: Optional semantic version label (MAJOR.MINOR.PATCH)
+        semantic_version: Optional semantic version label (MAJOR.MINOR.PATCH).
+            Omitted keeps the current label; present and empty clears it.
         user: Authenticated user
         db: Database session
 
@@ -404,7 +405,10 @@ async def update_prompt(
         "category_id": category_obj.id if category_obj else None,
         "updated_at": datetime.now(UTC),
     }
-    if validated_data.semantic_version is not None:
+    # "Omitted" keeps the stored label; "present but empty" clears it. FastAPI
+    # hands a blank form value to the handler as the default (None), the same as
+    # an absent field, so presence must be read from the parsed form itself.
+    if "semantic_version" in await request.form():
         update_fields["semantic_version"] = validated_data.semantic_version
 
     existing_prompt = prompt_repo.apply_update(
@@ -536,8 +540,9 @@ async def update_prompt_visibility(
 
     **Behavior:**
     - Deletes all specified prompts
-    - Returns statistics on successful and failed deletions
-    - Automatic backup is created (handled by service layer)
+    - Moves the whole selection to Trash in one transaction (all or nothing)
+    - Returns the Operation ID that undoes the selection
+    - Takes no backup: Trash is reversible
     """,
     responses={
         200: {"description": "Bulk deletion completed"},
@@ -556,19 +561,6 @@ async def bulk_delete_prompts(
     db: Session = Depends(get_db),
 ):
     """Move a complete selection to Trash in one transaction."""
-    backup_id = None
-    try:
-        from src.web import app as web_app
-
-        backup_service = getattr(web_app, "backup_service", None)
-        if backup_service:
-            backup_id = backup_service.create_backup(
-                "bulk_delete",
-                created_by=admin.username if admin else "anonymous",
-            )
-    except Exception:
-        logger.exception("Backup before moving a selection to Trash failed")
-
     try:
         operation_id = TrashService(db).move(body.prompt_ids, admin, binding)
     except InvalidTrashTargets as exc:
@@ -584,7 +576,6 @@ async def bulk_delete_prompts(
         "deleted_count": len(body.prompt_ids),
         "failed_count": 0,
         "failed_ids": [],
-        "backup_id": backup_id,
         "operation_id": operation_id,
     }
 

@@ -291,6 +291,12 @@ class ImportRequest(BaseModel):
         description="Validate imported data",
     )
 
+    @field_validator("mode", mode="before")
+    @classmethod
+    def normalize_mode_case(cls, v: object) -> object:
+        """Accept the mode in any letter case (``MERGE`` is ``merge``)."""
+        return v.strip().lower() if isinstance(v, str) else v
+
 
 class BackupCreateRequest(BaseModel):
     """Request model for creating a manual backup.

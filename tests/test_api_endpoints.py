@@ -8,6 +8,7 @@ Integration-style tests for FastAPI endpoints covering CRUD, filters, and import
 
 import io
 import json
+import sys
 from datetime import UTC
 
 import pytest
@@ -1539,15 +1540,22 @@ def test_bulk_delete_validation_too_many_ids(
     assert response.status_code == 422
 
 
-def test_bulk_delete_creates_backup(api_client_context, api_admin_auth_headers):
-    """Test that bulk deletion creates an automatic backup."""
+def test_bulk_delete_takes_no_backup(
+    api_client_context, api_admin_auth_headers, monkeypatch
+):
+    """Trash is reversible, so bulk delete takes no backup and returns no backup_id."""
+    from src.web import app as web_app
+
     client = api_client_context["client"]
     data_service = api_client_context["data_service"]
 
-    # Create test prompts
-    ids = []
-    for i in range(3):
-        prompt_id = data_service.add_new_prompt(
+    def unexpected_backup(*args, **kwargs):
+        pytest.fail("Bulk delete must not create a backup")
+
+    monkeypatch.setattr(web_app.backup_service, "create_backup", unexpected_backup)
+
+    ids = [
+        data_service.add_new_prompt(
             {
                 "title": f"Test Prompt {i}",
                 "prompt": f"Content {i}",
@@ -1555,9 +1563,9 @@ def test_bulk_delete_creates_backup(api_client_context, api_admin_auth_headers):
                 "tags": [],
             }
         )
-        ids.append(prompt_id)
+        for i in range(3)
+    ]
 
-    # Bulk delete
     response = client.request(
         "DELETE",
         "/api/prompts/bulk",
@@ -1568,8 +1576,9 @@ def test_bulk_delete_creates_backup(api_client_context, api_admin_auth_headers):
     assert response.status_code == 200
     result = response.json()
     assert result["success"] is True
-    assert "backup_id" in result
-    assert result["backup_id"] is not None
+    assert result["deleted_count"] == 3
+    assert "backup_id" not in result
+    assert result["operation_id"]
 
 
 class TestImportExportAccessControl:
@@ -1606,6 +1615,61 @@ class TestImportExportAccessControl:
         )
         assert response.status_code == 403
         assert api_data_service.load_prompts() == before
+
+    @pytest.mark.parametrize("mode", ["bogus", "   ", "replace;"])
+    def test_invalid_mode_is_a_validation_error_before_anything_else(
+        self, api_client, api_data_service, api_auth_headers, monkeypatch, mode
+    ):
+        """An unknown mode is a 422 for everyone, not a 500 and not a 403.
+
+        The upload must not be inspected, read or written to a temp file.
+        """
+        # ``src.web.routers.import_export_router`` is the router object there.
+        router_module = sys.modules["src.web.routers.import_export_router"]
+
+        def untouched(*args, **kwargs):
+            pytest.fail("The upload must not be touched for an invalid mode")
+
+        monkeypatch.setattr(router_module, "validate_upload_file", untouched)
+        monkeypatch.setattr(router_module, "create_secure_temp_file", untouched)
+        before = api_data_service.load_prompts()
+
+        response = api_client.post(
+            "/api/import",
+            data={"mode": mode},
+            files=self.UPLOAD,
+            headers=api_auth_headers,
+        )
+
+        assert response.status_code == 422
+        body = response.json()
+        assert body["error"] == "Validation failed"
+        (detail,) = body["details"]
+        assert detail["loc"] == ["mode"]
+        for accepted in ("append", "merge", "replace"):
+            assert accepted in detail["msg"]
+        assert api_data_service.load_prompts() == before
+
+    @pytest.mark.parametrize("mode", ["merge", "MERGE", "Merge", " merge "])
+    def test_mode_is_case_insensitive(
+        self, api_client, api_data_service, api_auth_headers, mode
+    ):
+        response = api_client.post(
+            "/api/import",
+            data={"mode": mode},
+            files=self.UPLOAD,
+            headers=api_auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["mode"] == "merge"
+
+    @pytest.mark.parametrize("data", [{}, {"mode": ""}])
+    def test_omitted_or_empty_mode_appends(self, api_client, api_auth_headers, data):
+        response = api_client.post(
+            "/api/import", data=data, files=self.UPLOAD, headers=api_auth_headers
+        )
+        assert response.status_code == 200
+        assert response.json()["mode"] == "append"
 
     @pytest.mark.parametrize("mode", ["append", "merge"])
     def test_non_admin_sees_only_own_prompts_and_owns_imports(
