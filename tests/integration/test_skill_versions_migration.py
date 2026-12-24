@@ -30,7 +30,7 @@ PG_URL = os.environ.get("TEST_DATABASE_URL") or os.environ.get("DATABASE_URL", "
 PG_AVAILABLE = PG_URL.startswith("postgresql")
 REV_PRE_SKILLS = "d80fb5792dda"
 REV_VERSIONS = "a4c1e7d2b9f0"
-REV_BEFORE_VERSIONS = "57a329b71e60"
+REV_BEFORE_VERSIONS = "c9d0e1f2a3b4"
 
 
 def _alembic_config(db_url: str) -> Config:

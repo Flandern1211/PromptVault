@@ -18,7 +18,7 @@ the current state as version 1 before applying the change (lazy backfill).
 The downgrade drops both tables. No existing table is touched.
 
 Revision ID: a4c1e7d2b9f0
-Revises: 57a329b71e60
+Revises: c9d0e1f2a3b4
 Create Date: 2026-12-17
 
 """
@@ -30,7 +30,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = "a4c1e7d2b9f0"
-down_revision: Union[str, Sequence[str], None] = "57a329b71e60"
+down_revision: Union[str, Sequence[str], None] = "c9d0e1f2a3b4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

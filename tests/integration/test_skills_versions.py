@@ -364,7 +364,6 @@ class TestRestore:
             "scripts/fill.py",
             "references/sample.bin",
         }
-        assert detail["skill_md"] == bf.SKILL_MD_VALID
         assert detail["file_count"] == imported["file_count"]
         assert detail["title"] == "pdf-tools"
         # History is intact and v3 equals v1.
@@ -380,7 +379,7 @@ class TestRestore:
         v1 = skill_api.client.get(
             f"/api/skills/{skill_id}/versions/1", headers=skill_owner
         ).json()
-        assert v3["skill_md"] == v1["skill_md"]
+        assert v3["skill_md"] == v1["skill_md"] == bf.SKILL_MD_VALID
         assert [f["sha256"] for f in v3["files"]] == [f["sha256"] for f in v1["files"]]
         # The live download matches v1's download again.
         live_zip = skill_api.client.get(
