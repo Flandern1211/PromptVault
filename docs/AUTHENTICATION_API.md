@@ -308,7 +308,14 @@ Content-Type: application/json
 
 ### POST /api/auth/password-reset/request
 
-Request password reset email.
+Request password recovery.
+
+In this build password reset link emails are disabled
+(`PASSWORD_RESET_LINK_EMAILS_ENABLED` is `False`), so this endpoint does not
+create or send a password reset token by email, even when
+`PASSWORD_RESET_EMAIL_ENABLED=true` and SMTP are configured. Every valid request
+receives the account-neutral guidance below. Recovery is carried out by an
+administrator or a server operator running `scripts/recover_account.py`.
 
 #### Request
 
@@ -335,7 +342,7 @@ Content-Type: application/json
 
 ```json
 {
-  "message": "If an account with this email exists, a password reset link has been sent",
+  "message": "Email recovery is disabled for this instance. Contact your administrator or support team to recover your account.",
   "email": "a***@example.com"
 }
 ```
@@ -343,9 +350,13 @@ Content-Type: application/json
 **Notes**:
 
 - Email is partially masked to prevent user enumeration
-- Same response is returned whether email exists or not (security)
-- Reset token expires in 1 hour (configurable)
-- Rate limited to 3 requests per hour per email
+- Same status code and body are returned whether the address is registered or not, and whether SMTP is configured or not
+- No reset token is created or emailed in this build
+- Rate limited to 3 requests per hour by default, keyed separately by source address and by submitted email address
+
+Operator recovery with `scripts/recover_account.py reset-password USERNAME`
+sets a temporary password directly on the server and revokes existing sessions;
+it does not use an emailed reset link.
 
 **Error Responses**:
 
@@ -357,7 +368,10 @@ Content-Type: application/json
 
 ### POST /api/auth/password-reset/confirm
 
-Confirm password reset with token from email.
+Confirm password reset with a previously issued reset token. Note that because
+self-service reset link emails are disabled in this build, callers do not
+receive such a token from `/api/auth/password-reset/request`; accounts are
+recovered through `scripts/recover_account.py` instead.
 
 #### Request
 
@@ -378,7 +392,7 @@ Content-Type: application/json
 
 | Field                  | Type   | Required | Description                     |
 | ---------------------- | ------ | -------- | ------------------------------- |
-| `token`                | string | Yes      | Password reset token from email |
+| `token`                | string | Yes      | Previously issued reset token (not emailed by default) |
 | `new_password`         | string | Yes      | New password (must meet policy) |
 | `confirm_new_password` | string | Yes      | Must match new_password         |
 
@@ -1001,7 +1015,7 @@ Rate limits are enforced per IP address or user:
 | ------------------------------ | ---------- | ---------- | ------------------- |
 | `/auth/login`                  | 5 attempts | 15 minutes | Per IP address      |
 | `/auth/register`               | 3 attempts | 1 hour     | Per IP address      |
-| `/auth/password-reset/request` | 3 attempts | 1 hour     | Per email address   |
+| `/auth/password-reset/request` | 3 attempts | 1 hour     | Per source IP and submitted email |
 | All other endpoints            | No limit   | -          | Monitored for abuse |
 
 ### Rate Limit Headers

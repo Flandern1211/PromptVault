@@ -1465,18 +1465,31 @@ Before deploying to production:
 
 ## Password recovery
 
-Email recovery is disabled by default. Users can always find **Forgot password?**
-on the sign-in page. When email is disabled, that page directs them to their
-administrator or support team.
+Email password-reset links are disabled in this build. The application switch
+`PASSWORD_RESET_LINK_EMAILS_ENABLED` is `False`: the service never sends a
+password reset email containing a reset link, and the request endpoint
+`POST /api/auth/password-reset/request` does not create a reset token for email
+delivery. A token in a URL would reach web server access logs, browser navigation
+caching and scripts loaded on the reset page. Setting `PASSWORD_RESET_EMAIL_ENABLED=true`
+and SMTP values does not turn these emails on.
 
-Email password-reset links are turned off in this build: a reset token in a URL
-would reach access logs, browser navigation caching and scripts loaded on the
-reset page. Setting `PASSWORD_RESET_EMAIL_ENABLED=true` and SMTP values does not
-enable them. Instead, `POST /api/auth/password-reset/request` answers with
-guidance to contact the administrator or support team, and operators use the
-offline command below. `PASSWORD_RESET_EMAIL_ENABLED=true` and SMTP settings only
-enable non-token recovery notices (such as notifying a user that an admin reset
-their two-factor authentication).
+Users can still find **Forgot password?** on the sign-in page and submit an
+address. Note that the page currently shows its generic confirmation message
+rather than the API's guidance text (a known UI limitation). The API response
+from `POST /api/auth/password-reset/request` is an account-neutral JSON message
+telling the caller to contact their administrator or support team.
+
+Password recovery in this build is handled by an administrator or a server
+operator running `scripts/recover_account.py` (see Offline password recovery
+below). The operator command sets a temporary password: the user signs in with
+it, opens `/profile` or `/auth/profile` to change it (other protected pages and
+APIs stay restricted until they do), and then signs in again with the new
+password because replacing a temporary password revokes all sessions.
+
+`PASSWORD_RESET_EMAIL_ENABLED=true` and the SMTP settings below only enable
+non-token recovery notices, such as emailing an account's verified address that
+an administrator reset its two-factor authentication. Those notices contain no
+reset link and no token.
 
 The SMTP settings used by those notices are:
 
@@ -1489,7 +1502,9 @@ The SMTP settings used by those notices are:
 | `SMTP_USE_TLS`                          | `true` for STARTTLS, `false` for implicit TLS. Both verify the relay's certificate.              |
 | `SMTP_USERNAME`, `SMTP_PASSWORD`        | Relay credentials. Leave both empty for a trusted relay that permits unauthenticated submission. |
 | `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` | Sender accepted by the relay and optional display name                                           |
-| `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS`   | Link lifetime, 3600 seconds by default                                                           |
+
+`APP_BASE_URL` and `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS` apply to reset link URLs
+and tokens and are unused while link emails are disabled.
 
 Recreate the service to apply the environment. Configure the relay for the
 declared sender. Delivery of non-token notices is one attempt with an SMTP socket
@@ -1514,9 +1529,9 @@ accessing the app and then sign in again. If their role requires 2FA enrollment,
 sign-in guides them through enrollment after the password change. Use
 `--permanent` when recovering your own account, including the sole administrator.
 
-Both recovery methods revoke existing sessions and invalidate earlier reset
-links. The account's enrolled second factor remains required. Operator resets
-record the account ID and operator process UID in the audit log.
+Operator password resets revoke existing sessions and invalidate earlier
+unused reset tokens. The account's enrolled second factor remains required, and
+operator resets record the account ID and operator process UID in the audit log.
 
 ### Offline two-factor recovery
 
