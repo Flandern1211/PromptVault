@@ -9,6 +9,7 @@ search, filtering, and relationship management capabilities.
 """
 
 import logging
+import sqlite3
 import unicodedata
 from datetime import UTC, datetime
 from itertools import batched
@@ -16,7 +17,7 @@ from time import monotonic, sleep
 from typing import NamedTuple
 
 from sqlalchemy import false, func, or_, select, text
-from sqlalchemy.exc import OperationalError, ProgrammingError
+from sqlalchemy.exc import DBAPIError, OperationalError, ProgrammingError
 from sqlalchemy.orm import Session, joinedload
 
 from src.db.models import (
@@ -51,6 +52,31 @@ _LOCK_NOT_AVAILABLE = "55P03"
 # ``visible_to_user_id`` for a request with authentication on and no user: it
 # sees nothing. ``None`` already means "unscoped" (admin, authentication off).
 SIGNED_OUT_VIEWER = "__signed_out__"
+
+
+_PG_SYNTAX_ERROR_SQLSTATE = "42601"
+_SQLITE_FTS_SYNTAX_MARKERS = (
+    "syntax error",
+    "malformed match expression",
+    "unterminated string",
+    "no such column",  # an ``unknown:term`` column filter in an FTS5 query
+)
+
+
+def _fts_syntax_error_reason(exc: DBAPIError) -> str | None:
+    """Return the engine's message when ``exc`` is a query-syntax rejection.
+
+    ``None`` means the failure is something else (connection loss, missing
+    index, permissions) and must be logged as an error with its traceback.
+    """
+    original = exc.orig
+    if getattr(original, "sqlstate", None) == _PG_SYNTAX_ERROR_SQLSTATE:
+        return str(original).splitlines()[0]
+    if isinstance(original, sqlite3.OperationalError):
+        message = str(original)
+        if any(marker in message.lower() for marker in _SQLITE_FTS_SYNTAX_MARKERS):
+            return message
+    return None
 
 
 class RankedMatch(NamedTuple):
@@ -451,10 +477,20 @@ class PromptRepository(BaseRepository[Prompt]):
                 with self.session.begin_nested():
                     return self._fts_matches(query)
             return self._fts_matches(query)
-        except OperationalError, ProgrammingError:
-            logger.warning(
-                "FTS query failed; falling back to substring search", exc_info=True
-            )
+        except (OperationalError, ProgrammingError) as exc:
+            reason = _fts_syntax_error_reason(exc)
+            if reason is not None:
+                # An ordinary user query the engine cannot parse: expected, so
+                # one quiet line with no traceback.
+                logger.info(
+                    "FTS query not parseable; falling back to substring search: %s",
+                    reason,
+                )
+            else:
+                logger.error(
+                    "FTS query failed; falling back to substring search",
+                    exc_info=True,
+                )
             return None
 
     def _substring_query(

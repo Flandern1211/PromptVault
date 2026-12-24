@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from src.db.models import Category, Prompt, User
 from src.db.repositories.prompt_repository import PromptRepository
+from src.db.repositories.prompt_repository import logger as _repo_logger
 
 
 def _sqlite_has_fts5() -> bool:
@@ -565,6 +566,91 @@ class TestSearchPageConsistency:
         assert [p.title for p, _ in items] == ["Widget one"]
         # Session remains usable after the fallback.
         assert repo.count(query="widget") == 1
+
+    def test_unparseable_query_falls_back_with_one_quiet_line(
+        self, fts_dialect_matrix: Session, monkeypatch, caplog
+    ):
+        """#322: a query the engine rejects logs no traceback and still matches."""
+        import logging
+
+        from sqlalchemy.exc import OperationalError
+
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        _make_prompt(session, user, _make_category(session), title="Widget one")
+        session.commit()
+
+        repo = PromptRepository(session)
+
+        def reject(_query):
+            raise OperationalError(
+                "stmt", {}, sqlite3.OperationalError('fts5: syntax error near "\'"')
+            )
+
+        monkeypatch.setattr(repo, "_fts_matches", reject)
+        _repo_logger.disabled = False  # the FTS fixture runs alembic, which disables it
+        with caplog.at_level(logging.DEBUG, logger=_repo_logger.name):
+            _, total = repo.search_page(query="widget")
+
+        assert total == 1
+        records = [r for r in caplog.records if "FTS query" in r.getMessage()]
+        assert len(records) == 1
+        assert records[0].levelno == logging.INFO
+        assert records[0].exc_info is None
+        assert "syntax error" in records[0].getMessage()
+
+    def test_unexpected_fts_error_logs_error_with_traceback(
+        self, fts_dialect_matrix: Session, monkeypatch, caplog
+    ):
+        import logging
+
+        from sqlalchemy.exc import OperationalError
+
+        session = fts_dialect_matrix
+        user = _make_user(session)
+        _make_prompt(session, user, _make_category(session), title="Widget one")
+        session.commit()
+
+        repo = PromptRepository(session)
+
+        def boom(_query):
+            raise OperationalError("stmt", {}, Exception("connection reset"))
+
+        monkeypatch.setattr(repo, "_fts_matches", boom)
+        _repo_logger.disabled = False  # the FTS fixture runs alembic, which disables it
+        with caplog.at_level(logging.DEBUG, logger=_repo_logger.name):
+            _, total = repo.search_page(query="widget")
+
+        assert total == 1
+        records = [r for r in caplog.records if "FTS query failed" in r.getMessage()]
+        assert len(records) == 1
+        assert records[0].levelno == logging.ERROR
+        assert records[0].exc_info is not None
+
+    def test_syntax_error_classification(self):
+        import sqlite3
+
+        from sqlalchemy.exc import OperationalError
+
+        from src.db.repositories.prompt_repository import _fts_syntax_error_reason
+
+        class PgSyntax(Exception):
+            sqlstate = "42601"
+
+        class PgOther(Exception):
+            sqlstate = "08006"
+
+        syntax = OperationalError(
+            "s", {}, sqlite3.OperationalError('fts5: syntax error near "\'"')
+        )
+        assert _fts_syntax_error_reason(syntax) is not None
+        other = OperationalError("s", {}, sqlite3.OperationalError("disk I/O error"))
+        assert _fts_syntax_error_reason(other) is None
+        assert (
+            _fts_syntax_error_reason(OperationalError("s", {}, PgSyntax("bad\nx")))
+            == "bad"
+        )
+        assert _fts_syntax_error_reason(OperationalError("s", {}, PgOther("x"))) is None
 
     def test_unranked_and_case_sensitive_totals_match_rows(
         self, fts_dialect_matrix: Session
