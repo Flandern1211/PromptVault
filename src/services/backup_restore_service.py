@@ -309,14 +309,6 @@ class BackupRestoreService:
             backup_path = self._ensure_local_backup_file(backup_id, metadata)
             self._verify_checksum(backup_id, backup_path)
 
-            pre_restore_id = self._require_pre_restore_backup(
-                backup_id,
-                self._create_backup_fn(
-                    custom_name=f"pre_selective_restore_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}",
-                    created_by=created_by,
-                ),
-            )
-
             is_encrypted = metadata.get("is_encrypted", False)
             working_path = _maybe_decompress(backup_path)
             decompressed = working_path != backup_path
@@ -345,12 +337,29 @@ class BackupRestoreService:
                     os.remove(working_path)
 
             backup_map = {p["id"]: p for p in backup_prompts}
+
+            # Reject unknown IDs before touching anything, so a request that
+            # cannot restore them never creates a pre-restore backup.
+            unknown_ids = [pid for pid in prompt_ids if pid not in backup_map]
+            if unknown_ids:
+                raise BackupError(
+                    "Prompt IDs not found in backup: "
+                    + ", ".join(str(pid) for pid in unknown_ids),
+                    context={"backup_id": backup_id, "unknown_ids": unknown_ids},
+                    http_status=404,
+                )
+
+            pre_restore_id = self._require_pre_restore_backup(
+                backup_id,
+                self._create_backup_fn(
+                    custom_name=f"pre_selective_restore_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}",
+                    created_by=created_by,
+                ),
+            )
             restored_count = 0
 
             with get_db_session() as session:
                 for pid in prompt_ids:
-                    if pid not in backup_map:
-                        continue
                     bp = backup_map[pid]
                     existing = session.query(Prompt).filter_by(id=pid).first()
                     if bp.get("item_type") == "skill" or (

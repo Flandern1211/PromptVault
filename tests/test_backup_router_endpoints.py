@@ -249,6 +249,51 @@ class TestSelectiveRestore:
         data = resp.json()
         assert data["restored"] is True
 
+    def test_selective_restore_unknown_ids_returns_404(
+        self, api_client, api_admin_auth_headers, api_client_context
+    ):
+        temp_dir = api_client_context["temp_dir"]
+        backup_db_path = os.path.join(temp_dir, "backups", "selective_unknown.db")
+        conn = sqlite3.connect(backup_db_path)
+        conn.execute("""
+            CREATE TABLE prompts (
+                id INTEGER PRIMARY KEY, title TEXT, prompt TEXT,
+                note TEXT, favorite INTEGER, category_id INTEGER, semantic_version TEXT
+            )
+        """)
+        conn.execute(
+            "INSERT INTO prompts VALUES (1, 'Test', 'Content', NULL, 0, NULL, '1.0')"
+        )
+        conn.commit()
+        conn.close()
+
+        from src.db.session import SessionLocal
+
+        session = SessionLocal()
+        try:
+            session.add(
+                Backup(
+                    id="backup-selective-unknown",
+                    backup_type="sqlite_copy",
+                    filename="selective_unknown.db",
+                    storage_path=backup_db_path,
+                    succeeded=True,
+                )
+            )
+            session.commit()
+        finally:
+            session.close()
+
+        resp = api_client.post(
+            "/api/backups/backup-selective-unknown/restore",
+            headers=api_admin_auth_headers,
+            json={"prompt_ids": [999999]},
+        )
+        assert resp.status_code == 404
+        assert "999999" in resp.json()["error"]
+        listing = api_client.get("/api/backups", headers=api_admin_auth_headers)
+        assert "pre_selective_restore" not in listing.text
+
     def test_selective_restore_not_found(self, api_client, api_admin_auth_headers):
         resp = api_client.post(
             "/api/backups/nonexistent/restore",
