@@ -98,7 +98,8 @@ The purpose of this specification is to define:
 ### 3.1 Functional Requirements
 
 - **REQ-AUTH-001**: The system must support user registration with `username`, `email`, and `password`.
-- **REQ-AUTH-002**: The system must support user login and issue access & refresh tokens.
+  - Registration and admin user creation enforce case-insensitive username uniqueness and return HTTP 409 for duplicates. The database enforces the same rule on PostgreSQL and SQLite. An upgrade lists any conflicting usernames and stops until an administrator renames or removes accounts to resolve every conflict.
+- **REQ-AUTH-002**: The system must support user login and issue access & refresh tokens. Username login requires the exact stored casing. Email login continues to use the existing email lookup.
 - **REQ-AUTH-003**: The system must validate access tokens on every protected endpoint.
 - **REQ-AUTH-004**: The system must implement RBAC enforcing three roles: `viewer`, `editor`, `admin`.
 - **REQ-AUTH-005**: The system must enforce ownership and sharing: a non-admin user may access a prompt only if they own it, hold a share grant on it, or it is a legacy-public prompt (read only); modifying a prompt requires the permission level stated in §4.4. Admins hold owner-level access to every prompt.

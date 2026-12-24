@@ -57,7 +57,6 @@ from src.services.exceptions import (
     EmailAlreadyExistsError,
     InvalidCredentialsError,
     TotpReauthFailedError,
-    UsernameAlreadyExistsError,
 )
 from src.services.logging_service import logging_service
 from src.web.dependencies.auth import get_auth_config, require_role
@@ -360,7 +359,10 @@ async def create_user(
             f"username={request_data.username}, email={request_data.email} (race: already exists)",
         )
         if user_repo.username_exists(request_data.username):
-            raise UsernameAlreadyExistsError() from e
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Username '{request_data.username}' already exists",
+            ) from e
         raise EmailAlreadyExistsError() from e
 
     except Exception as e:
@@ -1007,6 +1009,7 @@ def reset_user_totp(
 
     verified_email = target.email if target.email_verified else None
     revoked_count = reset_account_totp(db, target)
+    users.unlock_account(user_id)
     db.commit()
     logging_service.log_audit_event(
         action="2fa.admin_reset",

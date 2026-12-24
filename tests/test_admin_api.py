@@ -502,6 +502,32 @@ def user_with_sessions(test_db_session_admin: Session) -> dict[str, Any]:
     }
 
 
+@pytest.mark.parametrize("case_variant", [False, True])
+def test_create_user_rejects_duplicate_username(
+    admin_client: TestClient,
+    admin_auth_headers: dict[str, str],
+    regular_user: dict[str, Any],
+    case_variant: bool,
+):
+    username = regular_user["username"]
+    if case_variant:
+        username = username.swapcase()
+    response = admin_client.post(
+        "/api/admin/users",
+        headers=admin_auth_headers,
+        json={
+            "username": username,
+            "email": "different@example.com",
+            "password": "SecureP@ssw0rd123",
+            "confirm_password": "SecureP@ssw0rd123",
+            "role": "viewer",
+        },
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == f"Username '{username}' already exists"
+
+
 # ============================================================================
 # TESTS: GET /api/admin/users - List Users
 # ============================================================================

@@ -216,14 +216,21 @@ class TestRegisterEndpoint:
         assert "id" in user
         assert "created_at" in user
 
+    @pytest.mark.parametrize("case_variant", [False, True])
     def test_register_duplicate_username(
-        self, auth_client: TestClient, registered_user: dict[str, Any]
+        self,
+        auth_client: TestClient,
+        registered_user: dict[str, Any],
+        case_variant: bool,
     ):
         """Test registration with duplicate username returns 409."""
+        username = registered_user["user"]["username"]
+        if case_variant:
+            username = username.swapcase()
         response = auth_client.post(
             "/api/auth/register",
             json={
-                "username": registered_user["user"]["username"],
+                "username": username,
                 "email": "different@example.com",
                 "password": "SecureP@ssw0rd123",
                 "confirm_password": "SecureP@ssw0rd123",
@@ -231,7 +238,10 @@ class TestRegisterEndpoint:
         )
 
         assert response.status_code == 409
-        assert "username" in response.json()["detail"].lower()
+        assert (
+            response.json()["detail"]
+            == "This username is already taken. Please choose another."
+        )
 
     def test_register_duplicate_email(
         self, auth_client: TestClient, registered_user: dict[str, Any]

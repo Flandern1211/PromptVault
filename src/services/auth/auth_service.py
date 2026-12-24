@@ -106,6 +106,7 @@ from jwt.exceptions import (
 from jwt.exceptions import (
     InvalidTokenError as JWTInvalidTokenError,
 )
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.config.auth_config import AuthConfig
@@ -284,18 +285,29 @@ class AuthService:
         # Hash password
         password_hash = self.password_service.hash_password(password)
 
-        # Create user
-        user = self.user_repo.create(
-            username=username,
-            email=email,
-            password_hash=password_hash,
-            role=role,
-            is_active=True,
-            email_verified=False,  # Require email verification
-        )
-
-        # Commit user creation
-        self.db.commit()
+        try:
+            user = self.user_repo.create(
+                username=username,
+                email=email,
+                password_hash=password_hash,
+                role=role,
+                is_active=True,
+                email_verified=False,
+            )
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            if self.user_repo.username_exists(username):
+                raise UsernameAlreadyExistsError(
+                    f"Username '{username}' is already taken",
+                    context={"username": username},
+                ) from exc
+            if self.user_repo.email_exists(email):
+                raise EmailAlreadyExistsError(
+                    f"Email '{email}' is already registered",
+                    context={"email": email},
+                ) from exc
+            raise
         self.db.refresh(user)
 
         # Generate tokens and create session

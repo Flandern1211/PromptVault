@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, String, false
+from sqlalchemy import DateTime, Index, String, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -61,6 +61,10 @@ class User(Base):
     username: Mapped[str] = mapped_column(
         String(100), unique=True, nullable=False, index=True
     )
+    __table_args__ = (
+        Index("uq_users_username_lower", func.lower(username), unique=True),
+    )
+
     display_name: Mapped[str | None] = mapped_column(String(200))
     email: Mapped[str] = mapped_column(
         String(255), unique=True, nullable=False, index=True

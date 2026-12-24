@@ -370,9 +370,19 @@ class TestLoginEnforcementFlow:
             json={"code": pyotp.TOTP(enrolled["secret"]).now()},
         ).json()
         assert reset(actor_headers).status_code == 401
+        with sessionmaker(bind=test_db_engine)() as session:
+            user = session.get(User, target_id)
+            user.failed_login_attempts = 5
+            user.locked_until = datetime.now(UTC) + timedelta(minutes=15)
+            session.commit()
+
         reset_result = reset(actor_headers, code=confirmation["recovery_codes"][0])
         assert reset_result.status_code == 200
         assert reset_result.json() == {"notification_sent": required}
+        with sessionmaker(bind=test_db_engine)() as session:
+            user = session.get(User, target_id)
+            assert user.failed_login_attempts == 0
+            assert user.locked_until is None
         if required:
             relay.send_message.assert_called_once()
             (notice,) = relay.send_message.call_args.args

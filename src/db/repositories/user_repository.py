@@ -8,7 +8,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from src.db.models.user import User
@@ -139,7 +139,7 @@ class UserRepository(BaseRepository[User]):
         return user
 
     def username_exists(self, username: str) -> bool:
-        """Check if username already exists.
+        """Check if username already exists, ignoring letter case.
 
         Args:
             username: Username to check
@@ -148,7 +148,9 @@ class UserRepository(BaseRepository[User]):
             True if username exists, False otherwise
         """
         return (
-            self.session.query(User).filter(User.username == username).first()
+            self.session.query(User)
+            .filter(func.lower(User.username) == func.lower(username))
+            .first()
             is not None
         )
 
