@@ -21,6 +21,7 @@ from src.services.backup_audit_service import BackupAuditService
 from src.web.dependencies.auth import get_admin_or_bypass
 from src.web.middleware.rate_limit import bulk_limit, expensive_limit, limiter
 from src.web.models import BackupCompressRequest, BackupCreateRequest
+from src.web.utils.validation import validation_error_details
 
 router = APIRouter(tags=["backups"])
 
@@ -134,7 +135,10 @@ async def create_manual_backup(
                 )
             return JSONResponse(
                 status_code=422,
-                content={"error": "Validation failed", "details": e.errors()},
+                content={
+                    "error": "Validation failed",
+                    "details": validation_error_details(e),
+                },
             )
         raise
 
@@ -317,7 +321,10 @@ async def compress_backups(
                 )
             return JSONResponse(
                 status_code=422,
-                content={"error": "Validation failed", "details": e.errors()},
+                content={
+                    "error": "Validation failed",
+                    "details": validation_error_details(e),
+                },
             )
         raise
 

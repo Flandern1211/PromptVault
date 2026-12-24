@@ -673,6 +673,15 @@ class TestExportEndpoints:
         assert len(response.content) > 0
         # Note: Secure temp files use randomized names, so we can't check /tmp path
 
+    @pytest.mark.parametrize("filename", ["a/b", 'a"b', "a\r\nb", "caf\u00e9"])
+    def test_export_rejects_unsafe_filename_with_422(self, api_client, filename):
+        response = api_client.post(
+            "/api/export",
+            data={"format": "csv", "filename": filename},
+        )
+        assert response.status_code == 422
+        assert response.json()["error"] == "Validation failed"
+
     def test_export_prompts_markdown(self, api_client):
         filename = "api_export_md"
         response = api_client.post(

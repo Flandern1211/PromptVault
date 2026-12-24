@@ -45,6 +45,7 @@ from src.web.dependencies.auth import get_user_or_bypass
 from src.web.middleware.rate_limit import expensive_limit, limiter
 from src.web.models import ExportFormat, ExportRequest, ImportMode, ImportRequest
 from src.web.routers.prompts_shared import prompt_visibility_scope
+from src.web.utils.validation import validation_error_details
 from src.web.validators import (
     create_secure_temp_file,
     get_file_extension_from_format,
@@ -262,7 +263,10 @@ async def export_prompts(
         )
         return JSONResponse(
             status_code=422,
-            content={"error": "Validation failed", "details": e.errors()},
+            content={
+                "error": "Validation failed",
+                "details": validation_error_details(e),
+            },
         )
     except Exception as e:
         if temp_file and os.path.exists(temp_file):
@@ -333,7 +337,10 @@ async def import_prompts(
         )
         return JSONResponse(
             status_code=422,
-            content={"error": "Validation failed", "details": e.errors()},
+            content={
+                "error": "Validation failed",
+                "details": validation_error_details(e),
+            },
         )
     except Exception as e:
         return JSONResponse(
