@@ -654,6 +654,65 @@ class TestExportEndpoints:
     def _signed_in_admin(self, api_client, api_admin_auth_headers):
         api_client.headers.update(api_admin_auth_headers)
 
+    @pytest.mark.parametrize(
+        ("format_name", "extension"),
+        [("json", "json"), ("csv", "csv"), ("markdown", "md")],
+    )
+    @pytest.mark.parametrize("legacy_label", [False, True])
+    def test_uncategorized_export_import_round_trip(
+        self, api_client, api_data_service, format_name, extension, legacy_label
+    ):
+        from src.db.models import Category, Prompt
+        from src.db.session import get_db_session
+
+        title = "Uncategorized round trip"
+        original_id = api_data_service.add_new_prompt(
+            {"title": title, "prompt": "Prompt body", "category": None}
+        )
+        with get_db_session() as session:
+            categories_before = {category.id for category in session.query(Category)}
+
+        response = api_client.post("/api/export", data={"format": format_name})
+        assert response.status_code == 200
+        content = response.content
+        if format_name == "json":
+            exported = response.json()
+            data = exported["prompts"][str(original_id)]["data"]
+            assert data["category"] is None
+            if legacy_label:
+                data["category"] = "No category"
+                content = json.dumps(exported).encode()
+        elif format_name == "csv":
+            assert b"Uncategorized round trip,Prompt body,,,,No,Yes" in content
+            if legacy_label:
+                content = content.replace(
+                    b"Uncategorized round trip,Prompt body,,,,No,Yes",
+                    b"Uncategorized round trip,Prompt body,,No category,,No,Yes",
+                )
+        else:
+            assert b"**Category:** \n" in content
+            if legacy_label:
+                content = content.replace(
+                    b"**Category:** \n", b"**Category:** No category\n"
+                )
+
+        response = api_client.post(
+            "/api/import",
+            data={"mode": "append"},
+            files={"file": (f"export.{extension}", content)},
+        )
+        assert response.status_code == 200
+        with get_db_session() as session:
+            imported = (
+                session.query(Prompt)
+                .filter(Prompt.title == title, Prompt.id != original_id)
+                .one()
+            )
+            assert imported.category_id is None
+            assert {
+                category.id for category in session.query(Category)
+            } == categories_before
+
     def test_export_prompts_csv(self, api_client):
         filename = "api_export_csv"
         response = api_client.post(

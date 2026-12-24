@@ -76,6 +76,15 @@ class PromptImportExportService:
         mode compares titles only against what ``visible_to_user_id`` can see.
         Authorizing Replace mode is the caller's responsibility.
         """
+        # Legacy exports used this exact name for Uncategorized prompts.
+        prompts = [
+            (
+                {**data, "category": None}
+                if data.get("category") in (None, "", "No category")
+                else data
+            )
+            for data in prompts
+        ]
         if mode == ImportMode.REPLACE:
             return self._replace_prompts(prompts, data_service, backup_service, user_id)
 
@@ -175,9 +184,7 @@ class PromptImportExportService:
                         "title": _csv_escape(data.get("title", "") or ""),
                         "prompt": _csv_escape(data.get("prompt", "") or ""),
                         "note": _csv_escape(data.get("note", "") or ""),
-                        "category": _csv_escape(
-                            data.get("category", "No category") or ""
-                        ),
+                        "category": _csv_escape(data.get("category") or ""),
                         "tags": _csv_escape(", ".join(data.get("tags", []))),
                         "favorite": "Yes" if data.get("favorite", False) else "No",
                         _CSV_ESCAPE_COLUMN: "Yes",
@@ -213,9 +220,7 @@ class PromptImportExportService:
                 for _prompt_id, prompt_info in prompts:
                     data = prompt_info["data"]
                     mdfile.write(f"# {data.get('title', 'Untitled')}\n\n")
-                    mdfile.write(
-                        f"**Category:** {data.get('category', 'No category')}\n"
-                    )
+                    mdfile.write(f"**Category:** {data.get('category') or ''}\n")
                     mdfile.write(f"**Tags:** {', '.join(data.get('tags', []))}\n")
                     mdfile.write(
                         f"**Favorite:** {'Yes' if data.get('favorite', False) else 'No'}\n\n"
@@ -280,7 +285,7 @@ class PromptImportExportService:
                             else []
                         )
 
-                        category = _csv_cell(row, "category", escaped) or "No category"
+                        category = _csv_cell(row, "category", escaped)
                         note = _csv_cell(row, "note", escaped)
 
                         prompts.append(
@@ -358,7 +363,7 @@ class PromptImportExportService:
                         "title": "",
                         "prompt": "",
                         "note": "",
-                        "category": "No category",
+                        "category": "",
                         "tags": [],
                         "favorite": False,
                     }

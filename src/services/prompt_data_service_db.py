@@ -269,7 +269,9 @@ class PromptDataService:
                 context={"data_file": self.data_file},
             ) from exc
 
-    def load_prompts(self, visible_to_user_id: str | None = None) -> dict[int, dict]:
+    def load_prompts(
+        self, visible_to_user_id: str | None = None, *, for_export: bool = False
+    ) -> dict[int, dict]:
         """Load prompts from database.
 
         Converts ORM objects to dict format for backward compatibility.
@@ -277,6 +279,7 @@ class PromptDataService:
         Args:
             visible_to_user_id: Only return prompts this user can see; None
                 returns every prompt.
+            for_export: Serialize Uncategorized prompts with a null category.
 
         Returns:
             Dict[int, Dict]: The loaded prompts in legacy format:
@@ -303,9 +306,11 @@ class PromptDataService:
                 result = {}
                 for prompt in prompts:
                     result[prompt.id] = self._prompt_to_dict(prompt)
+                    if for_export and prompt.category is None:
+                        result[prompt.id]["data"]["category"] = None
 
                 # Cache for next_id calculation (a partial view must not feed it)
-                if visible_to_user_id is None:
+                if visible_to_user_id is None and not for_export:
                     self._prompts_cache = result
 
                 logger.debug(
@@ -475,7 +480,11 @@ class PromptDataService:
 
         # Get or create category
         category_name = data.get("category", "No category")
-        category = category_repo.get_or_create(category_name)
+        category = (
+            category_repo.get_or_create(category_name)
+            if category_name is not None
+            else None
+        )
 
         # Get or create tags
         tag_names = data.pop("tags", [])
@@ -491,7 +500,7 @@ class PromptDataService:
         prompt = prompt_repo.create(
             title=data["title"],
             prompt=data["prompt"],
-            category_id=category.id,
+            category_id=category.id if category else None,
             note=data.get("note", ""),
             favorite=data.get("favorite", False),
             user_id=user.id if user else None,

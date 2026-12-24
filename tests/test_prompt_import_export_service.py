@@ -178,7 +178,7 @@ Basic Title,Basic Content,,,
 
         assert len(prompts) == 1
         assert prompts[0]["title"] == "Basic Title"
-        assert prompts[0]["category"] == "No category"
+        assert prompts[0]["category"] == ""
         assert prompts[0]["tags"] == []
         assert prompts[0]["favorite"] is False
 

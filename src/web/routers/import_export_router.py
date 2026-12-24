@@ -194,7 +194,7 @@ async def export_prompts(
         )
 
         scope = prompt_visibility_scope(user)
-        prompts = data_service.load_prompts(scope)  # prompts only: skills are excluded
+        prompts = data_service.load_prompts(scope, for_export=True)
         skills_excluded = _count_skills(scope)
         if validated_data.include_favorites:
             prompts = {
