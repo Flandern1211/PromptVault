@@ -2,14 +2,18 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Startup and shutdown lifecycle events for the PromptVault FastAPI app.
-
-Owns the session-cleanup scheduler's lifecycle so `app.py` doesn't need to
-know how it's constructed or torn down.
-"""
+"""Manage endpoint metrics, session cleanup, and backup scheduling at startup."""
 
 from fastapi import FastAPI
+from sqlalchemy import create_engine
+from sqlalchemy.pool import QueuePool
 
+from src.db.config import db_settings
+from src.db.repositories.endpoint_metrics_repository import (
+    WRITE_TIMEOUT_MS,
+    EndpointMetricsRepository,
+)
+from src.services.endpoint_metrics_service import EndpointMetrics
 from src.services.logging_service import logging_service
 
 logger = logging_service.get_logger(__name__)
@@ -21,6 +25,43 @@ def register_lifecycle_events(app: FastAPI) -> None:
     """Register startup/shutdown handlers that manage the session cleanup
     scheduler and load persisted backup schedule jobs.
     """
+
+    @app.on_event("startup")
+    async def startup_endpoint_metrics() -> None:
+        try:
+            # Give metrics their own small pool so application-pool contention
+            # cannot consume the writer's shutdown budget.
+            connect_args = (
+                {"timeout": WRITE_TIMEOUT_MS / 1000}
+                if db_settings.is_sqlite
+                else {
+                    "connect_timeout": 2,
+                    "options": f"-c lock_timeout=500 -c statement_timeout={WRITE_TIMEOUT_MS}",
+                }
+            )
+            metrics_engine = create_engine(
+                db_settings.sqlalchemy_url,
+                poolclass=QueuePool,
+                pool_size=2,
+                max_overflow=0,
+                pool_timeout=0.5,
+                connect_args=connect_args,
+                hide_parameters=True,
+            )
+            collector = EndpointMetrics(
+                EndpointMetricsRepository(metrics_engine), metrics_engine
+            )
+            collector.start()
+            app.state.endpoint_metrics = collector
+        except Exception:
+            logger.warning("Endpoint metrics initialization failed")
+
+    @app.on_event("shutdown")
+    async def shutdown_endpoint_metrics() -> None:
+        collector = getattr(app.state, "endpoint_metrics", None)
+        if collector is not None:
+            app.state.endpoint_metrics = None
+            await collector.close()
 
     @app.on_event("startup")
     async def startup_scheduler():

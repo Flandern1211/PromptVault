@@ -904,6 +904,14 @@ uvicorn src.web.app:app --host 0.0.0.0 --port 8003 --workers 4
 | `DATA_DIR`              | Data directory path                          | `./data`      |
 | `DISABLE_RATE_LIMITING` | Disable rate limiting (dev/test only)        | `false`       |
 
+`DB_SLOW_QUERY_THRESHOLD_MS` defaults to `500` milliseconds. Set it to `0` to
+disable slow-query logging.
+
+Slow database executions emit a `db.query.slow` warning with `duration_ms`,
+`threshold_ms`, `operation` and `outcome`. Timing covers the cursor execution
+and treats a cursor batch as one operation. Logs omit SQL text, bound
+parameters and exception details. Endpoint metrics writes are excluded.
+
 ### Skill Package Limits
 
 Skills are imported from `.zip` archives. The archive is read in memory and its entries are never extracted to disk; file contents are stored in the database, so they are part of every backup. These limits protect the server from oversized or malicious archives:

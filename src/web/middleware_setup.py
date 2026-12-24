@@ -23,6 +23,7 @@ from starlette.types import Scope
 
 from src.services.exceptions import PromptVaultException
 from src.services.logging_service import logging_service
+from src.web.middleware.endpoint_metrics import EndpointMetricsMiddleware
 from src.web.middleware.rate_limit import limiter, rate_limit_exceeded_handler
 from src.web.middleware.request_body_limit import RequestBodyLimitMiddleware
 from src.web.middleware.security_headers import SecurityHeadersMiddleware
@@ -249,9 +250,13 @@ def configure_middleware(app: FastAPI, record_validation_event) -> None:
             if os.getenv("ENV", "production") == "development":
                 content_type = response.headers.get("content-type", "")
                 if content_type.startswith("text/html"):
-                    response.headers["Cache-Control"] = (
-                        "no-store, no-cache, must-revalidate, max-age=0"
+                    directives = response.headers.get("Cache-Control", "").split(",")
+                    private = any(
+                        value.strip().lower() == "private" for value in directives
                     )
+                    response.headers["Cache-Control"] = (
+                        "private, " if private else ""
+                    ) + "no-store, no-cache, must-revalidate, max-age=0"
                     response.headers["Pragma"] = "no-cache"
                     response.headers["Expires"] = "0"
             response.headers["X-Request-ID"] = request_id
@@ -378,3 +383,5 @@ def configure_middleware(app: FastAPI, record_validation_event) -> None:
                 "errors": sanitized_errors,
             },
         )
+
+    app.add_middleware(EndpointMetricsMiddleware, routes=app.routes)
