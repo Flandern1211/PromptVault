@@ -25,6 +25,17 @@ logger = logging_service.get_logger(__name__)
 _session_cleanup_scheduler = None
 
 
+def _warn_if_db_echo_in_production() -> None:
+    if (
+        db_settings.DB_ECHO
+        and auth_settings.environment.strip().lower() == "production"
+    ):
+        logger.warning(
+            "DB_ECHO=true in production logs every SQL statement. "
+            "Set DB_ECHO=false and restart."
+        )
+
+
 def _warn_if_anonymous_database_has_users() -> None:
     if auth_settings.auth_enabled:
         return
@@ -54,7 +65,8 @@ def register_lifecycle_events(app: FastAPI) -> None:
     """
 
     @app.on_event("startup")
-    async def startup_anonymous_mode_check() -> None:
+    async def startup_configuration_checks() -> None:
+        _warn_if_db_echo_in_production()
         _warn_if_anonymous_database_has_users()
 
     @app.on_event("startup")
