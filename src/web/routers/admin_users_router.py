@@ -336,6 +336,16 @@ async def create_user(
         db.commit()
         db.refresh(new_user)
 
+        logging_service.log_audit_event(
+            action="user.create",
+            resource_type="user",
+            resource_id=new_user.id,
+            actor=admin.id,
+            role=new_user.role,
+            is_active=new_user.is_active,
+            email_verified=new_user.email_verified,
+        )
+
         # Log success
         _log_admin_action(
             admin.id,
@@ -520,26 +530,13 @@ async def update_user(
             detail="You cannot demote your own account",
         )
 
-    # Track what changed for logging
-    changes = []
-
-    # Update fields if provided
-    if update_data.role is not None:
-        old_role = user.role
-        user.role = update_data.role
-        changes.append(f"role: {old_role} -> {update_data.role}")
-
-    if update_data.is_active is not None:
-        old_active = user.is_active
-        user.is_active = update_data.is_active
-        changes.append(f"is_active: {old_active} -> {update_data.is_active}")
-
-    if update_data.email_verified is not None:
-        old_verified = user.email_verified
-        user.email_verified = update_data.email_verified
-        changes.append(
-            f"email_verified: {old_verified} -> {update_data.email_verified}"
-        )
+    changes = {}
+    for field in ("role", "is_active", "email_verified"):
+        new_value = getattr(update_data, field)
+        old_value = getattr(user, field)
+        if new_value is not None and new_value != old_value:
+            changes[field] = {"old": old_value, "new": new_value}
+            setattr(user, field, new_value)
 
     # Update timestamp
     user.updated_at = datetime.now(UTC)
@@ -547,6 +544,15 @@ async def update_user(
     # Commit changes
     db.flush()
     db.commit()
+
+    if changes:
+        logging_service.log_audit_event(
+            action="user.update",
+            resource_type="user",
+            resource_id=user_id,
+            actor=admin.id,
+            changes=changes,
+        )
 
     # Get session count
     session_count = session_repo.count_user_sessions(user.id, active_only=True)
@@ -557,7 +563,7 @@ async def update_user(
         admin.username,
         "UPDATE_USER",
         user_id,
-        f"username={user.username}, changes: {', '.join(changes)}",
+        f"username={user.username}, changes: {changes}",
     )
 
     return _user_to_detail_response(user, session_count)
@@ -644,8 +650,8 @@ async def delete_user(
             detail="You cannot delete the system account",
         )
 
-    # Store username for logging
     username = user.username
+    was_active = user.is_active
 
     # Revoke all user sessions
     revoked_count = session_repo.revoke_all_user_sessions(user_id)
@@ -654,6 +660,14 @@ async def delete_user(
         # Permanent deletion
         user_repo.delete(user_id)
         db.commit()
+
+        logging_service.log_audit_event(
+            action="user.delete",
+            resource_type="user",
+            resource_id=user_id,
+            actor=admin.id,
+            sessions_revoked=revoked_count,
+        )
 
         # Log admin action
         _log_admin_action(
@@ -672,6 +686,15 @@ async def delete_user(
         # Soft deletion (deactivate)
         user_repo.deactivate_account(user_id)
         db.commit()
+
+        logging_service.log_audit_event(
+            action="user.deactivate",
+            resource_type="user",
+            resource_id=user_id,
+            actor=admin.id,
+            sessions_revoked=revoked_count,
+            changes={"is_active": {"old": was_active, "new": False}},
+        )
 
         # Log admin action
         _log_admin_action(

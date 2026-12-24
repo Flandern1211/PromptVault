@@ -533,6 +533,73 @@ def test_create_user_rejects_duplicate_username(
 # ============================================================================
 
 
+def test_admin_user_lifecycle_audit_events(
+    admin_client, admin_auth_headers, admin_user, monkeypatch
+):
+    from unittest.mock import Mock, call
+
+    from src.services.logging_service import logging_service
+
+    audit = Mock()
+    monkeypatch.setattr(logging_service, "log_audit_event", audit)
+    password = "AuditP@ssw0rd123"
+    response = admin_client.post(
+        "/api/admin/users",
+        headers=admin_auth_headers,
+        json={
+            "username": "auditeduser",
+            "email": "audited@example.com",
+            "password": password,
+            "confirm_password": password,
+            "role": "admin",
+        },
+    )
+    assert response.status_code == 201
+    user_id = response.json()["id"]
+    url = f"/api/admin/users/{user_id}"
+    target = {
+        "resource_type": "user",
+        "resource_id": user_id,
+        "actor": admin_user["id"],
+    }
+
+    for _ in range(2):
+        response = admin_client.put(
+            url, headers=admin_auth_headers, json={"role": "viewer"}
+        )
+        assert response.status_code == 200
+    assert admin_client.delete(url, headers=admin_auth_headers).status_code == 200
+    assert (
+        admin_client.delete(
+            f"{url}?hard_delete=true", headers=admin_auth_headers
+        ).status_code
+        == 200
+    )
+    assert admin_client.delete(url, headers=admin_auth_headers).status_code == 404
+
+    assert audit.call_args_list == [
+        call(
+            action="user.create",
+            **target,
+            role="admin",
+            is_active=True,
+            email_verified=False,
+        ),
+        call(
+            action="user.update",
+            **target,
+            changes={"role": {"old": "admin", "new": "viewer"}},
+        ),
+        call(
+            action="user.deactivate",
+            **target,
+            sessions_revoked=0,
+            changes={"is_active": {"old": True, "new": False}},
+        ),
+        call(action="user.delete", **target, sessions_revoked=0),
+    ]
+
+
 class TestListUsers:
     """Test GET /api/admin/users endpoint."""
 

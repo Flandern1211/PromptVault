@@ -705,8 +705,14 @@ class TestChangePasswordEndpoint:
         auth_client: TestClient,
         auth_headers: dict[str, str],
         test_user_credentials: dict[str, str],
+        registered_user: dict[str, Any],
+        monkeypatch,
     ):
         """Test successful password change."""
+        from src.services.logging_service import logging_service
+
+        audit = Mock()
+        monkeypatch.setattr(logging_service, "log_audit_event", audit)
         new_password = "NewSecureP@ssw0rd456"
 
         response = auth_client.post(
@@ -723,6 +729,14 @@ class TestChangePasswordEndpoint:
         data = response.json()
         assert "message" in data
         assert "password changed" in data["message"].lower()
+
+        user_id = registered_user["user"]["id"]
+        audit.assert_called_once_with(
+            action="account.password_changed",
+            resource_type="user",
+            resource_id=user_id,
+            actor=user_id,
+        )
 
         # Verify can login with new password
         login_response = auth_client.post(

@@ -158,6 +158,13 @@ def change_password(
             current_family_id=getattr(current_user, "family_id", None),
         )
 
+        logging_service.log_audit_event(
+            action="account.password_changed",
+            resource_type="user",
+            resource_id=current_user.id,
+            actor=current_user.id,
+        )
+
         logger.info(
             f"Password changed successfully for user: {current_user.username} (ID: {current_user.id})"
         )
