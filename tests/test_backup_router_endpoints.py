@@ -344,9 +344,9 @@ class TestEncryptedRestore:
 
 class TestBackupSchedule:
     def test_get_schedule_returns_default_when_not_configured(
-        self, api_client, api_auth_headers
+        self, api_client, api_admin_auth_headers
     ):
-        resp = api_client.get("/api/backup-schedule", headers=api_auth_headers)
+        resp = api_client.get("/api/backup-schedule", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["id"] is None
@@ -443,15 +443,13 @@ class TestBackupSchedule:
         )
         assert resp.status_code in (401, 403)
 
-    def test_get_schedule_after_create(
-        self, api_client, api_admin_auth_headers, api_auth_headers
-    ):
+    def test_get_schedule_after_create(self, api_client, api_admin_auth_headers):
         api_client.put(
             "/api/backup-schedule",
             headers=api_admin_auth_headers,
             json={"frequency": "daily", "hour": 4, "minute": 15},
         )
-        resp = api_client.get("/api/backup-schedule", headers=api_auth_headers)
+        resp = api_client.get("/api/backup-schedule", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["frequency"] == "daily"
@@ -459,8 +457,8 @@ class TestBackupSchedule:
 
 
 class TestBackupEncryption:
-    def test_get_encryption_default(self, api_client, api_auth_headers):
-        resp = api_client.get("/api/backup-encryption", headers=api_auth_headers)
+    def test_get_encryption_default(self, api_client, api_admin_auth_headers):
+        resp = api_client.get("/api/backup-encryption", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["is_enabled"] is False
@@ -533,8 +531,8 @@ class TestBackupEncryption:
 
 
 class TestBackupProviders:
-    def test_list_providers_empty(self, api_client, api_auth_headers):
-        resp = api_client.get("/api/backup-providers", headers=api_auth_headers)
+    def test_list_providers_empty(self, api_client, api_admin_auth_headers):
+        resp = api_client.get("/api/backup-providers", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["providers"] == []
@@ -727,8 +725,8 @@ class TestTestBackupProvider:
 
 
 class TestBackupMonitoring:
-    def test_get_monitoring(self, api_client, api_auth_headers):
-        resp = api_client.get("/api/backup-monitoring", headers=api_auth_headers)
+    def test_get_monitoring(self, api_client, api_admin_auth_headers):
+        resp = api_client.get("/api/backup-monitoring", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert "total_backups" in data
@@ -743,26 +741,26 @@ class TestBackupMonitoring:
 
 
 class TestBackupAuditLog:
-    def test_get_audit_log_empty(self, api_client, api_auth_headers):
-        resp = api_client.get("/api/backup-audit-log", headers=api_auth_headers)
+    def test_get_audit_log_empty(self, api_client, api_admin_auth_headers):
+        resp = api_client.get("/api/backup-audit-log", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["entries"] == []
         assert data["total"] == 0
 
-    def test_get_audit_log_with_filters(self, api_client, api_auth_headers):
+    def test_get_audit_log_with_filters(self, api_client, api_admin_auth_headers):
         resp = api_client.get(
             "/api/backup-audit-log",
             params={"operation": "backup.create", "outcome": "success"},
-            headers=api_auth_headers,
+            headers=api_admin_auth_headers,
         )
         assert resp.status_code == 200
 
-    def test_get_audit_log_pagination(self, api_client, api_auth_headers):
+    def test_get_audit_log_pagination(self, api_client, api_admin_auth_headers):
         resp = api_client.get(
             "/api/backup-audit-log",
             params={"limit": 10, "offset": 0},
-            headers=api_auth_headers,
+            headers=api_admin_auth_headers,
         )
         assert resp.status_code == 200
 
@@ -1050,8 +1048,8 @@ class TestBackupStats:
         resp = api_client.get("/api/backups/stats")
         assert resp.status_code == 401
 
-    def test_get_stats_authenticated(self, api_client, api_auth_headers):
-        resp = api_client.get("/api/backups/stats", headers=api_auth_headers)
+    def test_get_stats_authenticated(self, api_client, api_admin_auth_headers):
+        resp = api_client.get("/api/backups/stats", headers=api_admin_auth_headers)
         assert resp.status_code == 200
 
 

@@ -551,6 +551,8 @@ BACKUP_READS = {
     ("get", "/api/backup-audit-log"),
 }
 
+ADMIN_ONLY_READS = {("get", "/api/validation/stats")}
+
 BACKUP_MANAGE = {
     ("get", "/api/backups/{backup_id}"),
     ("get", "/api/backups/{backup_id}/download"),
@@ -603,11 +605,26 @@ def test_every_backup_route_has_a_declared_access_level(api):
 
 
 @pytest.mark.parametrize("role", ["viewer", "editor"])
-def test_backup_information_is_readable_by_any_signed_in_user(api, role):
+def test_backup_information_is_for_admins_only(api, role):
     headers = api.make_user(f"authz-{role}-id", f"authz_{role}", role=role)
+
+    for method, path in sorted(BACKUP_READS | ADMIN_ONLY_READS):
+        assert _call(api, method, path, headers).status_code == 403, (method, path)
+
+
+def test_backup_information_is_readable_by_admins(api):
+    headers = api.make_user("authz-admin-id", "authz_admin", role="admin")
 
     for method, path in sorted(BACKUP_READS):
         assert _call(api, method, path, headers).status_code == 200, path
+    assert api.client.get("/backup-management", headers=headers).status_code == 200
+
+
+@pytest.mark.parametrize("role", ["viewer", "editor"])
+def test_backup_page_is_for_admins_only(api, role):
+    headers = api.make_user(f"authz-{role}-id", f"authz_{role}", role=role)
+
+    assert api.client.get("/backup-management", headers=headers).status_code == 403
 
 
 @pytest.mark.parametrize("role", ["viewer", "editor"])
@@ -640,7 +657,6 @@ PUBLIC = {
     ("post", "/api/auth/password-reset/request"),
     ("post", "/api/auth/password-reset/confirm"),
     ("get", "/api/health"),
-    ("get", "/api/validation/stats"),
     ("post", "/api/logs/frontend"),
 }
 

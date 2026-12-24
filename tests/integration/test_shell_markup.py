@@ -46,6 +46,8 @@ SETTINGS_PAGES = [
     "/auth/profile",
 ]
 ADMIN_PAGES = ["/admin/users", "/admin/sessions"]
+# Fetched as an administrator; the backup page is an administrator page too
+ADMIN_ONLY_PREFIXES = ("/admin/", "/backup-management")
 LIBRARY_PAGES = ["/"]
 SHELL_PAGES = LIBRARY_PAGES + SETTINGS_PAGES + ADMIN_PAGES
 
@@ -121,14 +123,14 @@ def parse(html: str) -> Node:
 def get_page(skill_api):
     """Return ``get_page(path)``: the parsed page and its raw HTML.
 
-    Admin pages are fetched as an admin, every other page as an editor (the
+    Admin and backup pages are fetched as an admin, every other page as an editor (the
     management pages require that role), both signed in for real (the profile and admin routes check the session).
     """
     user = skill_api.login("shell-user-id", "shell_user", role="editor")
     admin = skill_api.login("shell-admin-id", "shell_admin", role="admin")
 
     def _get(path: str) -> tuple[Node, str]:
-        headers = admin if path.startswith("/admin/") else user
+        headers = admin if path.startswith(ADMIN_ONLY_PREFIXES) else user
         response = skill_api.client.get(path, headers=headers, follow_redirects=False)
         assert response.status_code == 200, f"{path}: {response.status_code}"
         return parse(response.text), response.text
@@ -316,3 +318,4 @@ def _ancestors(node: Node) -> Iterator[Node]:
     while current is not None:
         yield current
         current = current.parent
+

@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
-from fastapi import Request
+from fastapi import Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
@@ -19,7 +19,7 @@ from src.services.backup_service_db import BackupService
 from src.services.logging_service import logging_service
 from src.services.prompt_data_service_db import PromptDataService
 from src.services.prompt_import_export_service import PromptImportExportService
-from src.web.dependencies.auth import has_valid_page_session
+from src.web.dependencies.auth import get_admin_or_bypass, has_valid_page_session
 from src.web.factory import create_app
 from src.web.middleware_setup import configure_middleware
 from src.web.models import FrontendLogEntry
@@ -129,7 +129,7 @@ async def api_health():
     }
 
 
-@app.get("/api/validation/stats")
+@app.get("/api/validation/stats", dependencies=[Depends(get_admin_or_bypass)])
 async def get_validation_stats():
     """Return validation monitoring snapshot."""
     if not validation_monitor:

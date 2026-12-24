@@ -1277,7 +1277,7 @@ class TestBackupManagementEndpoints:
     """Exercise backup and restore API coverage."""
 
     def test_backup_endpoints_flow(self, api_client, api_admin_auth_headers):
-        page = api_client.get("/backup-management")
+        page = api_client.get("/backup-management", headers=api_admin_auth_headers)
         assert page.status_code == 200
 
         create = api_client.post(

@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from src.db.models.user import User
 from src.services.backup_audit_service import BackupAuditService
-from src.web.dependencies.auth import get_admin_or_bypass, get_user_or_bypass
+from src.web.dependencies.auth import get_admin_or_bypass
 from src.web.middleware.rate_limit import bulk_limit, expensive_limit, limiter
 from src.web.models import BackupCompressRequest, BackupCreateRequest
 
@@ -51,7 +51,7 @@ def _get_backup_service():
     return _backup_service
 
 
-@router.get("/api/backups", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backups", dependencies=[Depends(get_admin_or_bypass)])
 async def get_backups(
     tag: str | None = None,
     start_date: str | None = None,
@@ -322,7 +322,7 @@ async def compress_backups(
         raise
 
 
-@router.get("/api/backups/stats", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backups/stats", dependencies=[Depends(get_admin_or_bypass)])
 async def get_backup_stats():
     """Get backup statistics."""
     service = _get_backup_service()
@@ -372,7 +372,7 @@ def download_backup(
     )
 
 
-@router.get("/api/backup-schedule", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backup-schedule", dependencies=[Depends(get_admin_or_bypass)])
 async def get_backup_schedule():
     """Get current backup schedule configuration."""
     from src.services.backup_scheduler_service import BackupSchedulerService
@@ -467,7 +467,7 @@ async def update_backup_schedule(request: Request):
     return result
 
 
-@router.get("/api/backup-encryption", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backup-encryption", dependencies=[Depends(get_admin_or_bypass)])
 async def get_encryption_config():
     """Get encryption configuration (never returns passphrase)."""
     from src.services.backup_encryption_service import BackupEncryptionService
@@ -528,7 +528,7 @@ async def update_encryption_config(request: Request):
         return result
 
 
-@router.get("/api/backup-providers", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backup-providers", dependencies=[Depends(get_admin_or_bypass)])
 async def list_backup_providers():
     """List configured cloud storage providers."""
     from src.services.backup_cloud_service import BackupCloudService
@@ -613,14 +613,14 @@ async def test_backup_provider(provider_id: str):
         return service.test_connectivity(provider)
 
 
-@router.get("/api/backup-monitoring", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backup-monitoring", dependencies=[Depends(get_admin_or_bypass)])
 async def get_backup_monitoring():
     """Get backup monitoring dashboard statistics."""
     service = BackupAuditService()
     return service.get_dashboard_stats()
 
 
-@router.get("/api/backup-audit-log", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backup-audit-log", dependencies=[Depends(get_admin_or_bypass)])
 async def get_backup_audit_log(
     operation: str | None = None,
     outcome: str | None = None,
