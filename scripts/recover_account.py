@@ -27,6 +27,12 @@ from src.services.exceptions import PasswordPolicyError
 from src.services.logging_service import logging_service
 
 
+def operator_uid() -> int:
+    """Return the POSIX operator uid, or -1 where the platform has none."""
+    getuid = getattr(os, "getuid", None)
+    return getuid() if getuid is not None else -1
+
+
 def reset_password(args: argparse.Namespace) -> int:
     with SessionLocal() as session:
         users = UserRepository(session)
@@ -57,7 +63,7 @@ def reset_password(args: argparse.Namespace) -> int:
         action="account.operator_password_reset",
         resource_type="user",
         resource_id=user_id,
-        operator_uid=os.getuid(),
+        operator_uid=operator_uid(),
         temporary=not args.permanent,
     )
     print("Password reset. Existing sessions and reset links were revoked.")
@@ -84,7 +90,7 @@ def reset_totp(args: argparse.Namespace) -> int:
             action="2fa.operator_reset",
             resource_type="user",
             resource_id=user_id,
-            operator_uid=os.getuid(),
+            operator_uid=operator_uid(),
             sessions_revoked=revoked_count,
         )
         notified = notify_totp_reset(auth_settings, verified_email)
