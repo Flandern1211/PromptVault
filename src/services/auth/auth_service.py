@@ -354,6 +354,9 @@ class AuthService:
         user = self.user_repo.get_by_email_or_username(username_or_email)
 
         if not user:
+            # SEC-AUTH-010: do the same Argon2 work as for an existing account,
+            # so response time does not reveal whether the identifier exists.
+            self.password_service.verify_dummy_password(password)
             raise InvalidCredentialsError(
                 f"User not found: {username_or_email}",
                 context={"identifier": username_or_email},
