@@ -234,3 +234,43 @@ class TestKeyFunctionJwtDecode:
         }
         request = StarletteRequest(scope)
         assert rl.get_rate_limit_key(request) == "ip:203.0.113.7"
+
+
+def test_multiple_budgets_emit_one_header_set(enable_rate_limiting, monkeypatch):
+    monkeypatch.setattr(rl, "create_redis_client", lambda: None)
+    limiter = rl.DynamicLimiter()
+    app = FastAPI()
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, rl.rate_limit_exceeded_handler)
+
+    def source_key(request: Request) -> str:
+        return request.headers["x-source"]
+
+    def address_key(request: Request) -> str:
+        return request.headers["x-address"]
+
+    @app.post("/reset")
+    @limiter.limit("1/minute", key_func=source_key, additional_key_funcs=(address_key,))
+    async def reset(request: Request):
+        return JSONResponse({"ok": True})
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/reset", headers={"x-source": "ip1", "x-address": "address1"}
+        )
+        assert response.status_code == 200
+        assert response.headers.get_list("X-RateLimit-Limit") == ["1"]
+        assert response.headers.get_list("X-RateLimit-Remaining") == ["0"]
+        assert len(response.headers.get_list("X-RateLimit-Reset")) == 1
+        assert (
+            client.post(
+                "/reset", headers={"x-source": "ip1", "x-address": "address2"}
+            ).status_code
+            == 429
+        )
+        assert (
+            client.post(
+                "/reset", headers={"x-source": "ip2", "x-address": "address1"}
+            ).status_code
+            == 429
+        )

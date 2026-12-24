@@ -30,6 +30,7 @@ def api_auth_headers(api_client_context) -> dict[str, str]:
     jwt_service = JWTService(auth_config.auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="api-test-user-id",
+        family_id="api-test-family",
         username="apiuser",
         email="api@example.com",
         role="editor",
@@ -87,6 +88,7 @@ def other_user_auth_headers(api_client_context) -> dict[str, str]:
     jwt_service = JWTService(auth_config.auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="api-other-user-id",
+        family_id="api-other-test-family",
         username="otheruser",
         email="other@example.com",
         role="editor",
@@ -524,6 +526,7 @@ def test_prompt_reads_resume_after_access_token_expires(
     )
     expired_token = JWTService(expired_config).generate_access_token(
         user_id="api-test-user-id",
+        family_id="api-test-family",
         username="apiuser",
         email="api@example.com",
         role="editor",

@@ -59,6 +59,7 @@ def client(api_client_context):
 
     token = JWTService(auth_config.auth_settings).generate_access_token(
         user_id="api-test-user-id",
+        family_id="api-test-family",
         username="apiuser",
         email="api@example.com",
         role="editor",

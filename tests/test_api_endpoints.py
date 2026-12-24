@@ -41,6 +41,7 @@ def api_auth_headers(api_client_context) -> dict[str, str]:
     # Generate access token for the test user created in api_client_context
     access_token = jwt_service.generate_access_token(
         user_id="api-test-user-id",
+        family_id="api-test-family",
         username="apiuser",
         email="api@example.com",
         role="editor",
@@ -106,6 +107,7 @@ def api_admin_auth_headers(api_client_context) -> dict[str, str]:
     jwt_service = JWTService(auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="api-admin-test-user-id",
+        family_id="api-admin-test-family",
         username="apiadmin",
         email="admin@example.com",
         role="admin",
