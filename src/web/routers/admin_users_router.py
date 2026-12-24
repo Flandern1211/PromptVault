@@ -460,7 +460,7 @@ async def get_user(
 
     **Security:**
     - Requires admin role
-    - Admin cannot deactivate themselves
+    - Admin cannot demote or deactivate themselves
     - All changes are audit logged
     - Password cannot be changed via this endpoint
 
@@ -493,7 +493,7 @@ async def update_user(
         UserDetailResponse with updated user information
 
     Raises:
-        HTTPException: 400 if trying to deactivate self, 404 if user not found
+        HTTPException: 400 if trying to demote or deactivate self, 404 if user not found
     """
     user_repo = UserRepository(db)
     session_repo = SessionRepository(db)
@@ -506,11 +506,16 @@ async def update_user(
             detail=f"User with ID {user_id} not found",
         )
 
-    # Prevent admin from deactivating themselves
     if user_id == admin.id and update_data.is_active is False:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="You cannot deactivate your own account",
+        )
+
+    if user_id == admin.id and update_data.role in ("viewer", "editor"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot demote your own account",
         )
 
     # Track what changed for logging

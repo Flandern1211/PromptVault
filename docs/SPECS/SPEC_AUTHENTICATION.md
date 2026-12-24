@@ -114,7 +114,7 @@ The purpose of this specification is to define:
   - *Implementation status: target behaviour, not yet available in the current release; delivered by separate work.*
 - **REQ-AUTH-010**: Admins must be able to list (with filtering and pagination), view, create, edit (role, active status, email-verified flag), deactivate, and delete user accounts, and to list and revoke any user's sessions or all sessions (see §4.2).
   - Deletion deactivates the account and revokes its sessions by default; permanent deletion requires an explicit request.
-  - An admin cannot deactivate or delete their own account, and the system user cannot be deleted.
+  - An admin cannot demote, deactivate, or delete their own account, and the system user cannot be deleted.
 - **REQ-AUTH-011**: Admins MAY be offered the option to transfer a user's prompts and skills to another user when deleting that user.
   - If provided, the delete operation accepts an optional target user, which must be active and different from the deleted user; the transfer and the deletion happen in one transaction and are audited.
   - If not provided, or when no target is given, owned prompts remain without an owner and stay manageable by admins (see REQ-AUTH-009).
@@ -270,7 +270,7 @@ Every admin route requires the `admin` role. Role, active status and email-verif
 | `/api/admin/sessions`                         | DELETE | Revoke every session of every user                                                                   | admin |
 | `/api/admin/stats`                            | GET    | User and session statistics                                                                          | admin |
 
-An admin cannot deactivate (`PUT` with `is_active=false`) or delete their own account, and the system user cannot be deleted; both return `400`.
+The admin user API returns `400` when an administrator tries to demote their own account (`PUT` with `role=viewer` or `role=editor`), deactivate it (`PUT` with `is_active=false`), or delete it. Deleting the system user also returns `400`.
 
 #### Admin 2FA Policy
 
