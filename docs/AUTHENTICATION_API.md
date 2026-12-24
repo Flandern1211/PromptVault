@@ -354,7 +354,7 @@ Content-Type: application/json
 - No reset token is created or emailed in this build
 - Rate limited to 3 requests per hour by default, keyed separately by source address and by submitted email address
 
-Operator recovery with `scripts/recover_account.py reset-password USERNAME`
+Operator recovery with `python -m scripts.recover_account reset-password USERNAME`
 sets a temporary password directly on the server and revokes existing sessions;
 it does not use an emailed reset link.
 

@@ -1503,8 +1503,12 @@ The SMTP settings used by those notices are:
 | `SMTP_USERNAME`, `SMTP_PASSWORD`        | Relay credentials. Leave both empty for a trusted relay that permits unauthenticated submission. |
 | `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` | Sender accepted by the relay and optional display name                                           |
 
-`APP_BASE_URL` and `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS` apply to reset link URLs
-and tokens and are unused while link emails are disabled.
+`APP_BASE_URL` must still be the externally reachable HTTPS URL of the instance
+whenever `PASSWORD_RESET_EMAIL_ENABLED=true`: startup fails with
+`Password reset email requires an HTTPS APP_BASE_URL` otherwise, even though the
+reset link emails themselves stay disabled. What link-email disablement leaves
+unused is the generation of reset link URLs and the reset token lifetime, not
+this startup validation.
 
 Recreate the service to apply the environment. Configure the relay for the
 declared sender. Delivery of non-token notices is one attempt with an SMTP socket
