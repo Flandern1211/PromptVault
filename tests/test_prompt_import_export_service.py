@@ -643,3 +643,64 @@ Another Complete,Content2,Note2,Cat2,tags2,No
         assert len(imported) == 1
         assert imported[0]["title"] == original_prompt["title"]
         assert imported[0]["category"] == original_prompt["category"]
+
+
+def test_csv_export_neutralises_formulas_and_round_trips(tmp_path):
+    from src.services.prompt_import_export_service import PromptImportExportService
+
+    service = PromptImportExportService()
+    values = [
+        '=HYPERLINK("http://evil","x")',
+        "=cmd|' /C calc'!A0",
+        "+1",
+        "-2",
+        "@SUM(A1)",
+        "\tx",
+        "'=already",
+        "plain",
+    ]
+    prompts = [
+        (
+            1,
+            {
+                "data": {
+                    "title": v,
+                    "prompt": v,
+                    "note": v,
+                    "category": "Dev",
+                    "tags": ["x"],
+                }
+            },
+        )
+        for v in values
+    ]
+    path = tmp_path / "out.csv"
+    service.export_to_csv(str(path), prompts)
+    import csv as _csv
+
+    with open(path, newline="", encoding="utf-8") as fh:
+        rows = list(_csv.DictReader(fh))
+    for row in rows:
+        assert not row["title"].startswith(("=", "+", "-", "@", "\t", "\r"))
+    imported = service.import_from_csv(str(path))
+    assert [p["title"] for p in imported] == [v.strip() for v in values]
+    assert [p["prompt"] for p in imported] == [v.strip() for v in values]
+
+
+def test_csv_import_decodes_escapes_only_in_marked_files(tmp_path):
+    from src.services.prompt_import_export_service import PromptImportExportService
+
+    service = PromptImportExportService()
+    legacy = tmp_path / "legacy.csv"
+    legacy.write_text(
+        "title,prompt,note,category,tags,favorite\n'-draft,body,,Dev,x,No\n",
+        encoding="utf-8",
+    )
+    assert service.import_from_csv(str(legacy))[0]["title"] == "'-draft"
+
+    path = tmp_path / "out.csv"
+    service.export_to_csv(
+        str(path),
+        [(1, {"data": {"title": "t", "prompt": "p", "note": "\t", "category": "Dev"}})],
+    )
+    assert service.import_from_csv(str(path))[0]["note"] == ""

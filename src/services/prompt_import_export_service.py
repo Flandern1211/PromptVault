@@ -18,6 +18,37 @@ if TYPE_CHECKING:
 
 logger = logging_service.get_logger(__name__)
 
+# Trailing column that marks files written with formula escaping. Only rows
+# carrying it are decoded on import, so older or third-party CSVs keep a
+# literal leading apostrophe.
+_CSV_ESCAPE_COLUMN = "escaped"
+
+_CSV_FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_escape(value: str) -> str:
+    """Neutralise spreadsheet formulas by prefixing ``'`` (CSV injection).
+
+    Values that already begin with ``'`` followed by a trigger are prefixed too,
+    so :func:`_csv_unescape` restores every value exactly.
+    """
+    if value.lstrip("'").startswith(_CSV_FORMULA_TRIGGERS):
+        return "'" + value
+    return value
+
+
+def _csv_unescape(value: str) -> str:
+    """Reverse :func:`_csv_escape`."""
+    if value.startswith("'") and value.lstrip("'").startswith(_CSV_FORMULA_TRIGGERS):
+        return value[1:]
+    return value
+
+
+def _csv_cell(row: dict[str, Any], name: str, escaped: bool) -> str:
+    """Read a CSV cell, decoding the escape before trimming whitespace."""
+    value = row.get(name) or ""
+    return (_csv_unescape(value) if escaped else value).strip()
+
 
 class PromptImportExportService:
     """Service for handling prompt import and export operations."""
@@ -122,19 +153,30 @@ class PromptImportExportService:
         """
         try:
             with open(file_path, "w", newline="", encoding="utf-8") as csvfile:
-                fieldnames = ["title", "prompt", "note", "category", "tags", "favorite"]
+                fieldnames = [
+                    "title",
+                    "prompt",
+                    "note",
+                    "category",
+                    "tags",
+                    "favorite",
+                    _CSV_ESCAPE_COLUMN,
+                ]
                 writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
                 writer.writeheader()
 
                 for _prompt_id, prompt_info in prompts:
                     data = prompt_info["data"]
                     row = {
-                        "title": data.get("title", ""),
-                        "prompt": data.get("prompt", ""),
-                        "note": data.get("note", ""),
-                        "category": data.get("category", "No category"),
-                        "tags": ", ".join(data.get("tags", [])),
+                        "title": _csv_escape(data.get("title", "") or ""),
+                        "prompt": _csv_escape(data.get("prompt", "") or ""),
+                        "note": _csv_escape(data.get("note", "") or ""),
+                        "category": _csv_escape(
+                            data.get("category", "No category") or ""
+                        ),
+                        "tags": _csv_escape(", ".join(data.get("tags", []))),
                         "favorite": "Yes" if data.get("favorite", False) else "No",
+                        _CSV_ESCAPE_COLUMN: "Yes",
                     }
                     writer.writerow(row)
             return True
@@ -211,25 +253,27 @@ class PromptImportExportService:
                 reader = csv.DictReader(csvfile)
                 for row in reader:
                     try:
-                        title = (row.get("title") or "").strip()
-                        prompt_text = (row.get("prompt") or "").strip()
+                        escaped = (
+                            row.get(_CSV_ESCAPE_COLUMN) or ""
+                        ).strip().lower() == "yes"
+
+                        title = _csv_cell(row, "title", escaped)
+                        prompt_text = _csv_cell(row, "prompt", escaped)
                         if not title and not prompt_text:
                             continue  # Skip completely empty rows
 
                         favorite_raw = (row.get("favorite") or "No").strip().lower()
                         favorite = favorite_raw in ("yes", "true", "1")
 
-                        tags_field = row.get("tags")
+                        tags_field = _csv_cell(row, "tags", escaped)
                         tags = (
                             [tag.strip() for tag in tags_field.split(",")]
                             if tags_field
                             else []
                         )
 
-                        category = (
-                            row.get("category") or "No category"
-                        ).strip() or "No category"
-                        note = (row.get("note") or "").strip()
+                        category = _csv_cell(row, "category", escaped) or "No category"
+                        note = _csv_cell(row, "note", escaped)
 
                         prompts.append(
                             {
