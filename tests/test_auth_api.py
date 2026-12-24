@@ -2074,7 +2074,7 @@ class TestAuthenticationFlow:
         assert refresh_response.status_code == 401
 
 
-def test_email_recovery_disabled_does_not_dispatch(
+def test_email_recovery_disabled_returns_neutral_guidance_without_dispatch(
     auth_client, registered_user, test_user_credentials, monkeypatch
 ):
     from src.web.routers import auth_password_router
@@ -2086,7 +2086,16 @@ def test_email_recovery_disabled_does_not_dispatch(
         json={"email": test_user_credentials["email"]},
     )
 
-    assert response.status_code == 200
+    unknown = auth_client.post(
+        "/api/auth/password-reset/request", json={"email": "t-unknown@example.com"}
+    )
+
+    assert response.status_code == unknown.status_code == 200
+    assert response.json() == unknown.json()
+    assert response.json()["message"] == (
+        "Email recovery is disabled for this instance. "
+        "Contact your administrator or support team to recover your account."
+    )
     delivery.assert_not_called()
 
 

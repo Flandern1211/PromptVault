@@ -268,10 +268,16 @@ def request_password_reset(
     """Acknowledge every valid request before looking up the account."""
     masked_email = _mask_email(request_data.email)
     logger.info("Password reset requested for %s", masked_email)
-    if config.auth_enabled and config.password_reset_email_enabled:
-        background_tasks.add_task(
-            _deliver_reset, request_data.email, ip_address, config
+    if not (config.auth_enabled and config.password_reset_email_enabled):
+        return PasswordResetRequestResponse(
+            message=(
+                "Email recovery is disabled for this instance. "
+                "Contact your administrator or support team to recover your account."
+            ),
+            email=masked_email,
         )
+
+    background_tasks.add_task(_deliver_reset, request_data.email, ip_address, config)
     return PasswordResetRequestResponse(
         message="If an account exists with this email, a password reset link has been sent.",
         email=masked_email,
