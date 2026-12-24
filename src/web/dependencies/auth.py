@@ -48,12 +48,18 @@ Example Usage:
 
 from src.web.dependencies.bypass import (
     get_admin_or_bypass,
+    get_admin_page_user,
+    get_current_page_user,
     get_current_user_or_default,
     get_current_user_or_none,
     get_editor_or_admin_or_bypass,
+    get_editor_or_admin_page_or_bypass,
     get_optional_api_user,
+    get_page_user_or_none,
     get_user_or_bypass,
     has_valid_auth_cookie,
+    has_valid_page_session,
+    has_valid_refresh_cookie,
     require_role_or_bypass,
 )
 from src.web.dependencies.request_context import (
@@ -101,6 +107,13 @@ __all__ = [
     "require_role_or_bypass",
     "get_user_or_bypass",
     "has_valid_auth_cookie",
+    "has_valid_refresh_cookie",
+    "has_valid_page_session",
     "get_admin_or_bypass",
     "get_editor_or_admin_or_bypass",
+    # Page-route dependencies (access token or live refresh session)
+    "get_current_page_user",
+    "get_page_user_or_none",
+    "get_admin_page_user",
+    "get_editor_or_admin_page_or_bypass",
 ]

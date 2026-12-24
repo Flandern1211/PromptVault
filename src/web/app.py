@@ -19,7 +19,7 @@ from src.services.backup_service_db import BackupService
 from src.services.logging_service import logging_service
 from src.services.prompt_data_service_db import PromptDataService
 from src.services.prompt_import_export_service import PromptImportExportService
-from src.web.dependencies.auth import has_valid_auth_cookie
+from src.web.dependencies.auth import has_valid_page_session
 from src.web.factory import create_app
 from src.web.middleware_setup import configure_middleware
 from src.web.models import FrontendLogEntry
@@ -468,10 +468,13 @@ def _library_page(
             },
         )
 
-    # Refuse a missing, expired, tampered or revoked token before any HTML is
-    # sent. Account checks (active, locked, 2FA) stay with the client-side
-    # /api/auth/me call (see the inline skeleton in index.html).
-    if not has_valid_auth_cookie(request):
+    # Refuse a missing, expired, tampered or revoked session before any HTML
+    # is sent. A live refresh session counts as signed in even after the
+    # short-lived access token expires: the page then boots and the client's
+    # 401 -> refresh flow renews the access token, instead of flashing the
+    # login page first. Account checks (active, locked, 2FA) stay with the
+    # client-side /api/auth/me call (see the inline skeleton in index.html).
+    if not has_valid_page_session(request):
         # No/invalid authentication, redirect to login.
         # Mark the redirect as non-cacheable so that browser history
         # navigation (back/forward) always re-evaluates auth state and
