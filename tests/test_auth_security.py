@@ -35,6 +35,7 @@ from src.services.auth.password_reset_service import PasswordResetService
 from src.services.auth.password_service import PasswordService
 from src.services.auth.session_service import SessionService
 from src.services.exceptions import (
+    AccountInactiveError,
     AccountLockedError,
     InvalidCredentialsError,
     PasswordPolicyError,
@@ -303,7 +304,8 @@ class TestAccountLockout:
         auth_service.password_service.verify_password = Mock(return_value=False)
 
         # Act & Assert
-        with pytest.raises(AccountLockedError) as exc_info:
+        # SEC-AUTH-010: the lock is applied, but not announced to the caller
+        with pytest.raises(InvalidCredentialsError):
             auth_service.login(
                 username_or_email="testuser",
                 password="wrongpassword",
@@ -311,7 +313,6 @@ class TestAccountLockout:
                 user_agent="Mozilla/5.0",
             )
 
-        assert "locked after" in str(exc_info.value)
         mock_user_repository.lock_account.assert_called_once()
         mock_user_repository.increment_failed_login.assert_called_once()
 
@@ -347,7 +348,7 @@ class TestAccountLockout:
         auth_service.password_service.verify_password = Mock(return_value=False)
 
         # Act & Assert
-        with pytest.raises(AccountLockedError):
+        with pytest.raises(InvalidCredentialsError):
             auth_service.login(
                 username_or_email="testuser",
                 password="wrongpassword",
@@ -389,6 +390,7 @@ class TestAccountLockout:
         # Arrange
         sample_user.locked_until = datetime.now(UTC) + timedelta(minutes=10)
         mock_user_repository.get_by_email_or_username.return_value = sample_user
+        auth_service.password_service.verify_password = Mock(return_value=True)
 
         # Act & Assert
         with pytest.raises(AccountLockedError) as exc_info:
@@ -400,6 +402,34 @@ class TestAccountLockout:
             )
 
         assert "locked until" in str(exc_info.value)
+
+    def test_locked_account_with_wrong_password_looks_like_unknown_user(
+        self, auth_service, mock_user_repository, sample_user
+    ):
+        """SEC-AUTH-010: no lock disclosure and no extra failure counted."""
+        sample_user.locked_until = datetime.now(UTC) + timedelta(minutes=10)
+        mock_user_repository.get_by_email_or_username.return_value = sample_user
+        auth_service.password_service.verify_password = Mock(return_value=False)
+
+        with pytest.raises(InvalidCredentialsError):
+            auth_service.login("testuser", "wrong", "192.168.1.1", "Mozilla/5.0")
+
+        mock_user_repository.increment_failed_login.assert_not_called()
+
+    def test_inactive_account_with_wrong_password_looks_like_unknown_user(
+        self, auth_service, mock_user_repository, sample_user
+    ):
+        """SEC-AUTH-010: deactivation is revealed only after a correct password."""
+        sample_user.is_active = False
+        mock_user_repository.get_by_email_or_username.return_value = sample_user
+
+        auth_service.password_service.verify_password = Mock(return_value=False)
+        with pytest.raises(InvalidCredentialsError):
+            auth_service.login("testuser", "wrong", "192.168.1.1", "Mozilla/5.0")
+
+        auth_service.password_service.verify_password = Mock(return_value=True)
+        with pytest.raises(AccountInactiveError):
+            auth_service.login("testuser", "right", "192.168.1.1", "Mozilla/5.0")
 
     def test_expired_lockout_auto_unlocks(
         self, auth_service, mock_user_repository, mock_db_session, sample_user
@@ -1093,8 +1123,9 @@ class TestSecurityIntegrationScenarios:
         mock_user_repository.get_by_email_or_username.return_value = sample_user
         auth_service.password_service.verify_password = Mock(return_value=False)
 
-        with pytest.raises(AccountLockedError):
+        with pytest.raises(InvalidCredentialsError):
             auth_service.login("testuser", "wrong", "192.168.1.1", "Mozilla/5.0")
+        mock_user_repository.lock_account.assert_called_once()
 
         # Phase 2: Lockout expired, should unlock
         sample_user.locked_until = datetime.now(UTC) - timedelta(seconds=1)
