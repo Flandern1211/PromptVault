@@ -390,11 +390,11 @@ Content-Type: application/json
 
 ##### Request Schema
 
-| Field                  | Type   | Required | Description                     |
-| ---------------------- | ------ | -------- | ------------------------------- |
+| Field                  | Type   | Required | Description                                            |
+| ---------------------- | ------ | -------- | ------------------------------------------------------ |
 | `token`                | string | Yes      | Previously issued reset token (not emailed by default) |
-| `new_password`         | string | Yes      | New password (must meet policy) |
-| `confirm_new_password` | string | Yes      | Must match new_password         |
+| `new_password`         | string | Yes      | New password (must meet policy)                        |
+| `confirm_new_password` | string | Yes      | Must match new_password                                |
 
 #### Response
 
@@ -1011,12 +1011,12 @@ All error responses follow a consistent format:
 
 Rate limits are enforced per IP address or user:
 
-| Endpoint                       | Limit      | Window     | Notes               |
-| ------------------------------ | ---------- | ---------- | ------------------- |
-| `/auth/login`                  | 5 attempts | 15 minutes | Per IP address      |
-| `/auth/register`               | 3 attempts | 1 hour     | Per IP address      |
+| Endpoint                       | Limit      | Window     | Notes                             |
+| ------------------------------ | ---------- | ---------- | --------------------------------- |
+| `/auth/login`                  | 5 attempts | 15 minutes | Per IP address                    |
+| `/auth/register`               | 3 attempts | 1 hour     | Per IP address                    |
 | `/auth/password-reset/request` | 3 attempts | 1 hour     | Per source IP and submitted email |
-| All other endpoints            | No limit   | -          | Monitored for abuse |
+| All other endpoints            | No limit   | -          | Monitored for abuse               |
 
 ### Rate Limit Headers
 

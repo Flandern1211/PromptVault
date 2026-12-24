@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Users can delete their own account with `DELETE /api/auth/me` after re-authenticating with their password and, when enabled, a two-factor or recovery code. The system account and the last active administrator cannot be deleted this way.
 - Tag and category management changes, administrator user changes and successful password changes are recorded in the audit log. Category usage counts reflect only prompts the caller can see, and a category or tag colour can be removed.
 - Backend endpoint request metrics and slow database query logging record request rates, latencies and slow queries without SQL text or bound parameters.
+
 ### Changed
 
 - The library has a new look: a 64 px bar with a search box and theme toggle, a 240 px workspace sidebar, a compact list grouped by when each prompt was last updated, and a one-click copy on every row. Each row shows a one-line preview of the prompt, and New and Edit open a panel attached to the right edge instead of a centred card, so the list stays in view.
