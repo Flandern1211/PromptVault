@@ -20,12 +20,53 @@ To exercise the anonymous-mode tests run::
 """
 
 import logging
+from contextlib import nullcontext
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from src.config.auth_config import AuthConfig, auth_settings
+
+
+@pytest.mark.parametrize(
+    ("auth_enabled", "has_user", "warns"),
+    [(True, True, False), (False, False, False), (False, True, True)],
+)
+def test_anonymous_database_startup_warning(
+    monkeypatch, test_db_session, auth_enabled, has_user, warns
+):
+    from src.db.models.user import User
+    from src.db.repositories.user_repository import UserRepository
+    from src.web import startup
+
+    UserRepository(test_db_session).get_or_create_default_user()
+    if has_user:
+        test_db_session.add(
+            User(
+                username="inactive",
+                email="inactive@example.com",
+                password_hash="unused",
+                role="viewer",
+                is_active=False,
+            )
+        )
+        test_db_session.flush()
+
+    session_factory = Mock(return_value=nullcontext(test_db_session))
+    logger = Mock()
+    monkeypatch.setattr(startup, "SessionLocal", session_factory)
+    monkeypatch.setattr(startup, "logger", logger)
+    monkeypatch.setattr(startup, "auth_settings", AuthConfig(auth_enabled=auth_enabled))
+
+    startup._warn_if_anonymous_database_has_users()
+
+    assert session_factory.call_count == int(not auth_enabled)
+    assert logger.warning.call_count == int(warns)
+    if warns:
+        assert "Private prompts and backups" in logger.warning.call_args.args[0]
+
 
 # ---------------------------------------------------------------------------
 # Configuration tests (run in every environment)
@@ -179,7 +220,7 @@ class TestAnonymousMode:
 
     def test_startup_warning_logged(self, caplog):
         """A WARNING is emitted when authentication is disabled."""
-        from src.web.app import _warn_if_auth_disabled
+        from src.web.routing_setup import _warn_if_auth_disabled
 
         # The "promptvault" logger has propagate=False, so attach caplog's
         # handler directly to it instead of relying on root propagation.

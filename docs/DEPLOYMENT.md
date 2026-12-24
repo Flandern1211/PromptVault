@@ -912,6 +912,15 @@ Slow database executions emit a `db.query.slow` warning with `duration_ms`,
 and treats a cursor batch as one operation. Logs omit SQL text, bound
 parameters and exception details. Endpoint metrics writes are excluded.
 
+### Anonymous Mode
+
+With `AUTH_ENABLED=false`, anyone who can reach the app can view private
+prompts, access backups and create backups without signing in. At startup,
+PromptVault logs a warning if the configured database contains any account
+other than the built-in system account, including inactive accounts. Startup
+continues. Keep `AUTH_ENABLED=true` when running against a multi-user database
+or a copy of one.
+
 ### Skill Package Limits
 
 Skills are imported from `.zip` archives. The archive is read in memory and its entries are never extracted to disk; file contents are stored in the database, so they are part of every backup. These limits protect the server from oversized or malicious archives:

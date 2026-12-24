@@ -6,13 +6,17 @@
 
 from fastapi import FastAPI
 from sqlalchemy import create_engine
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.pool import QueuePool
 
+from src.config.auth_config import auth_settings
 from src.db.config import db_settings
 from src.db.repositories.endpoint_metrics_repository import (
     WRITE_TIMEOUT_MS,
     EndpointMetricsRepository,
 )
+from src.db.repositories.user_repository import UserRepository
+from src.db.session import SessionLocal
 from src.services.endpoint_metrics_service import EndpointMetrics
 from src.services.logging_service import logging_service
 
@@ -21,10 +25,37 @@ logger = logging_service.get_logger(__name__)
 _session_cleanup_scheduler = None
 
 
+def _warn_if_anonymous_database_has_users() -> None:
+    if auth_settings.auth_enabled:
+        return
+
+    try:
+        with SessionLocal() as session:
+            has_users = UserRepository(session).has_non_system_users()
+    except SQLAlchemyError:
+        logger.warning(
+            "AUTH_ENABLED=false and startup could not verify whether the database "
+            "contains user accounts. Use AUTH_ENABLED=true for databases with users."
+        )
+        return
+
+    if has_users:
+        logger.warning(
+            "AUTH_ENABLED=false and the database contains user accounts. "
+            "Private prompts and backups are accessible without signing in, "
+            "and anonymous visitors can create backups. Set AUTH_ENABLED=true "
+            "and restart to restore access controls."
+        )
+
+
 def register_lifecycle_events(app: FastAPI) -> None:
     """Register startup/shutdown handlers that manage the session cleanup
     scheduler and load persisted backup schedule jobs.
     """
+
+    @app.on_event("startup")
+    async def startup_anonymous_mode_check() -> None:
+        _warn_if_anonymous_database_has_users()
 
     @app.on_event("startup")
     async def startup_endpoint_metrics() -> None:
@@ -69,8 +100,6 @@ def register_lifecycle_events(app: FastAPI) -> None:
         global _session_cleanup_scheduler
 
         try:
-            from src.config.auth_config import auth_settings
-            from src.db.session import SessionLocal
             from src.scheduler.session_cleanup import SessionCleanupScheduler
             from src.scheduler.trash_cleanup import purge_trash
             from src.web.routers.scheduler import set_scheduler

@@ -83,6 +83,13 @@ class UserRepository(BaseRepository[User]):
         """
         return self.session.query(User).filter(User.email == email).first() is not None
 
+    def has_non_system_users(self) -> bool:
+        """Check for any account other than the built-in system account."""
+        return (
+            self.session.query(User.id).filter(User.email != DEFAULT_USER_EMAIL).first()
+            is not None
+        )
+
     def get_or_create_default_user(self) -> User:
         """Get or create the shared 'system' user for anonymous-mode writes.
 
