@@ -58,7 +58,8 @@ Full contract: [`specs/011-skill-packages/contracts/skills-api.md`](../../specs/
 ## Backup Management
 
 - `GET /backup-management` — Management page
-- `GET /api/backups` — List all backups
+- `GET /api/backups` — List all backups. `?limit=` (1–200, default 50) and `?offset=` (≥0, default 0) page the results; `total` counts every match before paging. Filters: `tag`, `kind`, `start_date`, `end_date`
+- `GET /api/backup-audit-log` — Audit entries for backup operations. `?limit=` (1–200, default 50), `?offset=` (≥0), `?operation=`, `?outcome=`
 - `POST /api/backups` — Create backup
 - `POST /api/backups/{id}/restore` — Restore backup
 - `DELETE /api/backups/{id}` — Delete backup
