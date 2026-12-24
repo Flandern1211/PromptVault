@@ -19,11 +19,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy.exc import DataError
 from starlette.types import Scope
 
 from src.services.exceptions import PromptVaultException
 from src.services.logging_service import logging_service
 from src.web.middleware.endpoint_metrics import EndpointMetricsMiddleware
+from src.web.middleware.input_guard import InputGuardMiddleware
 from src.web.middleware.rate_limit import limiter, rate_limit_exceeded_handler
 from src.web.middleware.request_body_limit import RequestBodyLimitMiddleware
 from src.web.middleware.security_headers import SecurityHeadersMiddleware
@@ -79,6 +81,12 @@ def configure_middleware(app: FastAPI, record_validation_event) -> None:
     # the security-headers middleware so it sits inside it and its 413
     # responses still get the security headers.
     app.add_middleware(RequestBodyLimitMiddleware)
+
+    # Reject NUL characters and out-of-range numeric IDs before routing, so
+    # PostgreSQL never sees input it cannot store (#315). Added after the
+    # body limit so it runs first on the way in, and before security headers
+    # so its 4xx responses still get them.
+    app.add_middleware(InputGuardMiddleware)
 
     # Security headers on all responses (HSTS, CSP, X-Frame-Options, etc.)
     app.add_middleware(SecurityHeadersMiddleware)
@@ -147,6 +155,39 @@ def configure_middleware(app: FastAPI, record_validation_event) -> None:
         request_id = logging_service.get_request_id()
         response_payload["request_id"] = request_id
         response = JSONResponse(status_code=exc.http_status, content=response_payload)
+        if request_id:
+            response.headers["X-Request-ID"] = request_id
+        return response
+
+    @app.exception_handler(DataError)
+    async def database_data_error_handler(
+        request: Request, exc: DataError
+    ) -> JSONResponse:
+        """Answer 422 when the database refuses a value instead of 500 (#315).
+
+        `InputGuardMiddleware` catches the known cases first (NUL characters,
+        out-of-range IDs); this is the net for any other value the database
+        cannot store. The SQL and parameters are not logged or returned.
+        """
+        logger.warning(
+            "Database rejected a value",
+            extra={
+                "event": "api.input_rejected",
+                "action": str(request.url.path),
+                "error_type": type(exc.orig).__name__,
+            },
+        )
+        message = "A submitted value cannot be stored. Check it and try again."
+        response = JSONResponse(
+            status_code=422,
+            content={
+                "error": "Validation failed",
+                "details": [message],
+                "detail": message,
+                "request_id": logging_service.get_request_id(),
+            },
+        )
+        request_id = logging_service.get_request_id()
         if request_id:
             response.headers["X-Request-ID"] = request_id
         return response
