@@ -1373,6 +1373,9 @@ class TestPasswordResetService:
                 "app_base_url": "https://vault.example.com",
             }
         )
+        monkeypatch.setattr(
+            "src.config.auth_config.PASSWORD_RESET_LINK_EMAILS_ENABLED", True
+        )
         relay = Mock(side_effect=smtplib.SMTPConnectError(421, b"Unavailable"))
         monkeypatch.setattr(smtplib, "SMTP", relay)
         password_reset_service.request_password_reset(email, "192.168.1.2")
@@ -2099,6 +2102,100 @@ def test_email_recovery_disabled_returns_neutral_guidance_without_dispatch(
     delivery.assert_not_called()
 
 
+def test_password_reset_link_emails_disabled_by_default_flag():
+    from src.config.auth_config import (
+        PASSWORD_RESET_LINK_EMAILS_ENABLED,
+        AuthConfig,
+        password_reset_link_emails_enabled,
+    )
+
+    assert PASSWORD_RESET_LINK_EMAILS_ENABLED is False
+    assert password_reset_link_emails_enabled() is False
+    configured = AuthConfig(
+        password_reset_email_enabled=True,
+        app_base_url="https://vault.example.com",
+    )
+    assert configured.password_reset_email_enabled is True
+    assert password_reset_link_emails_enabled() is False
+
+
+def test_smtp_configured_reset_request_sends_no_token_email_by_default(
+    auth_client, registered_user, test_user_credentials, test_db_session, monkeypatch, caplog
+):
+    import smtplib
+
+    from src.config import auth_config as auth_config_module
+    from src.config.auth_config import AuthConfig
+    from src.db.models.password_reset_token import PasswordResetToken
+    from src.services.auth import password_reset_service as reset_module
+    from src.services.auth.password_reset_service import PasswordResetService
+    from src.web.dependencies.auth import get_auth_config
+    from src.web.routers import auth_password_router
+
+    assert auth_config_module.password_reset_link_emails_enabled() is False
+    config = AuthConfig(
+        password_reset_email_enabled=True,
+        app_base_url="https://vault.example.com",
+        smtp_username="relay-account",
+        smtp_password="synthetic-relay-password",
+    )
+    monkeypatch.setitem(
+        auth_client.app.dependency_overrides, get_auth_config, lambda: config
+    )
+    url_calls = []
+    original_url = AuthConfig.get_password_reset_url
+
+    def tracking_url(self, token):
+        url_calls.append(token)
+        return original_url(self, token)
+
+    monkeypatch.setattr(AuthConfig, "get_password_reset_url", tracking_url)
+    send_email = Mock()
+    monkeypatch.setattr(reset_module, "send_account_email", send_email)
+    smtp_factory = Mock(side_effect=AssertionError("SMTP must not be used"))
+    monkeypatch.setattr(smtplib, "SMTP", smtp_factory)
+    deliver_task = Mock()
+    monkeypatch.setattr(auth_password_router, "_deliver_reset", deliver_task)
+
+    with caplog.at_level("DEBUG"):
+        known = auth_client.post(
+            "/api/auth/password-reset/request",
+            json={"email": test_user_credentials["email"]},
+        )
+        unknown = auth_client.post(
+            "/api/auth/password-reset/request",
+            json={"email": "t-nobody@example.com"},
+        )
+
+    assert known.status_code == unknown.status_code == 200
+    assert known.json() == unknown.json()
+    assert known.json()["message"] == (
+        "Email recovery is disabled for this instance. "
+        "Contact your administrator or support team to recover your account."
+    )
+    assert "token=" not in known.text
+    deliver_task.assert_not_called()
+    send_email.assert_not_called()
+    smtp_factory.assert_not_called()
+    assert test_db_session.query(PasswordResetToken).count() == 0
+
+    # Service-level guard too: even if invoked directly, it never builds a URL
+    # or hands a message to SMTP, so no token can reach a log or access URL.
+    password_reset_service = reset_module.PasswordResetService(
+        config,
+        reset_module.PasswordService(config),
+        reset_module.PasswordResetTokenRepository(test_db_session),
+        reset_module.UserRepository(test_db_session),
+    )
+    email = test_user_credentials["email"]
+    # Bypass token row creation to call the email boundary directly.
+    password_reset_service._send_reset_email(email, "synthetic-token-value", "tester")
+    assert url_calls == []
+    send_email.assert_not_called()
+    assert "synthetic-token-value" not in caplog.text
+    assert "token=" not in caplog.text
+
+
 @pytest.mark.parametrize("fails", [False, True])
 def test_email_recovery_commits_before_tls_delivery_and_revokes_sessions(
     auth_client,
@@ -2121,13 +2218,18 @@ def test_email_recovery_commits_before_tls_delivery_and_revokes_sessions(
     from src.services.auth.jwt_service import JWTService
     from src.web.dependencies.auth import get_auth_config
 
+    monkeypatch.setattr(
+        "src.config.auth_config.PASSWORD_RESET_LINK_EMAILS_ENABLED", True
+    )
     config = AuthConfig(
         password_reset_email_enabled=True,
         app_base_url="https://vault.example.com",
         smtp_username="relay-account",
         smtp_password="synthetic-relay-password",
     )
-    auth_client.app.dependency_overrides[get_auth_config] = lambda: config
+    monkeypatch.setitem(
+        auth_client.app.dependency_overrides, get_auth_config, lambda: config
+    )
     issued = []
     user = test_db_session.query(User).one()
     user.password_changed_at = datetime.now(UTC) - timedelta(days=1)

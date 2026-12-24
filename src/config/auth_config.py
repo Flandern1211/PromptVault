@@ -71,6 +71,21 @@ from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+# Password reset emails carrying a reset-token URL stay disabled in this build.
+# A token in the URL query string would be recorded in Uvicorn's default access
+# logs, cached by the registered service worker on navigation, and readable via
+# location.search by the third-party scripts the current reset page loads.
+# Until tokens are kept out of URLs and the reset page loads only self-hosted
+# assets with integrity, operators use scripts.recover_account and users are
+# directed to their administrator for password recovery.
+PASSWORD_RESET_LINK_EMAILS_ENABLED = False
+
+
+def password_reset_link_emails_enabled() -> bool:
+    """Whether reset-link emails may be generated and sent in this build."""
+    return PASSWORD_RESET_LINK_EMAILS_ENABLED
+
+
 class AuthConfig(BaseSettings):
     """Authentication and security configuration settings.
 
@@ -613,6 +628,9 @@ class AuthConfig(BaseSettings):
 
     def get_password_reset_url(self, token: str) -> str:
         """Generate password reset URL with token.
+
+        Only used when ``password_reset_link_emails_enabled()`` is True; it is
+        False by default in this build (see PASSWORD_RESET_LINK_EMAILS_ENABLED).
 
         Args:
             token: Password reset token

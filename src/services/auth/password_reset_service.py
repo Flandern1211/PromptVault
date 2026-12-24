@@ -62,7 +62,10 @@ from datetime import UTC, datetime, timedelta
 from email.headerregistry import Address
 from email.message import EmailMessage
 
-from src.config.auth_config import AuthConfig
+from src.config.auth_config import (
+    AuthConfig,
+    password_reset_link_emails_enabled,
+)
 from src.db.repositories.password_reset_token_repository import (
     PasswordResetTokenRepository,
 )
@@ -538,7 +541,13 @@ class PasswordResetService:
         self._apply_reset(user_id, password_hash, temporary=temporary)
 
     def _send_reset_email(self, email: str, token: str, username: str) -> None:
-        if not self.config.password_reset_email_enabled:
+        # Link-bearing emails are disabled by default in this build even when
+        # SMTP and PASSWORD_RESET_EMAIL_ENABLED are configured; never construct
+        # a reset URL or message unless link delivery is explicitly enabled.
+        if not (
+            password_reset_link_emails_enabled()
+            and self.config.password_reset_email_enabled
+        ):
             return
 
         try:

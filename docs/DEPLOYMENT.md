@@ -1469,8 +1469,16 @@ Email recovery is disabled by default. Users can always find **Forgot password?*
 on the sign-in page. When email is disabled, that page directs them to their
 administrator or support team.
 
-To enable email recovery, set these values in the deployed service environment
-or the Compose `.env` file:
+Email password-reset links are turned off in this build: a reset token in a URL
+would reach access logs, browser navigation caching and scripts loaded on the
+reset page. Setting `PASSWORD_RESET_EMAIL_ENABLED=true` and SMTP values does not
+enable them. Instead, `POST /api/auth/password-reset/request` answers with
+guidance to contact the administrator or support team, and operators use the
+offline command below. `PASSWORD_RESET_EMAIL_ENABLED=true` and SMTP settings only
+enable non-token recovery notices (such as notifying a user that an admin reset
+their two-factor authentication).
+
+The SMTP settings used by those notices are:
 
 | Setting                                 | Value                                                                                            |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -1483,16 +1491,11 @@ or the Compose `.env` file:
 | `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` | Sender accepted by the relay and optional display name                                           |
 | `PASSWORD_RESET_TOKEN_EXPIRE_SECONDS`   | Link lifetime, 3600 seconds by default                                                           |
 
-Recreate the service to apply the environment. Confirm delivery with a test
-account and configure the relay for the declared sender. PromptVault commits the
-token then makes one delivery attempt with an SMTP socket timeout. If delivery
-fails, check the relay and application logs, then request a fresh link. Earlier
-links stay usable until they expire or a password reset succeeds. The
-confirmation page is the same for every valid request and cannot confirm
-delivery. Disable request-body capture for the authentication endpoints in any
-reverse proxy, tracing service, or request logger. The credential in a reset link
-is carried in the query string; the reset page sends ``Referrer-Policy: no-referrer``
-so it is not leaked to other origins.
+Recreate the service to apply the environment. Configure the relay for the
+declared sender. Delivery of non-token notices is one attempt with an SMTP socket
+timeout and never puts a credential in the message or URL. Disable request-body
+capture for the authentication endpoints in any reverse proxy, tracing service,
+or request logger.
 
 ### Offline password recovery
 

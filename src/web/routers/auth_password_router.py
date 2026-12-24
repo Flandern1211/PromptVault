@@ -22,7 +22,10 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
-from src.config.auth_config import AuthConfig
+from src.config.auth_config import (
+    AuthConfig,
+    password_reset_link_emails_enabled,
+)
 from src.db import session as db_session
 from src.db.models.user import User
 from src.db.session import get_db
@@ -247,9 +250,9 @@ def _deliver_reset(email: str, ip_address: str, config: AuthConfig) -> None:
     status_code=status.HTTP_200_OK,
     summary="Request password reset",
     description=(
-        "Request a reset link when email recovery is enabled. Account lookup and "
-        "delivery happen after an account-neutral response. Requests are limited "
-        "by source and submitted address."
+        "Request password recovery guidance. Self-service email reset links are "
+        "disabled in this build, so every valid request gets administrator or "
+        "operator recovery guidance. Requests are limited by source and address."
     ),
 )
 @limiter.limit(
@@ -268,7 +271,11 @@ def request_password_reset(
     """Acknowledge every valid request before looking up the account."""
     masked_email = _mask_email(request_data.email)
     logger.info("Password reset requested for %s", masked_email)
-    if not (config.auth_enabled and config.password_reset_email_enabled):
+    if not (
+        config.auth_enabled
+        and config.password_reset_email_enabled
+        and password_reset_link_emails_enabled()
+    ):
         return PasswordResetRequestResponse(
             message=(
                 "Email recovery is disabled for this instance. "

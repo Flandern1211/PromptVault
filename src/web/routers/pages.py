@@ -48,7 +48,10 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from src.config.auth_config import auth_settings
+from src.config.auth_config import (
+    auth_settings,
+    password_reset_link_emails_enabled,
+)
 from src.db.models.user import User
 from src.web.dependencies.auth import (
     get_admin_or_bypass,
@@ -237,6 +240,7 @@ async def forgot_password_page(request: Request):
         {
             "password_reset_email_enabled": auth_settings.auth_enabled
             and auth_settings.password_reset_email_enabled
+            and password_reset_link_emails_enabled()
         },
     )
 
