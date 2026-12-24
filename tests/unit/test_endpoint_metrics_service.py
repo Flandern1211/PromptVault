@@ -12,6 +12,14 @@ from src.services import endpoint_metrics_service as metrics
 from src.services.endpoint_metrics_service import EndpointMetrics, estimate_p95
 
 
+@pytest.fixture(autouse=True)
+def capture_metrics_logger(monkeypatch, caplog):
+    # Alembic CLI-style migrations elsewhere in the suite replace logging config.
+    monkeypatch.setattr(metrics.logger, "disabled", False)
+    monkeypatch.setattr(metrics.logger, "propagate", True)
+    caplog.set_level("WARNING", logger=metrics.logger.name)
+
+
 def test_percentile_uses_combined_histogram_and_inclusive_rank():
     assert estimate_p95({0: 94, 3: 1, 17: 5}) == 50
     assert estimate_p95({0: 94, 17: 6}) is None
