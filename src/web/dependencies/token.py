@@ -509,6 +509,25 @@ def get_current_active_user(
     return user
 
 
+def lock_authenticated_account(
+    request: Request,
+    session: Session,
+    token_data: dict,
+    *,
+    target_id: str | None = None,
+) -> User:
+    """Serialize factor changes with recovery and repeat the session check."""
+    actor_id = token_data["sub"]
+    users = UserRepository(session)
+    # Consistent lock order also covers two admins recovering each other.
+    for user_id in sorted({actor_id, target_id or actor_id}):
+        users.lock_for_account_recovery(user_id)
+    # The initial authorization dependency may have loaded the pre-reset user.
+    session.expire_all()
+    user = get_current_user(token_data, session)
+    return get_current_active_user(request, user, session)
+
+
 def get_optional_user(
     request: Request,
     authorization: str | None = Header(None, description="Optional Bearer token"),

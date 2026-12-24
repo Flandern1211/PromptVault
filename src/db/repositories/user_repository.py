@@ -235,8 +235,8 @@ class UserRepository(BaseRepository[User]):
             user.is_active = True
             self.session.flush()
 
-    def lock_for_password_recovery(self, user_id: str) -> None:
-        """Serialize password and recovery token writes for this account."""
+    def lock_for_account_recovery(self, user_id: str) -> None:
+        """Serialize authentication and recovery writes for this account."""
         self.session.query(User).filter_by(id=user_id).update(
             {
                 User.password_changed_at: User.password_changed_at,

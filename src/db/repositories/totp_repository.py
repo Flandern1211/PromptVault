@@ -294,8 +294,8 @@ class TotpRepository:
         return challenge
 
     def lock_user_for_challenge_exchange(self, user_id: str) -> None:
-        """Order challenge exchange and session issuance with password recovery."""
-        UserRepository(self.session).lock_for_password_recovery(user_id)
+        """Order challenge exchange and session issuance with account recovery."""
+        UserRepository(self.session).lock_for_account_recovery(user_id)
 
     def get_valid_challenge(self, challenge_id: str) -> TotpLoginChallenge | None:
         """Get a login challenge if it is unconsumed and unexpired.
