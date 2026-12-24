@@ -94,6 +94,16 @@ def validate_file_size(
 # (Windows reports .csv as application/vnd.ms-excel). The extension decides.
 _GENERIC_MIME_TYPES = {"application/octet-stream", "application/vnd.ms-excel"}
 
+# Extension-to-MIME map independent of the OS MIME database (Windows maps .csv
+# to application/vnd.ms-excel, which is not an allowed type).
+_EXTENSION_MIME_TYPES = {
+    ".csv": "text/csv",
+    ".json": "application/json",
+    ".md": "text/markdown",
+    ".markdown": "text/markdown",
+    ".txt": "text/plain",
+}
+
 
 def validate_mime_type(content_type: str | None, filename: str) -> tuple[bool, str]:
     """Validate MIME type of uploaded file.
@@ -129,6 +139,12 @@ def validate_mime_type(content_type: str | None, filename: str) -> tuple[bool, s
         # exception: the extension decides for those.
         if content_type_base not in _GENERIC_MIME_TYPES:
             return False, content_type_base
+
+    # Check the extension against a fixed map first so an OS MIME database
+    # that reports a generic or unexpected type cannot reject an allowed file.
+    extension_type = _EXTENSION_MIME_TYPES.get(os.path.splitext(filename)[1].lower())
+    if extension_type and extension_type in ALLOWED_MIME_TYPES:
+        return True, extension_type
 
     # Check inferred type from filename
     if inferred_type and inferred_type.lower() in ALLOWED_MIME_TYPES:

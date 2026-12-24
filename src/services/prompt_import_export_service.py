@@ -216,7 +216,7 @@ class PromptImportExportService:
             bool: True if successful, False otherwise
         """
         try:
-            with open(file_path, "w", encoding="utf-8") as mdfile:
+            with open(file_path, "w", encoding="utf-8", newline="\n") as mdfile:
                 for _prompt_id, prompt_info in prompts:
                     data = prompt_info["data"]
                     mdfile.write(f"# {data.get('title', 'Untitled')}\n\n")
