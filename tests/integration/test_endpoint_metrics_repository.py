@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -121,7 +122,16 @@ async def test_collector_shutdown_with_database_contention(
         collector.start()
         started = time.monotonic()
         await collector.close()
-        assert time.monotonic() - started < 0.4
+        close_elapsed = time.monotonic() - started
+        # close() returns once its shutdown budget (0.3 s) expires, without
+        # waiting for an in-flight flush to roll back against the held lock.
+        # On Windows, SQLite lock waits can span two flush attempts beyond
+        # that budget, so poll with a deadline for the writer to finish
+        # rather than asserting at a fixed instant or sleeping a fixed time.
+        assert close_elapsed < 0.6
+        deadline = time.monotonic() + 5.0
+        while collector._writer.is_alive() and time.monotonic() < deadline:
+            await asyncio.sleep(0.01)
         assert not collector._writer.is_alive()
         assert metrics_repository.read(minute).totals == []
     assert collector._gap == minute
