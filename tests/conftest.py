@@ -139,6 +139,37 @@ def fast_password_hashing(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def restore_logging_state():
+    """Undo logging changes a test leaves behind.
+
+    Migration tests run alembic/env.py, whose fileConfig() disables every
+    logger that already exists and resets the root logger. Later caplog
+    assertions on the same worker then see no records, so the outcome would
+    depend on which tests ran first.
+    """
+    import logging
+
+    root = logging.getLogger()
+    root_level = root.level
+    root_handlers = root.handlers[:]
+    already_disabled = {
+        name
+        for name, logger in logging.Logger.manager.loggerDict.items()
+        if isinstance(logger, logging.Logger) and logger.disabled
+    }
+    yield
+    for name, logger in logging.Logger.manager.loggerDict.items():
+        if (
+            isinstance(logger, logging.Logger)
+            and logger.disabled
+            and name not in already_disabled
+        ):
+            logger.disabled = False
+    root.setLevel(root_level)
+    root.handlers[:] = root_handlers
+
+
+@pytest.fixture(autouse=True)
 def no_redis_probe(monkeypatch):
     """Skip the Redis connection probe when a test builds a real limiter.
 
