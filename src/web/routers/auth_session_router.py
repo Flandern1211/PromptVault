@@ -60,6 +60,7 @@ from src.web.routers.auth_shared import (
     get_jwt_service,
     set_refresh_token_cookie,
 )
+from src.web.utils.theme import apply_theme_cookie
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -212,6 +213,9 @@ def login(
         set_refresh_token_cookie(
             json_response, result["refresh_token"], refresh_max_age
         )
+
+        # Keep the server-readable theme cookie in sync for the next first frame.
+        apply_theme_cookie(json_response, user_response.theme, request)
 
         return json_response
 
@@ -371,6 +375,9 @@ def exchange_2fa_challenge(
             json_response, result["refresh_token"], refresh_max_age
         )
 
+        # Keep the server-readable theme cookie in sync for the next first frame.
+        apply_theme_cookie(json_response, user_response.theme, request)
+
         return json_response
 
     except TotpChallengeExpiredError as e:
@@ -480,6 +487,7 @@ def exchange_2fa_challenge(
 )
 def refresh(
     request_data: RefreshTokenRequest,
+    request: Request,
     ip_address: str = Depends(get_client_ip),
     user_agent: str = Depends(get_user_agent),
     auth_service: AuthService = Depends(get_auth_service),
@@ -555,6 +563,7 @@ def refresh(
         set_refresh_token_cookie(
             json_response, result["refresh_token"], remaining_seconds
         )
+        apply_theme_cookie(json_response, user_response.theme, request)
 
         return json_response
 
