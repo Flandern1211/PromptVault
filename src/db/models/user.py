@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from src.db.models.totp_credential import TotpCredential
     from src.db.models.totp_login_challenge import TotpLoginChallenge
     from src.db.models.totp_recovery_code import TotpRecoveryCode
+    from src.db.models.undo_operation import UndoOperation
     from src.db.models.user_session import UserSession
 
 
@@ -102,6 +103,9 @@ class User(Base):
     )
     password_reset_tokens: Mapped[list["PasswordResetToken"]] = relationship(
         "PasswordResetToken", back_populates="user", cascade="all, delete-orphan"
+    )
+    undo_operations: Mapped[list["UndoOperation"]] = relationship(
+        "UndoOperation", back_populates="user", cascade="all, delete-orphan"
     )
     received_shares: Mapped[list["PromptShare"]] = relationship(
         "PromptShare",

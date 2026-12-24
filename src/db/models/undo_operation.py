@@ -58,7 +58,7 @@ class UndoOperation(Base):
     )
 
     # Relationships
-    user: Mapped["User"] = relationship("User", backref="undo_operations")
+    user: Mapped["User"] = relationship("User", back_populates="undo_operations")
 
     __table_args__ = (
         # Index for efficient querying by user and creation time

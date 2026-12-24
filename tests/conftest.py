@@ -190,6 +190,21 @@ def test_db_engine(request):
 
 
 @pytest.fixture(scope="function")
+def enforce_sqlite_foreign_keys(test_db_engine):
+    """Enable SQLite foreign keys on every connection used by a test."""
+    from sqlalchemy import event
+
+    @event.listens_for(test_db_engine, "checkout")
+    def enable_foreign_keys(dbapi_connection, _record, _proxy):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+    yield
+    event.remove(test_db_engine, "checkout", enable_foreign_keys)
+
+
+@pytest.fixture(scope="function")
 def test_db_session(test_db_engine) -> Generator[Session]:
     """Create test database session with automatic rollback.
 

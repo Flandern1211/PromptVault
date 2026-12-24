@@ -40,9 +40,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from src.db.models.prompt import Prompt
+from src.db.models.undo_operation import UndoOperation
 from src.db.models.user import User
 from src.db.models.user_session import UserSession
 from src.db.repositories.user_repository import UserRepository
+from src.services.undo_service import UndoService
 
 # ============================================================================
 # FIXTURES
@@ -930,14 +933,17 @@ class TestDeleteUser:
     """Test DELETE /api/admin/users/{user_id} endpoint."""
 
     @pytest.mark.parametrize("hard_delete", ["true", "false"])
+    @pytest.mark.parametrize("username", ["system", "system_admin"])
     def test_cannot_delete_system_account(
         self,
         admin_client: TestClient,
         admin_auth_headers: dict[str, str],
         test_db_session_admin: Session,
         hard_delete: str,
+        username: str,
     ):
         system_user = UserRepository(test_db_session_admin).get_or_create_default_user()
+        system_user.username = username
         test_db_session_admin.commit()
 
         response = admin_client.delete(
@@ -982,6 +988,59 @@ class TestDeleteUser:
         data = response.json()
 
         assert "permanently deleted" in data["message"].lower()
+
+    @pytest.mark.usefixtures("enforce_sqlite_foreign_keys")
+    def test_hard_delete_user_removes_undo_history(
+        self,
+        admin_client: TestClient,
+        admin_auth_headers: dict[str, str],
+        regular_user: dict[str, Any],
+        test_db_session_admin: Session,
+    ):
+        user_id = regular_user["id"]
+        undo = UndoService(test_db_session_admin)
+        for entity_type in ("tag", "category"):
+            undo.push(user_id, entity_type, "delete", {"name": "Example"})
+        test_db_session_admin.commit()
+
+        response = admin_client.delete(
+            f"/api/admin/users/{user_id}?hard_delete=true",
+            headers=admin_auth_headers,
+        )
+        assert response.status_code == 200
+        assert (
+            test_db_session_admin.query(UndoOperation)
+            .filter_by(user_id=user_id)
+            .count()
+            == 0
+        )
+
+    @pytest.mark.usefixtures("enforce_sqlite_foreign_keys")
+    def test_hard_delete_user_preserves_their_prompt_as_ownerless(
+        self,
+        admin_client: TestClient,
+        admin_auth_headers: dict[str, str],
+        regular_user: dict[str, Any],
+        test_db_session_admin: Session,
+    ):
+        user_id = regular_user["id"]
+        prompt = Prompt(title="Example", prompt="Preserve me", user_id=user_id)
+        test_db_session_admin.add(prompt)
+        test_db_session_admin.flush()
+        prompt_id = prompt.id
+        test_db_session_admin.commit()
+
+        response = admin_client.delete(
+            f"/api/admin/users/{user_id}?hard_delete=true",
+            headers=admin_auth_headers,
+        )
+        assert response.status_code == 200
+        preserved = admin_client.get(
+            f"/api/prompts/{prompt_id}", headers=admin_auth_headers
+        )
+        assert preserved.status_code == 200
+        assert preserved.json()["user_id"] is None
+        assert preserved.json()["prompt"] == "Preserve me"
 
     def test_delete_user_self_prevention(
         self,
