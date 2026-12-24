@@ -70,7 +70,6 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
 # Password reset emails carrying a reset-token URL stay disabled in this build.
 # A token in the URL query string would be recorded in Uvicorn's default access
 # logs, cached by the registered service worker on navigation, and readable via

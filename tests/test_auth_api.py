@@ -2128,7 +2128,6 @@ def test_smtp_configured_reset_request_sends_no_token_email_by_default(
     from src.config.auth_config import AuthConfig
     from src.db.models.password_reset_token import PasswordResetToken
     from src.services.auth import password_reset_service as reset_module
-    from src.services.auth.password_reset_service import PasswordResetService
     from src.web.dependencies.auth import get_auth_config
     from src.web.routers import auth_password_router
 
