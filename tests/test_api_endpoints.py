@@ -6,12 +6,15 @@
 Integration-style tests for FastAPI endpoints covering CRUD, filters, and import/export flows.
 """
 
+import asyncio
 import io
 import json
 import sys
 from datetime import UTC
+from threading import Event
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 
 from src.config.auth_config import auth_settings
 from src.web import app as web_app
@@ -1699,3 +1702,81 @@ class TestImportExportAccessControl:
             "/api/import-export/stats", headers=api_auth_headers
         ).json()
         assert stats["total_prompts"] == 3
+
+
+@pytest.mark.parametrize(
+    ("filename", "content", "mime_type"),
+    [
+        ("prompts.csv", "title,prompt\n" + ",content\n" * 1001, "text/csv"),
+        (
+            "prompts.json",
+            json.dumps([{"prompt": "content"}] * 1001),
+            "application/json",
+        ),
+        ("prompts.md", "# Title\n---\n" * 1001, "text/markdown"),
+    ],
+)
+def test_prompt_import_row_limit(
+    api_client, api_auth_headers, monkeypatch, filename, content, mime_type
+):
+    def unexpected_ingestion(*args, **kwargs):
+        pytest.fail("Oversized imports must be rejected before ingestion")
+
+    monkeypatch.setattr(
+        web_app.import_export_service, "ingest_prompts", unexpected_ingestion
+    )
+    response = api_client.post(
+        "/api/import",
+        headers=api_auth_headers,
+        files={"file": (filename, content, mime_type)},
+    )
+    assert response.status_code == 400
+    assert response.json() == {
+        "error": "The import exceeds the limit of 1,000 rows per file.",
+        "code": "import_row_limit_exceeded",
+        "max_rows": 1000,
+    }
+
+
+@pytest.mark.asyncio
+async def test_health_responds_while_max_size_import_is_ingesting(
+    api_client_context, api_auth_headers, monkeypatch
+):
+    started = Event()
+    release = Event()
+
+    def ingest(prompts, *args, **kwargs):
+        started.set()
+        assert release.wait(5), "Health request did not complete during ingestion"
+        return len(prompts)
+
+    monkeypatch.setattr(web_app.import_export_service, "ingest_prompts", ingest)
+    async with AsyncClient(
+        transport=ASGITransport(app=web_app.app), base_url="http://testserver"
+    ) as client:
+        importing = asyncio.create_task(
+            client.post(
+                "/api/import",
+                headers=api_auth_headers,
+                files={
+                    "file": (
+                        "prompts.csv",
+                        "title,prompt\n" + "Title,Content\n" * 1000,
+                        "text/csv",
+                    )
+                },
+            )
+        )
+        try:
+            assert await asyncio.to_thread(started.wait, 5)
+            health = await client.get("/api/health")
+            assert health.status_code == 200
+            library = await client.get("/api/prompts", headers=api_auth_headers)
+            assert library.status_code == 200
+            assert not importing.done()
+        finally:
+            release.set()
+            result = await importing
+
+    assert result.status_code == 200
+    assert result.json()["added_count"] == 1000
