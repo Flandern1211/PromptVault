@@ -218,7 +218,7 @@ lint-backend: ## Check backend formatting (black --check) + lint (ruff) + typech
 	$(PYTHON) -m ruff check src tests
 	$(PYTHON) -m mypy src
 	$(PYTEST) --collect-only --no-cov -q
-	@if rg -n "print\(" src run_web.py; then \
+	@if rg -n --type py "print\(" src run_web.py; then \
 		echo "Error: print() calls are not allowed in src/ or run_web.py — use the structured logger instead."; \
 		exit 1; \
 	fi

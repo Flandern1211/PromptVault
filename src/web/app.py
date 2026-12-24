@@ -85,8 +85,8 @@ from src.web.utils.version import get_app_version
 # - /api/prompts GET - Read prompts (optional auth for personalization)
 #
 # API DOCUMENTATION:
-# - OpenAPI docs: http://localhost:8000/docs
-# - ReDoc: http://localhost:8000/redoc
+# - Swagger UI (/docs), ReDoc (/redoc), and the schema (/openapi.json)
+# - Set API_DOCS_ENABLED=true to expose the reference in production
 # - All endpoints include comprehensive documentation with examples
 # ============================================================================
 

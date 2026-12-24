@@ -701,13 +701,18 @@ ESLint rule banning raw `innerHTML`/`outerHTML`/`insertAdjacentHTML` writes)
 and the `Content-Security-Policy` response header set by
 `SecurityHeadersMiddleware` (`src/web/middleware/security_headers.py`).
 
-Current policy:
+Swagger UI and ReDoc use a page-specific policy that serves all assets from
+the application origin and permits the inline initialization scripts and styles
+required by the renderers. ReDoc uses system fonts. The shared policy still
+allows the CDN scripts and Google Fonts used by application templates (#323).
+
+Current shared policy:
 
 ```
 default-src 'self';
 script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com;
 script-src-attr 'unsafe-inline';
-style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com;
+style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
 img-src 'self' data: https:;
 font-src 'self' data: https://fonts.gstatic.com;
 connect-src 'self' https://fonts.gstatic.com;

@@ -1097,11 +1097,16 @@ curl -X POST http://localhost:8000/api/auth/logout \
 
 ## OpenAPI Documentation
 
-Interactive API documentation is available at:
+When live API documentation is enabled, the application serves:
 
 - **Swagger UI**: `http://localhost:8000/docs`
 - **ReDoc**: `http://localhost:8000/redoc`
 - **OpenAPI JSON**: `http://localhost:8000/openapi.json`
+
+Production disables all three routes by default. Schema downloads and client
+generation tools that fetch `/openapi.json` receive HTTP 404 until an operator
+sets `API_DOCS_ENABLED=true`. The enabled routes are accessible without signing
+in. See [Live API documentation](DEPLOYMENT.md#live-api-documentation).
 
 These interfaces provide:
 

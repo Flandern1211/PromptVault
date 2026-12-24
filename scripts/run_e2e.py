@@ -71,6 +71,7 @@ def _run(probe: socket.socket) -> int:
                 "DATABASE_URL": f"sqlite:///{scratch}/data/e2e.db",
                 "PROMPTVAULT_DATA_DIR": str(scratch / "data"),
                 "ENVIRONMENT": "production",
+                "API_DOCS_ENABLED": "true",
                 "AUTH_ENABLED": "true",
                 "TOTP_ENCRYPTION_KEY": secrets.token_hex(32),
                 # Outlive the 75-minute nightly job so saved browser states remain valid.
