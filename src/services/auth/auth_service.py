@@ -366,7 +366,14 @@ class AuthService:
             )
 
         # Verify password, handling failed-attempt tracking and lockout
+        verified_hash = user.password_hash
         self.lockout_service.verify_login_password(user, password)
+
+        # A reset may have committed while Argon2 verified the old password.
+        self.user_repo.lock_for_password_recovery(user.id)
+        self.db.refresh(user)
+        if user.password_hash != verified_hash:
+            raise InvalidCredentialsError("Password changed during login")
 
         # Reset failed login attempts. For 2FA-enabled accounts the counter is
         # shared with second-factor failures (FR-010), so a correct password
@@ -379,10 +386,6 @@ class AuthService:
             # until the second factor succeeds, so a password-only attacker
             # cannot make the victim's "last login" move.
             self.user_repo.update_last_login(user.id)
-
-        # Commit before generating tokens/challenge
-        self.db.commit()
-        self.db.refresh(user)
 
         # 2FA-enabled accounts get a short-lived challenge instead of tokens;
         # no session is created until the challenge is exchanged (FR-005).
@@ -472,9 +475,6 @@ class AuthService:
         # (deferred from login() for 2FA-enabled accounts).
         self.user_repo.reset_failed_login(user.id)
         self.user_repo.update_last_login(user.id)
-
-        self.db.commit()
-        self.db.refresh(user)
 
         result = self._generate_tokens_and_session(
             user,
@@ -596,6 +596,7 @@ class AuthService:
             "token_type": "Bearer",
             "expires_in": self.config.jwt_access_token_expire_seconds,
             "remaining_seconds": remaining_seconds,  # For cookie max_age
+            "password_change_required": user.must_change_password,
             "user": {
                 "id": user.id,
                 "username": user.username,
@@ -958,6 +959,10 @@ class AuthService:
                 context={"user_id": user_id},
             )
 
+        self.user_repo.lock_for_password_recovery(user_id)
+        self.db.refresh(user)
+        temporary = user.must_change_password
+
         self.lockout_service.enforce_account_lockout(user)
         try:
             self.lockout_service.verify_login_password(user, old_password)
@@ -975,9 +980,18 @@ class AuthService:
                 errors=errors,
             )
 
+        if user.must_change_password and old_password == new_password:
+            raise PasswordPolicyError(
+                "Choose a password different from the temporary password.",
+                errors=["Choose a password different from the temporary password."],
+            )
+
         # Hash and update password
         new_password_hash = self.password_service.hash_password(new_password)
         self.user_repo.update_password_hash(user_id, new_password_hash)
+        if temporary:
+            self.session_repo.revoke_all_user_sessions(user_id)
+            TotpRepository(self.db).delete_user_login_challenges(user_id)
         self.db.commit()
 
         return True
@@ -1112,6 +1126,7 @@ class AuthService:
             device_info=user_agent,
             ip_address=ip_address,
         )
+        password_change_required = user.must_change_password
         self.db.commit()
 
         # Fixed: Include all required UserResponse fields to prevent Pydantic validation error
@@ -1120,6 +1135,7 @@ class AuthService:
             "refresh_token": refresh_token,
             "token_type": "Bearer",
             "expires_in": self.config.jwt_access_token_expire_seconds,
+            "password_change_required": password_change_required,
             "user": {
                 "id": user.id,
                 "username": user.username,

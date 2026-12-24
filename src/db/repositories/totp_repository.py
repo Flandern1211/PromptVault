@@ -343,6 +343,9 @@ class TotpRepository:
         self.session.expire(challenge, ["consumed_at"])
         return updated == 1
 
+    def delete_user_login_challenges(self, user_id: str) -> None:
+        self.session.query(TotpLoginChallenge).filter_by(user_id=user_id).delete()
+
     def delete_expired_challenges(self) -> int:
         """Delete login challenges that have expired (consumed or not).
 

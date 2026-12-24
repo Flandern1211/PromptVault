@@ -84,10 +84,13 @@ templates.env.globals["app_version"] = get_app_version()
 
 
 def localized_template_response(
-    request: Request, name: str, context: dict[str, Any]
+    request: Request,
+    name: str,
+    context: dict[str, Any],
+    headers: dict[str, str] | None = None,
 ) -> HTMLResponse:
     """Render a page with its data-i18n bindings localized before first paint."""
-    response = templates.TemplateResponse(request, name, context)
+    response = templates.TemplateResponse(request, name, context, headers=headers)
     localized = localize_html(
         bytes(response.body).decode("utf-8"), request_locale(request)
     )
@@ -230,7 +233,10 @@ async def forgot_password_page(request: Request):
     return localized_template_response(
         request,
         "auth/forgot_password.html",
-        {"auth_enabled": auth_settings.auth_enabled},
+        {
+            "password_reset_email_enabled": auth_settings.auth_enabled
+            and auth_settings.password_reset_email_enabled
+        },
     )
 
 
@@ -239,7 +245,7 @@ async def reset_password_page(request: Request):
     """Serve the password reset page.
 
     This is a public page accessible without authentication.
-    Users arrive here via email link with a reset token in query params.
+    Users arrive here via email link with a reset token in the query string.
 
     Args:
         request: FastAPI request object (injected)
@@ -251,12 +257,13 @@ async def reset_password_page(request: Request):
         src/web/templates/auth/reset_password.html
 
     Note:
-        The reset token should be passed as a query parameter (e.g., ?token=abc123)
+        The reset token is passed as a query parameter (e.g., ?token=abc123)
     """
     return localized_template_response(
         request,
         "auth/reset_password.html",
         {"auth_enabled": auth_settings.auth_enabled},
+        headers={"Referrer-Policy": "no-referrer"},
     )
 
 

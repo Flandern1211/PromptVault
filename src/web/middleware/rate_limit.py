@@ -332,7 +332,12 @@ class DynamicLimiter:
         """Check if rate limiting is disabled."""
         return is_rate_limiting_disabled()
 
-    def limit(self, limit_string: str | Callable[..., str]):
+    def limit(
+        self,
+        limit_string: str | Callable[..., str],
+        *,
+        key_func: Callable[..., str] | None = None,
+    ):
         """Decorator for rate limiting that respects DISABLE_RATE_LIMITING.
 
         Args:
@@ -349,7 +354,7 @@ class DynamicLimiter:
                 return func
             else:
                 # Apply the actual rate limit decorator
-                return self._actual_limiter.limit(limit_string)(func)
+                return self._actual_limiter.limit(limit_string, key_func=key_func)(func)
 
         return decorator
 

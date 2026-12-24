@@ -41,6 +41,8 @@ def pre_trash_metadata() -> sa.MetaData:
         if table.name in {"trash_operations", "trash_audit_events"}:
             continue
         table.to_metadata(copy)
+    users = copy.tables["users"]
+    users._columns.remove(users.c.must_change_password)
     prompts = copy.tables["prompts"]
     for index in list(prompts.indexes):
         if index.name == "idx_prompts_trash_purge":

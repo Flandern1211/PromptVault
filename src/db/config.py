@@ -122,6 +122,7 @@ class DatabaseSettings(BaseSettings):
         """
         base_kwargs: dict[str, Any] = {
             "echo": self.DB_ECHO,
+            "hide_parameters": True,
             "pool_pre_ping": True,  # Verify connections before using
         }
 

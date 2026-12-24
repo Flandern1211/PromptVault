@@ -111,7 +111,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
         # Referrer-Policy
         # Only send referrer when navigating to same site (stricter than default)
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers.setdefault(
+            "Referrer-Policy", "strict-origin-when-cross-origin"
+        )
 
         # Additional security headers
         response.headers["Permissions-Policy"] = (
