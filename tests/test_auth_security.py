@@ -947,6 +947,7 @@ class TestArgon2idHashing:
         # Assert
         assert password_hash.startswith("$argon2id$")
 
+    @pytest.mark.real_argon2
     def test_argon2id_owasp_parameters(self, password_service):
         """Test Argon2id uses OWASP recommended parameters."""
         # Check hasher configuration

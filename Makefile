@@ -34,7 +34,10 @@ VENV_DIR         := .venv
 BACKEND_PORT     ?= 7870
 FRONTEND_PORT    ?= 7873
 PYTEST           := $(PYTHON) -m pytest
-BACKEND_TEST_CMD  = $(PYTEST)
+# Parallel workers (pytest-xdist); tests isolate through in-memory databases.
+# Override with PYTEST_WORKERS=0 to run in one process.
+PYTEST_WORKERS   ?= auto
+BACKEND_TEST_CMD  = $(PYTEST) -n $(PYTEST_WORKERS)
 # Test files with a PostgreSQL leg (skipped unless DATABASE_URL is a PostgreSQL URL).
 PG_TEST_FILES    := tests/test_fts_search.py tests/test_fts_snippet.py tests/test_fts_migration.py \
                     tests/test_migration_prompt_legacy_public.py tests/test_migration_prompt_shares.py \

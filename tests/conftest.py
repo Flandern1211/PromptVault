@@ -104,50 +104,52 @@ def setup_test_environment():
 
 
 # ============================================================================
-# DATABASE RESET FIXTURE (for backward compatibility)
+# FAST TEST INFRASTRUCTURE
 # ============================================================================
 
 
-@pytest.fixture(autouse=True, scope="function")
-def reset_database(request):
-    """
-    Autouse fixture that drops and recreates the test database before each test.
+@pytest.fixture(autouse=True)
+def fast_password_hashing(request, monkeypatch):
+    """Use a minimal Argon2id cost in tests instead of the production cost.
 
-    This ensures test isolation for tests using the shared test database
-    (e.g., API endpoint tests). Tests using in-memory SQLite via test_db_engine
-    fixture are automatically skipped.
-
-    This fixture provides backward compatibility with existing test files that
-    rely on database resets between tests (e.g., test_api_endpoints.py).
+    PasswordService hashes with 100 MB of memory per call (about 50 ms per
+    hash or verify), and most API fixtures create a user. Hashes still carry
+    their own parameters, so verifying a hash made elsewhere keeps working.
+    Tests that check the production parameters opt out with
+    ``@pytest.mark.real_argon2``.
     """
-    # Skip database reset if test uses test_db_engine (in-memory DB)
-    # Check if test_db_engine is in the test's fixture dependencies
-    if "test_db_engine" in request.fixturenames:
-        yield
+    if request.node.get_closest_marker("real_argon2"):
         return
 
-    # Also skip for tests that use api_client_context (which uses test_db_engine internally)
-    if "api_client_context" in request.fixturenames:
-        yield
-        return
+    from argon2 import PasswordHasher, Type
 
-    # Only reset for tests using the persistent database
-    from src.db.session import create_all_tables, drop_all_tables
+    from src.services.auth import password_service
 
-    try:
-        drop_all_tables()
-        create_all_tables()
-    except Exception:
-        # Silently skip if database operations fail
-        pass
+    def _cheap_hasher(**kwargs):
+        return PasswordHasher(
+            time_cost=1,
+            memory_cost=8,
+            parallelism=1,
+            hash_len=kwargs.get("hash_len", 32),
+            salt_len=kwargs.get("salt_len", 16),
+            type=Type.ID,
+        )
 
-    yield
+    monkeypatch.setattr(password_service, "PasswordHasher", _cheap_hasher)
 
-    # Optionally clean up after test
-    try:
-        drop_all_tables()
-    except Exception:
-        pass
+
+@pytest.fixture(autouse=True)
+def no_redis_probe(monkeypatch):
+    """Skip the Redis connection probe when a test builds a real limiter.
+
+    Without a running Redis, redis-py retries the probe's ping with backoff
+    for about 3.6 s before create_limiter() falls back to memory storage.
+    Tests that exercise create_redis_client() import it directly, so they
+    still run the real function.
+    """
+    from src.web.middleware import rate_limit
+
+    monkeypatch.setattr(rate_limit, "create_redis_client", lambda: None)
 
 
 # ============================================================================
@@ -1286,50 +1288,16 @@ def api_client_context(
         web_app.import_export_service,
     )
 
-    # Generate test JWT keys
-    from cryptography.hazmat.backends import default_backend
-    from cryptography.hazmat.primitives import serialization
-    from cryptography.hazmat.primitives.asymmetric import ec
-
-    # Generate test private key
-    private_key = ec.generate_private_key(ec.SECP256R1(), default_backend())
-    private_pem = private_key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.PKCS8,
-        encryption_algorithm=serialization.NoEncryption(),
-    )
-
-    # Generate test public key
-    public_key = private_key.public_key()
-    public_pem = public_key.public_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PublicFormat.SubjectPublicKeyInfo,
-    )
-
-    # Write test keys to temp directory
-    private_key_path = os.path.join(temp_data_dir, "test_private_key.pem")
-    public_key_path = os.path.join(temp_data_dir, "test_public_key.pem")
-
-    with open(private_key_path, "wb") as f:
-        f.write(private_pem)
-    with open(public_key_path, "wb") as f:
-        f.write(public_pem)
-
-    # Patch auth_settings directly
+    # Fresh auth settings read from the current environment, so env vars a
+    # test sets before this fixture take effect. Assign instead of reloading
+    # the module: a reload defines a new AuthConfig class, which makes the
+    # isinstance check in get_auth_config() fail and rebuilds the settings on
+    # every request.
     from src.config import auth_config
     from src.config.auth_config import AuthConfig
 
-    # Store original auth_settings
     original_auth_settings = auth_config.auth_settings
-
-    # Create test config with test key paths
-    test_config = AuthConfig(
-        jwt_private_key_path=private_key_path,
-        jwt_public_key_path=public_key_path,
-    )
-
-    # Patch the module-level variable
-    auth_config.auth_settings = test_config
+    auth_config.auth_settings = AuthConfig()
 
     # Create test session factory
     TestSessionLocal = sessionmaker(bind=test_db_engine)
@@ -1353,13 +1321,6 @@ def api_client_context(
 
     # Patch get_db_session
     session_module.get_db_session = mock_get_db_session
-
-    # Force reload of auth config before configuring services
-    import importlib
-
-    from src.config import auth_config
-
-    importlib.reload(auth_config)
 
     # Configure services with test data directory
     web_app.configure_services(data_dir=temp_data_dir)
@@ -1452,9 +1413,6 @@ def api_client_context(
 
         # Restore original auth_settings
         auth_config.auth_settings = original_auth_settings
-
-        # Force reload of auth config again
-        importlib.reload(auth_config)
 
 
 @pytest.fixture
