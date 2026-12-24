@@ -311,6 +311,7 @@ class BackupMetadataStore:
                         "database_type": metadata.get("database_type", "unknown"),
                         "created_by": metadata.get("created_by", "unknown"),
                         "compressed": metadata.get("compressed", False),
+                        "tags": backup.tags or [],
                         "is_encrypted": backup.is_encrypted or False,
                         "encryption_salt": backup.encryption_salt,
                         "encryption_nonce": backup.encryption_nonce,

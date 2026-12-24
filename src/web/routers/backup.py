@@ -11,11 +11,13 @@ cloud storage, restore preview, monitoring, and audit operations.
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from src.db.models.user import User
+from src.services.backup_audit_service import BackupAuditService
 from src.web.dependencies.auth import get_admin_or_bypass, get_user_or_bypass
 from src.web.middleware.rate_limit import bulk_limit, expensive_limit, limiter
 from src.web.models import BackupCompressRequest, BackupCreateRequest
@@ -328,6 +330,48 @@ async def get_backup_stats():
     return stats
 
 
+def _get_backup_or_404(backup_id: str):
+    metadata = _get_backup_service().get_backup_info(backup_id)
+    if metadata is None:
+        raise HTTPException(status_code=404, detail="Backup not found")
+    return metadata
+
+
+@router.get("/api/backups/{backup_id}", dependencies=[Depends(get_admin_or_bypass)])
+def get_backup(backup_id: str):
+    """Get metadata for one backup."""
+    metadata = dict(_get_backup_or_404(backup_id))
+    metadata.pop("encryption_salt", None)
+    metadata.pop("encryption_nonce", None)
+    return metadata
+
+
+@router.get("/api/backups/{backup_id}/download", response_class=FileResponse)
+def download_backup(
+    backup_id: str,
+    current_user: User | None = Depends(get_admin_or_bypass),
+):
+    """Stream the stored backup file without transforming it."""
+    metadata = _get_backup_or_404(backup_id)
+    storage_path = metadata.get("storage_path")
+    if not storage_path or not Path(storage_path).is_file():
+        raise HTTPException(status_code=404, detail="Backup file not found")
+
+    path = Path(storage_path)
+    BackupAuditService().log(
+        operation="backup.download",
+        outcome="success",
+        backup_id=backup_id,
+        performed_by=current_user.username if current_user else "anonymous",
+    )
+    return FileResponse(
+        path,
+        filename=path.name,
+        media_type="application/octet-stream",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @router.get("/api/backup-schedule", dependencies=[Depends(get_user_or_bypass)])
 async def get_backup_schedule():
     """Get current backup schedule configuration."""
@@ -572,8 +616,6 @@ async def test_backup_provider(provider_id: str):
 @router.get("/api/backup-monitoring", dependencies=[Depends(get_user_or_bypass)])
 async def get_backup_monitoring():
     """Get backup monitoring dashboard statistics."""
-    from src.services.backup_audit_service import BackupAuditService
-
     service = BackupAuditService()
     return service.get_dashboard_stats()
 
@@ -586,8 +628,6 @@ async def get_backup_audit_log(
     offset: int = 0,
 ):
     """Get paginated backup audit log entries."""
-    from src.services.backup_audit_service import BackupAuditService
-
     service = BackupAuditService()
     return service.get_log(
         operation=operation, outcome=outcome, limit=limit, offset=offset

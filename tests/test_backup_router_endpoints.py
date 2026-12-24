@@ -90,6 +90,65 @@ def api_admin_auth_headers(api_client_context) -> dict[str, str]:
     return {"Authorization": f"Bearer {access_token}"}
 
 
+class TestBackupDownload:
+    def test_metadata_and_download(
+        self, api_client, api_admin_auth_headers, api_client_context
+    ):
+        from pathlib import Path
+
+        headers = api_admin_auth_headers
+        created = api_client.post(
+            "/api/backups",
+            headers=headers,
+            data={"name": "encrypted", "encrypt": "true", "passphrase": "test secret"},
+        )
+        assert created.status_code == 200
+        backup_id = created.json()["backup_id"]
+        url = f"/api/backups/{backup_id}"
+
+        response = api_client.get(url, headers=headers)
+        assert response.status_code == 200
+        metadata = response.json()
+        assert metadata["backup_id"] == backup_id
+        assert metadata["is_encrypted"] is True
+        assert "encryption_salt" not in metadata
+        assert "encryption_nonce" not in metadata
+        path = Path(metadata["storage_path"])
+        assert path.is_relative_to(api_client_context["temp_dir"])
+
+        response = api_client.get(f"{url}/download", headers=headers)
+        assert response.status_code == 200
+        assert (
+            response.headers["content-disposition"]
+            == f'attachment; filename="{path.name}"'
+        )
+        assert response.headers["content-type"] == "application/octet-stream"
+        assert response.content == path.read_bytes()
+
+        log = api_client.get(
+            "/api/backup-audit-log?operation=backup.download", headers=headers
+        )
+        assert any(
+            entry["backup_id"] == backup_id
+            and entry["performed_by"] == "backupadmin"
+            and entry["outcome"] == "success"
+            for entry in log.json()["entries"]
+        )
+
+        path.unlink()
+        assert api_client.get(url, headers=headers).status_code == 200
+        assert api_client.get(f"{url}/download", headers=headers).status_code == 404
+
+    @pytest.mark.parametrize("suffix", ["", "/download"])
+    def test_unknown_backup_and_authorization(
+        self, api_client, api_admin_auth_headers, api_auth_headers, suffix
+    ):
+        url = f"/api/backups/backup-missing{suffix}"
+        assert api_client.get(url).status_code == 401
+        assert api_client.get(url, headers=api_auth_headers).status_code == 403
+        assert api_client.get(url, headers=api_admin_auth_headers).status_code == 404
+
+
 class TestRestorePreview:
     def test_restore_preview_success(
         self, api_client, api_admin_auth_headers, api_client_context

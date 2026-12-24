@@ -103,6 +103,7 @@ services:
       - DB_POOL_RECYCLE
       - DB_ECHO
       - AUDIT_LOG_LEVEL
+      - BACKUP_STORAGE_QUOTA_BYTES
       - AUTH_ENABLED
       - JWT_ISSUER
       - JWT_AUDIENCE
