@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Administrators can reset a user's two-factor authentication and clear their login lockout, and server operators can reset a password or second factor from the command line (`scripts/recover_account.py`). Operator password resets can issue a temporary password that must be replaced; replacing it revokes the account's sessions.
+- Users can delete their own account with `DELETE /api/auth/me` after re-authenticating with their password and, when enabled, a two-factor or recovery code. The system account and the last active administrator cannot be deleted this way.
+- Tag and category management changes, administrator user changes and successful password changes are recorded in the audit log. Category usage counts reflect only prompts the caller can see, and a category or tag colour can be removed.
+- Backend endpoint request metrics and slow database query logging record request rates, latencies and slow queries without SQL text or bound parameters.
 ### Changed
 
 - The library has a new look: a 64 px bar with a search box and theme toggle, a 240 px workspace sidebar, a compact list grouped by when each prompt was last updated, and a one-click copy on every row. Each row shows a one-line preview of the prompt, and New and Edit open a panel attached to the right edge instead of a centred card, so the list stays in view.
@@ -21,6 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Every other page moved to the same Linear palette and type scale: page backgrounds, cards, inputs, tables and buttons now use the indigo accent, the new neutral greys and a compact 13 px base (a 12/14/16 px scale in tables, forms and document pages) in both light and dark themes, and the keyboard focus ring is a 2 px accent outline everywhere.
 
+- Password recovery by email reset link is disabled in this build because a token in a URL can reach access logs, navigation caches and page scripts. Password reset requests always return guidance to contact an administrator or support team and never send a reset URL email, even when SMTP is configured; `PASSWORD_RESET_EMAIL_ENABLED` with SMTP only enables non-token notices. Operators use `scripts/recover_account.py`.
+- Import modes are case-insensitive. Unknown modes and rejected export, backup or version names return `422`, and malformed JSON imports return `4xx` instead of `500`.
+- Scheduled backups are recorded with backup kind `full` instead of the schedule frequency, and creating non-full backups is refused. Backup and audit-log lists bound `limit` to 1–200.
+- Prompt imports are bounded per file and run off the request event loop. Prompts without a category stay Uncategorized across export and import.
+- Users given a temporary password can open their profile page (`/profile` and `/auth/profile`) to reach the password form, change their password or log out; other protected pages and APIs remain restricted until they do.
+
 ### Fixed
 
 - Desktop review follow-ups: rapid favourite clicks keep their own requested state, refreshed lists drop hidden bulk selections, list summaries no longer erase a loaded prompt body, offline summaries survive language changes, and Ctrl/Cmd+S saves the open prompt editor.
@@ -33,9 +45,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Search treats punctuation inside a word as a word boundary, so `code-review` finds "code review" instead of "codereview" (#242).
 
+- Backup restores verify the recorded file checksum, require a pre-restore safety backup and keep backup rows added after the snapshot. Selective restores refuse prompt IDs missing from the backup, and compressing a backup whose checksum fails is skipped.
+
 ### Security
 
 - Single-prompt write requests return the same `404` for a private prompt the caller cannot see and for an unknown prompt ID (#249).
+
+- Sign-in does not reveal locked or deactivated accounts before the password is proved, and unknown accounts cost the same Argon2 password hashing work as real ones.
+- Backup metadata, statistics, schedules, encryption and provider settings and backup downloads are restricted to administrators, as is the validation statistics endpoint; the backup management page is administrator-only.
+- Imports refuse files whose declared MIME type is outside the allow-list (generic types fall back to the extension) and cap rows per file. Requests with NUL characters or out-of-range IDs return `4xx`.
+- CSV exports neutralise spreadsheet formulas, and failed account re-authentications count once toward lockout.
+- Password changes revoke other sessions, and administrators cannot demote themselves. Usernames that differ only by letter case are rejected and backed by a unique index.
+- API documentation (`/docs`, `/redoc`, `/openapi.json`) is disabled by default in production and served from self-hosted files when enabled with `API_DOCS_ENABLED=true`. Production SQL echo emits a warning.
 
 ## [1.20.0] - 2026-12-10
 
