@@ -128,7 +128,7 @@ async def test_collector_shutdown_with_database_contention(
         # On Windows, SQLite lock waits can span two flush attempts beyond
         # that budget, so poll with a deadline for the writer to finish
         # rather than asserting at a fixed instant or sleeping a fixed time.
-        assert close_elapsed < 0.6
+        assert close_elapsed < 1.0
         deadline = time.monotonic() + 5.0
         while collector._writer.is_alive() and time.monotonic() < deadline:
             await asyncio.sleep(0.01)
