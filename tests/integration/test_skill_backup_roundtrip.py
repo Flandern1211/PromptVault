@@ -149,6 +149,54 @@ class TestSkillsRoundTrip:
             assert session.get(Prompt, 900).item_type == "prompt"
             assert session.get(Prompt, skill_id).item_type == "skill"
 
+    def test_skill_version_history_survives_backup_and_restore(
+        self, db_backup_service, file_db
+    ):
+        from src.db.models import SkillVersion, SkillVersionFile
+
+        service = SkillService()
+        skill_id = service.import_skill(bf.valid_wrapped(), "pdf-tools.zip", USER)["id"]
+        second = bf.build_zip(
+            [
+                (
+                    "pdf-tools/SKILL.md",
+                    "---\nname: pdf-tools\ndescription: v2.\n---\n# v2\n",
+                ),
+                ("pdf-tools/new.txt", "new file"),
+            ]
+        )
+        service.replace_skill_archive(skill_id, second, "v2.zip", USER)
+
+        def _versions() -> list[tuple]:
+            with file_db() as session:
+                rows = (
+                    session.query(SkillVersion)
+                    .filter_by(prompt_id=skill_id)
+                    .order_by(SkillVersion.version_number)
+                    .all()
+                )
+                return [
+                    (
+                        v.version_number,
+                        v.version_id,
+                        v.message,
+                        v.file_count,
+                        [
+                            (f.path, bytes(f.content), f.sha256)
+                            for f in session.query(SkillVersionFile)
+                            .filter_by(version_id=v.id)
+                            .order_by(SkillVersionFile.path_folded)
+                        ],
+                    )
+                    for v in rows
+                ]
+
+        before = _versions()
+        assert [v[0] for v in before] == [1, 2]
+        backup_id = db_backup_service.create_backup("versions")
+        assert db_backup_service.restore_backup(backup_id) is True
+        assert _versions() == before
+
 
 class TestSelectiveRestoreSkipsSkills:
     def test_selective_restore_never_touches_a_skill_row(

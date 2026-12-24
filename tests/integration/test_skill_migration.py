@@ -16,7 +16,11 @@ import uuid
 import pytest
 import sqlalchemy as sa
 from alembic.config import Config
-from fixtures.skills.schema_helpers import FEATURE_TABLES, pre_feature_metadata
+from fixtures.skills.schema_helpers import (
+    FEATURE_TABLES,
+    SKILL_VERSION_TABLES,
+    pre_feature_metadata,
+)
 from sqlalchemy.exc import IntegrityError
 
 from alembic import command
@@ -30,6 +34,7 @@ REV_PRE_FTS = "b2c3d4e5f6a7"
 REV_FTS = "c3d4e5f6a7b8"
 REV_PRE_SKILLS = "d80fb5792dda"
 REV_SKILLS = "d4e5f6a7b8c9"
+REV_SKILL_VERSIONS = "a4c1e7d2b9f0"
 
 
 def _alembic_config(db_url: str) -> Config:
@@ -131,6 +136,7 @@ def _run_body(cfg: Config, db_url: str) -> None:
     inspector = sa.inspect(engine)
     assert "item_type" in _columns(engine, "prompts")
     assert FEATURE_TABLES <= set(inspector.get_table_names())
+    assert not SKILL_VERSION_TABLES & set(inspector.get_table_names())
     assert any(
         ix["name"] == "idx_prompts_item_type" for ix in inspector.get_indexes("prompts")
     )
@@ -229,7 +235,9 @@ def _run_body(cfg: Config, db_url: str) -> None:
     command.upgrade(cfg, "head")
     engine = sa.create_engine(db_url)
     assert "item_type" in _columns(engine, "prompts")
-    assert FEATURE_TABLES <= set(sa.inspect(engine).get_table_names())
+    assert FEATURE_TABLES | SKILL_VERSION_TABLES <= set(
+        sa.inspect(engine).get_table_names()
+    )
     engine.dispose()
 
 

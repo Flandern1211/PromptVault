@@ -20,6 +20,8 @@ Models exported:
     - PromptShare: Per-prompt sharing grant (read/edit) between users
     - SkillPackage: Metadata of a skill (a prompts row with item_type='skill')
     - SkillFile: One stored file of a skill package
+    - SkillVersion: Version history snapshot of a skill
+    - SkillVersionFile: One stored file of a skill version snapshot
     - PromptVersion: Version history (Git-like immutable snapshots)
     - PromptBranch: Branch pointers for version control
     - Backup: Backup metadata
@@ -50,6 +52,8 @@ from src.db.models.prompt_share import PromptShare
 from src.db.models.prompt_version import PromptVersion
 from src.db.models.skill_file import SkillFile
 from src.db.models.skill_package import SkillPackage
+from src.db.models.skill_version import SkillVersion
+from src.db.models.skill_version_file import SkillVersionFile
 from src.db.models.tag import Tag
 from src.db.models.totp_credential import TotpCredential
 from src.db.models.totp_login_challenge import TotpLoginChallenge
@@ -73,6 +77,8 @@ __all__ = [
     "PromptBranch",
     "SkillPackage",
     "SkillFile",
+    "SkillVersion",
+    "SkillVersionFile",
     "Backup",
     "BackupSchedule",
     "BackupStorageProvider",
