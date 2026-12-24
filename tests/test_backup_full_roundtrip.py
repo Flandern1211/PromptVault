@@ -181,9 +181,6 @@ class TestSqliteFullRoundtrip:
     def test_compressed_backup_round_trip_preserves_state(
         self, db_backup_service, onfile_db_session
     ):
-        import gzip
-        import shutil as shutil_mod
-
         with onfile_db_session() as session:
             session.add(Prompt(id=1, title="Zipped", prompt="Zipped body"))
             session.commit()
@@ -192,17 +189,13 @@ class TestSqliteFullRoundtrip:
             pre_mutation_snapshot = _prompt_snapshot(session)
 
         backup_id = db_backup_service.create_backup("compressed-roundtrip")
-        info = db_backup_service.get_backup_info(backup_id)
-        storage_path = info["storage_path"]
 
-        compressed_path = storage_path + ".gz"
-        with open(storage_path, "rb") as src, gzip.open(compressed_path, "wb") as dst:
-            shutil_mod.copyfileobj(src, dst)
-        os.remove(storage_path)
-
-        info["storage_path"] = compressed_path
-        info["filename"] = os.path.basename(compressed_path)
-        db_backup_service._update_backup_record(backup_id, info)
+        # The real compression path, which keeps the stored checksum in step
+        # with the rewritten file.
+        assert db_backup_service.compress_old_backups(days_threshold=0) >= 1
+        assert db_backup_service.get_backup_info(backup_id)["storage_path"].endswith(
+            ".gz"
+        )
 
         with onfile_db_session() as session:
             session.query(Prompt).filter_by(id=1).update({"title": "Changed"})
