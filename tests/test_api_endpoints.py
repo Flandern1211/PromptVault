@@ -1048,8 +1048,8 @@ class TestImportEndpoints:
             )
         }
         response = api_client.post("/api/import", data={"mode": "append"}, files=files)
-        assert response.status_code == 500
-        assert "Import failed" in response.json()["error"]
+        assert response.status_code == 400
+        assert "JSON, CSV or Markdown" in response.json()["error"]
 
     def test_import_empty_csv_file(self, api_client):
         csv_content = "title,prompt,note,category,tags,favorite\n"

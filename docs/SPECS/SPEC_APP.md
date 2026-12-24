@@ -572,7 +572,7 @@ Version operations apply to prompts only (`409 ITEM_IS_SKILL` for a skill). Read
 
 `imported_count` is the number of records read; `added_count` the number stored (merge skips duplicates).
 
-**Errors:** `400` `{"error": ...}` for an invalid file or an empty Replace file; `422` `{"error": "Validation failed", "details": [...]}` for an unknown `mode`, whose message lists the accepted values (checked first, so it is never a `403` or `500`); `403` `{"error": "Only an admin can use Replace import."}`; `429`; `500` `{"error": "Import failed: ..."}` when a Replace backup or write fails (nothing changed).
+**Errors:** `400` `{"error": ...}` for an invalid file (including malformed JSON, which gets a fixed message that the file is not a valid JSON, CSV or Markdown import, with no parser text) or an empty Replace file; `422` `{"error": "Validation failed", "details": [...]}` for an unknown `mode`, whose message lists the accepted values (checked first, so it is never a `403` or `500`); `403` `{"error": "Only an admin can use Replace import."}`; `429`; `500` `{"error": "Import failed: ..."}` when a Replace backup or write fails (nothing changed).
 
 ##### Export
 
