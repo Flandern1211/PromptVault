@@ -444,6 +444,32 @@ Authorization: Bearer <access_token>
 
 ---
 
+### DELETE /api/auth/me
+
+Permanently delete the authenticated user's own account (REQ-AUTH-009).
+
+#### Request
+
+```http
+DELETE /api/auth/me
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{ "password": "CurrentP@ssw0rd", "code": "123456" }
+```
+
+`code` (TOTP or recovery code) is required only when 2FA is enabled. Rate-limited like the other sensitive 2FA endpoints.
+
+#### Response
+
+- **204 No Content**: account deleted, all sessions revoked, grants naming the user as grantee removed. Prompts the user owned remain without an owner and stay manageable by admins.
+- **400**: the system account cannot be deleted.
+- **401**: incorrect password or code (generic; counts toward account lockout).
+- **409**: the caller is the last active admin.
+- **423**: the account is locked.
+
+---
+
 ### POST /api/auth/change-password
 
 Change user password (requires current password).
