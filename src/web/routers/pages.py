@@ -65,6 +65,12 @@ from src.web.dependencies.auth import (
 from src.web.return_path import return_path_or_root
 from src.web.utils.i18n import localize_html, request_locale
 from src.web.utils.manifest import get_asset_path, is_production, load_manifest
+from src.web.utils.theme import (
+    apply_theme_cookie,
+    normalize_theme,
+    register_theme_template_globals,
+    theme_preference_from_request,
+)
 from src.web.utils.version import get_app_version
 
 # ============================================================================
@@ -85,6 +91,7 @@ templates.env.globals["use_vite_assets"] = (
     lambda: os.getenv("USE_VITE_ASSETS", "false").lower() == "true"
 )
 templates.env.globals["app_version"] = get_app_version()
+register_theme_template_globals(templates)
 
 
 def localized_template_response(
@@ -92,9 +99,20 @@ def localized_template_response(
     name: str,
     context: dict[str, Any],
     headers: dict[str, str] | None = None,
+    *,
+    user: Any | None = None,
 ) -> HTMLResponse:
-    """Render a page with its data-i18n bindings localized before first paint."""
-    response = templates.TemplateResponse(request, name, context, headers=headers)
+    """Render a page localized and themed before first paint.
+
+    Pages that know the signed-in user also refresh the theme cookie so it
+    cannot drift from the account preference (for example after a preference
+    change on another device or an upgrade from a pre-cookie session).
+    """
+    preference = theme_preference_from_request(request, user)
+    template_context = {**context, "theme_preference": preference}
+    response = templates.TemplateResponse(request, name, template_context, headers=headers)
+    if user is not None and normalize_theme(getattr(user, "theme", None)) is not None:
+        apply_theme_cookie(response, preference, request)
     localized = localize_html(
         bytes(response.body).decode("utf-8"), request_locale(request)
     )
@@ -189,7 +207,9 @@ async def login_page(request: Request):
     )
     # Prevent the browser (and intermediate caches) from caching the login
     # page so that back/forward navigation always re-evaluates auth state.
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Cache-Control"] = (
+        "private, no-store, no-cache, must-revalidate, max-age=0"
+    )
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
@@ -309,6 +329,7 @@ async def profile_page(request: Request, user: User = Depends(get_current_page_u
             "user": user,
             **shell_context(section="settings", item="profile"),
         },
+        user=user,
     )
 
 
@@ -346,6 +367,7 @@ async def profile_page_alias(
             "user": user,
             **shell_context(section="settings", item="profile"),
         },
+        user=user,
     )
 
 
@@ -363,6 +385,7 @@ async def manage_categories_page(
         request,
         "manage_categories.html",
         shell_context(section="settings", item="categories"),
+        user=user,
     )
 
 
@@ -375,6 +398,7 @@ async def manage_tags_page(
         request,
         "manage_tags.html",
         shell_context(section="settings", item="tags"),
+        user=user,
     )
 
 
@@ -478,6 +502,7 @@ async def admin_users_page(
             "user": admin,
             **shell_context(section="admin", item="admin-users", is_admin_page=True),
         },
+        user=admin,
     )
 
 
@@ -515,4 +540,5 @@ async def admin_sessions_page(
             "user": admin,
             **shell_context(section="admin", item="admin-sessions", is_admin_page=True),
         },
+        user=admin,
     )

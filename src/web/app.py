@@ -36,6 +36,7 @@ from src.web.routing_setup import (
 )  # noqa: F401
 from src.web.startup import register_lifecycle_events
 from src.web.utils.manifest import get_asset_path, is_production, load_manifest
+from src.web.utils.theme import register_theme_template_globals
 from src.web.utils.version import get_app_version
 
 # ============================================================================
@@ -157,6 +158,7 @@ templates.env.globals["use_vite_assets"] = (
     lambda: os.getenv("USE_VITE_ASSETS", "false").lower() == "true"
 )
 templates.env.globals["app_version"] = get_app_version()
+register_theme_template_globals(templates)
 
 
 def _resolve_data_locations(

@@ -8,7 +8,8 @@
   'skills': 'No skills yet. Use New, then Import skill, to add one.'
 } %}
 <!doctype html>
-<html lang="en">
+{% set theme_pref = theme_preference | default('system') %}
+<html lang="en"{% if theme_pref == 'dark' %} class="dark" style="background-color: #0b0f14; color-scheme: dark"{% elif theme_pref == 'light' %} style="background-color: #f7f8fa; color-scheme: light"{% endif %}>
   <head>
     {% import "macros/scripts.html" as scripts %}
     <meta charset="UTF-8" />

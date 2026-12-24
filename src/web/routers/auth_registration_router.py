@@ -30,6 +30,7 @@ from src.web.middleware.rate_limit import (
 from src.web.models.auth_requests import RegisterRequest
 from src.web.models.auth_responses import TokenResponse, UserResponse
 from src.web.routers.auth_shared import get_auth_service, set_refresh_token_cookie
+from src.web.utils.theme import apply_theme_cookie
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -172,6 +173,7 @@ def register(
         set_refresh_token_cookie(
             json_response, result["refresh_token"], register_cookie_max_age
         )
+        apply_theme_cookie(json_response, user_response.theme, request)
 
         # Set status code to 201 for successful registration
         json_response.status_code = status.HTTP_201_CREATED

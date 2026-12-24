@@ -18,7 +18,12 @@ function startTheme(systemDark: boolean): (matches: boolean) => void {
   };
 }
 
+function clearThemeCookie(): void {
+  document.cookie = 'promptvault_theme=; max-age=0; path=/';
+}
+
 beforeEach(() => {
+  clearThemeCookie();
   const values = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => values.get(key) ?? null,
@@ -28,6 +33,9 @@ beforeEach(() => {
 
 afterEach(() => {
   document.documentElement.classList.remove('dark');
+  document.documentElement.style.backgroundColor = '';
+  document.documentElement.style.colorScheme = '';
+  clearThemeCookie();
   vi.unstubAllGlobals();
 });
 
@@ -36,6 +44,7 @@ describe('theme bootstrap', () => {
     window.localStorage.setItem('promptvault.theme', 'dark');
     const changeSystem = startTheme(false);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.style.backgroundColor).toBe('rgb(11, 15, 20)');
     window.setPromptVaultTheme?.('light');
     changeSystem(true);
     expect(document.documentElement.classList.contains('dark')).toBe(false);
@@ -57,5 +66,29 @@ describe('theme bootstrap', () => {
     window.localStorage.setItem('promptvault.theme', 'unknown');
     startTheme(true);
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+
+  it('prefers the server-readable cookie over stale local storage', () => {
+    window.localStorage.setItem('promptvault.theme', 'light');
+    document.cookie = 'promptvault_theme=dark; path=/';
+    startTheme(false);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+
+  it('writes both cookie and localStorage when the preference changes', () => {
+    startTheme(false);
+    window.setPromptVaultTheme?.('dark');
+    expect(document.cookie).toContain('promptvault_theme=dark');
+    expect(window.localStorage.getItem('promptvault.theme')).toBe('dark');
+  });
+
+  it('persists the account preference without repainting the current page', () => {
+    window.localStorage.setItem('promptvault.theme', 'light');
+    startTheme(false);
+    window.storePromptVaultTheme?.('dark');
+    expect(window.localStorage.getItem('promptvault.theme')).toBe('dark');
+    expect(document.cookie).toContain('promptvault_theme=dark');
+    // The login page must not flip to dark before navigating to the library.
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 });
