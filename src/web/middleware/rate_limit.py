@@ -642,11 +642,15 @@ def _window_seconds(rate_item: Any, limit: Any) -> int | None:
         return None
 
 
-def _bucket_identifiers(request: Request, limit_wrapper: Any) -> list[str] | None:
+def _bucket_identifiers(
+    request: Request, limit_wrapper: Any, limiter_obj: Any = None
+) -> list[str] | None:
     """Recompute the exact identifier list slowapi used for the limit bucket.
 
     Mirrors ``slowapi.extension.Limiter.__evaluate_limits``:
-    ``[key_prefix?, limit_key, scope]`` where scope falls back to the endpoint.
+    ``[key_prefix?, limit_key, scope]`` where scope is ``limit_wrapper.scope``
+    or, when empty, depends on ``limiter._key_style``: ``request["path"]``
+    (default ``"url"`` style) or ``"<module>.<function>"`` (``"endpoint"`` style).
     """
     key_func = getattr(limit_wrapper, "key_func", None)
     if not callable(key_func):
@@ -657,14 +661,21 @@ def _bucket_identifiers(request: Request, limit_wrapper: Any) -> list[str] | Non
     else:
         limit_key = key_func()
 
+    app_state = getattr(getattr(request, "app", None), "state", None)
+    limiter_obj = limiter_obj or getattr(app_state, "limiter", None)
+    if isinstance(limiter_obj, DynamicLimiter):
+        limiter_obj = limiter_obj._actual_limiter
+
     scope = limit_wrapper.scope
     if not scope:
-        endpoint = request.scope.get("endpoint")
-        scope = (
-            request.url.path
-            if endpoint is None
-            else f"{endpoint.__module__}.{endpoint.__name__}"
-        )
+        if getattr(limiter_obj, "_key_style", "url") == "url":
+            scope = request["path"] or ""
+        else:
+            endpoint = request.scope.get("endpoint")
+            if endpoint is None:
+                scope = request["path"] or ""
+            else:
+                scope = f"{endpoint.__module__}.{endpoint.__name__}"
 
     args: list[str] = [str(limit_key), scope]
     if limit_wrapper.per_method and request.method:
@@ -673,10 +684,6 @@ def _bucket_identifiers(request: Request, limit_wrapper: Any) -> list[str] | Non
     if not all(args):
         return None
 
-    app_state = getattr(getattr(request, "app", None), "state", None)
-    limiter_obj = getattr(app_state, "limiter", None)
-    if isinstance(limiter_obj, DynamicLimiter):
-        limiter_obj = limiter_obj._actual_limiter
     key_prefix = getattr(limiter_obj, "_key_prefix", "")
     if key_prefix:
         args = [str(key_prefix), *args]
@@ -696,7 +703,8 @@ def _retry_after_seconds(request: Request | None, exc: RateLimitExceeded) -> int
     ``X-RateLimit-Reset`` use Unix epoch ``time.time()``, so they share a clock.
 
     Falls back to the full window length when the storage bucket is unavailable
-    (e.g. unit tests passing a synthetic ``RateLimitExceeded``).
+    (e.g. unit tests passing a synthetic ``RateLimitExceeded``), logging a
+    warning on storage read errors so a short hint never causes retry storms.
     """
     limit = getattr(exc, "limit", None)
     if limit is None:
@@ -726,19 +734,31 @@ def _retry_after_seconds(request: Request | None, exc: RateLimitExceeded) -> int
             ):
                 identifiers = list(view_limit[1])
             if identifiers is None:
-                identifiers = _bucket_identifiers(request, limit)
+                identifiers = _bucket_identifiers(request, limit, limiter_obj)
 
             get_window_stats = getattr(rate_limiter, "get_window_stats", None)
             if identifiers and callable(get_window_stats):
-                now = time.time()
                 reset_time = get_window_stats(rate_item, *identifiers).reset_time
+                # Sample now AFTER reading storage: for Redis, reset_time was
+                # computed as ttl + time.time() inside get_expiry(), so a later
+                # now keeps the delta <= ttl and never rounds up by an extra sec.
+                now = time.time()
                 remaining = math.ceil(reset_time - now)
                 if reset_time > now and remaining >= 1:
                     return min(remaining, window) if window is not None else remaining
                 # Bucket already expired in storage: a single attempt fits.
                 return 1
-        except Exception as e:  # pragma: no cover - fall back to window length
-            logger.debug(f"Failed to read rate limit bucket reset time: {e}")
+        except Exception as e:
+            # Keep the full-window upper bound on storage read failure: returning
+            # 1s would instruct clients (and scripts obeying Retry-After) to retry
+            # once per second while the bucket may still be blocked, amplifying a
+            # backend outage into a retry storm. Window length guarantees the
+            # bucket has reset by the time the client retries.
+            logger.warning(
+                "Failed to read rate limit bucket reset time; "
+                "falling back to full window length",
+                extra={"error": str(e), "limit": str(limit)},
+            )
 
     return window
 
