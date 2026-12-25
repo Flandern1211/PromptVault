@@ -83,6 +83,8 @@ function setupLoginPageDom(): void {
 describe('auth.ts login challenge step', () => {
   beforeEach(() => {
     setupLoginPageDom();
+    vi.mocked(t).mockClear();
+    vi.stubGlobal('fetch', vi.fn());
     vi.stubGlobal('localStorage', createStorage());
     vi.stubGlobal('sessionStorage', createStorage());
   });
@@ -222,18 +224,48 @@ describe('auth.ts login challenge step', () => {
     expect(__internal.getPendingChallengeToken()).toBeNull();
   });
 
-  it('shows a localized wait time and visible field error on a 429 login', async () => {
+  it('shows a single localized inline 429 message and keeps the typed inputs', async () => {
     const { __internal } = await import('../auth');
     vi.mocked(t).mockClear();
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 429,
-      headers: new Headers({ 'Retry-After': '900' }),
+      headers: new Headers({ 'Retry-After': '300' }),
       json: async () => ({
         error: 'Too many requests. Please slow down and try again later.',
         detail: 'Too many requests. Please slow down and try again later.',
-        details: { retry_after_seconds: 900 },
+        details: { retry_after_seconds: 300 },
       }),
+    });
+
+    const usernameInput = document.getElementById('username-or-email') as HTMLInputElement;
+    const passwordInput = document.getElementById('password') as HTMLInputElement;
+    usernameInput.value = 'alice';
+    passwordInput.value = 'placeholder-not-a-real-password';
+
+    const event = { preventDefault: vi.fn() } as unknown as Event;
+    await __internal.handleLoginSubmit(event);
+
+    expect(t).toHaveBeenCalledWith('auth.login.rateLimitedMinutes', { minutes: 5 });
+    const summary = document.getElementById('login-error-summary');
+    expect(summary?.classList.contains('hidden')).toBe(false);
+    expect(summary?.textContent).toBe('auth.login.rateLimitedMinutes');
+    // One message, once: no duplicate field-level text, no summary list/links.
+    expect(summary?.querySelector('a, ul, li')).toBeNull();
+    expect(document.getElementById('password-error')?.textContent).toBe('');
+    expect(document.getElementById('password-error')?.classList.contains('hidden')).toBe(true);
+    // Inputs survive the rate-limited attempt.
+    expect(usernameInput.value).toBe('alice');
+    expect(passwordInput.value).toBe('placeholder-not-a-real-password');
+  });
+
+  it('formats a sub-minute wait in seconds without rounding up to a minute', async () => {
+    const { __internal } = await import('../auth');
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: new Headers({ 'Retry-After': '45' }),
+      json: async () => ({ details: { retry_after_seconds: 45 } }),
     });
 
     (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
@@ -243,17 +275,8 @@ describe('auth.ts login challenge step', () => {
     const event = { preventDefault: vi.fn() } as unknown as Event;
     await __internal.handleLoginSubmit(event);
 
-    const errorEl = document.getElementById('password-error');
-    expect(t).toHaveBeenCalledWith('auth.login.rateLimited', { minutes: 15 });
-    expect(errorEl?.textContent).toBe('auth.login.rateLimited');
-    expect(errorEl?.classList.contains('hidden')).toBe(false);
-    expect(errorEl?.classList.contains('validation-error-visible')).toBe(true);
-    expect(document.getElementById('password')?.getAttribute('aria-invalid')).toBe('true');
-    const summary = document.getElementById('login-error-summary');
-    const summaryLink = summary?.querySelector('a');
-    expect(summary?.style.display).toBe('block');
-    expect(summaryLink?.getAttribute('href')).toBe('#password');
-    expect(summaryLink?.textContent).toBe('auth.login.rateLimited');
+    expect(t).toHaveBeenCalledWith('auth.login.rateLimitedSeconds', { seconds: 45 });
+    expect(t).not.toHaveBeenCalledWith('auth.login.rateLimitedMinutes', expect.anything());
   });
 
   it('falls back to details.retry_after_seconds when Retry-After header is missing', async () => {
@@ -264,7 +287,7 @@ describe('auth.ts login challenge step', () => {
       status: 429,
       json: async () => ({
         error: 'Too many requests. Please slow down and try again later.',
-        details: { retry_after_seconds: 180 },
+        details: { retry_after_seconds: 260 },
       }),
     });
 
@@ -275,8 +298,14 @@ describe('auth.ts login challenge step', () => {
     const event = { preventDefault: vi.fn() } as unknown as Event;
     await __internal.handleLoginSubmit(event);
 
-    expect(t).toHaveBeenCalledWith('auth.login.rateLimited', { minutes: 3 });
-    expect(document.getElementById('password-error')?.textContent).toBe('auth.login.rateLimited');
+    // 260s = 4 min 20 s, reported exactly instead of rounding up to 5 min.
+    expect(t).toHaveBeenCalledWith('auth.login.rateLimitedMinutesSeconds', {
+      minutes: 4,
+      seconds: 20,
+    });
+    expect(document.getElementById('login-error-summary')?.textContent).toBe(
+      'auth.login.rateLimitedMinutesSeconds'
+    );
   });
 
   it('prefers the Retry-After header over details.retry_after_seconds', async () => {
@@ -299,12 +328,61 @@ describe('auth.ts login challenge step', () => {
     const event = { preventDefault: vi.fn() } as unknown as Event;
     await __internal.handleLoginSubmit(event);
 
-    expect(t).toHaveBeenCalledWith('auth.login.rateLimited', { minutes: 1 });
-    expect(t).not.toHaveBeenCalledWith('auth.login.rateLimited', { minutes: 15 });
-    expect(document.getElementById('password-error')?.textContent).toBe('auth.login.rateLimited');
+    expect(t).toHaveBeenCalledWith('auth.login.rateLimitedMinutes', { minutes: 1 });
+    expect(t).not.toHaveBeenCalledWith('auth.login.rateLimitedMinutesSeconds', expect.anything());
+    expect(document.getElementById('login-error-summary')?.textContent).toBe(
+      'auth.login.rateLimitedMinutes'
+    );
   });
 
-  it('shows data.error when a login failure only has the error field', async () => {
+  it('shows a localized credentials message on 401 without raw backend detail or links', async () => {
+    const { __internal } = await import('../auth');
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ detail: 'Invalid credentials' }),
+    });
+
+    (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
+    (document.getElementById('password') as HTMLInputElement).value =
+      'placeholder-not-a-real-password';
+
+    const event = { preventDefault: vi.fn() } as unknown as Event;
+    await __internal.handleLoginSubmit(event);
+
+    const summary = document.getElementById('login-error-summary');
+    expect(summary?.textContent).toBe('auth.login.invalidCredentials');
+    expect(summary?.classList.contains('hidden')).toBe(false);
+    expect(summary?.querySelector('a, ul, li')).toBeNull();
+    // Server English never leaks to the UI.
+    expect(summary?.textContent).not.toContain('Invalid credentials');
+    expect(document.getElementById('password-error')?.classList.contains('hidden')).toBe(true);
+  });
+
+  it('does not flag the password field with a required error when a value is present on failure', async () => {
+    const { __internal } = await import('../auth');
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ detail: 'Invalid credentials' }),
+    });
+
+    (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
+    (document.getElementById('password') as HTMLInputElement).value = 'some-typed-password';
+
+    const event = { preventDefault: vi.fn() } as unknown as Event;
+    await __internal.handleLoginSubmit(event);
+
+    expect(document.getElementById('password-error')?.textContent).not.toContain(
+      'auth.login.passwordRequired'
+    );
+    expect(document.getElementById('password')?.getAttribute('aria-invalid')).not.toBe('true');
+    expect((document.getElementById('password') as HTMLInputElement).value).toBe(
+      'some-typed-password'
+    );
+  });
+
+  it('shows a server error message on 5xx without leaking the backend detail', async () => {
     const { __internal } = await import('../auth');
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false,
@@ -319,12 +397,27 @@ describe('auth.ts login challenge step', () => {
     const event = { preventDefault: vi.fn() } as unknown as Event;
     await __internal.handleLoginSubmit(event);
 
-    expect(document.getElementById('password-error')?.textContent).toBe(
-      'Login service unavailable'
-    );
-    expect(document.getElementById('password-error')?.classList.contains('hidden')).toBe(false);
-    expect(document.getElementById('login-error-summary')?.textContent).toContain(
-      'Login service unavailable'
+    const summary = document.getElementById('login-error-summary');
+    expect(summary?.textContent).toBe('auth.login.serverError');
+    expect(summary?.textContent).not.toContain('Login service unavailable');
+    expect(summary?.querySelector('a, ul, li')).toBeNull();
+  });
+
+  it('shows a network error message when the request throws', async () => {
+    const { __internal } = await import('../auth');
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+
+    (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
+    (document.getElementById('password') as HTMLInputElement).value =
+      'placeholder-not-a-real-password';
+
+    const event = { preventDefault: vi.fn() } as unknown as Event;
+    await __internal.handleLoginSubmit(event);
+
+    const summary = document.getElementById('login-error-summary');
+    expect(summary?.textContent).toBe('auth.login.networkError');
+    expect((document.getElementById('password') as HTMLInputElement).value).toBe(
+      'placeholder-not-a-real-password'
     );
   });
 });

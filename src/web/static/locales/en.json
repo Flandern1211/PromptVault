@@ -632,11 +632,13 @@
       "noAccount": "Don't have an account?",
       "registerLink": "Register",
       "accountLocked": "Your account has been locked due to too many failed login attempts. Please try again later or reset your password.",
-      "invalidCredentials": "Invalid username or password",
+      "invalidCredentials": "Incorrect username or password.",
       "accountInactive": "Your account is inactive. Please contact support.",
-      "rateLimited": "Too many login attempts. Please try again in {{minutes}} min.",
-      "usernameRequired": "Username or email is required",
-      "passwordRequired": "Password is required",
+      "usernameRequired": "Please enter your username or email",
+      "passwordRequired": "Please enter your password",
+      "rateLimitedSeconds": "Too many login attempts. Please try again in {{seconds}} sec.",
+      "rateLimitedMinutes": "Too many login attempts. Please try again in about {{minutes}} min.",
+      "rateLimitedMinutesSeconds": "Too many login attempts. Please try again in {{minutes}} min {{seconds}} sec.",
       "success": "Login successful!",
       "twoFactorTitle": "Two-factor authentication",
       "twoFactorInstructions": "Enter the 6-digit code from your authenticator app, or one of your recovery codes.",
@@ -652,7 +654,10 @@
         "title": "Two-factor authentication required",
         "instructions": "Your account role requires two-factor authentication. Complete setup below before continuing.",
         "success": "Two-factor authentication is now enabled."
-      }
+      },
+      "networkError": "Network error. Please check your connection and try again.",
+      "serverError": "The server is temporarily unavailable. Please try again later.",
+      "loginFailed": "Unable to sign in. Please check your input and try again."
     },
     "register": {
       "title": "Create Account",

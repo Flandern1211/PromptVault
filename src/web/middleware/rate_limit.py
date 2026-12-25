@@ -36,8 +36,8 @@ Integration with FastAPI:
 
 Environment Variables:
     REDIS_URL: Redis connection URL (default: redis://localhost:6379/0)
-    RATE_LIMIT_LOGIN_ATTEMPTS: Login attempts per window (default: 5)
-    RATE_LIMIT_LOGIN_WINDOW_SECONDS: Login window in seconds (default: 900)
+    RATE_LIMIT_LOGIN_ATTEMPTS: Login attempts per window (default: 10)
+    RATE_LIMIT_LOGIN_WINDOW_SECONDS: Login window in seconds (default: 300)
     RATE_LIMIT_REGISTER_ATTEMPTS: Registration attempts per window (default: 3)
     RATE_LIMIT_REGISTER_WINDOW_SECONDS: Registration window in seconds (default: 3600)
     RATE_LIMIT_PASSWORD_RESET_ATTEMPTS: Password reset attempts per window (default: 3)
@@ -381,7 +381,7 @@ def get_auth_login_limit() -> str:
 
     Example:
         >>> limit = get_auth_login_limit()
-        >>> # Returns "5/15minutes" (5 attempts per 15 minutes)
+        >>> # Returns "10/5minutes" (10 attempts per 5 minutes by default)
     """
     attempts = auth_settings.rate_limit_login_attempts
     window_seconds = auth_settings.rate_limit_login_window_seconds
@@ -499,7 +499,7 @@ def get_bulk_limit() -> str:
 
 # Pre-configured rate limit decorators for common use cases
 def auth_login_limit() -> str:
-    """Rate limit for login endpoints (5 attempts per 15 minutes by default).
+    """Rate limit for login endpoints (10 attempts per 5 minutes by default).
 
     Example:
         >>> @app.post("/api/auth/login")
@@ -599,13 +599,13 @@ def _unit_to_seconds(number: int, unit: str) -> int:
 
 
 def _parse_limit_string_window(limit_str: str) -> int | None:
-    """Parse a limit description such as ``"5 per 15 minutes"`` or ``"5/minute"``."""
+    """Parse a limit description such as ``"10 per 5 minutes"`` or ``"5/minute"``."""
     text = limit_str.strip().lower()
     if not text:
         return None
 
     if "/" in text:
-        # "5/15minutes" (attempts/window) or "5/minute" (implicit 1).
+        # "10/5minutes" (attempts/window) or "5/minute" (implicit 1).
         window = text.split("/", 1)[1]
         match = re.search(r"(\d*)\s*(hours?|minutes?|seconds?)", window)
         if match:
@@ -613,7 +613,7 @@ def _parse_limit_string_window(limit_str: str) -> int | None:
             return _unit_to_seconds(amount, match.group(2))
         return None
 
-    # "5 per 15 minutes": the number directly before the unit is the window.
+    # "10 per 5 minutes": the number directly before the unit is the window.
     match = re.search(r"(\d+)\s*(hours?|minutes?|seconds?)", text)
     if match:
         return _unit_to_seconds(int(match.group(1)), match.group(2))
@@ -694,7 +694,7 @@ def _retry_after_seconds(request: Request | None, exc: RateLimitExceeded) -> int
     """Resolve remaining seconds until the exceeded bucket resets.
 
     ``get_expiry()`` is the bucket's full TTL, not its remaining lifetime: in a
-    fixed window it always equals the window length (900s for login) even on the
+    fixed window it always equals the window length (e.g. 300s for login) even on the
     last second. Instead, ask the limiter backend for the real bucket
     ``reset_time`` via ``get_window_stats`` (for memory storage this is
     ``expirations[key]`` recorded with ``time.time() + expiry``; for Redis it is

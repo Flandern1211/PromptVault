@@ -510,11 +510,13 @@
       "noAccount": "Noch kein Konto?",
       "registerLink": "Registrieren",
       "accountLocked": "Ihr Konto wurde aufgrund zu vieler fehlgeschlagener Anmeldeversuche gesperrt. Bitte versuchen Sie es später erneut oder setzen Sie Ihr Passwort zurück.",
-      "invalidCredentials": "Ungültiger Benutzername oder Passwort",
+      "invalidCredentials": "Benutzername oder Passwort ist falsch.",
       "accountInactive": "Ihr Konto ist inaktiv. Bitte kontaktieren Sie den Support.",
-      "rateLimited": "Zu viele Anmeldeversuche. Bitte versuche es in {{minutes}} Min. erneut.",
       "usernameRequired": "Benutzername oder E-Mail ist erforderlich",
-      "passwordRequired": "Passwort ist erforderlich",
+      "passwordRequired": "Bitte Passwort eingeben",
+      "rateLimitedSeconds": "Zu viele Anmeldeversuche. Bitte in {{seconds}} Sek. erneut versuchen.",
+      "rateLimitedMinutes": "Zu viele Anmeldeversuche. Bitte in ca. {{minutes}} Min. erneut versuchen.",
+      "rateLimitedMinutesSeconds": "Zu viele Anmeldeversuche. Bitte in {{minutes}} Min. {{seconds}} Sek. erneut versuchen.",
       "success": "Anmeldung erfolgreich!",
       "twoFactorTitle": "Zwei-Faktor-Authentifizierung",
       "twoFactorInstructions": "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein oder einen Ihrer Wiederherstellungscodes.",
@@ -530,7 +532,10 @@
         "title": "Zwei-Faktor-Authentifizierung erforderlich",
         "instructions": "Ihre Kontorolle erfordert eine Zwei-Faktor-Authentifizierung. Schließen Sie die Einrichtung unten ab, bevor Sie fortfahren.",
         "success": "Die Zwei-Faktor-Authentifizierung ist jetzt aktiviert."
-      }
+      },
+      "networkError": "Netzwerkfehler. Bitte Verbindung prüfen und erneut versuchen.",
+      "serverError": "Der Server ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.",
+      "loginFailed": "Anmeldung fehlgeschlagen. Bitte Eingaben prüfen und erneut versuchen."
     },
     "register": {
       "title": "Konto erstellen",

@@ -105,8 +105,8 @@ class TestRateLimitHelpers:
     def test_get_auth_login_limit(self):
         """Should return login rate limit string."""
         limit = get_auth_login_limit()
-        # Default: 5 attempts per 15 minutes (900 seconds)
-        assert limit == "5/15minutes"
+        # Default: 10 attempts per 5 minutes (300 seconds)
+        assert limit == "10/5minutes"
 
     def test_get_auth_register_limit(self):
         """Should return registration rate limit string."""
@@ -124,7 +124,7 @@ class TestRateLimitHelpers:
         """Should return callable rate limit."""
         limit = auth_login_limit()
         assert isinstance(limit, str)
-        assert limit == "5/15minutes"
+        assert limit == "10/5minutes"
 
     def test_auth_register_limit_callable(self):
         """Should return callable rate limit."""
