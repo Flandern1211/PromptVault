@@ -514,6 +514,7 @@
       "accountLocked": "Votre compte a été verrouillé en raison de trop nombreuses tentatives de connexion échouées. Veuillez réessayer plus tard ou réinitialiser votre mot de passe.",
       "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
       "accountInactive": "Votre compte est inactif. Veuillez contacter le support.",
+      "rateLimited": "Trop de tentatives de connexion. Veuillez réessayer dans {{minutes}} min.",
       "usernameRequired": "Le nom d'utilisateur ou l'email est requis",
       "passwordRequired": "Le mot de passe est requis",
       "success": "Connexion réussie !",

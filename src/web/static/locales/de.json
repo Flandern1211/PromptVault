@@ -512,6 +512,7 @@
       "accountLocked": "Ihr Konto wurde aufgrund zu vieler fehlgeschlagener Anmeldeversuche gesperrt. Bitte versuchen Sie es später erneut oder setzen Sie Ihr Passwort zurück.",
       "invalidCredentials": "Ungültiger Benutzername oder Passwort",
       "accountInactive": "Ihr Konto ist inaktiv. Bitte kontaktieren Sie den Support.",
+      "rateLimited": "Zu viele Anmeldeversuche. Bitte versuche es in {{minutes}} Min. erneut.",
       "usernameRequired": "Benutzername oder E-Mail ist erforderlich",
       "passwordRequired": "Passwort ist erforderlich",
       "success": "Anmeldung erfolgreich!",

@@ -139,6 +139,14 @@ class TestRateLimitHeaders:
         assert resp.headers["X-RateLimit-Limit"] == "1"
         assert "object at 0x" not in resp.headers["X-RateLimit-Limit"]
         assert resp.headers["X-RateLimit-Remaining"] == "0"
+        # Retry-After and the body reflect the 1/minute bucket window.
+        assert resp.headers["Retry-After"] == "60"
+        body = resp.json()
+        assert (
+            body["error"] == "Too many requests. Please slow down and try again later."
+        )
+        assert body["detail"] == body["error"]
+        assert body["details"]["retry_after_seconds"] == 60
 
 
 class TestEnvVarOverrides:
@@ -274,3 +282,40 @@ def test_multiple_budgets_emit_one_header_set(enable_rate_limiting, monkeypatch)
             ).status_code
             == 429
         )
+
+
+class TestLoginRateLimitContract:
+    """The login 429 reports the login window from the real slowapi Limit."""
+
+    def test_login_429_reports_window_and_detail(self, enable_rate_limiting):
+        limiter = rl.create_limiter()
+        app = FastAPI()
+        app.state.limiter = limiter
+        app.add_exception_handler(RateLimitExceeded, rl.rate_limit_exceeded_handler)
+
+        @app.post("/api/auth/login")
+        @limiter.limit(rl.auth_login_limit)
+        async def login(request: Request):
+            return JSONResponse(
+                status_code=401, content={"detail": "Invalid credentials"}
+            )
+
+        client = TestClient(app)
+        budget = rl.auth_settings.rate_limit_login_attempts
+        window = rl.auth_settings.rate_limit_login_window_seconds
+        assert window == 900
+
+        for _ in range(budget):
+            assert client.post("/api/auth/login").status_code == 401
+
+        blocked = client.post("/api/auth/login")
+        assert blocked.status_code == 429
+        assert blocked.headers["Retry-After"] == str(window)
+        assert blocked.headers["X-RateLimit-Limit"] == str(budget)
+        body = blocked.json()
+        assert (
+            body["error"] == "Too many requests. Please slow down and try again later."
+        )
+        assert body["detail"] == body["error"]
+        assert body["details"]["retry_after_seconds"] == window
+        assert body["details"]["endpoint"] == "/api/auth/login"

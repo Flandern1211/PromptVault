@@ -74,12 +74,23 @@ export function querySelectorAll<T extends Element>(
 }
 
 /**
- * Show validation error on an element
+ * Show validation error on an element.
+ *
+ * Field error paragraphs in templates start with Tailwind's `hidden`
+ * (`display: none`), which wins over `.validation-error-visible` at equal
+ * specificity once Tailwind's utility layer is applied, so the `hidden` class
+ * must be toggled explicitly for the message to be visible (and announced from
+ * live regions). Passing an empty message clears the error.
  */
 export function showError(element: HTMLElement | null, message: string): void {
-  if (element) {
-    element.textContent = message;
+  if (!element) return;
+  element.textContent = message;
+  if (message) {
+    element.classList.remove(HIDDEN_CLASS);
     element.classList.add(ERROR_VISIBLE_CLASS);
+  } else {
+    element.classList.remove(ERROR_VISIBLE_CLASS);
+    element.classList.add(HIDDEN_CLASS);
   }
 }
 
@@ -87,10 +98,10 @@ export function showError(element: HTMLElement | null, message: string): void {
  * Clear validation error from an element
  */
 export function clearError(element: HTMLElement | null): void {
-  if (element) {
-    element.textContent = '';
-    element.classList.remove(ERROR_VISIBLE_CLASS);
-  }
+  if (!element) return;
+  element.textContent = '';
+  element.classList.remove(ERROR_VISIBLE_CLASS);
+  element.classList.add(HIDDEN_CLASS);
 }
 
 /**

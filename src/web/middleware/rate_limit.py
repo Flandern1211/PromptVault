@@ -51,6 +51,7 @@ Environment Variables:
 
 import logging
 import os
+import re
 import time
 from collections.abc import Callable
 from typing import Any
@@ -585,6 +586,72 @@ def bulk_limit() -> str:
     return get_bulk_limit()
 
 
+_WINDOW_UNIT_SECONDS = (("hour", 3600), ("minute", 60), ("second", 1))
+
+
+def _unit_to_seconds(number: int, unit: str) -> int:
+    for prefix, seconds in _WINDOW_UNIT_SECONDS:
+        if unit.startswith(prefix):
+            return number * seconds
+    return number
+
+
+def _parse_limit_string_window(limit_str: str) -> int | None:
+    """Parse a limit description such as ``"5 per 15 minutes"`` or ``"5/minute"``."""
+    text = limit_str.strip().lower()
+    if not text:
+        return None
+
+    if "/" in text:
+        # "5/15minutes" (attempts/window) or "5/minute" (implicit 1).
+        window = text.split("/", 1)[1]
+        match = re.search(r"(\d*)\s*(hours?|minutes?|seconds?)", window)
+        if match:
+            amount = int(match.group(1)) if match.group(1) else 1
+            return _unit_to_seconds(amount, match.group(2))
+        return None
+
+    # "5 per 15 minutes": the number directly before the unit is the window.
+    match = re.search(r"(\d+)\s*(hours?|minutes?|seconds?)", text)
+    if match:
+        return _unit_to_seconds(int(match.group(1)), match.group(2))
+
+    # "5 per minute" style, where the window is implied to be 1.
+    match = re.search(r"(hours?|minutes?|seconds?)", text)
+    if match:
+        return _unit_to_seconds(1, match.group(1))
+    return None
+
+
+def _retry_after_seconds(exc: RateLimitExceeded) -> int | None:
+    """Resolve the retry window (in seconds) from a slowapi exception.
+
+    Real slowapi exceptions carry a ``slowapi.wrappers.Limit`` wrapper whose
+    ``.limit`` is a ``limits.RateLimitItem`` exposing ``get_expiry()``. Tests
+    and older callers may instead provide a plain string like
+    ``"5 per 15 minutes"``; parse that as a fallback.
+    """
+    limit = getattr(exc, "limit", None)
+    if limit is None:
+        return None
+
+    rate_item = getattr(limit, "limit", limit)
+    get_expiry = getattr(rate_item, "get_expiry", None)
+    if callable(get_expiry):
+        try:
+            seconds = int(get_expiry())
+        except TypeError, ValueError:
+            seconds = 0
+        if seconds > 0:
+            return seconds
+
+    try:
+        return _parse_limit_string_window(str(limit))
+    except Exception as e:  # pragma: no cover - defensive fallback
+        logger.debug(f"Failed to parse rate limit window from {limit!r}: {e}")
+        return None
+
+
 async def rate_limit_exceeded_handler(
     request: Request, exc: RateLimitExceeded
 ) -> Response:
@@ -605,36 +672,10 @@ async def rate_limit_exceeded_handler(
     """
     from fastapi.responses import JSONResponse
 
-    # Calculate retry_after from rate limit window
-    # slowapi provides the limit string like "5 per 15 minutes"
-    retry_after = 60  # Default: 1 minute
-
-    try:
-        # Try to extract window from exception message
-        # Message format: "5 per 15 minutes"
-        if hasattr(exc, "limit") and exc.limit:
-            limit_str = str(exc.limit)
-            if "hour" in limit_str:
-                retry_after = 3600
-            elif "minute" in limit_str:
-                # Extract number of minutes
-                parts = limit_str.split()
-                for i, part in enumerate(parts):
-                    if "minute" in part and i > 0:
-                        try:
-                            retry_after = int(parts[i - 1]) * 60
-                        except ValueError, IndexError:
-                            pass
-            elif "second" in limit_str:
-                parts = limit_str.split()
-                for i, part in enumerate(parts):
-                    if "second" in part and i > 0:
-                        try:
-                            retry_after = int(parts[i - 1])
-                        except ValueError, IndexError:
-                            pass
-    except Exception as e:
-        logger.warning(f"Failed to calculate retry_after from rate limit: {e}")
+    # Calculate the retry window from the limit object slowapi attaches.
+    retry_after = _retry_after_seconds(exc)
+    if retry_after is None:
+        retry_after = 60  # Default: 1 minute
 
     # Log rate limit violation
     key = get_rate_limit_key(request)
@@ -687,10 +728,16 @@ async def rate_limit_exceeded_handler(
     except Exception:  # pragma: no cover - header is best-effort
         pass
 
+    # Keep the documented `error`/`details` shape and also expose FastAPI's
+    # conventional `detail` string, so clients that read `data.detail` show the
+    # user-facing message instead of a generic fallback.
+    response_payload = error.to_dict()
+    response_payload["detail"] = error.user_message
+
     # Build response with proper headers
     response = JSONResponse(
         status_code=429,
-        content=error.to_dict(),
+        content=response_payload,
         headers={
             "Retry-After": str(retry_after),
             "X-RateLimit-Limit": limit_header,

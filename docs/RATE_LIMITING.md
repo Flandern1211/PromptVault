@@ -81,14 +81,20 @@ Body:
 ```json
 {
   "error": "Too many requests. Please slow down and try again later.",
+  "detail": "Too many requests. Please slow down and try again later.",
   "details": {
-    "endpoint": "/api/import",
+    "endpoint": "/api/auth/login",
     "method": "POST",
-    "key": "user:42",
-    "retry_after_seconds": 60
+    "key": "ip:203.0.113.7",
+    "retry_after_seconds": 900
   }
 }
 ```
+
+`detail` mirrors `error` as a string for clients that read FastAPI's
+conventional `detail` field. `retry_after_seconds` (and the `Retry-After`
+header) is the exceeded limit's actual window: 60 seconds for a `.../minute`
+bucket, 900 seconds for the default login limit (5 per 15 minutes).
 
 ## Breach auditing
 
