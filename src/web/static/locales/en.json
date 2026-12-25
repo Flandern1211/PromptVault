@@ -634,6 +634,7 @@
       "accountLocked": "Your account has been locked due to too many failed login attempts. Please try again later or reset your password.",
       "invalidCredentials": "Invalid username or password",
       "accountInactive": "Your account is inactive. Please contact support.",
+      "rateLimited": "Too many login attempts. Please try again in {{minutes}} min.",
       "usernameRequired": "Username or email is required",
       "passwordRequired": "Password is required",
       "success": "Login successful!",

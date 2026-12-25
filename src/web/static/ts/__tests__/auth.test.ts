@@ -5,6 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { t } from '@/utils/i18n';
 
 vi.mock('@/utils/i18n', () => ({
   initI18n: (callback: () => void) => callback(),
@@ -57,8 +58,11 @@ function createStorage() {
 function setupLoginPageDom(): void {
   document.body.innerHTML = `
     <form id="login-form">
-      <input id="username-or-email" />
-      <input id="password" type="password" />
+      <div id="login-error-summary"></div>
+      <input id="username-or-email" aria-describedby="username-error" />
+      <p id="username-error" class="hidden"></p>
+      <input id="password" type="password" aria-describedby="password-error" />
+      <p id="password-error" class="hidden"></p>
       <input id="remember-me" type="checkbox" />
       <button type="submit">Login</button>
     </form>
@@ -98,7 +102,8 @@ describe('auth.ts login challenge step', () => {
     });
 
     (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
-    (document.getElementById('password') as HTMLInputElement).value = 'Sup3rSecret!23';
+    (document.getElementById('password') as HTMLInputElement).value =
+      'placeholder-not-a-real-password';
 
     const event = { preventDefault: vi.fn() } as unknown as Event;
     await __internal.handleLoginSubmit(event);
@@ -119,7 +124,8 @@ describe('auth.ts login challenge step', () => {
     });
 
     (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
-    (document.getElementById('password') as HTMLInputElement).value = 'Sup3rSecret!23';
+    (document.getElementById('password') as HTMLInputElement).value =
+      'placeholder-not-a-real-password';
 
     const event = { preventDefault: vi.fn() } as unknown as Event;
     await __internal.handleLoginSubmit(event);
@@ -215,6 +221,112 @@ describe('auth.ts login challenge step', () => {
     expect(document.getElementById('login-form')?.classList.contains('hidden')).toBe(false);
     expect(__internal.getPendingChallengeToken()).toBeNull();
   });
+
+  it('shows a localized wait time and visible field error on a 429 login', async () => {
+    const { __internal } = await import('../auth');
+    vi.mocked(t).mockClear();
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: new Headers({ 'Retry-After': '900' }),
+      json: async () => ({
+        error: 'Too many requests. Please slow down and try again later.',
+        detail: 'Too many requests. Please slow down and try again later.',
+        details: { retry_after_seconds: 900 },
+      }),
+    });
+
+    (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
+    (document.getElementById('password') as HTMLInputElement).value =
+      'placeholder-not-a-real-password';
+
+    const event = { preventDefault: vi.fn() } as unknown as Event;
+    await __internal.handleLoginSubmit(event);
+
+    const errorEl = document.getElementById('password-error');
+    expect(t).toHaveBeenCalledWith('auth.login.rateLimited', { minutes: 15 });
+    expect(errorEl?.textContent).toBe('auth.login.rateLimited');
+    expect(errorEl?.classList.contains('hidden')).toBe(false);
+    expect(errorEl?.classList.contains('validation-error-visible')).toBe(true);
+    expect(document.getElementById('password')?.getAttribute('aria-invalid')).toBe('true');
+    const summary = document.getElementById('login-error-summary');
+    const summaryLink = summary?.querySelector('a');
+    expect(summary?.style.display).toBe('block');
+    expect(summaryLink?.getAttribute('href')).toBe('#password');
+    expect(summaryLink?.textContent).toBe('auth.login.rateLimited');
+  });
+
+  it('falls back to details.retry_after_seconds when Retry-After header is missing', async () => {
+    const { __internal } = await import('../auth');
+    vi.mocked(t).mockClear();
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      json: async () => ({
+        error: 'Too many requests. Please slow down and try again later.',
+        details: { retry_after_seconds: 180 },
+      }),
+    });
+
+    (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
+    (document.getElementById('password') as HTMLInputElement).value =
+      'placeholder-not-a-real-password';
+
+    const event = { preventDefault: vi.fn() } as unknown as Event;
+    await __internal.handleLoginSubmit(event);
+
+    expect(t).toHaveBeenCalledWith('auth.login.rateLimited', { minutes: 3 });
+    expect(document.getElementById('password-error')?.textContent).toBe('auth.login.rateLimited');
+  });
+
+  it('prefers the Retry-After header over details.retry_after_seconds', async () => {
+    const { __internal } = await import('../auth');
+    vi.mocked(t).mockClear();
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 429,
+      headers: new Headers({ 'Retry-After': '60' }),
+      json: async () => ({
+        error: 'Too many requests. Please slow down and try again later.',
+        details: { retry_after_seconds: 900 },
+      }),
+    });
+
+    (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
+    (document.getElementById('password') as HTMLInputElement).value =
+      'placeholder-not-a-real-password';
+
+    const event = { preventDefault: vi.fn() } as unknown as Event;
+    await __internal.handleLoginSubmit(event);
+
+    expect(t).toHaveBeenCalledWith('auth.login.rateLimited', { minutes: 1 });
+    expect(t).not.toHaveBeenCalledWith('auth.login.rateLimited', { minutes: 15 });
+    expect(document.getElementById('password-error')?.textContent).toBe('auth.login.rateLimited');
+  });
+
+  it('shows data.error when a login failure only has the error field', async () => {
+    const { __internal } = await import('../auth');
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => ({ error: 'Login service unavailable' }),
+    });
+
+    (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
+    (document.getElementById('password') as HTMLInputElement).value =
+      'placeholder-not-a-real-password';
+
+    const event = { preventDefault: vi.fn() } as unknown as Event;
+    await __internal.handleLoginSubmit(event);
+
+    expect(document.getElementById('password-error')?.textContent).toBe(
+      'Login service unavailable'
+    );
+    expect(document.getElementById('password-error')?.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('login-error-summary')?.textContent).toContain(
+      'Login service unavailable'
+    );
+  });
 });
 
 describe('auth.ts mandatory enrollment interstitial', () => {
@@ -244,7 +356,8 @@ describe('auth.ts mandatory enrollment interstitial', () => {
     });
 
     (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
-    (document.getElementById('password') as HTMLInputElement).value = 'Sup3rSecret!23';
+    (document.getElementById('password') as HTMLInputElement).value =
+      'placeholder-not-a-real-password';
 
     const event = { preventDefault: vi.fn() } as unknown as Event;
     await __internal.handleLoginSubmit(event);
@@ -266,7 +379,8 @@ describe('auth.ts mandatory enrollment interstitial', () => {
     });
 
     (document.getElementById('username-or-email') as HTMLInputElement).value = 'alice';
-    (document.getElementById('password') as HTMLInputElement).value = 'Sup3rSecret!23';
+    (document.getElementById('password') as HTMLInputElement).value =
+      'placeholder-not-a-real-password';
 
     const event = { preventDefault: vi.fn() } as unknown as Event;
     await __internal.handleLoginSubmit(event);

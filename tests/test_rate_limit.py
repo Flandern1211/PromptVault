@@ -8,6 +8,7 @@ This module contains unit tests for the rate limiting functionality,
 including Redis backend, rate limit key generation, and exception handling.
 """
 
+import json
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
@@ -157,10 +158,8 @@ class TestRateLimitHelpers:
 class TestRateLimitExceptionHandler:
     """Tests for rate limit exception handler."""
 
-    @pytest.mark.asyncio
-    async def test_rate_limit_exceeded_handler(self):
-        """Should return 429 response with proper headers."""
-        # Create mock request
+    @staticmethod
+    def _request() -> Mock:
         request = Mock(spec=Request)
         request.url = Mock()
         request.url.path = "/api/auth/login"
@@ -169,23 +168,68 @@ class TestRateLimitExceptionHandler:
         request.state.user = None
         request.client = Mock()
         request.client.host = "192.168.1.100"
+        return request
 
-        # Create mock exception with mock limit object
+    @pytest.mark.asyncio
+    async def test_rate_limit_exceeded_handler(self):
+        """Should return 429 response with proper headers."""
+        request = self._request()
+
+        # Legacy string-shaped limit still used by some callers/tests.
         mock_limit = Mock()
         mock_limit.error_message = None
         exc = RateLimitExceeded(limit=mock_limit)
         exc.limit = "5 per 15 minutes"
 
         with patch("src.web.middleware.rate_limit.get_rate_limit_key") as mock_key:
-            mock_key.return_value = "ip:192.168.1.100"
+            mock_key.return_value = "ip:203.0.113.10"
 
             response = await rate_limit_exceeded_handler(request, exc)
 
             assert response.status_code == 429
-            assert "Retry-After" in response.headers
+            assert response.headers["Retry-After"] == "900"
             assert "X-RateLimit-Limit" in response.headers
             assert "X-RateLimit-Remaining" in response.headers
             assert "X-RateLimit-Reset" in response.headers
+            body = json.loads(response.body)
+            assert body["details"]["retry_after_seconds"] == 900
+            assert body["error"] == (
+                "Too many requests. Please slow down and try again later."
+            )
+            assert body["detail"] == body["error"]
+
+    @pytest.mark.asyncio
+    async def test_real_slowapi_limit_object_uses_get_expiry(self):
+        """A real slowapi Limit wrapper reports its actual window (900s)."""
+
+        class _RateItem:
+            amount = 5
+
+            @staticmethod
+            def get_expiry() -> int:
+                return 900
+
+        class _LimitWrapper:
+            error_message = None
+            limit = _RateItem()
+
+        request = self._request()
+        exc = RateLimitExceeded(limit=_LimitWrapper())
+
+        with patch("src.web.middleware.rate_limit.get_rate_limit_key") as mock_key:
+            mock_key.return_value = "ip:203.0.113.10"
+
+            response = await rate_limit_exceeded_handler(request, exc)
+
+        assert response.status_code == 429
+        assert response.headers["Retry-After"] == "900"
+        assert response.headers["X-RateLimit-Limit"] == "5"
+        body = json.loads(response.body)
+        assert body["details"]["retry_after_seconds"] == 900
+        assert (
+            body["detail"] == "Too many requests. Please slow down and try again later."
+        )
+        assert body["error"] == body["detail"]
 
 
 class TestAddRateLimitHeaders:

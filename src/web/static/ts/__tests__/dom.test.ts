@@ -84,9 +84,26 @@ describe('dom utils', () => {
     showError(element, 'Oops');
     expect(element.textContent).toBe('Oops');
     expect(element.classList.contains('validation-error-visible')).toBe(true);
+    expect(element.classList.contains('hidden')).toBe(false);
 
     clearError(element);
     expect(element.textContent).toBe('');
+    expect(element.classList.contains('validation-error-visible')).toBe(false);
+    expect(element.classList.contains('hidden')).toBe(true);
+  });
+
+  it('reveals field errors that start with Tailwind hidden and hides them again', () => {
+    const element = document.createElement('p');
+    element.className = 'text-red-700 text-xs mt-1 hidden';
+    showError(element, 'Password is required');
+    expect(element.textContent).toBe('Password is required');
+    expect(element.classList.contains('hidden')).toBe(false);
+    expect(element.classList.contains('validation-error-visible')).toBe(true);
+
+    // Clearing via an empty message (used by live validation) hides it again.
+    showError(element, '');
+    expect(element.textContent).toBe('');
+    expect(element.classList.contains('hidden')).toBe(true);
     expect(element.classList.contains('validation-error-visible')).toBe(false);
   });
 
