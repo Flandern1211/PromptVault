@@ -16,7 +16,7 @@
 import type { PromptResponse, SkillSummary } from '@/types';
 import { getCurrentLanguage, t } from '@/utils/i18n';
 import { detectPlaceholders, type PlaceholderToken } from '@/utils/placeholders';
-import { createTypeBadge } from '@/skills/skill-card';
+import { createTypeBadge, createVersionBadge } from '@/skills/skill-card';
 import { itemPermissions } from '@/items/permissions';
 import { parseTimestamp } from './dates';
 import { COPY_PATH, createPill } from './list-row';
@@ -469,8 +469,13 @@ export function createSkillView(
   const article = element('article', 'pane-skill mx-auto w-full max-w-[720px] p-6 lg:p-8');
   const header = element('div', 'flex flex-wrap items-start gap-4');
   const names = element('div', 'min-w-0 flex-1');
+  const badges = element('div', 'flex flex-wrap items-center gap-2');
+  badges.appendChild(createTypeBadge('skill'));
+  const versionBadge = createVersionBadge(skill.current_version_number);
+  versionBadge.classList.add('max-lg:hidden');
+  badges.appendChild(versionBadge);
   names.append(
-    createTypeBadge('skill'),
+    badges,
     heading('mt-2 text-2xl font-semibold text-ink [overflow-wrap:anywhere]', skill.title)
   );
   const controls = element('div', 'flex flex-wrap items-center gap-2');

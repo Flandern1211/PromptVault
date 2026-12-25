@@ -20,7 +20,7 @@ import { confirmAsync } from '@/utils/dialogs';
 import { createFocusTrap } from '@/utils/keyboard-nav';
 import { showNotification } from '@/utils/notifications';
 import { html, raw } from '@/utils/safe-html';
-import { createTypeBadge } from './skill-card';
+import { createTypeBadge, createVersionBadge } from './skill-card';
 import {
   deleteSkill,
   downloadSkillUrl,
@@ -35,6 +35,7 @@ import { createFileTree } from './skill-file-tree';
 import { createFileViewer } from './skill-file-viewer';
 import { describeSkillError, describeWarnings, formatBytes } from './skill-messages';
 import { openSkillReplaceDialog } from './skill-import';
+import { createSkillVersionsPanel, type SkillVersionsHandle } from './skill-versions';
 import { SKILL_MODAL_CLASS } from './skill-modal';
 
 export interface SkillDetailOptions {
@@ -53,6 +54,7 @@ export interface SkillDetailHandle {
 
 const BUTTON_BASE =
   'min-h-[44px] md:min-h-0 px-3 py-1.5 text-sm font-medium rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
 function button(label: string, className: string): HTMLButtonElement {
   const el = document.createElement('button');
@@ -97,10 +99,12 @@ export function openSkillDetail(
 
   const trap = createFocusTrap(overlay, { manageFocus: false });
   let closed = false;
+  let disposeVersions: (() => void) | null = null;
 
   const close = (): void => {
     if (closed) return;
     closed = true;
+    disposeVersions?.();
     document.removeEventListener('keydown', onKeydown);
     trap.deactivate();
     overlay.remove();
@@ -273,6 +277,8 @@ export function openSkillDetail(
   }
 
   function render(skill: SkillDetail): void {
+    disposeVersions?.();
+    disposeVersions = null;
     const header = document.createElement('div');
     header.className = 'flex items-start justify-between gap-3 mb-4';
     const titleBlock = document.createElement('div');
@@ -282,6 +288,9 @@ export function openSkillDetail(
     heading.className =
       'skill-title text-2xl font-bold leading-[1.3] text-ink dark:text-ink break-words flex items-center flex-wrap gap-2';
     heading.append(document.createTextNode(skill.title), createTypeBadge('skill'));
+    const versionBadge = createVersionBadge(skill.current_version_number);
+    versionBadge.classList.add('max-lg:hidden');
+    heading.appendChild(versionBadge);
     overlay.setAttribute('aria-labelledby', heading.id);
     titleBlock.appendChild(heading);
     titleBlock.appendChild(
@@ -404,6 +413,35 @@ export function openSkillDetail(
     panel.replaceChildren(header, meta);
     if (warnings) panel.appendChild(warnings);
     panel.append(actions, instructions, filesSection);
+
+    // Version history is desktop-only: do not even request /versions on small screens.
+    const versionsMount = document.createElement('div');
+    panel.appendChild(versionsMount);
+    const media = window.matchMedia?.(DESKTOP_MEDIA_QUERY);
+    let versions: SkillVersionsHandle | null = null;
+    const syncVersions = (): void => {
+      if (media?.matches === true) {
+        if (!versions) {
+          versions = createSkillVersionsPanel(skill, {
+            onRestored: (updated) => {
+              render(updated);
+              changed();
+            },
+          });
+          versionsMount.appendChild(versions.element);
+        }
+      } else {
+        versions?.element.remove();
+        versions = null;
+      }
+    };
+    syncVersions();
+    media?.addEventListener?.('change', syncVersions);
+    disposeVersions = () => {
+      media?.removeEventListener?.('change', syncVersions);
+      versions?.element.remove();
+      versions = null;
+    };
 
     // Start on SKILL.md, the entry point, when it is there.
     const entry = skill.files.find((file) => file.path === 'SKILL.md');

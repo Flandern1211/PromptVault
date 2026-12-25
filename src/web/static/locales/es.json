@@ -996,7 +996,9 @@
       "FILE_NOT_FOUND": "Este fichero no forma parte del skill.",
       "ITEM_IS_SKILL": "Esta acción no está disponible para los skills.",
       "ITEM_IS_PROMPT": "Este elemento es un prompt, no un skill.",
-      "unknown": "Algo salió mal. Inténtalo de nuevo."
+      "unknown": "Algo salió mal. Inténtalo de nuevo.",
+      "VERSION_NOT_FOUND": "Esta versión ya no existe.",
+      "VERSION_LIMIT_REACHED": "Este skill ha alcanzado su límite de versiones y no puede añadir otra."
     },
     "detail": {
       "close": "Cerrar skill",
@@ -1061,6 +1063,30 @@
       "confirmButton": "Eliminar",
       "success": "Skill eliminado.",
       "error": "No se pudo eliminar el skill."
+    },
+    "versions": {
+      "heading": "Historial de versiones",
+      "description": "Cada importación o reemplazo de archivos guarda una versión. Al restaurar se añade una nueva versión; el historial nunca se reescribe.",
+      "badge": "v{{number}}",
+      "versioned": "Versionado",
+      "number": "Versión {{number}}",
+      "current": "Actual",
+      "unknownDate": "Fecha desconocida",
+      "loading": "Cargando el historial de versiones…",
+      "previewLabel": "Vista previa de la versión",
+      "previewLoading": "Cargando la versión…",
+      "noMessage": "Sin descripción de cambios.",
+      "author": "Por {{author}}",
+      "download": "Descargar esta versión (.zip)",
+      "downloadAria": "Descargar la versión {{number}} como archivo .zip",
+      "restore": "Restaurar esta versión",
+      "restoring": "Restaurando…",
+      "restoreTitle": "¿Restaurar la versión {{number}}?",
+      "restoreConfirm": "Al restaurar se copian los archivos de esta versión al skill y se añade una nueva versión. Las versiones existentes no se modifican ni se eliminan.",
+      "restoreSuccess": "La versión {{number}} se restauró como una nueva versión.",
+      "errors": {
+        "forbidden": "No tienes permiso para ver ni restaurar esta versión."
+      }
     }
   },
   "filters": {

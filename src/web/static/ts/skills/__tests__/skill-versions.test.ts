@@ -1,0 +1,184 @@
+/**
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('i18next', () => ({
+  default: {
+    t: vi.fn((key: string, options?: Record<string, string | number>) => {
+      if (options && 'number' in options) return `${key}:${String(options['number'])}`;
+      if (options && 'count' in options) return `${key}:${String(options['count'])}`;
+      if (options && 'size' in options) return `${key}:${String(options['size'])}`;
+      return key;
+    }),
+    language: 'en',
+  },
+}));
+
+const listMock = vi.fn();
+const getMock = vi.fn();
+const fileMock = vi.fn();
+const restoreMock = vi.fn();
+vi.mock('../skill-api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../skill-api')>();
+  return {
+    ...actual,
+    listSkillVersions: (...args: unknown[]) => listMock(...args),
+    getSkillVersion: (...args: unknown[]) => getMock(...args),
+    getSkillVersionFileContent: (...args: unknown[]) => fileMock(...args),
+    restoreSkillVersion: (...args: unknown[]) => restoreMock(...args),
+  };
+});
+
+const notifyMock = vi.fn();
+vi.mock('@/utils/notifications', () => ({
+  showNotification: (...args: unknown[]) => notifyMock(...args),
+}));
+
+import { APIRequestError } from '@/utils/api';
+import { createSkillVersionsPanel } from '../skill-versions';
+import type { SkillDetail, SkillVersionDetail } from '../skill-api';
+import fixture from './fixtures/skill-versions.json';
+
+const skill = (currentVersion = 3): SkillDetail =>
+  ({
+    ...fixture.restoredSkill,
+    current_version_number: currentVersion,
+  }) as SkillDetail;
+const detail = (number: number): SkillVersionDetail =>
+  number === 3
+    ? (fixture.detail as SkillVersionDetail)
+    : ({
+        ...fixture.detail,
+        version_number: number,
+        version_id: fixture.list[2]?.version_id,
+        parent_version_number: number > 1 ? number - 1 : null,
+        semantic_version: null,
+        message: 'Import',
+        created_at: '2026-12-18T10:00:00Z',
+        file_count: 3,
+        total_bytes: 2128,
+        source_archive_name: 'pdf-tools.zip',
+        skill_md: `# version ${number}`,
+        is_current: false,
+      } as SkillVersionDetail);
+
+const q = <T extends Element = HTMLElement>(selector: string): T =>
+  document.querySelector(selector) as T;
+
+beforeEach(() => {
+  document.body.innerHTML = '';
+  for (const mock of [listMock, getMock, fileMock, restoreMock, notifyMock]) mock.mockReset();
+  listMock.mockResolvedValue(fixture.list);
+  getMock.mockImplementation((_id: number, number: number) => Promise.resolve(detail(number)));
+  fileMock.mockResolvedValue({
+    path: 'new.txt',
+    size: 30,
+    is_text: true,
+    truncated: false,
+    text: 'brand new',
+  });
+  restoreMock.mockResolvedValue(skill(4));
+});
+
+describe('createSkillVersionsPanel', () => {
+  it('lists versions, highlights the current one and previews historical files read-only', async () => {
+    const handle = createSkillVersionsPanel(skill());
+    document.body.appendChild(handle.element);
+
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('.skill-versions .version-item')).toHaveLength(3)
+    );
+    const current = q<HTMLButtonElement>('[data-version-number="3"]');
+    expect(current.textContent).toContain('skills.versions.current');
+    expect(current.textContent).toContain('1.2.0');
+    expect(current.getAttribute('aria-pressed')).toBe('true');
+
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+    expect(q('.skill-file-tree')).not.toBeNull();
+    expect(q('.viewer-download')).toBeNull();
+    expect(q<HTMLAnchorElement>('.skill-versions a[download]').href).toContain(
+      '/api/skills/7/versions/3/download'
+    );
+
+    q<HTMLButtonElement>('[data-version-number="2"]').click();
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe('# version 2'));
+    expect(getMock).toHaveBeenLastCalledWith(7, 2);
+  });
+
+  it('loads a selected historical file through the version endpoint', async () => {
+    const handle = createSkillVersionsPanel(skill());
+    document.body.appendChild(handle.element);
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+
+    const file = q<HTMLElement>('[role="treeitem"][data-path="new.txt"] .tree-row');
+    file.click();
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe('brand new'));
+    expect(fileMock).toHaveBeenCalledWith(7, 3, 'new.txt');
+  });
+
+  it('requires confirmation before restore and reports the appended version', async () => {
+    const onRestored = vi.fn();
+    const handle = createSkillVersionsPanel(skill(), { onRestored });
+    document.body.appendChild(handle.element);
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+
+    q<HTMLButtonElement>('.skill-versions button.bg-accent-solid').click();
+    const dialog = q<HTMLElement>('[role="dialog"]');
+    expect(dialog.textContent).toContain('skills.versions.restoreConfirm');
+    expect(restoreMock).not.toHaveBeenCalled();
+
+    const confirm = Array.from(dialog.querySelectorAll('button')).find(
+      (node) => node.textContent === 'skills.versions.restore'
+    ) as HTMLButtonElement;
+    confirm.click();
+    await vi.waitFor(() => expect(restoreMock).toHaveBeenCalledWith(7, 3));
+    await vi.waitFor(() => expect(onRestored).toHaveBeenCalledWith(skill(4)));
+    expect(notifyMock).toHaveBeenCalledWith('skills.versions.restoreSuccess:3', 'success');
+    expect(listMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a permission error when restore is forbidden', async () => {
+    restoreMock.mockRejectedValue(
+      new APIRequestError(403, { detail: { code: 'unknown', message: 'no' } } as never)
+    );
+    const handle = createSkillVersionsPanel(skill());
+    document.body.appendChild(handle.element);
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+
+    q<HTMLButtonElement>('.skill-versions button.bg-accent-solid').click();
+    const dialog = q<HTMLElement>('[role="dialog"]');
+    const confirm = Array.from(dialog.querySelectorAll('button')).find(
+      (node) => node.textContent === 'skills.versions.restore'
+    ) as HTMLButtonElement;
+    confirm.click();
+    await vi.waitFor(() =>
+      expect(dialog.querySelector('[role="alert"]')?.textContent).toBe(
+        'skills.versions.errors.forbidden'
+      )
+    );
+    expect(confirm.disabled).toBe(false);
+  });
+
+  it('hides the panel when there is no history', async () => {
+    listMock.mockResolvedValue([]);
+    const handle = createSkillVersionsPanel(skill());
+    document.body.appendChild(handle.element);
+    await vi.waitFor(() => expect(handle.element.hidden).toBe(true));
+    expect(handle.element.classList.contains('lg:hidden')).toBe(true);
+  });
+
+  it('offers retry after a history load failure', async () => {
+    listMock.mockRejectedValueOnce(new Error('offline'));
+    const handle = createSkillVersionsPanel(skill());
+    document.body.appendChild(handle.element);
+    await vi.waitFor(() => expect(q('.skill-versions [role="alert"]')).not.toBeNull());
+    q<HTMLButtonElement>('.skill-versions button').click();
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('.skill-versions .version-item')).toHaveLength(3)
+    );
+  });
+});

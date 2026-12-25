@@ -17,6 +17,7 @@ import {
   apiDeleteWithHeaders,
   apiGet,
   apiPatch,
+  apiPost,
   apiPostForm,
   apiPutForm,
 } from '@/utils/api';
@@ -37,6 +38,37 @@ export interface SkillDetail extends SkillSummary {
   /** Server-sanitised HTML of the SKILL.md body (frontmatter removed). */
   instructions_html: string;
   files: SkillFileEntry[];
+}
+
+/** One entry in a skill's version history (no files or SKILL.md text). */
+export interface SkillVersionSummary {
+  version_number: number;
+  version_id: string;
+  parent_version_number: number | null;
+  semantic_version: string | null;
+  author: string;
+  message: string | null;
+  created_at: string | null;
+  file_count: number;
+  total_bytes: number;
+  title: string;
+  source_archive_name: string;
+}
+
+/** A historical skill version with its SKILL.md text and file list. */
+export interface SkillVersionDetail extends SkillVersionSummary {
+  description: string | null;
+  skill_identifier: string;
+  category_id: number | null;
+  note: string;
+  tags: string[];
+  favorite: boolean;
+  format_warnings: string[];
+  files_updated_at: string | null;
+  skill_md: string;
+  files: SkillFileEntry[];
+  is_current: boolean;
+  can_restore: boolean;
 }
 
 /** Result of importing or replacing an archive. */
@@ -144,6 +176,50 @@ export function skillRawFileUrl(id: number, path: string): string {
 /** URL that downloads the whole skill as `<identifier>.zip`. */
 export function downloadSkillUrl(id: number): string {
   return `/api/skills/${id}/download`;
+}
+
+/** Version history, newest first. Skills without history return an empty list. */
+export function listSkillVersions(
+  id: number,
+  options?: { signal?: AbortSignal }
+): Promise<SkillVersionSummary[]> {
+  return apiGet<SkillVersionSummary[]>(`/api/skills/${id}/versions`, options);
+}
+
+/** Metadata, SKILL.md text and file list of one historical version. */
+export function getSkillVersion(
+  id: number,
+  versionNumber: number,
+  options?: { signal?: AbortSignal }
+): Promise<SkillVersionDetail> {
+  return apiGet<SkillVersionDetail>(`/api/skills/${id}/versions/${versionNumber}`, options);
+}
+
+/** Text preview of one file as it was at a historical version. */
+export function getSkillVersionFileContent(
+  id: number,
+  versionNumber: number,
+  path: string,
+  options?: { signal?: AbortSignal }
+): Promise<SkillFileContent> {
+  const encodedPath = path
+    .split('/')
+    .map((part) => encodeURIComponent(part))
+    .join('/');
+  return apiGet<SkillFileContent>(
+    `/api/skills/${id}/versions/${versionNumber}/files/${encodedPath}`,
+    options
+  );
+}
+
+/** URL that downloads one historical version as a .zip archive. */
+export function downloadSkillVersionUrl(id: number, versionNumber: number): string {
+  return `/api/skills/${id}/versions/${versionNumber}/download`;
+}
+
+/** Append a new version by copying a historical version over the skill files. */
+export function restoreSkillVersion(id: number, versionNumber: number): Promise<SkillDetail> {
+  return apiPost<SkillDetail>(`/api/skills/${id}/versions/${versionNumber}/restore`);
 }
 
 /** Edit title, category, tags, note or favorite. Never creates a version. */

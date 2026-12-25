@@ -398,6 +398,66 @@ class TestRestore:
         assert event["source_version"] == 1
         assert event["new_version"] == 3
 
+    def test_version_panel_restore_journey_uses_every_version_endpoint(
+        self, skill_api, skill_owner, imported
+    ):
+        """The desktop panel's read -> download -> restore journey against real routes."""
+        skill_id = imported["id"]
+        assert _replace(skill_api, skill_owner, skill_id, _zip_v2()).status_code == 200
+
+        listing_response = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        )
+        assert listing_response.status_code == 200
+        listing = listing_response.json()
+        assert [entry["version_number"] for entry in listing] == [2, 1]
+        assert listing[0]["file_count"] == 2
+        assert listing[0]["total_bytes"] > 0
+
+        v1_response = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions/1", headers=skill_owner
+        )
+        assert v1_response.status_code == 200
+        v1 = v1_response.json()
+        assert v1["skill_md"] == bf.SKILL_MD_VALID
+        assert v1["is_current"] is False
+        assert v1["can_restore"] is True
+
+        preview_response = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions/1/files/scripts/fill.py",
+            headers=skill_owner,
+        )
+        assert preview_response.status_code == 200
+        assert preview_response.json()["path"] == "scripts/fill.py"
+        assert preview_response.json()["text"]
+
+        download_response = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions/1/download", headers=skill_owner
+        )
+        assert download_response.status_code == 200
+        assert download_response.headers["content-type"] == "application/zip"
+        assert any(
+            path.endswith("/SKILL.md")
+            for path, _ in _listing(download_response.content)
+        )
+
+        restore_response = _restore(skill_api, skill_owner, skill_id, 1)
+        assert restore_response.status_code == 200, restore_response.text
+        restored = restore_response.json()
+        assert restored["current_version_number"] == 3
+        assert restored["file_count"] == imported["file_count"]
+        assert [f["sha256"] for f in restored["files"]] == [
+            f["sha256"] for f in imported["files"]
+        ]
+
+        history_after = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert [entry["version_number"] for entry in history_after] == [3, 2, 1]
+        assert history_after[0]["message"] == "Restore version 1"
+        assert history_after[0]["parent_version_number"] == 2
+        assert history_after[2]["version_id"] == listing[1]["version_id"]
+
     def test_restore_brings_back_metadata_too(self, skill_api, skill_owner, imported):
         skill_id = imported["id"]
         skill_api.client.patch(

@@ -287,6 +287,14 @@ describe('row content', () => {
     expect(createListRow(prompt(), 'library', false).querySelector('.type-badge')).toBeNull();
   });
 
+  it('shows a desktop-only version badge on skill rows', () => {
+    const row = createSkillRow(skill({ current_version_number: 3 }), false);
+    const badge = row.querySelector('.version-badge');
+    expect(badge?.textContent).toBe('tr:skills.versions.badge');
+    expect(badge?.classList.contains('max-lg:hidden')).toBe(true);
+    expect(createListRow(prompt(), 'library', false).querySelector('.version-badge')).toBeNull();
+  });
+
   it('links to the prompt address of the view, and uses a button for skills', () => {
     const link = (view: 'library' | 'favorites' | 'shared'): string | null =>
       createListRow(prompt(), view, false).querySelector('a')!.getAttribute('href');

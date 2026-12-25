@@ -10,6 +10,7 @@ vi.mock('i18next', () => ({ default: { t: vi.fn((key: string) => key), language:
 
 const apiGetMock = vi.fn();
 const apiPatchMock = vi.fn();
+const apiPostMock = vi.fn();
 const apiDeleteWithHeadersMock = vi.fn();
 const apiPostFormMock = vi.fn();
 const apiPutFormMock = vi.fn();
@@ -20,6 +21,7 @@ vi.mock('@/utils/api', async (importOriginal) => {
     ...actual,
     apiGet: (...args: unknown[]) => apiGetMock(...args),
     apiPatch: (...args: unknown[]) => apiPatchMock(...args),
+    apiPost: (...args: unknown[]) => apiPostMock(...args),
     apiDeleteWithHeaders: (...args: unknown[]) => apiDeleteWithHeadersMock(...args),
     apiPostForm: (...args: unknown[]) => apiPostFormMock(...args),
     apiPutForm: (...args: unknown[]) => apiPutFormMock(...args),
@@ -30,11 +32,16 @@ import { APIRequestError } from '@/utils/api';
 import {
   deleteSkill,
   downloadSkillUrl,
+  downloadSkillVersionUrl,
   getSkill,
   getSkillFileContent,
+  getSkillVersion,
+  getSkillVersionFileContent,
   importSkill,
   isSkillItem,
+  listSkillVersions,
   replaceSkillArchive,
+  restoreSkillVersion,
   skillRawFileUrl,
   toSkillApiError,
   updateSkill,
@@ -45,6 +52,7 @@ beforeEach(() => {
   for (const mock of [
     apiGetMock,
     apiPatchMock,
+    apiPostMock,
     apiDeleteWithHeadersMock,
     apiPostFormMock,
     apiPutFormMock,
@@ -95,7 +103,39 @@ describe('endpoint helpers', () => {
   it('builds download URLs without calling the API', () => {
     expect(skillRawFileUrl(3, 'a/ü.txt')).toBe('/api/skills/3/files/raw?path=a%2F%C3%BC.txt');
     expect(downloadSkillUrl(3)).toBe('/api/skills/3/download');
+    expect(downloadSkillVersionUrl(3, 2)).toBe('/api/skills/3/versions/2/download');
     expect(apiGetMock).not.toHaveBeenCalled();
+  });
+
+  it('reads version history, details and historical file previews', async () => {
+    const signal = new AbortController().signal;
+    apiGetMock
+      .mockResolvedValueOnce([{ version_number: 2 }])
+      .mockResolvedValueOnce({ version_number: 2, skill_md: '# old' })
+      .mockResolvedValueOnce({ path: 'docs/a b.md', text: 'old' });
+    expect(await listSkillVersions(7, { signal })).toEqual([{ version_number: 2 }]);
+    expect(await getSkillVersion(7, 2, { signal })).toEqual({
+      version_number: 2,
+      skill_md: '# old',
+    });
+    expect(await getSkillVersionFileContent(7, 2, 'docs/a b.md', { signal })).toEqual({
+      path: 'docs/a b.md',
+      text: 'old',
+    });
+    expect(apiGetMock.mock.calls).toEqual([
+      ['/api/skills/7/versions', { signal }],
+      ['/api/skills/7/versions/2', { signal }],
+      ['/api/skills/7/versions/2/files/docs/a%20b.md', { signal }],
+    ]);
+  });
+
+  it('restores a historical version with an empty POST', async () => {
+    apiPostMock.mockResolvedValue({ id: 7, current_version_number: 4 });
+    await expect(restoreSkillVersion(7, 2)).resolves.toEqual({
+      id: 7,
+      current_version_number: 4,
+    });
+    expect(apiPostMock).toHaveBeenCalledWith('/api/skills/7/versions/2/restore');
   });
 
   it('patches, replaces and deletes', async () => {

@@ -1044,7 +1044,9 @@
       "FILE_NOT_FOUND": "此文件不属于该技能。",
       "ITEM_IS_SKILL": "技能不支持此操作。",
       "ITEM_IS_PROMPT": "此项目是提示词，而非技能。",
-      "unknown": "出现错误，请重试。"
+      "unknown": "出现错误，请重试。",
+      "VERSION_NOT_FOUND": "此版本已不存在。",
+      "VERSION_LIMIT_REACHED": "此 skill 已达到版本上限，无法继续添加新版本。"
     },
     "detail": {
       "close": "关闭技能",
@@ -1109,6 +1111,30 @@
       "confirmButton": "删除",
       "success": "技能已删除。",
       "error": "无法删除技能。"
+    },
+    "versions": {
+      "heading": "版本历史",
+      "description": "每次导入或替换文件都会保存一个版本。回滚会追加一个新版本，不会改写或删除历史版本。",
+      "badge": "版本 {{number}}",
+      "versioned": "已版本化",
+      "number": "版本 {{number}}",
+      "current": "当前",
+      "unknownDate": "未知时间",
+      "loading": "正在加载版本历史…",
+      "previewLabel": "版本预览",
+      "previewLoading": "正在加载版本…",
+      "noMessage": "无变更说明",
+      "author": "作者：{{author}}",
+      "download": "下载此版本（.zip）",
+      "downloadAria": "将版本 {{number}} 下载为 .zip 压缩包",
+      "restore": "回滚到此版本",
+      "restoring": "正在回滚…",
+      "restoreTitle": "回滚到版本 {{number}}？",
+      "restoreConfirm": "回滚会把此版本的文件复制回 skill，并追加一个新版本。现有版本不会被修改或删除。",
+      "restoreSuccess": "已从版本 {{number}} 回滚，并创建了一个新版本。",
+      "errors": {
+        "forbidden": "你没有查看或回滚此版本的权限。"
+      }
     }
   },
   "filters": {
