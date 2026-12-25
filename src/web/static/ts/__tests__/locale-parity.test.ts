@@ -30,7 +30,9 @@ const runtimeKeys = [
   'admin.users.system',
   'admin.users.roleUser',
   'admin.users.pageInfo',
-  'auth.login.rateLimited',
+  'auth.login.rateLimitedSeconds',
+  'auth.login.rateLimitedMinutes',
+  'auth.login.rateLimitedMinutesSeconds',
   'auth.profile.unknownDevice',
   'auth.profile.unknownBrowser',
   'auth.profile.unknownOS',
@@ -74,14 +76,27 @@ describe('UI locale coverage', () => {
   });
 
   it.each(Object.entries(locales))(
-    'interpolates the login rate-limit wait minutes in %s',
+    'interpolates the login rate-limit wait in %s',
     async (lng, translation) => {
       const i18n = i18next.createInstance();
       await i18n.init({ lng, fallbackLng: false, resources: { [lng]: { translation } } });
 
-      const message = i18n.t('auth.login.rateLimited', { minutes: 15 });
-      expect(message).toContain('15');
-      expect(message).not.toContain('{{minutes}}');
+      const seconds = i18n.t('auth.login.rateLimitedSeconds', { seconds: 45 });
+      expect(seconds).toContain('45');
+      expect(seconds).not.toContain('{{seconds}}');
+
+      const minutes = i18n.t('auth.login.rateLimitedMinutes', { minutes: 5 });
+      expect(minutes).toContain('5');
+      expect(minutes).not.toContain('{{minutes}}');
+
+      const minutesSeconds = i18n.t('auth.login.rateLimitedMinutesSeconds', {
+        minutes: 4,
+        seconds: 20,
+      });
+      expect(minutesSeconds).toContain('4');
+      expect(minutesSeconds).toContain('20');
+      expect(minutesSeconds).not.toContain('{{minutes}}');
+      expect(minutesSeconds).not.toContain('{{seconds}}');
     }
   );
 });

@@ -512,11 +512,13 @@
       "noAccount": "Vous n'avez pas de compte ?",
       "registerLink": "S'inscrire",
       "accountLocked": "Votre compte a été verrouillé en raison de trop nombreuses tentatives de connexion échouées. Veuillez réessayer plus tard ou réinitialiser votre mot de passe.",
-      "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
+      "invalidCredentials": "Nom d’utilisateur ou mot de passe incorrect.",
       "accountInactive": "Votre compte est inactif. Veuillez contacter le support.",
-      "rateLimited": "Trop de tentatives de connexion. Veuillez réessayer dans {{minutes}} min.",
       "usernameRequired": "Le nom d'utilisateur ou l'email est requis",
-      "passwordRequired": "Le mot de passe est requis",
+      "passwordRequired": "Veuillez saisir votre mot de passe",
+      "rateLimitedSeconds": "Trop de tentatives de connexion. Veuillez réessayer dans {{seconds}} s.",
+      "rateLimitedMinutes": "Trop de tentatives de connexion. Veuillez réessayer dans environ {{minutes}} min.",
+      "rateLimitedMinutesSeconds": "Trop de tentatives de connexion. Veuillez réessayer dans {{minutes}} min {{seconds}} s.",
       "success": "Connexion réussie !",
       "twoFactorTitle": "Authentification à deux facteurs",
       "twoFactorInstructions": "Entrez le code à 6 chiffres de votre application d'authentification, ou l'un de vos codes de récupération.",
@@ -532,7 +534,10 @@
         "title": "Authentification à deux facteurs requise",
         "instructions": "Le rôle de votre compte requiert l'authentification à deux facteurs. Terminez la configuration ci-dessous avant de continuer.",
         "success": "L'authentification à deux facteurs est maintenant activée."
-      }
+      },
+      "networkError": "Erreur réseau. Vérifiez votre connexion et réessayez.",
+      "serverError": "Le serveur est temporairement indisponible. Veuillez réessayer plus tard.",
+      "loginFailed": "Échec de la connexion. Vérifiez vos informations et réessayez."
     },
     "register": {
       "title": "Créer un compte",

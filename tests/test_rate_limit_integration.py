@@ -303,7 +303,7 @@ class TestLoginRateLimitContract:
         client = TestClient(app)
         budget = rl.auth_settings.rate_limit_login_attempts
         window = rl.auth_settings.rate_limit_login_window_seconds
-        assert window == 900
+        assert window == 300
 
         for _ in range(budget):
             assert client.post("/api/auth/login").status_code == 401

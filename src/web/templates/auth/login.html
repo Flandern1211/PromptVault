@@ -66,7 +66,7 @@
         <form id="login-form" class="flex flex-col gap-4" novalidate>
           <div
             id="login-error-summary"
-            class="validation-error-banner"
+            class="hidden rounded-control border border-line-strong bg-surface px-3 py-2.5 text-sm text-danger"
             role="alert"
             aria-live="polite"
             tabindex="-1"
@@ -120,7 +120,7 @@
                 required
                 autocomplete="current-password"
                 aria-required="true"
-                aria-describedby="password-hint password-error"
+                aria-describedby="password-error"
                 class="w-full min-h-9 px-3 py-2 pr-12 text-base text-ink border border-line-strong rounded-control focus:outline-none focus:ring-[3px] focus:ring-accent/25 focus:border-accent placeholder:text-muted-ink disabled:bg-canvas disabled:text-ink-2 disabled:cursor-not-allowed"
               />
               <button
@@ -134,7 +134,6 @@
                 <span aria-hidden="true">👁️</span>
               </button>
             </div>
-            <p id="password-hint" class="mt-1 text-xs text-muted-ink"><span data-i18n="auth.requiredField">Required field</span></p>
             <p
               id="password-error"
               class="mt-1 hidden text-xs text-danger"

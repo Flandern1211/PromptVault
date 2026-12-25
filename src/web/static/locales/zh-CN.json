@@ -635,9 +635,11 @@
       "accountLocked": "由于登录失败次数过多，你的账户已被锁定。请稍后重试或重置密码。",
       "invalidCredentials": "用户名或密码错误",
       "accountInactive": "你的账户未激活，请联系支持人员。",
-      "rateLimited": "登录尝试过于频繁，请在 {{minutes}} 分钟后重试。",
-      "usernameRequired": "用户名或邮箱为必填项",
-      "passwordRequired": "密码为必填项",
+      "usernameRequired": "请输入用户名或邮箱",
+      "passwordRequired": "请输入密码",
+      "rateLimitedSeconds": "登录尝试过于频繁，请在 {{seconds}} 秒后重试。",
+      "rateLimitedMinutes": "登录尝试过于频繁，请在约 {{minutes}} 分钟后重试。",
+      "rateLimitedMinutesSeconds": "登录尝试过于频繁，请在 {{minutes}} 分 {{seconds}} 秒后重试。",
       "success": "登录成功！",
       "twoFactorTitle": "双重验证",
       "twoFactorInstructions": "请输入身份验证器应用中的 6 位验证码，或一个恢复码。",
@@ -653,7 +655,10 @@
         "title": "需要启用双重验证",
         "instructions": "你的账户角色要求启用双重验证，请先完成以下设置再继续。",
         "success": "双重验证现已启用。"
-      }
+      },
+      "networkError": "网络连接异常，请检查网络后重试。",
+      "serverError": "服务器暂时不可用，请稍后再试。",
+      "loginFailed": "登录失败，请检查输入后重试。"
     },
     "register": {
       "title": "创建账户",
