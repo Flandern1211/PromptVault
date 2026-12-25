@@ -141,10 +141,9 @@ test('exports prompt contents and replaces from the downloaded JSON through the 
   ]);
   expect(importResponse.ok()).toBeTruthy();
   const after = (await activePromptData(page)).sort((a, b) => a.title.localeCompare(b.title));
-  // The importer stores uncategorized entries under the library's default label.
-  expect(after).toEqual(
-    before.map((data) => ({ ...data, category: data.category || 'No category' }))
-  );
+  // Uncategorized prompts stay uncategorized across the round trip; "No
+  // category" is only the UI's display label for an empty category.
+  expect(after).toEqual(before);
 
   await page.goto('/');
   await expect(page.locator('.prompt-item').filter({ hasText: original.title })).toBeVisible();
