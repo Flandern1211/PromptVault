@@ -12,7 +12,8 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
   merging a promotion PR from `main`, or an approved manual re-run of
   `.github/workflows/deploy-production.yml` while selecting `deploy/production`.
 - The workflow first calls CI (lint, tests and Docker build), then uses the
-  `production` GitHub Environment before building `ghcr.io/<owner>/<repo>:<40-char-sha>`.
+  `production` GitHub Environment before building the Docker Hub private image
+  `docker.io/<dockerhub-username>/promptvault:<40-char-sha>`.
 - Deployment runs on the server at `PROD_PATH` (normally
   `/home/flandern/project/promptvault`). The server retains `.env`, `./data`,
   `./assets`, `./secrets/jwt`, and named volumes `postgres_data` and `redis_data`.
@@ -39,10 +40,12 @@ Configure these **names only**; values belong in GitHub settings, not the repo.
    `ubuntu-latest` runners change, so the first deploy from a new runner uses
    `StrictHostKeyChecking=accept-new`; for stricter pinning, preinstall the known
    host key in an owner-controlled runner image.
-4. Make the GHCR package for `ghcr.io/<owner>/<repo>` private and grant the
-   production server a read-only package credential. On the server configure
-   `docker login ghcr.io` for the deployment user (store the token outside the
-   repository). The workflow's `GITHUB_TOKEN` publishes the image.
+4. Create the private Docker Hub repository `promptvault` under the owner's
+   Docker Hub account, and add the environment secrets `DOCKERHUB_USERNAME` and
+   `DOCKERHUB_TOKEN` (a Docker Hub access token) to the `production` environment.
+   The workflow publishes with those secrets; the server pulls anonymously
+   through the registry mirrors configured in `/etc/docker/daemon.json` (mirrors
+   apply to Docker Hub only). Store the token outside the repository.
 5. Confirm the SSH user can run Docker Compose and read/write `PROD_PATH` and
    `data/backups`. Confirm `.env` and JWT keys already exist on the server.
    PostgreSQL should be healthy and backups should have sufficient disk space.

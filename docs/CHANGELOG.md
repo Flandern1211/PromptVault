@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The production deploy pipeline publishes the commit-addressed image to the Docker Hub private repository `<dockerhub-username>/promptvault` instead of ghcr.io, so the server pulls through the registry mirrors configured in `/etc/docker/daemon.json` (mirrors apply to Docker Hub only). Owners must pre-create the private Docker Hub repository and set the `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` environment secrets before the next deploy.
 
 - Skills keep a version history. Importing a skill writes version 1, replacing its archive and restoring an old version each append a new version, and metadata edits never create one. Existing skills get their pre-change state saved as version 1 on their first replacement. New endpoints list versions, show one version's `SKILL.md` and files, preview a file from a version, download a version as a `.zip`, and restore a version (append-style, owner only). `GET /api/skills/{id}` gains `current_version_number` and `latest_semantic_version`; the semantic version is read from `SKILL.md` frontmatter `metadata.version` when valid and otherwise carried forward. `SKILL_MAX_VERSIONS` (default 50) caps versions per skill and replacement/restore is refused with 409 `VERSION_LIMIT_REACHED` at the cap. Restores are audited as `skill.version.restore`, and backups include version history (excluding trashed skills' versions). Versions cannot be deleted in this release.
 

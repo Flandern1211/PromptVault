@@ -94,7 +94,7 @@ pull_image() {
             return 0
         fi
         if ((attempt < attempts)); then
-            log "Image pull failed (attempt $attempt/$attempts); retrying in ${delay}s."
+            log "Image pull failed for $IMAGE_REF (attempt $attempt/$attempts); retrying in ${delay}s."
             sleep "$delay"
             delay=$((delay * 2))
         fi

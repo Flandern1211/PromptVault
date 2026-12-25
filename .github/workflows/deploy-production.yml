@@ -32,6 +32,7 @@ jobs:
       packages: write
     env:
       # Keep the registry path lowercase for both Docker build tags and remote pulls.
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       IMAGE_REPOSITORY: ''
       IMAGE_TAG: ${{ github.sha }}
       PROD_HOST: ${{ secrets.PROD_HOST }}
@@ -48,14 +49,14 @@ jobs:
             echo "::error::Production deployments must run from deploy/production."
             exit 1
           fi
-          for name in PROD_HOST PROD_USER PROD_SSH_KEY PROD_PATH; do
+          for name in DOCKERHUB_USERNAME PROD_HOST PROD_USER PROD_SSH_KEY PROD_PATH; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Missing production environment secret: $name"
               exit 1
             fi
           done
           echo "DEPLOY_MODE=${{ github.event.inputs.mode || 'deploy' }}" >> "$GITHUB_ENV"
-          echo "IMAGE_REPOSITORY=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          echo "IMAGE_REPOSITORY=docker.io/${DOCKERHUB_USERNAME,,}/promptvault" >> "$GITHUB_ENV"
 
       - name: Checkout release
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -63,12 +64,12 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
 
-      - name: Log in to GHCR
+      - name: Log in to Docker Hub
         uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3.3.0
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and push commit-addressed image
         uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0

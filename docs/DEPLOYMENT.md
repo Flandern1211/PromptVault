@@ -1432,3 +1432,14 @@ Before deploying to production:
 - [Performance Tuning](phase9_test_infrastructure.md#performance-tests) - Optimize database queries
 - [Backup Strategy](phase8_backup_system_integration.md) - Configure automated backups
 - [API Documentation](API.md) - Complete API reference
+
+---
+
+## Production CI/CD image channel
+
+The `deploy/production` workflow (`.github/workflows/deploy-production.yml`) builds a commit-addressed image and pushes it to the **Docker Hub private repository `<dockerhub-username>/promptvault`** instead of ghcr.io. The production server pulls it with `docker pull docker.io/<dockerhub-username>/promptvault:<sha>`, so the `registry-mirrors` accelerators already configured in the server's `/etc/docker/daemon.json` apply (they only work for Docker Hub, not ghcr.io).
+
+Owner prerequisites (one-time, values live in GitHub settings — never in the repo):
+
+1. Create the private Docker Hub repository `promptvault` under the owner's Docker Hub account.
+2. In **Settings → Secrets and variables → Actions → Environment secrets** (production environment), add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token, not the account password).
