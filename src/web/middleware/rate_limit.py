@@ -49,7 +49,9 @@ Environment Variables:
     DISABLE_RATE_LIMITING: Set to "true" to disable rate limiting (development only)
 """
 
+import inspect
 import logging
+import math
 import os
 import re
 import time
@@ -623,19 +625,8 @@ def _parse_limit_string_window(limit_str: str) -> int | None:
     return None
 
 
-def _retry_after_seconds(exc: RateLimitExceeded) -> int | None:
-    """Resolve the retry window (in seconds) from a slowapi exception.
-
-    Real slowapi exceptions carry a ``slowapi.wrappers.Limit`` wrapper whose
-    ``.limit`` is a ``limits.RateLimitItem`` exposing ``get_expiry()``. Tests
-    and older callers may instead provide a plain string like
-    ``"5 per 15 minutes"``; parse that as a fallback.
-    """
-    limit = getattr(exc, "limit", None)
-    if limit is None:
-        return None
-
-    rate_item = getattr(limit, "limit", limit)
+def _window_seconds(rate_item: Any, limit: Any) -> int | None:
+    """Return the configured window length (in seconds) of a rate limit."""
     get_expiry = getattr(rate_item, "get_expiry", None)
     if callable(get_expiry):
         try:
@@ -644,12 +635,112 @@ def _retry_after_seconds(exc: RateLimitExceeded) -> int | None:
             seconds = 0
         if seconds > 0:
             return seconds
-
     try:
         return _parse_limit_string_window(str(limit))
     except Exception as e:  # pragma: no cover - defensive fallback
         logger.debug(f"Failed to parse rate limit window from {limit!r}: {e}")
         return None
+
+
+def _bucket_identifiers(request: Request, limit_wrapper: Any) -> list[str] | None:
+    """Recompute the exact identifier list slowapi used for the limit bucket.
+
+    Mirrors ``slowapi.extension.Limiter.__evaluate_limits``:
+    ``[key_prefix?, limit_key, scope]`` where scope falls back to the endpoint.
+    """
+    key_func = getattr(limit_wrapper, "key_func", None)
+    if not callable(key_func):
+        return None
+
+    if "request" in inspect.signature(key_func).parameters:
+        limit_key = key_func(request)
+    else:
+        limit_key = key_func()
+
+    scope = limit_wrapper.scope
+    if not scope:
+        endpoint = request.scope.get("endpoint")
+        scope = (
+            request.url.path
+            if endpoint is None
+            else f"{endpoint.__module__}.{endpoint.__name__}"
+        )
+
+    args: list[str] = [str(limit_key), scope]
+    if limit_wrapper.per_method and request.method:
+        args[-1] = f"{args[-1]}:{request.method}"
+
+    if not all(args):
+        return None
+
+    app_state = getattr(getattr(request, "app", None), "state", None)
+    limiter_obj = getattr(app_state, "limiter", None)
+    if isinstance(limiter_obj, DynamicLimiter):
+        limiter_obj = limiter_obj._actual_limiter
+    key_prefix = getattr(limiter_obj, "_key_prefix", "")
+    if key_prefix:
+        args = [str(key_prefix), *args]
+    return args
+
+
+def _retry_after_seconds(request: Request | None, exc: RateLimitExceeded) -> int | None:
+    """Resolve remaining seconds until the exceeded bucket resets.
+
+    ``get_expiry()`` is the bucket's full TTL, not its remaining lifetime: in a
+    fixed window it always equals the window length (900s for login) even on the
+    last second. Instead, ask the limiter backend for the real bucket
+    ``reset_time`` via ``get_window_stats`` (for memory storage this is
+    ``expirations[key]`` recorded with ``time.time() + expiry``; for Redis it is
+    ``max(redis.ttl(key), 0) + time.time()``) and compute
+    ``ceil(reset_time - time.time())``. Both ``limits``'s clock and
+    ``X-RateLimit-Reset`` use Unix epoch ``time.time()``, so they share a clock.
+
+    Falls back to the full window length when the storage bucket is unavailable
+    (e.g. unit tests passing a synthetic ``RateLimitExceeded``).
+    """
+    limit = getattr(exc, "limit", None)
+    if limit is None:
+        return None
+
+    rate_item = getattr(limit, "limit", limit)
+    window = _window_seconds(rate_item, limit)
+
+    if request is not None and callable(getattr(rate_item, "get_expiry", None)):
+        try:
+            app_state = getattr(getattr(request, "app", None), "state", None)
+            limiter_obj = getattr(app_state, "limiter", None)
+            if isinstance(limiter_obj, DynamicLimiter):
+                limiter_obj = limiter_obj._actual_limiter
+            rate_limiter = getattr(limiter_obj, "limiter", None)
+
+            # slowapi records the exact (rate_item, identifiers) bucket that
+            # tripped on request.state.view_rate_limit before raising.
+            view_limit = getattr(
+                getattr(request, "state", None), "view_rate_limit", None
+            )
+            identifiers = None
+            if (
+                isinstance(view_limit, tuple)
+                and len(view_limit) == 2
+                and view_limit[0] == rate_item
+            ):
+                identifiers = list(view_limit[1])
+            if identifiers is None:
+                identifiers = _bucket_identifiers(request, limit)
+
+            get_window_stats = getattr(rate_limiter, "get_window_stats", None)
+            if identifiers and callable(get_window_stats):
+                now = time.time()
+                reset_time = get_window_stats(rate_item, *identifiers).reset_time
+                remaining = math.ceil(reset_time - now)
+                if reset_time > now and remaining >= 1:
+                    return min(remaining, window) if window is not None else remaining
+                # Bucket already expired in storage: a single attempt fits.
+                return 1
+        except Exception as e:  # pragma: no cover - fall back to window length
+            logger.debug(f"Failed to read rate limit bucket reset time: {e}")
+
+    return window
 
 
 async def rate_limit_exceeded_handler(
@@ -672,10 +763,12 @@ async def rate_limit_exceeded_handler(
     """
     from fastapi.responses import JSONResponse
 
-    # Calculate the retry window from the limit object slowapi attaches.
-    retry_after = _retry_after_seconds(exc)
+    # Remaining seconds until the exceeded bucket resets (same value is used
+    # for Retry-After, details.retry_after_seconds, and X-RateLimit-Reset).
+    retry_after = _retry_after_seconds(request, exc)
     if retry_after is None:
         retry_after = 60  # Default: 1 minute
+    reset_timestamp = int(time.time() + retry_after)
 
     # Log rate limit violation
     key = get_rate_limit_key(request)
@@ -742,7 +835,7 @@ async def rate_limit_exceeded_handler(
             "Retry-After": str(retry_after),
             "X-RateLimit-Limit": limit_header,
             "X-RateLimit-Remaining": "0",
-            "X-RateLimit-Reset": str(int(time.time() + retry_after)),
+            "X-RateLimit-Reset": str(reset_timestamp),
         },
     )
 

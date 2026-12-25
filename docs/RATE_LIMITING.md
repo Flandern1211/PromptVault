@@ -93,8 +93,10 @@ Body:
 
 `detail` mirrors `error` as a string for clients that read FastAPI's
 conventional `detail` field. `retry_after_seconds` (and the `Retry-After`
-header) is the exceeded limit's actual window: 60 seconds for a `.../minute`
-bucket, 900 seconds for the default login limit (5 per 15 minutes).
+header, and `X-RateLimit-Reset`) reflects how much of the exceeded bucket's
+window is still left, not its full window length. If a 60-second bucket has
+already run 55 seconds when the limit is exceeded, the client is told to retry
+in about 5 seconds.
 
 ## Breach auditing
 

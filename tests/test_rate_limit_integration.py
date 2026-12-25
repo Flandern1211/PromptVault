@@ -319,3 +319,135 @@ class TestLoginRateLimitContract:
         assert body["detail"] == body["error"]
         assert body["details"]["retry_after_seconds"] == window
         assert body["details"]["endpoint"] == "/api/auth/login"
+
+
+class TestRetryAfterRemainingWindow:
+    """429 must report the bucket's remaining TTL, not its full window length."""
+
+    def _build_app(self, monkeypatch, fake_clock, limit_str="5/60seconds"):
+
+        # MemoryStorage records expirations with `time.time() + expiry`; patch
+        # it inside `limits.storage.memory` and in our middleware consistently.
+        monkeypatch.setattr("limits.storage.memory.time.time", lambda: fake_clock[0])
+        monkeypatch.setattr(rl.time, "time", lambda: fake_clock[0])
+
+        limiter = rl.create_limiter()
+        app = FastAPI()
+        app.state.limiter = limiter
+        app.add_exception_handler(RateLimitExceeded, rl.rate_limit_exceeded_handler)
+
+        @app.post("/api/auth/login")
+        @limiter.limit(limit_str)
+        async def login(request: Request):
+            return JSONResponse(status_code=401, content={"detail": "bad"})
+
+        return TestClient(app)
+
+    def test_late_rejection_reports_remaining_seconds_and_releases_on_time(
+        self, enable_rate_limiting, monkeypatch
+    ):
+        fake_clock = [1_700_000_000.0]
+        client = self._build_app(monkeypatch, fake_clock)
+
+        # 5 requests at t=0 open a 60s bucket expiring at t=60.
+        for _ in range(5):
+            assert client.post("/api/auth/login").status_code == 401
+
+        # 55 seconds into the window: remaining TTL is 5s, not 60s.
+        fake_clock[0] += 55.0
+        blocked = client.post("/api/auth/login")
+        assert blocked.status_code == 429
+        assert blocked.headers["Retry-After"] == "5"
+        body = blocked.json()
+        assert body["details"]["retry_after_seconds"] == 5
+        reset_ts = int(blocked.headers["X-RateLimit-Reset"])
+        assert reset_ts == 1_700_000_060
+        assert reset_ts - int(fake_clock[0]) == 5
+
+        # Just before the reset it is still throttled (remaining clamps to >=1s);
+        # after waiting Retry-After seconds the request goes through.
+        fake_clock[0] += 4.1
+        still_blocked = client.post("/api/auth/login")
+        assert still_blocked.status_code == 429
+        assert 1 <= int(still_blocked.headers["Retry-After"]) <= 5
+
+        fake_clock[0] = 1_700_000_060.0
+        released = client.post("/api/auth/login")
+        assert released.status_code == 401
+
+    def test_remaining_seconds_round_up_fractional_ttl(
+        self, enable_rate_limiting, monkeypatch
+    ):
+        fake_clock = [1_700_000_000.0]
+        client = self._build_app(monkeypatch, fake_clock)
+
+        for _ in range(5):
+            client.post("/api/auth/login")
+
+        fake_clock[0] += 58.2  # 1.8s left in a 60s window -> ceil = 2
+        blocked = client.post("/api/auth/login")
+        assert blocked.status_code == 429
+        assert blocked.headers["Retry-After"] == "2"
+        assert blocked.json()["details"]["retry_after_seconds"] == 2
+
+    def test_redis_style_bucket_ttl_is_relative_to_epoch_now(
+        self, enable_rate_limiting, monkeypatch
+    ):
+        """limits' RedisStorage.get_expiry() is `max(redis.ttl, 0) + time.time()`.
+
+        Both that expiry and our helper read the same `time.time` clock.
+        """
+        from limits import RateLimitItemPerMinute
+        from limits.strategies import FixedWindowRateLimiter
+        from slowapi.wrappers import Limit
+        from starlette.requests import Request as StarletteRequest
+
+        fake_now = [1_700_000_100.0]
+
+        class _FakeRedis:
+            def ttl(self, _key):
+                return 5  # Redis integer TTL seconds remaining on the key
+
+        from limits.storage.memory import MemoryStorage
+        from limits.storage.redis import RedisStorage
+
+        class _FakeRedisStorage(MemoryStorage):
+            def prefixed_key(self, key):
+                return f"LIMITS:{key}"
+
+            def get_connection(self, _with_options=False):
+                return _FakeRedis()
+
+        storage = _FakeRedisStorage()
+        storage.get_expiry = lambda key: RedisStorage.get_expiry(storage, key)
+        rate_limiter = FixedWindowRateLimiter(storage)
+
+        limiter_stub = type("LimiterStub", (), {"limiter": rate_limiter})()
+        app_stub = type("App", (), {"state": type("State", (), {})()})()
+        app_stub.state.limiter = limiter_stub
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/auth/login",
+            "headers": [],
+            "app": app_stub,
+        }
+        req = StarletteRequest(scope)
+
+        limit_wrapper = Limit(
+            limit=RateLimitItemPerMinute(5),
+            key_func=lambda: "ip:203.0.113.9",
+            scope=None,
+            per_method=False,
+            methods=None,
+            error_message=None,
+            exempt_when=None,
+            cost=1,
+            override_defaults=True,
+        )
+        exc = RateLimitExceeded(limit_wrapper)
+
+        monkeypatch.setattr("time.time", lambda: fake_now[0])
+        assert rl._retry_after_seconds(req, exc) == 5
+        fake_now[0] += 3
+        assert rl._retry_after_seconds(req, exc) == 5
