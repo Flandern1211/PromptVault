@@ -994,7 +994,9 @@
       "FILE_NOT_FOUND": "Diese Datei gehört nicht zum Skill.",
       "ITEM_IS_SKILL": "Diese Aktion ist für Skills nicht verfügbar.",
       "ITEM_IS_PROMPT": "Dieses Element ist ein Prompt, kein Skill.",
-      "unknown": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+      "unknown": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+      "VERSION_NOT_FOUND": "Diese Version existiert nicht mehr.",
+      "VERSION_LIMIT_REACHED": "Dieser Skill hat seine Versionsgrenze erreicht; es kann keine weitere Version hinzugefügt werden."
     },
     "detail": {
       "close": "Skill schließen",
@@ -1059,6 +1061,30 @@
       "confirmButton": "Löschen",
       "success": "Skill gelöscht.",
       "error": "Der Skill konnte nicht gelöscht werden."
+    },
+    "versions": {
+      "heading": "Versionsverlauf",
+      "description": "Jeder Import oder Dateiersatz speichert eine Version. Beim Wiederherstellen wird eine neue Version angehängt; der Verlauf wird nie umgeschrieben.",
+      "badge": "v{{number}}",
+      "versioned": "Versioniert",
+      "number": "Version {{number}}",
+      "current": "Aktuell",
+      "unknownDate": "Unbekanntes Datum",
+      "loading": "Versionsverlauf wird geladen…",
+      "previewLabel": "Versionsvorschau",
+      "previewLoading": "Version wird geladen…",
+      "noMessage": "Keine Änderungsbeschreibung.",
+      "author": "Von {{author}}",
+      "download": "Diese Version herunterladen (.zip)",
+      "downloadAria": "Version {{number}} als .zip-Archiv herunterladen",
+      "restore": "Diese Version wiederherstellen",
+      "restoring": "Wird wiederhergestellt…",
+      "restoreTitle": "Version {{number}} wiederherstellen?",
+      "restoreConfirm": "Beim Wiederherstellen werden die Dateien dieser Version in den Skill kopiert und eine neue Version angehängt. Vorhandene Versionen werden nicht geändert oder gelöscht.",
+      "restoreSuccess": "Version {{number}} wurde als neue Version wiederhergestellt.",
+      "errors": {
+        "forbidden": "Du darfst diese Version nicht ansehen oder wiederherstellen."
+      }
     }
   },
   "filters": {

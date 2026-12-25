@@ -1030,7 +1030,9 @@
       "FILE_NOT_FOUND": "This file is not part of the skill.",
       "ITEM_IS_SKILL": "This action is not available for skills.",
       "ITEM_IS_PROMPT": "This item is a prompt, not a skill.",
-      "unknown": "Something went wrong. Please try again."
+      "unknown": "Something went wrong. Please try again.",
+      "VERSION_NOT_FOUND": "This version no longer exists.",
+      "VERSION_LIMIT_REACHED": "This skill has reached its version limit, so another version cannot be added."
     },
     "detail": {
       "close": "Close skill",
@@ -1095,6 +1097,30 @@
       "confirmButton": "Delete",
       "success": "Skill deleted.",
       "error": "The skill could not be deleted."
+    },
+    "versions": {
+      "heading": "Version history",
+      "description": "Each import or file replacement saves a version. Restoring adds a new version; history is never rewritten.",
+      "badge": "v{{number}}",
+      "versioned": "Versioned",
+      "number": "Version {{number}}",
+      "current": "Current",
+      "unknownDate": "Unknown date",
+      "loading": "Loading version history…",
+      "previewLabel": "Version preview",
+      "previewLoading": "Loading version…",
+      "noMessage": "No change description.",
+      "author": "By {{author}}",
+      "download": "Download this version (.zip)",
+      "downloadAria": "Download version {{number}} as a .zip archive",
+      "restore": "Restore this version",
+      "restoring": "Restoring…",
+      "restoreTitle": "Restore version {{number}}?",
+      "restoreConfirm": "Restoring copies this version's files into the skill and appends a new version. Existing versions are not changed or deleted.",
+      "restoreSuccess": "Version {{number}} restored as a new version.",
+      "errors": {
+        "forbidden": "You do not have permission to view or restore this version."
+      }
     }
   },
   "filters": {

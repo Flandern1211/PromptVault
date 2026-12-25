@@ -996,7 +996,9 @@
       "FILE_NOT_FOUND": "Ce fichier ne fait pas partie du skill.",
       "ITEM_IS_SKILL": "Cette action n'est pas disponible pour les skills.",
       "ITEM_IS_PROMPT": "Cet élément est un prompt, pas un skill.",
-      "unknown": "Une erreur s'est produite. Veuillez réessayer."
+      "unknown": "Une erreur s'est produite. Veuillez réessayer.",
+      "VERSION_NOT_FOUND": "Cette version n'existe plus.",
+      "VERSION_LIMIT_REACHED": "Ce skill a atteint sa limite de versions ; impossible d'en ajouter une nouvelle."
     },
     "detail": {
       "close": "Fermer le skill",
@@ -1061,6 +1063,30 @@
       "confirmButton": "Supprimer",
       "success": "Skill supprimé.",
       "error": "Le skill n'a pas pu être supprimé."
+    },
+    "versions": {
+      "heading": "Historique des versions",
+      "description": "Chaque import ou remplacement de fichiers enregistre une version. La restauration ajoute une nouvelle version ; l'historique n'est jamais réécrit.",
+      "badge": "v{{number}}",
+      "versioned": "Versionné",
+      "number": "Version {{number}}",
+      "current": "Actuelle",
+      "unknownDate": "Date inconnue",
+      "loading": "Chargement de l'historique des versions…",
+      "previewLabel": "Aperçu de la version",
+      "previewLoading": "Chargement de la version…",
+      "noMessage": "Aucune description des modifications.",
+      "author": "Par {{author}}",
+      "download": "Télécharger cette version (.zip)",
+      "downloadAria": "Télécharger la version {{number}} au format .zip",
+      "restore": "Restaurer cette version",
+      "restoring": "Restauration…",
+      "restoreTitle": "Restaurer la version {{number}} ?",
+      "restoreConfirm": "La restauration copie les fichiers de cette version dans le skill et ajoute une nouvelle version. Les versions existantes ne sont ni modifiées ni supprimées.",
+      "restoreSuccess": "La version {{number}} a été restaurée en tant que nouvelle version.",
+      "errors": {
+        "forbidden": "Vous n'êtes pas autorisé à consulter ou à restaurer cette version."
+      }
     }
   },
   "filters": {

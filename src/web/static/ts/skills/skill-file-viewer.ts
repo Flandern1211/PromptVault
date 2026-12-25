@@ -17,6 +17,7 @@ import {
   getSkillFileContent,
   skillRawFileUrl,
   toSkillApiError,
+  type SkillFileContent,
   type SkillFileEntry,
 } from './skill-api';
 import { describeSkillError, formatBytes } from './skill-messages';
@@ -24,12 +25,21 @@ import { describeSkillError, formatBytes } from './skill-messages';
 export interface FileViewerHandle {
   element: HTMLElement;
   /** Show a file of the given skill. Resolves once it has rendered. */
-  show: (skillId: number, entry: SkillFileEntry) => Promise<void>;
+  show: (
+    skillId: number,
+    entry: SkillFileEntry,
+    load?: () => Promise<SkillFileContent>
+  ) => Promise<void>;
   /** Return to the "select a file" state. */
   clear: () => void;
 }
 
-export function createFileViewer(): FileViewerHandle {
+export interface FileViewerOptions {
+  /** Historical versions have no current-file download endpoint. */
+  showDownload?: boolean;
+}
+
+export function createFileViewer(options: FileViewerOptions = {}): FileViewerHandle {
   const root = document.createElement('section');
   root.className = 'skill-file-viewer min-w-0';
   root.setAttribute('aria-label', t('skills.viewer.region'));
@@ -62,14 +72,17 @@ export function createFileViewer(): FileViewerHandle {
     size.className = 'viewer-size text-xs text-muted-ink dark:text-muted-ink';
     size.textContent = t('skills.viewer.size', { size: formatBytes(entry.size) });
     info.append(name, size);
+    bar.appendChild(info);
 
-    const link = document.createElement('a');
-    link.className =
-      'viewer-download px-3 py-1.5 text-xs font-medium rounded-lg bg-raised text-ink hover:bg-active focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
-    link.href = skillRawFileUrl(skillId, entry.path);
-    link.setAttribute('download', '');
-    link.textContent = t('skills.viewer.download');
-    bar.append(info, link);
+    if (options.showDownload !== false) {
+      const link = document.createElement('a');
+      link.className =
+        'viewer-download px-3 py-1.5 text-xs font-medium rounded-lg bg-raised text-ink hover:bg-active focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+      link.href = skillRawFileUrl(skillId, entry.path);
+      link.setAttribute('download', '');
+      link.textContent = t('skills.viewer.download');
+      bar.appendChild(link);
+    }
     return bar;
   };
 
@@ -78,7 +91,11 @@ export function createFileViewer(): FileViewerHandle {
     setContent(message(t('skills.viewer.empty')));
   };
 
-  const show = async (skillId: number, entry: SkillFileEntry): Promise<void> => {
+  const show = async (
+    skillId: number,
+    entry: SkillFileEntry,
+    load: () => Promise<SkillFileContent> = () => getSkillFileContent(skillId, entry.path)
+  ): Promise<void> => {
     requestId += 1;
     const current = requestId;
     const bar = header(skillId, entry);
@@ -90,7 +107,7 @@ export function createFileViewer(): FileViewerHandle {
 
     setContent(bar, message(t('skills.viewer.loading')));
     try {
-      const content = await getSkillFileContent(skillId, entry.path);
+      const content = await load();
       if (current !== requestId) return; // a newer selection replaced this one
 
       const pre = document.createElement('pre');

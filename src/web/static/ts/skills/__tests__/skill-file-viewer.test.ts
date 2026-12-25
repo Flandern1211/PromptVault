@@ -80,6 +80,20 @@ describe('createFileViewer', () => {
     expect(link?.hasAttribute('download')).toBe(true);
   });
 
+  it('can hide the current-file download link for historical previews', async () => {
+    const viewer = createFileViewer({ showDownload: false });
+    await viewer.show(7, TEXT, async () => ({
+      path: TEXT.path,
+      size: 1,
+      is_text: true,
+      truncated: false,
+      text: 'old',
+    }));
+    expect(viewer.element.querySelector('a.viewer-download')).toBeNull();
+    expect(viewer.element.querySelector('.viewer-text')?.textContent).toBe('old');
+    expect(getContentMock).not.toHaveBeenCalled();
+  });
+
   it('warns when the text was truncated', async () => {
     getContentMock.mockResolvedValue({
       path: TEXT.path,

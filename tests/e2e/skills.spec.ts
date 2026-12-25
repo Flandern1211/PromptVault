@@ -54,7 +54,8 @@ test.describe('skill packages', () => {
       await expect(detail.locator('.skill-instructions')).toContainText('${CLAUDE_SKILL_DIR}');
 
       // --- keyboard navigation of the tree --------------------------------------
-      const tree = detail.locator('[role="tree"]');
+      const tree = detail.locator('.skill-files-section [role="tree"]');
+      const currentFiles = detail.locator('.skill-files-section');
       await expect(tree).toBeVisible();
       await tree.locator('[role="treeitem"][tabindex="0"]').focus();
       await page.keyboard.press('Home');
@@ -69,14 +70,14 @@ test.describe('skill packages', () => {
       await page.keyboard.press('Enter');
 
       // --- view a file (text, shown as text) ------------------------------------
-      await expect(detail.locator('.viewer-name')).toHaveText('scripts/run.sh');
-      await expect(detail.locator('.viewer-text')).toContainText('hello from the e2e skill');
+      await expect(currentFiles.locator('.viewer-name')).toHaveText('scripts/run.sh');
+      await expect(currentFiles.locator('.viewer-text')).toContainText('hello from the e2e skill');
 
       // A file with markup-shaped content never runs.
       await tree.locator('[data-path="references"]').focus();
       await page.keyboard.press('Enter'); // expand
       await tree.locator('[data-path="references/guide.md"]').click();
-      await expect(detail.locator('.viewer-text')).toContainText('<script>');
+      await expect(currentFiles.locator('.viewer-text')).toContainText('<script>');
       expect(
         await page.evaluate(() => (window as unknown as { __pwned?: boolean }).__pwned)
       ).toBeUndefined();
@@ -150,7 +151,8 @@ test.describe('skill packages', () => {
     await expect(detail).toBeVisible({ timeout: 60_000 });
     const skillId = await detail.getAttribute('data-skill-id');
     try {
-      const treeItems = detail.locator('[role="tree"] [role="treeitem"]');
+      const currentFiles = detail.locator('.skill-files-section');
+      const treeItems = currentFiles.locator('[role="tree"] [role="treeitem"]');
       const paths = await treeItems.evaluateAll((els) =>
         els.map((el) => (el as HTMLElement).dataset['path'] ?? '')
       );
@@ -159,14 +161,14 @@ test.describe('skill packages', () => {
       expect(paths).toContain('SKILL.md');
 
       // A bundled PDF is binary: size and download link, no text.
-      await detail.locator('[data-path="references"] > .tree-row').click();
-      await detail.locator('[data-path="references/source-pdfs"] > .tree-row').click();
-      await detail
+      await currentFiles.locator('[data-path="references"] > .tree-row').click();
+      await currentFiles.locator('[data-path="references/source-pdfs"] > .tree-row').click();
+      await currentFiles
         .locator('[data-path="references/source-pdfs/21-cfr-part-11.pdf"] > .tree-row')
         .click();
-      await expect(detail.locator('.viewer-size')).toBeVisible();
-      await expect(detail.locator('a.viewer-download')).toBeVisible();
-      await expect(detail.locator('.viewer-text')).toHaveCount(0);
+      await expect(currentFiles.locator('.viewer-size')).toBeVisible();
+      await expect(currentFiles.locator('a.viewer-download')).toBeVisible();
+      await expect(currentFiles.locator('.viewer-text')).toHaveCount(0);
 
       const [download] = await Promise.all([
         page.waitForEvent('download'),

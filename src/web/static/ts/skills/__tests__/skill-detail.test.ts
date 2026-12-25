@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('i18next', () => ({
   default: {
@@ -21,6 +21,10 @@ const getSkillMock = vi.fn();
 const updateSkillMock = vi.fn();
 const deleteSkillMock = vi.fn();
 const getContentMock = vi.fn();
+const listVersionsMock = vi.fn();
+const getVersionMock = vi.fn();
+const versionFileMock = vi.fn();
+const restoreVersionMock = vi.fn();
 vi.mock('../skill-api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../skill-api')>();
   return {
@@ -29,6 +33,10 @@ vi.mock('../skill-api', async (importOriginal) => {
     updateSkill: (...args: unknown[]) => updateSkillMock(...args),
     deleteSkill: (...args: unknown[]) => deleteSkillMock(...args),
     getSkillFileContent: (...args: unknown[]) => getContentMock(...args),
+    listSkillVersions: (...args: unknown[]) => listVersionsMock(...args),
+    getSkillVersion: (...args: unknown[]) => getVersionMock(...args),
+    getSkillVersionFileContent: (...args: unknown[]) => versionFileMock(...args),
+    restoreSkillVersion: (...args: unknown[]) => restoreVersionMock(...args),
   };
 });
 
@@ -47,6 +55,7 @@ vi.mock('@/utils/notifications', () => ({
 
 import { openSkillDetail } from '../skill-detail';
 import type { SkillDetail } from '../skill-api';
+import fixture from './fixtures/skill-versions.json';
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -84,6 +93,10 @@ beforeEach(() => {
     updateSkillMock,
     deleteSkillMock,
     getContentMock,
+    listVersionsMock,
+    getVersionMock,
+    versionFileMock,
+    restoreVersionMock,
     replaceDialogMock,
     confirmMock,
     notifyMock,
@@ -97,7 +110,23 @@ beforeEach(() => {
     truncated: false,
     text: '# raw skill text',
   });
+  listVersionsMock.mockResolvedValue([]);
 });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function viewport(matches: boolean): void {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+  );
+}
 
 const q = <T extends Element = HTMLElement>(selector: string): T =>
   document.querySelector(selector) as T;
@@ -118,6 +147,23 @@ describe('loading and rendering', () => {
     openSkillDetail(7, { initial: skill() });
     expect(getSkillMock).not.toHaveBeenCalled();
     expect(q('.skill-title').textContent).toContain('pdf-tools');
+  });
+
+  it('does not mount or request version history on small screens', () => {
+    viewport(false);
+    openSkillDetail(7, { initial: skill() });
+    expect(q('.skill-versions')).toBeNull();
+    expect(listVersionsMock).not.toHaveBeenCalled();
+  });
+
+  it('mounts and requests version history on desktop', async () => {
+    viewport(true);
+    listVersionsMock.mockResolvedValue(fixture.list);
+    getVersionMock.mockResolvedValue(fixture.detail);
+    openSkillDetail(7, { initial: skill({ current_version_number: 3 }) });
+    expect(q('.skill-versions')).not.toBeNull();
+    await vi.waitFor(() => expect(listVersionsMock).toHaveBeenCalledWith(7));
+    await vi.waitFor(() => expect(getVersionMock).toHaveBeenCalledWith(7, 3));
   });
 
   it('shows a translated error when the skill cannot be loaded', async () => {

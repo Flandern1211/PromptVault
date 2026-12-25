@@ -21,3 +21,16 @@ export function createTypeBadge(itemType: 'prompt' | 'skill'): HTMLSpanElement {
   badge.textContent = t(`skills.badge.${itemType}`);
   return badge;
 }
+
+/** Makes versioning visible even before a version number is loaded. */
+export function createVersionBadge(currentVersion?: number | null): HTMLSpanElement {
+  const badge = document.createElement('span');
+  badge.dataset.itemType = 'skill-version';
+  badge.className =
+    'version-badge px-2 py-0.5 text-xs font-semibold rounded-full bg-accent-soft text-accent-strong dark:bg-accent-soft dark:text-accent-strong';
+  badge.textContent =
+    typeof currentVersion === 'number' && currentVersion > 0
+      ? t('skills.versions.badge', { number: currentVersion })
+      : t('skills.versions.versioned');
+  return badge;
+}
