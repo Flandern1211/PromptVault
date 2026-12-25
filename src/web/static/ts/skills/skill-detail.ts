@@ -390,7 +390,10 @@ export function openSkillDetail(
     instructions.append(instructionsHeading, body);
 
     // Files: tree beside viewer on large screens, stacked on small ones.
+    // The `skill-files-section` class scopes e2e selectors to this live tree,
+    // keeping them away from the historical version preview tree.
     const filesSection = document.createElement('section');
+    filesSection.className = 'skill-files-section';
     const filesHeading = document.createElement('h3');
     filesHeading.className = 'text-lg font-semibold text-ink dark:text-ink mb-2';
     filesHeading.textContent = t('skills.detail.filesHeading');
