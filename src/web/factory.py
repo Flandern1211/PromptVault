@@ -12,10 +12,17 @@ concern can be reasoned about independently.
 
 from fastapi import FastAPI
 
+from src.web.api_docs import ApiDocsSettings, register_api_docs
+
 
 def create_app() -> FastAPI:
     """Construct the PromptVault FastAPI application shell."""
-    return FastAPI(
+    docs_enabled = ApiDocsSettings().enabled
+    app = FastAPI(
+        openapi_url="/openapi.json" if docs_enabled else None,
+        docs_url=None,
+        redoc_url=None,
+        swagger_ui_oauth2_redirect_url=None,
         title="PromptVault API",
         version="1.11.0",
         description="""
@@ -60,3 +67,6 @@ def create_app() -> FastAPI:
             },
         ],
     )
+    if docs_enabled:
+        register_api_docs(app)
+    return app

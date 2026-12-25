@@ -75,7 +75,7 @@ def _active_user_from_token(
             return None
 
         if not SessionRepository(session).has_live_session(
-            user_id, claims.get("family_id")
+            user_id, claims.get("family_id"), issued_at=claims.get("iat")
         ):
             return None
 
@@ -293,8 +293,8 @@ def has_valid_auth_cookie(request: Request) -> bool:
 
     Gates the server-rendered pages. It is intentionally lenient about errors:
     any failure (missing cookie, expired, invalid signature, revoked session)
-    simply means "not authenticated". Account checks (active, locked, 2FA
-    enrollment) are left to the API calls the page then makes.
+    simply means "not authenticated". A temporary-password session also stays
+    on the sign-in page until the password has been changed.
 
     Args:
         request: FastAPI request object
@@ -309,8 +309,13 @@ def has_valid_auth_cookie(request: Request) -> bool:
     try:
         claims = JWTService(auth_settings).validate_access_token(token)
         with get_db_session() as session:
-            return SessionRepository(session).has_live_session(
-                claims["sub"], claims.get("family_id")
+            user = UserRepository(session).get_by_id(claims["sub"])
+            return bool(
+                user
+                and not user.must_change_password
+                and SessionRepository(session).has_live_session(
+                    claims["sub"], claims.get("family_id"), issued_at=claims.get("iat")
+                )
             )
     except Exception:
         return False

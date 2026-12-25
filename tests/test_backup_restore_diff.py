@@ -232,15 +232,19 @@ class TestSelectiveRestore:
         )
         assert result["count"] == 3
 
-    def test_selective_restore_skips_unknown_ids(
+    def test_selective_restore_rejects_unknown_ids(
         self, backup_with_sqlite_copy, current_prompts
     ):
-        result = backup_with_sqlite_copy.selective_restore(
-            "backup-diff-test",
-            prompt_ids=[999],
-            created_by="tester",
-        )
-        assert result["count"] == 0
+        before = len(backup_with_sqlite_copy.list_backups())
+        with pytest.raises(BackupError, match="999") as excinfo:
+            backup_with_sqlite_copy.selective_restore(
+                "backup-diff-test",
+                prompt_ids=[1, 999],
+                created_by="tester",
+            )
+        assert excinfo.value.http_status == 404
+        # No pre-restore backup is created for a request that restores nothing.
+        assert len(backup_with_sqlite_copy.list_backups()) == before
 
     def test_selective_restore_raises_for_nonexistent_backup(self, db_backup_service):
         with pytest.raises(BackupError, match="Backup not found"):

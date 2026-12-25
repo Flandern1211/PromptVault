@@ -18,6 +18,7 @@ from src.db.models.user import User
 from src.db.repositories.category_repository import CategoryRepository
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.session import get_db
+from src.services.logging_service import logging_service
 from src.services.undo_service import UndoService
 from src.web.dependencies.auth import (
     get_editor_or_admin_or_bypass,
@@ -43,7 +44,11 @@ from src.web.models.tag_category_responses import (
     OrphanPromptItem,
     OrphanPromptsResponse,
 )
-from src.web.routers.prompts_shared import check_prompt_ownership, owned_items_scope
+from src.web.routers.prompts_shared import (
+    check_prompt_ownership,
+    owned_items_scope,
+    prompt_visibility_scope,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +104,7 @@ async def list_categories_manage(
     db: Session = Depends(get_db),
 ):
     category_repo = CategoryRepository(db)
-    results = category_repo.list_all_with_counts()
+    results = category_repo.list_all_with_counts(prompt_visibility_scope(user))
     items = [_category_response(category, count) for category, count in results]
     return CategoryListResponse(items=items)
 
@@ -130,6 +135,12 @@ async def create_category(
         sort_order=payload.sort_order,
     )
     db.commit()
+    logging_service.log_audit_event(
+        action="category.create",
+        resource_type="category",
+        resource_id=str(category.id),
+        actor=user.username if user else "anonymous",
+    )
     db.refresh(category)
     usage_count = category_repo.count_usage(category.id)
     return _category_response(category, usage_count)
@@ -166,6 +177,12 @@ async def update_category(
     updates = payload.model_dump(exclude_unset=True)
     category = category_repo.update(category_id, **updates)
     db.commit()
+    logging_service.log_audit_event(
+        action="category.update",
+        resource_type="category",
+        resource_id=str(category_id),
+        actor=user.username if user else "anonymous",
+    )
     db.refresh(category)
     usage_count = category_repo.count_usage(category_id)
     undo_service.push(
@@ -221,6 +238,12 @@ async def delete_category(
 
     category_repo.delete(category_id)
     db.commit()
+    logging_service.log_audit_event(
+        action="category.delete",
+        resource_type="category",
+        resource_id=str(category_id),
+        actor=user.username if user else "anonymous",
+    )
     undo_service.push(
         user_id=user.id if user else None,
         entity_type="category",
@@ -282,6 +305,13 @@ async def merge_categories(
         )
     merged = category_repo.merge_categories(payload.source_ids, payload.target_id)
     db.commit()
+    logging_service.log_audit_event(
+        action="category.merge",
+        resource_type="category",
+        resource_id=str(payload.target_id),
+        actor=user.username if user else "anonymous",
+        affected_count=merged,
+    )
     if sources_payload:
         undo_service.push(
             user_id=user.id if user else None,
@@ -333,15 +363,11 @@ async def bulk_delete_categories(
                 {"category": _category_snapshot(category), "prompt_ids": prompt_ids}
             )
 
-    # Clear historical references to avoid FK violations on delete.
+    # Even unused categories can still be referenced by trashed items and versions.
+    category_repo.bulk_clear_from_prompts(payload.ids)
     category_repo.bulk_clear_from_prompt_versions(payload.ids)
 
-    # Now clear category assignments if force=true
-    if payload.force:
-        category_repo.bulk_clear_from_prompts(payload.ids)
-
     deleted = category_repo.delete_many(payload.ids)
-    db.commit()
     if delete_payloads:
         undo_service.push(
             user_id=user.id if user else None,
@@ -349,7 +375,7 @@ async def bulk_delete_categories(
             operation="bulk-delete",
             payload={"items": delete_payloads},
         )
-        db.commit()
+    db.commit()
     return BulkActionResponse(success=True, affected=deleted)
 
 
@@ -523,6 +549,13 @@ async def assign_category_orphans(
     affected = category_repo.assign_prompts(payload.prompt_ids, category.id)
 
     db.commit()
+    logging_service.log_audit_event(
+        action="category.assign_orphans",
+        resource_type="category",
+        resource_id=str(category.id),
+        actor=user.username if user else "anonymous",
+        affected_count=affected,
+    )
     return BulkActionResponse(success=True, affected=affected)
 
 
@@ -682,4 +715,12 @@ async def import_categories(
         created += 1
 
     db.commit()
+    logging_service.log_audit_event(
+        action="category.import",
+        resource_type="category",
+        resource_id="none",
+        actor=user.username if user else "anonymous",
+        created_count=created,
+        updated_count=updated,
+    )
     return BulkActionResponse(success=True, affected=created + updated)

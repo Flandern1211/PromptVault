@@ -407,7 +407,7 @@ The initial Version (author: the caller's username, or `anonymous` in anonymous 
 
 - This is a full replacement of the editable fields, not a partial update: `title` and `prompt` are required, and `category` and `tags` are set to the submitted values (omitted or empty clears them).
 - The note is not an update field and is preserved.
-- `semantic_version`: omitted preserves the current value; present and empty clears it; present and valid sets it (see 6.2.6). The new Version records the resulting value; earlier Versions are unchanged. This rule is the target behavior, delivered by a follow-up change: until it ships, an empty value is treated as omitted.
+- `semantic_version`: omitted preserves the current value; present and empty clears it; present and valid sets it (see 6.2.6). The new Version records the resulting value; earlier Versions are unchanged. A whitespace-only value counts as empty.
 - Every valid update creates a new Version with the given commit message and the caller as author.
 
 **Success Response (200):**
@@ -474,7 +474,7 @@ Constraints:
 **Behavior:**
 
 - **All-or-nothing.** If every ID names an active item the caller may delete, all of them move to Trash in one transaction. If any ID is unknown, already in Trash or not deletable by the caller, nothing changes and the response is `422` listing the offending IDs. Per-ID partial outcomes do not exist (INV-006).
-- MUST NOT require a backup (REQ-012, INV-003). An older implementation took a best-effort backup and returned its `backup_id`; that field is not part of the contract, and clients MUST NOT depend on it.
+- MUST NOT take or require a backup (REQ-012, INV-003): the move to Trash is reversible. The response has no `backup_id` (earlier releases returned one).
 - MUST return the Operation ID, which undoes the whole selection.
 
 **Success Response (200):**
@@ -555,7 +555,7 @@ Version operations apply to prompts only (`409 ITEM_IS_SKILL` for a skill). Read
 - **Content Type**: `multipart/form-data`
 - Fields:
   - `file`: the uploaded file (`.csv`, `.json`, `.md`, `.markdown`; at most 10 MB; allowed media types `text/csv`, `application/json`, `text/markdown`, `text/plain`). The format is taken from the extension. JSON may be an export envelope, a list or a single object.
-  - `mode`: `append` (default), `merge` or `replace` (case-insensitive).
+  - `mode`: `append` (default), `merge` or `replace` (case-insensitive). An omitted or empty value means `append`. Any other value is rejected with `422` before the file is read.
   - `validate_data`: boolean, default true; drops records that lack a title or a prompt body.
 
 **Behavior:**
@@ -572,7 +572,7 @@ Version operations apply to prompts only (`409 ITEM_IS_SKILL` for a skill). Read
 
 `imported_count` is the number of records read; `added_count` the number stored (merge skips duplicates).
 
-**Errors:** `400` `{"error": ...}` for an invalid file or an empty Replace file; `403` `{"error": "Only an admin can use Replace import."}`; `429`; `500` `{"error": "Import failed: ..."}` when a Replace backup or write fails (nothing changed).
+**Errors:** `400` `{"error": ...}` for an invalid file (including malformed JSON, which gets a fixed message that the file is not a valid JSON, CSV or Markdown import, with no parser text) or an empty Replace file; `422` `{"error": "Validation failed", "details": [...]}` for an unknown `mode`, whose message lists the accepted values (checked first, so it is never a `403` or `500`); `403` `{"error": "Only an admin can use Replace import."}`; `429`; `500` `{"error": "Import failed: ..."}` when a Replace backup or write fails (nothing changed).
 
 ##### Export
 
@@ -631,17 +631,18 @@ Backups are database snapshots with optional AES-256-GCM encryption (Argon2id-de
 ##### Create Backup
 
 - Form fields: `name` (optional, safe characters, max 64), `encrypt` (boolean), `passphrase` (required when `encrypt` is true, else `422`; never stored), `cloud_provider_id` (uploads the backup after creation).
+- Records the SHA-256 of the backup file as stored (encrypted, when `encrypt` is true). Compressing a backup recomputes it, and is skipped for a backup that already fails its checksum.
 - Returns `{"success": true, "backup_id": "..."}`; `500 {"error": ...}` when creation fails. Rate limited as expensive.
 
 ##### Restore Backup
 
 - Body (JSON, optional): `passphrase` (for an encrypted backup), `prompt_ids` (selective restore).
 - Behavior:
-  - MUST create a pre-restore backup before changing anything (INV-003),
-  - MUST verify the target backup's checksum before restoring,
+  - MUST verify the target backup's checksum before changing anything: the SHA-256 of the backup file as stored (before decompression or decryption) MUST equal the stored checksum, else the restore is refused with `409` and nothing changes. A backup with no stored checksum (made before checksums were recorded and never verified) is restored, with a logged warning,
+  - MUST create a pre-restore backup before changing anything (INV-003), and MUST abort, changing nothing, when that backup cannot be created,
   - MUST restore state from the given backup, or only the listed prompts for a selective restore (which never overwrites skills or trashed items),
-  - MUST record the operation in the backup audit log.
-- Returns `{"success": true}` for a full restore, or `{"restored": true, "pre_restore_backup_id", "count"}` for a selective one. Failures use the domain error body with its own status (`404` unknown backup, `400` wrong passphrase) and a request ID. Rate limited as expensive.
+  - MUST keep the `backups` records of every backup, including the restored one and the pre-restore backup, after a full restore, and record the operation in the backup audit log linked to the restored backup. Refusals and aborts are recorded there as failures.
+- Returns `{"success": true}` for a full restore, or `{"restored": true, "pre_restore_backup_id", "count"}` for a selective one. Failures use the domain error body with its own status (`404` unknown backup, `400` wrong passphrase, `409` checksum mismatch, `500` pre-restore backup could not be created) and a request ID. Rate limited as expensive.
 - `restore-preview` takes the same `passphrase` and returns the differences a restore would cause, without changing anything.
 
 ##### Verify, Tags, Delete
@@ -772,7 +773,7 @@ Defined by `specs/011-skill-packages`. A skill is visible to its owner and to ad
 | Delete (to Trash)          | `DELETE /api/skills/{id}`                        | Owner or administrator    | `204`, with `X-Undo-Operation-Id`; no backup                                                     |
 
 - Import and replace are rate limited as expensive operations.
-- A rejected archive returns `400` with a stable `code` (`ARCHIVE_INVALID`, `ARCHIVE_ENCRYPTED`, `SKILL_MD_MISSING`, `ENTRY_PATH_UNSAFE`, `ENTRY_LINK`, `ENTRY_NAME_INVALID`, `ENTRY_DUPLICATE`, `LIMIT_DEPTH`, `LIMIT_FILE_COUNT`, `LIMIT_FILE_SIZE`, `LIMIT_TOTAL_SIZE`, `ARCHIVE_SUSPICIOUS_RATIO`, `LIMIT_SKILL_MD_SIZE`); an upload over the size limit is `413 LIMIT_UPLOAD_SIZE`. Codes are stable and MUST NOT be renamed.
+- A rejected archive returns `400` with a stable `code` (`ARCHIVE_INVALID`, `ARCHIVE_ENCRYPTED`, `SKILL_MD_MISSING`, `ENTRY_PATH_UNSAFE`, `ENTRY_LINK`, `ENTRY_NAME_INVALID`, `ENTRY_DUPLICATE`, `LIMIT_DEPTH`, `LIMIT_FILE_COUNT`, `LIMIT_FILE_SIZE`, `LIMIT_TOTAL_SIZE`, `ARCHIVE_SUSPICIOUS_RATIO`, `LIMIT_SKILL_MD_SIZE`); an upload over the size limit is `413 LIMIT_UPLOAD_SIZE`. An import or archive replacement whose `skill_identifier` is already held by another skill of the same owner (the shared library when authentication is off) is `409 SKILL_IDENTIFIER_CONFLICT`, with `conflicting_skill_id` and `in_trash` in the error detail. A skill in Trash keeps reserving its identifier until permanent deletion. A replacement that keeps the skill's current identifier is always allowed, so existing duplicates stay manageable. The check and the write are atomic per owner. Codes are stable and MUST NOT be renamed.
 - `404` codes: `SKILL_NOT_FOUND`, `FILE_NOT_FOUND`. A prompt addressed through a skill route is `409 ITEM_IS_PROMPT`.
 - **`ITEM_IS_SKILL`**: every prompt-only operation addressed to a skill (update, favorite toggle, version list/get/compare/revert, copy-with-version, sharing, visibility change) returns `409` with the standard error body plus a `detail` object whose `code` is `ITEM_IS_SKILL`. A skill the caller cannot see yields `404` instead.
 
@@ -860,7 +861,7 @@ Each criterion is testable and maps to one or more requirements.
   Then the system MUST:
   - create at least one backup before applying the operation,
   - make that backup visible in `GET /api/backups`.  
-    Given a Replace import whose pre-import backup cannot be created, the system MUST change nothing.  
+    Given a Replace import whose pre-import backup cannot be created, the system MUST change nothing. The same holds for a full or selective restore whose pre-restore backup cannot be created.  
     The earlier criterion, which required a backup for delete, is superseded by `specs/013-prompt-skill-trash`; see AC-007.
 
 - **AC-004 (Import Validation)**  
@@ -876,7 +877,9 @@ Each criterion is testable and maps to one or more requirements.
   Then the system MUST:
   - create a pre-restore backup,
   - restore the state from the chosen backup,
-  - ensure Version history remains consistent with the restored data.
+  - ensure Version history remains consistent with the restored data,
+  - keep the restored backup and the pre-restore backup in `GET /api/backups`, and link the audit entry to the restored backup.  
+    Given a backup whose file no longer matches its stored checksum, the system MUST refuse the restore with `409` and change nothing.
 
 - **AC-006 (Test Coverage)**  
   When the test suite is executed in CI,  

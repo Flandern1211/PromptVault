@@ -18,6 +18,41 @@ if TYPE_CHECKING:
 
 logger = logging_service.get_logger(__name__)
 
+# Trailing column that marks files written with formula escaping. Only rows
+# carrying it are decoded on import, so older or third-party CSVs keep a
+# literal leading apostrophe.
+_CSV_ESCAPE_COLUMN = "escaped"
+
+_CSV_FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_escape(value: str) -> str:
+    """Neutralise spreadsheet formulas by prefixing ``'`` (CSV injection).
+
+    Values that already begin with ``'`` followed by a trigger are prefixed too,
+    so :func:`_csv_unescape` restores every value exactly.
+    """
+    if value.lstrip("'").startswith(_CSV_FORMULA_TRIGGERS):
+        return "'" + value
+    return value
+
+
+def _csv_unescape(value: str) -> str:
+    """Reverse :func:`_csv_escape`."""
+    if value.startswith("'") and value.lstrip("'").startswith(_CSV_FORMULA_TRIGGERS):
+        return value[1:]
+    return value
+
+
+def _csv_cell(row: dict[str, Any], name: str, escaped: bool) -> str:
+    """Read a CSV cell, decoding the escape before trimming whitespace."""
+    value = row.get(name) or ""
+    return (_csv_unescape(value) if escaped else value).strip()
+
+
+class ImportRowLimitExceeded(Exception):
+    """The import contains too many records."""
+
 
 class PromptImportExportService:
     """Service for handling prompt import and export operations."""
@@ -41,6 +76,15 @@ class PromptImportExportService:
         mode compares titles only against what ``visible_to_user_id`` can see.
         Authorizing Replace mode is the caller's responsibility.
         """
+        # Legacy exports used this exact name for Uncategorized prompts.
+        prompts = [
+            (
+                {**data, "category": None}
+                if data.get("category") in (None, "", "No category")
+                else data
+            )
+            for data in prompts
+        ]
         if mode == ImportMode.REPLACE:
             return self._replace_prompts(prompts, data_service, backup_service, user_id)
 
@@ -122,19 +166,28 @@ class PromptImportExportService:
         """
         try:
             with open(file_path, "w", newline="", encoding="utf-8") as csvfile:
-                fieldnames = ["title", "prompt", "note", "category", "tags", "favorite"]
+                fieldnames = [
+                    "title",
+                    "prompt",
+                    "note",
+                    "category",
+                    "tags",
+                    "favorite",
+                    _CSV_ESCAPE_COLUMN,
+                ]
                 writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
                 writer.writeheader()
 
                 for _prompt_id, prompt_info in prompts:
                     data = prompt_info["data"]
                     row = {
-                        "title": data.get("title", ""),
-                        "prompt": data.get("prompt", ""),
-                        "note": data.get("note", ""),
-                        "category": data.get("category", "No category"),
-                        "tags": ", ".join(data.get("tags", [])),
+                        "title": _csv_escape(data.get("title", "") or ""),
+                        "prompt": _csv_escape(data.get("prompt", "") or ""),
+                        "note": _csv_escape(data.get("note", "") or ""),
+                        "category": _csv_escape(data.get("category") or ""),
+                        "tags": _csv_escape(", ".join(data.get("tags", []))),
                         "favorite": "Yes" if data.get("favorite", False) else "No",
+                        _CSV_ESCAPE_COLUMN: "Yes",
                     }
                     writer.writerow(row)
             return True
@@ -163,13 +216,11 @@ class PromptImportExportService:
             bool: True if successful, False otherwise
         """
         try:
-            with open(file_path, "w", encoding="utf-8") as mdfile:
+            with open(file_path, "w", encoding="utf-8", newline="\n") as mdfile:
                 for _prompt_id, prompt_info in prompts:
                     data = prompt_info["data"]
                     mdfile.write(f"# {data.get('title', 'Untitled')}\n\n")
-                    mdfile.write(
-                        f"**Category:** {data.get('category', 'No category')}\n"
-                    )
+                    mdfile.write(f"**Category:** {data.get('category') or ''}\n")
                     mdfile.write(f"**Tags:** {', '.join(data.get('tags', []))}\n")
                     mdfile.write(
                         f"**Favorite:** {'Yes' if data.get('favorite', False) else 'No'}\n\n"
@@ -195,7 +246,9 @@ class PromptImportExportService:
                 context={"file_path": file_path},
             ) from exc
 
-    def import_from_csv(self, file_path: str) -> list[dict[str, Any]]:
+    def import_from_csv(
+        self, file_path: str, *, max_rows: int | None = None
+    ) -> list[dict[str, Any]]:
         """
         Import prompts from CSV format.
 
@@ -209,27 +262,31 @@ class PromptImportExportService:
         try:
             with open(file_path, newline="", encoding="utf-8") as csvfile:
                 reader = csv.DictReader(csvfile)
-                for row in reader:
+                for row_number, row in enumerate(reader, 1):
+                    if max_rows is not None and row_number > max_rows:
+                        raise ImportRowLimitExceeded
                     try:
-                        title = (row.get("title") or "").strip()
-                        prompt_text = (row.get("prompt") or "").strip()
+                        escaped = (
+                            row.get(_CSV_ESCAPE_COLUMN) or ""
+                        ).strip().lower() == "yes"
+
+                        title = _csv_cell(row, "title", escaped)
+                        prompt_text = _csv_cell(row, "prompt", escaped)
                         if not title and not prompt_text:
                             continue  # Skip completely empty rows
 
                         favorite_raw = (row.get("favorite") or "No").strip().lower()
                         favorite = favorite_raw in ("yes", "true", "1")
 
-                        tags_field = row.get("tags")
+                        tags_field = _csv_cell(row, "tags", escaped)
                         tags = (
                             [tag.strip() for tag in tags_field.split(",")]
                             if tags_field
                             else []
                         )
 
-                        category = (
-                            row.get("category") or "No category"
-                        ).strip() or "No category"
-                        note = (row.get("note") or "").strip()
+                        category = _csv_cell(row, "category", escaped)
+                        note = _csv_cell(row, "note", escaped)
 
                         prompts.append(
                             {
@@ -251,6 +308,8 @@ class PromptImportExportService:
                             exc_info=row_error,
                         )
                         continue
+        except ImportRowLimitExceeded:
+            raise
         except FileNotFoundError as exc:
             logger.error(
                 "CSV import file not found",
@@ -273,7 +332,9 @@ class PromptImportExportService:
             ) from exc
         return prompts
 
-    def import_from_markdown(self, file_path: str) -> list[dict[str, Any]]:
+    def import_from_markdown(
+        self, file_path: str, *, max_rows: int | None = None
+    ) -> list[dict[str, Any]]:
         """
         Import prompts from Markdown format.
 
@@ -289,16 +350,20 @@ class PromptImportExportService:
                 content = mdfile.read()
                 # Split by '---' separator, then process each block
                 blocks = content.split("---")
+                row_count = 0
                 for block in blocks:
                     if not block.strip():
                         continue
 
+                    row_count += 1
+                    if max_rows is not None and row_count > max_rows:
+                        raise ImportRowLimitExceeded
                     lines = block.strip().split("\n")
                     current_prompt: dict[str, Any] = {
                         "title": "",
                         "prompt": "",
                         "note": "",
-                        "category": "No category",
+                        "category": "",
                         "tags": [],
                         "favorite": False,
                     }
@@ -349,6 +414,8 @@ class PromptImportExportService:
                         "prompt"
                     ):  # Only add if it has some content
                         prompts.append(current_prompt)
+        except ImportRowLimitExceeded:
+            raise
         except FileNotFoundError as exc:
             logger.error(
                 "Markdown import file not found",

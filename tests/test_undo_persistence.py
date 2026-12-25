@@ -18,6 +18,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from fixtures.auth_sessions import open_session
 from sqlalchemy.orm import Session
 
 from src.db.models.undo_operation import UndoOperation
@@ -43,6 +44,7 @@ def api_auth_headers(api_client_context) -> dict[str, str]:
     jwt_service = JWTService(auth_config.auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="api-test-user-id",
+        family_id="api-test-family",
         username="apiuser",
         email="api@example.com",
         role="editor",
@@ -59,6 +61,7 @@ def user_a_headers() -> dict[str, str]:
     jwt_service = JWTService(auth_config.auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="user-a-id",
+        family_id=open_session("user-a-id"),
         username="user_a",
         email="user_a@example.com",
         role="editor",
@@ -75,6 +78,7 @@ def user_b_headers() -> dict[str, str]:
     jwt_service = JWTService(auth_config.auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="user-b-id",
+        family_id=open_session("user-b-id"),
         username="user_b",
         email="user_b@example.com",
         role="editor",
@@ -91,6 +95,7 @@ def user_c_headers() -> dict[str, str]:
     jwt_service = JWTService(auth_config.auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="user-c-id",
+        family_id=open_session("user-c-id"),
         username="user_c",
         email="user_c@example.com",
         role="editor",

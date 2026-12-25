@@ -60,6 +60,7 @@ from src.web.routers.auth_shared import (
     get_jwt_service,
     set_refresh_token_cookie,
 )
+from src.web.utils.theme import apply_theme_cookie
 
 # Configure logger
 logger = logging.getLogger(__name__)
@@ -185,6 +186,7 @@ def login(
             expires_in=result["expires_in"],
             user=user_response,
             enrollment_required=result.get("enrollment_required", False),
+            password_change_required=result.get("password_change_required", False),
         )
 
         # Set HTTP-only cookies for web clients
@@ -212,6 +214,9 @@ def login(
         set_refresh_token_cookie(
             json_response, result["refresh_token"], refresh_max_age
         )
+
+        # Keep the server-readable theme cookie in sync for the next first frame.
+        apply_theme_cookie(json_response, user_response.theme, request)
 
         return json_response
 
@@ -349,6 +354,7 @@ def exchange_2fa_challenge(
             token_type="Bearer",
             expires_in=result["expires_in"],
             user=user_response,
+            password_change_required=result.get("password_change_required", False),
         )
 
         json_response = JSONResponse(content=response.model_dump(mode="json"))
@@ -370,6 +376,9 @@ def exchange_2fa_challenge(
         set_refresh_token_cookie(
             json_response, result["refresh_token"], refresh_max_age
         )
+
+        # Keep the server-readable theme cookie in sync for the next first frame.
+        apply_theme_cookie(json_response, user_response.theme, request)
 
         return json_response
 
@@ -480,6 +489,7 @@ def exchange_2fa_challenge(
 )
 def refresh(
     request_data: RefreshTokenRequest,
+    request: Request,
     ip_address: str = Depends(get_client_ip),
     user_agent: str = Depends(get_user_agent),
     auth_service: AuthService = Depends(get_auth_service),
@@ -527,6 +537,7 @@ def refresh(
             token_type="Bearer",
             expires_in=result["expires_in"],
             user=user_response,
+            password_change_required=result.get("password_change_required", False),
         )
 
         # Set HTTP-only cookies with new tokens
@@ -555,6 +566,7 @@ def refresh(
         set_refresh_token_cookie(
             json_response, result["refresh_token"], remaining_seconds
         )
+        apply_theme_cookie(json_response, user_response.theme, request)
 
         return json_response
 

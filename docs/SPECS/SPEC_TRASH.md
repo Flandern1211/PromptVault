@@ -147,7 +147,7 @@ is outside this table (REQ-017).
   - Bulk delete **MUST** be atomic: if any identifier is unknown, already in Trash or not deletable
     by the caller, nothing moves and the invalid identifiers are reported.
   - Every successful delete **MUST** create exactly one Trash operation and return its Operation ID.
-  - Delete needs no Backup. **KD-001**: bulk delete still attempts one.
+  - Delete needs no Backup, and bulk delete takes none.
 
 - **REQ-003 — Visibility of Trashed Items**  
   A trashed Item **MUST** be absent from listing, every search mode, favorites, shared-with-me,
@@ -393,7 +393,7 @@ Every route is open in Anonymous mode, subject to REQ-005 and REQ-020. Purge has
 | ---------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Prompt delete    | `200 {"success": true}`                                                                                   | `401`, `403` (not Owner or Admin), `404`, `429`                                         |
 | Skill delete     | `204`, no body                                                                                            | `401`, `404` (unknown, trashed or not the caller's), `409` (a Prompt the caller can see) |
-| Bulk delete      | `200 {"success": true, "deleted_count", "failed_count": 0, "failed_ids": [], "operation_id"}` (**KD-001**) | `401`, `403`, `422 {"error", "invalid_ids"}`, `429`                                     |
+| Bulk delete      | `200 {"success": true, "deleted_count", "failed_count": 0, "failed_ids": [], "operation_id"}`           | `401`, `403`, `422 {"error", "invalid_ids"}`, `429`                                     |
 
 Bulk delete input: `{"prompt_ids": [1, 2, 3]}`.
 
@@ -543,7 +543,7 @@ NOTE: Examples are illustrative only.
 | T-BKP     | `tests/integration/test_trash_backup_roundtrip.py`: `test_backup_excludes_trashed_graph_and_preserves_binary_files`, `test_manual_scheduled_and_pre_restore_backups_share_trash_filter`, `test_failed_backup_filter_keeps_partial_artifact_private`, `test_postgres_legacy_backup_restores_under_new_trash_schema` |
 | T-MIG     | `tests/integration/test_trash_migration.py`: `test_upgrade_preserves_existing_items_and_dependents` |
 | T-SKILLS  | `tests/integration/test_skills_api_manage.py`, class `TestDelete` |
-| T-API     | `tests/test_api_endpoints.py`: `test_bulk_delete_success`, `test_bulk_delete_invalid_selection_is_atomic`, `test_bulk_delete_validation_empty_list`, `…_duplicate_ids`, `…_too_many_ids`, `test_bulk_delete_creates_backup` (records KD-001) |
+| T-API     | `tests/test_api_endpoints.py`: `test_bulk_delete_success`, `test_bulk_delete_invalid_selection_is_atomic`, `test_bulk_delete_validation_empty_list`, `…_duplicate_ids`, `…_too_many_ids`, `test_bulk_delete_takes_no_backup` |
 | T-UI      | `src/web/static/ts/app/__tests__/trash-undo.test.ts`, `trash-view.test.ts`; `tests/journeys/prompt-address.spec.ts` (Trash with Undo) |
 | T-TAXUNDO | `tests/test_tag_category_management.py`: `test_category_undo_update`, `test_tag_undo_delete`, `test_undo_category_delete`, `test_undo_category_merge`, `test_undo_tag_update`, `test_undo_tag_merge`, `test_multiple_undos_sequential`, `test_undo_empty_history_tag`; `tests/test_undo_persistence.py`; `tests/test_undo_service.py` |
 
@@ -585,7 +585,6 @@ Checked against the code on 2026-12-10.
 
 | ID     | Shipped behaviour | Differs from |
 | ------ | ----------------- | ------------ |
-| KD-001 | Bulk delete attempts a `bulk_delete` Backup before validating the selection, ignores its failure (tracked as #236) and returns `backup_id`. Clients must not depend on that field. | REQ-002; `SPEC_APP` REQ-012 |
 | KD-002 | Undo of a Tag delete, bulk delete, merge or find-and-replace does not relink the Tag to trashed Items; after a merge they keep the target. Undo of a Category delete does not reassign trashed Items when no Active Item carried the Category. | REQ-018, REQ-021 |
 | KD-003 | Bulk deleting, without force, a Category carried only by trashed Items fails with a server error and deletes nothing. Single delete and forced bulk delete work. | REQ-018; 013 FR-002 |
 | KD-004 | Expired Undo operations are never removed and can still be applied: no job runs the expiry cleanup. Only the 50-entry limit bounds them. | REQ-020; `SPEC_TAG_CATEGORY_MANAGEMENT` REQ-014a |

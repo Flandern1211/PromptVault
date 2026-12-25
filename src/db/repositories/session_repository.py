@@ -10,6 +10,7 @@ from sqlalchemy import and_
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
+from src.db.models.user import User
 from src.db.models.user_session import UserSession
 from src.db.repositories.base import BaseRepository
 
@@ -139,18 +140,32 @@ class SessionRepository(BaseRepository[UserSession]):
 
         return query.count()
 
-    def has_live_session(self, user_id: str, family_id: str | None) -> bool:
+    def has_live_session(
+        self, user_id: str, family_id: str | None, *, issued_at: int | None = None
+    ) -> bool:
         """Whether the session behind an access token has not been revoked.
 
         Args:
             user_id: User's UUID (the token's ``sub``)
-            family_id: The token's session family. A token without one cannot
-                be tied to a session, so any live session of the user counts.
+            family_id: The token's session family.
+            issued_at: JWT issuance time, used for legacy access tokens that
+                do not have a family ID.
 
         Returns:
             True if the token may still be used
         """
         if not family_id:
+            # A legacy token must not become usable again after recovery
+            # simply because the user opens a new session.
+            user = self.session.get(User, user_id)
+            if user is None or issued_at is None:
+                return False
+            for revoked_at in (user.password_changed_at, user.totp_reset_at):
+                if revoked_at is not None:
+                    if revoked_at.tzinfo is None:
+                        revoked_at = revoked_at.replace(tzinfo=UTC)
+                    if issued_at <= revoked_at.timestamp():
+                        return False
             return self.count_user_sessions(user_id, active_only=True) > 0
 
         session = self.get_by_family_id(family_id)
@@ -209,21 +224,25 @@ class SessionRepository(BaseRepository[UserSession]):
             return True
         return False
 
-    def revoke_all_user_sessions(self, user_id: str) -> int:
-        """Revoke all sessions for a user.
+    def revoke_all_user_sessions(
+        self, user_id: str, *, except_family_id: str | None = None
+    ) -> int:
+        """Revoke a user's sessions, optionally preserving one family.
 
         Args:
             user_id: User's UUID
+            except_family_id: Session family to preserve
 
         Returns:
             Number of sessions revoked
         """
-        count = (
-            self.session.query(UserSession)
-            .filter(
-                and_(UserSession.user_id == user_id, UserSession.is_revoked == False)
-            )
-            .update({UserSession.is_revoked: True}, synchronize_session=False)
+        sessions = self.session.query(UserSession).filter(
+            UserSession.user_id == user_id, UserSession.is_revoked == False
+        )
+        if except_family_id is not None:
+            sessions = sessions.filter(UserSession.family_id != except_family_id)
+        count = sessions.update(
+            {UserSession.is_revoked: True}, synchronize_session=False
         )
         self.session.flush()
         return count

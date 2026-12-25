@@ -6,6 +6,8 @@
 
 from unittest.mock import Mock, patch
 
+import pytest
+
 from scripts.setup.utils.docker_utils import (
     check_docker_compose_installed,
     check_docker_installed,
@@ -392,13 +394,34 @@ class TestGetContainerStatus:
         assert status is None
 
 
+@pytest.fixture
+def fake_clock():
+    """Virtual clock for wait_for_healthy: sleeping advances time instantly.
+
+    Mocking only time.sleep leaves the loop spinning on the real clock until
+    the timeout passes; this keeps the polling loop's timing logic intact
+    without waiting.
+    """
+    now = [1000.0]
+
+    def _sleep(seconds):
+        now[0] += seconds
+
+    with (
+        patch("scripts.setup.utils.docker_utils.time.time", side_effect=lambda: now[0]),
+        patch(
+            "scripts.setup.utils.docker_utils.time.sleep", side_effect=_sleep
+        ) as mock_sleep,
+    ):
+        yield mock_sleep
+
+
 class TestWaitForHealthy:
     """Test waiting for container to become healthy."""
 
     @patch("scripts.setup.utils.docker_utils.get_container_status")
     @patch("scripts.setup.utils.docker_utils.run_docker_compose")
-    @patch("scripts.setup.utils.docker_utils.time.sleep")
-    def test_wait_for_healthy_success(self, mock_sleep, mock_compose, mock_status):
+    def test_wait_for_healthy_success(self, mock_compose, mock_status, fake_clock):
         """Test waiting for container that becomes healthy."""
         mock_status.return_value = "running"
         mock_compose.return_value = (True, '{"Health": "healthy"}', "")
@@ -408,8 +431,7 @@ class TestWaitForHealthy:
         assert result is True
 
     @patch("scripts.setup.utils.docker_utils.get_container_status")
-    @patch("scripts.setup.utils.docker_utils.time.sleep")
-    def test_wait_for_healthy_timeout(self, mock_sleep, mock_status):
+    def test_wait_for_healthy_timeout(self, mock_status, fake_clock):
         """Test waiting for container that times out."""
         mock_status.return_value = None
 
@@ -419,9 +441,8 @@ class TestWaitForHealthy:
 
     @patch("scripts.setup.utils.docker_utils.get_container_status")
     @patch("scripts.setup.utils.docker_utils.run_docker_compose")
-    @patch("scripts.setup.utils.docker_utils.time.sleep")
     def test_wait_for_healthy_no_healthcheck(
-        self, mock_sleep, mock_compose, mock_status
+        self, mock_compose, mock_status, fake_clock
     ):
         """Test waiting for container without healthcheck."""
         mock_status.return_value = "running"
@@ -433,8 +454,7 @@ class TestWaitForHealthy:
         assert result is True
 
     @patch("scripts.setup.utils.docker_utils.get_container_status")
-    @patch("scripts.setup.utils.docker_utils.time.sleep")
-    def test_wait_for_healthy_not_running(self, mock_sleep, mock_status):
+    def test_wait_for_healthy_not_running(self, mock_status, fake_clock):
         """Test waiting for container that's not running."""
         mock_status.return_value = "exited"
 
@@ -444,9 +464,8 @@ class TestWaitForHealthy:
 
     @patch("scripts.setup.utils.docker_utils.get_container_health_status")
     @patch("scripts.setup.utils.docker_utils.get_container_status")
-    @patch("scripts.setup.utils.docker_utils.time.sleep")
     def test_wait_for_healthy_becomes_unhealthy(
-        self, mock_sleep, mock_status, mock_health
+        self, mock_status, mock_health, fake_clock
     ):
         """Test waiting for container that becomes unhealthy."""
         mock_status.return_value = "running"
@@ -456,23 +475,25 @@ class TestWaitForHealthy:
 
         assert result is False
 
-    def test_wait_for_healthy_invalid_timeout(self):
-        """Test with invalid timeout value."""
-        with patch(
-            "scripts.setup.utils.docker_utils.get_container_status"
-        ) as mock_status:
-            mock_status.return_value = None
-            result = wait_for_healthy("db", timeout=0, poll_interval=1)
-            assert result is False
+    @patch("scripts.setup.utils.docker_utils.get_container_status")
+    def test_wait_for_healthy_invalid_timeout(self, mock_status, fake_clock):
+        """A non-positive timeout falls back to the 120s default."""
+        mock_status.return_value = None
 
-    def test_wait_for_healthy_invalid_poll_interval(self):
-        """Test with invalid poll interval."""
-        with patch(
-            "scripts.setup.utils.docker_utils.get_container_status"
-        ) as mock_status:
-            mock_status.return_value = None
-            result = wait_for_healthy("db", timeout=1, poll_interval=0)
-            assert result is False
+        result = wait_for_healthy("db", timeout=0, poll_interval=1)
+
+        assert result is False
+        assert sum(c.args[0] for c in fake_clock.call_args_list) == 120
+
+    @patch("scripts.setup.utils.docker_utils.get_container_status")
+    def test_wait_for_healthy_invalid_poll_interval(self, mock_status, fake_clock):
+        """A non-positive poll interval falls back to the 2s default."""
+        mock_status.return_value = None
+
+        result = wait_for_healthy("db", timeout=1, poll_interval=0)
+
+        assert result is False
+        fake_clock.assert_called_once_with(2)
 
 
 class TestGetContainerLogs:

@@ -81,14 +81,22 @@ Body:
 ```json
 {
   "error": "Too many requests. Please slow down and try again later.",
+  "detail": "Too many requests. Please slow down and try again later.",
   "details": {
-    "endpoint": "/api/import",
+    "endpoint": "/api/auth/login",
     "method": "POST",
-    "key": "user:42",
-    "retry_after_seconds": 60
+    "key": "ip:203.0.113.7",
+    "retry_after_seconds": 900
   }
 }
 ```
+
+`detail` mirrors `error` as a string for clients that read FastAPI's
+conventional `detail` field. `retry_after_seconds` (and the `Retry-After`
+header, and `X-RateLimit-Reset`) reflects how much of the exceeded bucket's
+window is still left, not its full window length. If a 60-second bucket has
+already run 55 seconds when the limit is exceeded, the client is told to retry
+in about 5 seconds.
 
 ## Breach auditing
 

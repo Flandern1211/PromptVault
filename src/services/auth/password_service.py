@@ -45,6 +45,9 @@ References:
 
 import math
 import re
+import secrets
+import threading
+from typing import ClassVar
 
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
@@ -183,6 +186,12 @@ class PasswordService:
         config: Authentication configuration with password policy settings
         _hasher: Argon2 password hasher instance with secure parameters
     """
+
+    # Process-wide hash of a random secret, built on first use with the same
+    # Argon2 parameters as real hashes (SEC-AUTH-010). Shared across instances
+    # because routers create a PasswordService per request.
+    _dummy_hash: ClassVar[str | None] = None
+    _dummy_hash_lock: ClassVar[threading.Lock] = threading.Lock()
 
     def __init__(self, config: AuthConfig):
         """Initialize password service with authentication configuration.
@@ -361,6 +370,28 @@ class PasswordService:
         except Exception:
             # Catch any unexpected errors and fail safely
             return False
+
+    def _get_dummy_hash(self) -> str:
+        """Return the shared dummy hash, building it once per process."""
+        cls = type(self)
+        if cls._dummy_hash is None:
+            with cls._dummy_hash_lock:
+                if cls._dummy_hash is None:
+                    cls._dummy_hash = self._hasher.hash(secrets.token_urlsafe(32))
+        return cls._dummy_hash
+
+    def verify_dummy_password(self, password: str) -> None:
+        """Spend the same work as verifying a real password, then discard it.
+
+        Login calls this when no account matches the identifier, so an unknown
+        account costs the same Argon2 verification as a wrong password on an
+        existing one (SEC-AUTH-010). The dummy hash is of a random secret, so
+        no supplied password can match it.
+
+        Args:
+            password: Plain text password supplied by the caller
+        """
+        self.verify_password(password, self._get_dummy_hash())
 
     def validate_password_policy(self, password: str) -> tuple[bool, list[str]]:
         """Validate password against configured policy requirements.

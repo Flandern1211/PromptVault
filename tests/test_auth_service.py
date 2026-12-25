@@ -538,7 +538,8 @@ class TestLogin:
         mock_password_service.verify_password.return_value = False
 
         # Act & Assert
-        with pytest.raises(AccountLockedError) as exc_info:
+        # SEC-AUTH-010: locked by this attempt, but not announced to the caller
+        with pytest.raises(InvalidCredentialsError):
             auth_service.login(
                 username_or_email="testuser",
                 password="wrongpassword",
@@ -546,7 +547,6 @@ class TestLogin:
                 user_agent="Mozilla/5.0",
             )
 
-        assert "locked after" in str(exc_info.value)
         mock_user_repository.lock_account.assert_called_once()
 
     def test_account_locked_cannot_login(
@@ -1189,7 +1189,7 @@ class TestChangePassword:
 
         assert "not found" in str(exc_info.value)
 
-    def test_sessions_not_revoked(
+    def test_other_sessions_revoked(
         self,
         auth_service,
         mock_user_repository,
@@ -1198,7 +1198,7 @@ class TestChangePassword:
         mock_db_session,
         sample_user,
     ):
-        """Test sessions remain active after password change (by design)."""
+        """Test password change preserves the current session family."""
         # Arrange
         mock_user_repository.get_by_id.return_value = sample_user
 
@@ -1207,10 +1207,13 @@ class TestChangePassword:
             user_id="user_id_123",
             old_password="OldP@ssw0rd123",
             new_password="NewP@ssw0rd456",
+            current_family_id="current-family",
         )
 
         # Assert
-        mock_session_repository.revoke_all_user_sessions.assert_not_called()
+        mock_session_repository.revoke_all_user_sessions.assert_called_once_with(
+            "user_id_123", except_family_id="current-family"
+        )
 
 
 # ============================================================================
@@ -1484,7 +1487,7 @@ class TestSecurityFeatures:
         mock_password_service.verify_password.return_value = False
 
         # Act & Assert
-        with pytest.raises(AccountLockedError):
+        with pytest.raises(InvalidCredentialsError):
             auth_service.login(
                 username_or_email="testuser",
                 password="wrong",

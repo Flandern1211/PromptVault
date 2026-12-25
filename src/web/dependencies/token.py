@@ -54,7 +54,6 @@ _TOTP_ENROLLMENT_EXEMPT_PATHS = frozenset(
         "/api/auth/logout",
         "/api/auth/2fa/enroll",
         "/api/auth/2fa/verify",
-        "/api/admin/2fa/policy",
         "/auth/profile",
         "/profile",
     }
@@ -219,7 +218,7 @@ def _resolve_active_user(session: Session, claims: dict) -> User:
     from src.db.repositories.session_repository import SessionRepository
 
     if not SessionRepository(session).has_live_session(
-        user_id, claims.get("family_id")
+        user_id, claims.get("family_id"), issued_at=claims.get("iat")
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -349,34 +348,53 @@ def get_current_user(
     return user
 
 
-def _is_enrollment_exempt_path(request: Request) -> bool:
-    """Whether the request targets a path reachable before 2FA enrollment.
-
-    Normalises the path first so a trailing slash or a deployment under a
-    ``root_path`` prefix cannot lock a required-role user out of enrollment.
-    """
+def _auth_path(request: Request) -> str:
+    """Normalize the path for sign-in requirement exemptions."""
     path = request.url.path
     root_path = request.scope.get("root_path") or ""
     if root_path and path.startswith(root_path):
         path = path[len(root_path) :]
     path = path.rstrip("/") or "/"
-    return path in _TOTP_ENROLLMENT_EXEMPT_PATHS
+    return path
 
 
 def enforce_totp_enrollment_policy(
     user: User, request: Request, session: Session
 ) -> None:
-    """Raise 403 if the user's role requires 2FA and they have not enrolled.
+    """Enforce temporary password change and required 2FA enrollment.
 
     Called by every authenticated dependency, strict and bypass variants
     alike, so the admin-mandated policy cannot be skipped by using a
     different dependency. Paths in ``_TOTP_ENROLLMENT_EXEMPT_PATHS`` stay
     reachable so the user can finish enrolling.
 
+    Temporary-password accounts additionally reach GET /profile and
+    /auth/profile so they can see the password form context; every other
+    protected page or API still answers 403.
+
     Raises:
-        HTTPException: 403 when enrollment is required by policy but missing.
+        HTTPException: 403 when enrollment or a password change is required.
     """
-    if user.totp_enabled or _is_enrollment_exempt_path(request):
+    path = _auth_path(request)
+    # A user on a temporary password may open the self-service profile page
+    # (server-rendered context) and call change-password/logout, nothing else.
+    password_change_allowed = path in {
+        "/api/auth/change-password",
+        "/api/auth/logout",
+    } or (request.method == "GET" and path in {"/profile", "/auth/profile"})
+    if user.must_change_password and not password_change_allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Change your temporary password before accessing this resource.",
+            headers={"X-Password-Change-Required": "true"},
+        )
+
+    if (
+        user.totp_enabled
+        or path in _TOTP_ENROLLMENT_EXEMPT_PATHS
+        or (path == "/api/admin/2fa/policy" and request.method == "GET")
+        or (user.must_change_password and path == "/api/auth/change-password")
+    ):
         return
 
     # Several dependencies can run for one request (bypass variants wrap the
@@ -496,6 +514,25 @@ def get_current_active_user(
     enforce_totp_enrollment_policy(user, request, session)
 
     return user
+
+
+def lock_authenticated_account(
+    request: Request,
+    session: Session,
+    token_data: dict,
+    *,
+    target_id: str | None = None,
+) -> User:
+    """Serialize factor changes with recovery and repeat the session check."""
+    actor_id = token_data["sub"]
+    users = UserRepository(session)
+    # Consistent lock order also covers two admins recovering each other.
+    for user_id in sorted({actor_id, target_id or actor_id}):
+        users.lock_for_account_recovery(user_id)
+    # The initial authorization dependency may have loaded the pre-reset user.
+    session.expire_all()
+    user = get_current_user(token_data, session)
+    return get_current_active_user(request, user, session)
 
 
 def get_optional_user(

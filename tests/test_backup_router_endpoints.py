@@ -26,6 +26,7 @@ def api_auth_headers(api_client_context) -> dict[str, str]:
     jwt_service = JWTService(auth_config.auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="api-test-user-id",
+        family_id="api-test-family",
         username="apiuser",
         email="api@example.com",
         role="editor",
@@ -83,11 +84,71 @@ def api_admin_auth_headers(api_client_context) -> dict[str, str]:
     jwt_service = JWTService(auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="api-admin-backup-test-id",
+        family_id="api-admin-backup-test-family",
         username="backupadmin",
         email="backupadmin@example.com",
         role="admin",
     )
     return {"Authorization": f"Bearer {access_token}"}
+
+
+class TestBackupDownload:
+    def test_metadata_and_download(
+        self, api_client, api_admin_auth_headers, api_client_context
+    ):
+        from pathlib import Path
+
+        headers = api_admin_auth_headers
+        created = api_client.post(
+            "/api/backups",
+            headers=headers,
+            data={"name": "encrypted", "encrypt": "true", "passphrase": "test secret"},
+        )
+        assert created.status_code == 200
+        backup_id = created.json()["backup_id"]
+        url = f"/api/backups/{backup_id}"
+
+        response = api_client.get(url, headers=headers)
+        assert response.status_code == 200
+        metadata = response.json()
+        assert metadata["backup_id"] == backup_id
+        assert metadata["is_encrypted"] is True
+        assert "encryption_salt" not in metadata
+        assert "encryption_nonce" not in metadata
+        path = Path(metadata["storage_path"])
+        assert path.is_relative_to(api_client_context["temp_dir"])
+
+        response = api_client.get(f"{url}/download", headers=headers)
+        assert response.status_code == 200
+        assert (
+            response.headers["content-disposition"]
+            == f'attachment; filename="{path.name}"'
+        )
+        assert response.headers["content-type"] == "application/octet-stream"
+        assert response.content == path.read_bytes()
+
+        log = api_client.get(
+            "/api/backup-audit-log?operation=backup.download", headers=headers
+        )
+        assert any(
+            entry["backup_id"] == backup_id
+            and entry["performed_by"] == "backupadmin"
+            and entry["outcome"] == "success"
+            for entry in log.json()["entries"]
+        )
+
+        path.unlink()
+        assert api_client.get(url, headers=headers).status_code == 200
+        assert api_client.get(f"{url}/download", headers=headers).status_code == 404
+
+    @pytest.mark.parametrize("suffix", ["", "/download"])
+    def test_unknown_backup_and_authorization(
+        self, api_client, api_admin_auth_headers, api_auth_headers, suffix
+    ):
+        url = f"/api/backups/backup-missing{suffix}"
+        assert api_client.get(url).status_code == 401
+        assert api_client.get(url, headers=api_auth_headers).status_code == 403
+        assert api_client.get(url, headers=api_admin_auth_headers).status_code == 404
 
 
 class TestRestorePreview:
@@ -188,6 +249,51 @@ class TestSelectiveRestore:
         data = resp.json()
         assert data["restored"] is True
 
+    def test_selective_restore_unknown_ids_returns_404(
+        self, api_client, api_admin_auth_headers, api_client_context
+    ):
+        temp_dir = api_client_context["temp_dir"]
+        backup_db_path = os.path.join(temp_dir, "backups", "selective_unknown.db")
+        conn = sqlite3.connect(backup_db_path)
+        conn.execute("""
+            CREATE TABLE prompts (
+                id INTEGER PRIMARY KEY, title TEXT, prompt TEXT,
+                note TEXT, favorite INTEGER, category_id INTEGER, semantic_version TEXT
+            )
+        """)
+        conn.execute(
+            "INSERT INTO prompts VALUES (1, 'Test', 'Content', NULL, 0, NULL, '1.0')"
+        )
+        conn.commit()
+        conn.close()
+
+        from src.db.session import SessionLocal
+
+        session = SessionLocal()
+        try:
+            session.add(
+                Backup(
+                    id="backup-selective-unknown",
+                    backup_type="sqlite_copy",
+                    filename="selective_unknown.db",
+                    storage_path=backup_db_path,
+                    succeeded=True,
+                )
+            )
+            session.commit()
+        finally:
+            session.close()
+
+        resp = api_client.post(
+            "/api/backups/backup-selective-unknown/restore",
+            headers=api_admin_auth_headers,
+            json={"prompt_ids": [999999]},
+        )
+        assert resp.status_code == 404
+        assert "999999" in resp.json()["error"]
+        listing = api_client.get("/api/backups", headers=api_admin_auth_headers)
+        assert "pre_selective_restore" not in listing.text
+
     def test_selective_restore_not_found(self, api_client, api_admin_auth_headers):
         resp = api_client.post(
             "/api/backups/nonexistent/restore",
@@ -283,9 +389,9 @@ class TestEncryptedRestore:
 
 class TestBackupSchedule:
     def test_get_schedule_returns_default_when_not_configured(
-        self, api_client, api_auth_headers
+        self, api_client, api_admin_auth_headers
     ):
-        resp = api_client.get("/api/backup-schedule", headers=api_auth_headers)
+        resp = api_client.get("/api/backup-schedule", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["id"] is None
@@ -382,15 +488,13 @@ class TestBackupSchedule:
         )
         assert resp.status_code in (401, 403)
 
-    def test_get_schedule_after_create(
-        self, api_client, api_admin_auth_headers, api_auth_headers
-    ):
+    def test_get_schedule_after_create(self, api_client, api_admin_auth_headers):
         api_client.put(
             "/api/backup-schedule",
             headers=api_admin_auth_headers,
             json={"frequency": "daily", "hour": 4, "minute": 15},
         )
-        resp = api_client.get("/api/backup-schedule", headers=api_auth_headers)
+        resp = api_client.get("/api/backup-schedule", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["frequency"] == "daily"
@@ -398,8 +502,8 @@ class TestBackupSchedule:
 
 
 class TestBackupEncryption:
-    def test_get_encryption_default(self, api_client, api_auth_headers):
-        resp = api_client.get("/api/backup-encryption", headers=api_auth_headers)
+    def test_get_encryption_default(self, api_client, api_admin_auth_headers):
+        resp = api_client.get("/api/backup-encryption", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["is_enabled"] is False
@@ -472,8 +576,8 @@ class TestBackupEncryption:
 
 
 class TestBackupProviders:
-    def test_list_providers_empty(self, api_client, api_auth_headers):
-        resp = api_client.get("/api/backup-providers", headers=api_auth_headers)
+    def test_list_providers_empty(self, api_client, api_admin_auth_headers):
+        resp = api_client.get("/api/backup-providers", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["providers"] == []
@@ -666,8 +770,8 @@ class TestTestBackupProvider:
 
 
 class TestBackupMonitoring:
-    def test_get_monitoring(self, api_client, api_auth_headers):
-        resp = api_client.get("/api/backup-monitoring", headers=api_auth_headers)
+    def test_get_monitoring(self, api_client, api_admin_auth_headers):
+        resp = api_client.get("/api/backup-monitoring", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert "total_backups" in data
@@ -682,26 +786,26 @@ class TestBackupMonitoring:
 
 
 class TestBackupAuditLog:
-    def test_get_audit_log_empty(self, api_client, api_auth_headers):
-        resp = api_client.get("/api/backup-audit-log", headers=api_auth_headers)
+    def test_get_audit_log_empty(self, api_client, api_admin_auth_headers):
+        resp = api_client.get("/api/backup-audit-log", headers=api_admin_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["entries"] == []
         assert data["total"] == 0
 
-    def test_get_audit_log_with_filters(self, api_client, api_auth_headers):
+    def test_get_audit_log_with_filters(self, api_client, api_admin_auth_headers):
         resp = api_client.get(
             "/api/backup-audit-log",
             params={"operation": "backup.create", "outcome": "success"},
-            headers=api_auth_headers,
+            headers=api_admin_auth_headers,
         )
         assert resp.status_code == 200
 
-    def test_get_audit_log_pagination(self, api_client, api_auth_headers):
+    def test_get_audit_log_pagination(self, api_client, api_admin_auth_headers):
         resp = api_client.get(
             "/api/backup-audit-log",
             params={"limit": 10, "offset": 0},
-            headers=api_auth_headers,
+            headers=api_admin_auth_headers,
         )
         assert resp.status_code == 200
 
@@ -960,12 +1064,12 @@ class TestBackupListWithFilters:
         try:
             session.add(
                 Backup(
-                    id="b-daily-kind",
+                    id="b-full-kind",
                     backup_type="sqlite_copy",
-                    filename="daily.db",
-                    storage_path=os.path.join(temp_dir, "daily.db"),
+                    filename="full.db",
+                    storage_path=os.path.join(temp_dir, "full.db"),
                     succeeded=True,
-                    backup_kind="daily",
+                    backup_kind="full",
                 )
             )
             session.commit()
@@ -974,7 +1078,7 @@ class TestBackupListWithFilters:
 
         resp = api_client.get(
             "/api/backups",
-            params={"kind": "daily"},
+            params={"kind": "full"},
             headers=api_admin_auth_headers,
         )
         assert resp.status_code == 200
@@ -989,6 +1093,58 @@ class TestBackupStats:
         resp = api_client.get("/api/backups/stats")
         assert resp.status_code == 401
 
-    def test_get_stats_authenticated(self, api_client, api_auth_headers):
-        resp = api_client.get("/api/backups/stats", headers=api_auth_headers)
+    def test_get_stats_authenticated(self, api_client, api_admin_auth_headers):
+        resp = api_client.get("/api/backups/stats", headers=api_admin_auth_headers)
         assert resp.status_code == 200
+
+
+class TestRestoreRefusals:
+    """A damaged backup is refused with the domain error body and a request ID."""
+
+    def _make_backup(self, temp_dir, backup_id, checksum):
+        backup_db_path = os.path.join(temp_dir, "backups", f"{backup_id}.db")
+        conn = sqlite3.connect(backup_db_path)
+        conn.execute("""
+            CREATE TABLE prompts (
+                id INTEGER PRIMARY KEY, title TEXT, prompt TEXT,
+                note TEXT, favorite INTEGER, category_id INTEGER, semantic_version TEXT
+            )
+        """)
+        conn.commit()
+        conn.close()
+
+        from src.db.session import SessionLocal
+
+        session = SessionLocal()
+        try:
+            session.add(
+                Backup(
+                    id=backup_id,
+                    backup_type="sqlite_copy",
+                    filename=f"{backup_id}.db",
+                    storage_path=backup_db_path,
+                    succeeded=True,
+                    checksum=checksum,
+                )
+            )
+            session.commit()
+        finally:
+            session.close()
+
+    @pytest.mark.parametrize("body", [{}, {"prompt_ids": [1]}])
+    def test_checksum_mismatch_returns_409_with_request_id(
+        self, api_client, api_admin_auth_headers, api_client_context, body
+    ):
+        self._make_backup(api_client_context["temp_dir"], "backup-altered", "0" * 64)
+
+        resp = api_client.post(
+            "/api/backups/backup-altered/restore",
+            json=body,
+            headers=api_admin_auth_headers,
+        )
+
+        assert resp.status_code == 409
+        payload = resp.json()
+        assert "checksum mismatch" in payload["error"]
+        assert payload["request_id"]
+        assert resp.headers["x-request-id"]

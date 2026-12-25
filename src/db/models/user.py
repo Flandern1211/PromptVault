@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, String
+from sqlalchemy import DateTime, Index, String, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from src.db.models.totp_credential import TotpCredential
     from src.db.models.totp_login_challenge import TotpLoginChallenge
     from src.db.models.totp_recovery_code import TotpRecoveryCode
+    from src.db.models.undo_operation import UndoOperation
     from src.db.models.user_session import UserSession
 
 
@@ -45,6 +46,7 @@ class User(Base):
         locked_until: Account lockout expiration timestamp
         deletion_requested_at: Account deletion request timestamp
         password_changed_at: Timestamp of last password change
+        totp_reset_at: Latest assisted reset, used to reject legacy access tokens
         created_at: Timestamp when user was created
         updated_at: Timestamp when user was last updated
         prompts: Relationship to user's prompts
@@ -59,6 +61,10 @@ class User(Base):
     username: Mapped[str] = mapped_column(
         String(100), unique=True, nullable=False, index=True
     )
+    __table_args__ = (
+        Index("uq_users_username_lower", func.lower(username), unique=True),
+    )
+
     display_name: Mapped[str | None] = mapped_column(String(200))
     email: Mapped[str] = mapped_column(
         String(255), unique=True, nullable=False, index=True
@@ -69,6 +75,7 @@ class User(Base):
         String(6), server_default="system", nullable=False
     )
     totp_enabled: Mapped[bool | None] = mapped_column(default=False)
+    totp_reset_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Authentication and security fields
     email_verified: Mapped[bool | None] = mapped_column(default=False)
@@ -82,6 +89,9 @@ class User(Base):
     )
     deletion_requested_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    must_change_password: Mapped[bool] = mapped_column(
+        default=False, server_default=false()
     )
     password_changed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -102,6 +112,9 @@ class User(Base):
     )
     password_reset_tokens: Mapped[list["PasswordResetToken"]] = relationship(
         "PasswordResetToken", back_populates="user", cascade="all, delete-orphan"
+    )
+    undo_operations: Mapped[list["UndoOperation"]] = relationship(
+        "UndoOperation", back_populates="user", cascade="all, delete-orphan"
     )
     received_shares: Mapped[list["PromptShare"]] = relationship(
         "PromptShare",

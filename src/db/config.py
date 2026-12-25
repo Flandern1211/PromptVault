@@ -23,6 +23,7 @@ Example URLs:
 import re
 from typing import Any
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PSYCOPG_PREFIX = "postgresql+psycopg://"
@@ -48,6 +49,7 @@ class DatabaseSettings(BaseSettings):
     DB_POOL_TIMEOUT: int = 30
     DB_POOL_RECYCLE: int = 3600
     DB_ECHO: bool = False
+    DB_SLOW_QUERY_THRESHOLD_MS: int = Field(default=500, ge=0)
 
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", case_sensitive=True, extra="allow"
@@ -122,6 +124,7 @@ class DatabaseSettings(BaseSettings):
         """
         base_kwargs: dict[str, Any] = {
             "echo": self.DB_ECHO,
+            "hide_parameters": True,
             "pool_pre_ping": True,  # Verify connections before using
         }
 

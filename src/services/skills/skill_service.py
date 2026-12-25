@@ -31,7 +31,7 @@ from src.services.logging_service import logging_service
 from src.services.skills import errors as err
 from src.services.skills.archive_reader import SKILL_MD, ReadArchive, SkillArchiveReader
 from src.services.skills.archive_writer import write_skill_archive
-from src.services.skills.errors import SkillArchiveError
+from src.services.skills.errors import SkillArchiveError, SkillIdentifierConflictError
 from src.services.skills.frontmatter import SkillMetadata, parse_skill_md
 from src.services.skills.markdown_renderer import render_instructions
 from src.services.skills.serializers import (
@@ -363,6 +363,46 @@ class SkillService:
         )
         return archive, meta, skill_md.content
 
+    @staticmethod
+    def _find_identifier_conflict(
+        session: Any,
+        identifier: str,
+        owner_id: str | None,
+        *,
+        exclude_prompt_id: int | None = None,
+    ) -> SkillIdentifierConflictError | None:
+        """Return the conflict if another skill of the owner holds ``identifier``.
+
+        Callers must have taken ``SkillRepository.lock_identifier_scope`` first
+        so the check and the write that follows are atomic. The error is
+        returned, not raised, so the caller can leave its transaction cleanly
+        instead of logging an expected rejection as a database failure.
+
+        Returns:
+            The conflict (identifier taken by a live skill or one in Trash), or
+            None when the identifier is free.
+        """
+        holder = SkillRepository(session).find_identifier_holder(
+            identifier, owner_id, exclude_prompt_id=exclude_prompt_id
+        )
+        if holder is None:
+            return None
+        prompt, in_trash = holder
+        if in_trash:
+            message = (
+                f'The identifier "{identifier}" is held by the skill "{prompt.title}" '
+                f"(id {prompt.id}), which is in Trash. Restore it from Trash, "
+                "replace its archive after restoring it, or permanently delete it "
+                "to free the identifier."
+            )
+        else:
+            message = (
+                f'The identifier "{identifier}" is already used by the skill '
+                f'"{prompt.title}" (id {prompt.id}). Replace that skill\'s archive, '
+                "or delete it and permanently delete it from Trash to free the identifier."
+            )
+        return SkillIdentifierConflictError(message, prompt.id, in_trash)
+
     def _store_archive(
         self,
         session: Any,
@@ -421,49 +461,60 @@ class SkillService:
             self._audit_rejected("skill.import.rejected", archive_name, exc, user)
             raise
 
+        owner_id = user.id if user else None
         with get_db_session() as session:
-            category_name = (
-                sanitize_text_field(
-                    category, max_length=MAX_CATEGORY_LENGTH, allow_newlines=False
+            SkillRepository(session).lock_identifier_scope(owner_id)
+            conflict = self._find_identifier_conflict(
+                session, meta.identifier, owner_id
+            )
+            if conflict is None:
+                category_name = (
+                    sanitize_text_field(
+                        category, max_length=MAX_CATEGORY_LENGTH, allow_newlines=False
+                    )
+                    if category
+                    else ""
                 )
-                if category
-                else ""
-            )
-            category_obj = (
-                CategoryRepository(session).get_or_create(category_name)
-                if category_name
-                else None
-            )
-            tag_objects = (
-                TagRepository(session).get_or_create_many(split_tags(tags))
-                if tags
-                else []
-            )
-            prompt = PromptRepository(session).create_with_tags(
-                tag_objects,
-                title=meta.title,
-                prompt=meta.text,
-                category_id=category_obj.id if category_obj else None,
-                note="",
-                favorite=False,
-                legacy_public=False,
-                item_type="skill",
-                user_id=user.id if user else None,
-                created_at=datetime.now(UTC),
-            )
-            self._store_archive(
-                session, prompt, archive, meta, archive_name, replace=False
-            )
-            session.flush()
-            self._record_snapshot(
-                session,
-                prompt,
-                action="import",
-                semantic_version=resolve_semantic_version(meta.metadata_version, None),
-                user=user,
-            )
-            detail = self._detail(session, prompt)
-            skill_id = prompt.id
+                category_obj = (
+                    CategoryRepository(session).get_or_create(category_name)
+                    if category_name
+                    else None
+                )
+                tag_objects = (
+                    TagRepository(session).get_or_create_many(split_tags(tags))
+                    if tags
+                    else []
+                )
+                prompt = PromptRepository(session).create_with_tags(
+                    tag_objects,
+                    title=meta.title,
+                    prompt=meta.text,
+                    category_id=category_obj.id if category_obj else None,
+                    note="",
+                    favorite=False,
+                    legacy_public=False,
+                    item_type="skill",
+                    user_id=owner_id,
+                    created_at=datetime.now(UTC),
+                )
+                self._store_archive(
+                    session, prompt, archive, meta, archive_name, replace=False
+                )
+                session.flush()
+                self._record_snapshot(
+                    session,
+                    prompt,
+                    action="import",
+                    semantic_version=resolve_semantic_version(
+                        meta.metadata_version, None
+                    ),
+                    user=user,
+                )
+                detail = self._detail(session, prompt)
+                skill_id = prompt.id
+        if conflict is not None:
+            self._audit_rejected("skill.import.rejected", archive_name, conflict, user)
+            raise conflict
 
         # Audit only once the transaction has committed (FR-025a).
         logging_service.log_audit_event(
@@ -795,7 +846,7 @@ class SkillService:
                 versions; nothing changed.
         """
         with get_db_session() as session:
-            self._load_skill(session, skill_id, user, "write")
+            owner_id = self._load_skill(session, skill_id, user, "write").user_id
 
         try:
             archive, meta, _ = self._read_and_parse(upload_bytes, archive_name)
@@ -806,32 +857,51 @@ class SkillService:
             raise
 
         with get_db_session() as session:
+            # Lock the skill's owner scope, the one the conflict check below
+            # reads, so a concurrent import by that owner is serialised too.
+            SkillRepository(session).lock_identifier_scope(owner_id)
             prompt = self._load_skill(session, skill_id, user, "write")
-            latest = SkillVersionRepository(session).get_latest(prompt.id)
-            self._check_version_limit(session, prompt)
-            # Existing skills with no history: snapshot the current state as
-            # version 1 before the change, so the first replace can be undone.
-            if latest is None:
-                self._backfill_initial_version(session, prompt, user)
+            package = SkillRepository(session).get_package(skill_id)
+            # Keeping the current identifier is always allowed, even when a
+            # legacy duplicate exists; only a change must land on a free one.
+            conflict = (
+                None
+                if package is not None and package.skill_identifier == meta.identifier
+                else self._find_identifier_conflict(
+                    session, meta.identifier, owner_id, exclude_prompt_id=skill_id
+                )
+            )
+            if conflict is None:
                 latest = SkillVersionRepository(session).get_latest(prompt.id)
                 self._check_version_limit(session, prompt)
-            previous_semantic = latest.semantic_version if latest else None
-            self._store_archive(
-                session, prompt, archive, meta, archive_name, replace=True
+                # Existing skills with no history: snapshot the current state as
+                # version 1 before the change, so the first replace can be undone.
+                if latest is None:
+                    self._backfill_initial_version(session, prompt, user)
+                    latest = SkillVersionRepository(session).get_latest(prompt.id)
+                    self._check_version_limit(session, prompt)
+                previous_semantic = latest.semantic_version if latest else None
+                self._store_archive(
+                    session, prompt, archive, meta, archive_name, replace=True
+                )
+                prompt.updated_at = datetime.now(UTC)
+                session.flush()
+                session.refresh(prompt)
+                self._record_snapshot(
+                    session,
+                    prompt,
+                    action="replace",
+                    semantic_version=resolve_semantic_version(
+                        meta.metadata_version, previous_semantic
+                    ),
+                    user=user,
+                )
+                detail = self._detail(session, prompt)
+        if conflict is not None:
+            self._audit_rejected(
+                "skill.replace.rejected", archive_name, conflict, user, skill_id
             )
-            prompt.updated_at = datetime.now(UTC)
-            session.flush()
-            session.refresh(prompt)
-            self._record_snapshot(
-                session,
-                prompt,
-                action="replace",
-                semantic_version=resolve_semantic_version(
-                    meta.metadata_version, previous_semantic
-                ),
-                user=user,
-            )
-            detail = self._detail(session, prompt)
+            raise conflict
 
         # Audit only once the transaction has committed (FR-025a).
         logging_service.log_audit_event(

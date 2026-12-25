@@ -29,12 +29,14 @@ endif
 # Recipe-time variables
 # ------------------------------------------------------------------------------
 PYTHON           := .venv/bin/python
-PIP              := .venv/bin/pip
 VENV_DIR         := .venv
 BACKEND_PORT     ?= 7870
 FRONTEND_PORT    ?= 7873
 PYTEST           := $(PYTHON) -m pytest
-BACKEND_TEST_CMD  = $(PYTEST)
+# Parallel workers (pytest-xdist); tests isolate through in-memory databases.
+# Override with PYTEST_WORKERS=0 to run in one process.
+PYTEST_WORKERS   ?= auto
+BACKEND_TEST_CMD  = $(PYTEST) -n $(PYTEST_WORKERS)
 # Test files with a PostgreSQL leg (skipped unless DATABASE_URL is a PostgreSQL URL).
 PG_TEST_FILES    := tests/test_fts_search.py tests/test_fts_snippet.py tests/test_fts_migration.py \
                     tests/test_migration_prompt_legacy_public.py tests/test_migration_prompt_shares.py \
@@ -42,9 +44,10 @@ PG_TEST_FILES    := tests/test_fts_search.py tests/test_fts_snippet.py tests/tes
                     tests/integration/test_skill_migration.py tests/integration/test_skill_backup_roundtrip.py \
                     tests/integration/test_prompt_versioning_postgres.py \
                     tests/integration/test_replace_lock_postgres.py \
+                    tests/integration/test_input_guard_postgres.py \
                     tests/integration/test_trash_migration.py tests/integration/test_trash_purge.py \
                     tests/integration/test_trash_visibility.py tests/integration/test_trash_backup_roundtrip.py \
-                    tests/integration/test_trash_management.py
+                    tests/integration/test_trash_management.py tests/integration/test_endpoint_metrics_repository.py
 FRONTEND_TEST_CMD = npm run test:unit:coverage
 COMPOSE          := docker compose
 
@@ -105,7 +108,9 @@ install-backend: ## Install backend dependencies (create .venv if needed)
 		echo "Creating virtual environment in $(VENV_DIR)/ ..."; \
 		python3 -m venv $(VENV_DIR); \
 	fi
-	$(PIP) install -e ".[test,dev,setup]"
+	@# A venv made by `uv venv` has no pip; add it rather than fail.
+	@$(PYTHON) -m pip --version >/dev/null 2>&1 || { echo "No pip in $(VENV_DIR)/ (e.g. created by uv) — installing it..."; $(PYTHON) -m ensurepip --upgrade; }
+	$(PYTHON) -m pip install -e ".[test,dev,setup]"
 
 install-frontend: ## Install frontend dependencies (npm ci)
 	npm ci
@@ -213,7 +218,7 @@ lint-backend: ## Check backend formatting (black --check) + lint (ruff) + typech
 	$(PYTHON) -m ruff check src tests
 	$(PYTHON) -m mypy src
 	$(PYTEST) --collect-only --no-cov -q
-	@if rg -n "print\(" src run_web.py; then \
+	@if rg -n --type py "print\(" src run_web.py; then \
 		echo "Error: print() calls are not allowed in src/ or run_web.py — use the structured logger instead."; \
 		exit 1; \
 	fi

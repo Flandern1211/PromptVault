@@ -128,6 +128,29 @@ class DeployWorkflowContractTest(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, "public host port"):
                     check_deploy_workflow.main()
 
+    def test_rejects_short_deploy_timeout(self) -> None:
+        workflow = check_deploy_workflow.WORKFLOW.read_text(encoding="utf-8")
+        regressed = workflow.replace("timeout-minutes: 60", "timeout-minutes: 30")
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy-production.yml"
+            candidate.write_text(regressed, encoding="utf-8")
+            with patch.object(check_deploy_workflow, "WORKFLOW", candidate):
+                with self.assertRaisesRegex(AssertionError, "timeout"):
+                    check_deploy_workflow.main()
+
+    def test_rejects_unbounded_image_pull(self) -> None:
+        script_path = (
+            Path(__file__).resolve().parents[1] / "scripts" / "deploy_production.sh"
+        )
+        script = script_path.read_text(encoding="utf-8")
+        regressed = script.replace("timeout --signal=TERM --kill-after=10", "")
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy_production.sh"
+            candidate.write_text(regressed, encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "bounded timeout"):
+                with patch.object(check_deploy_workflow, "DEPLOY_SCRIPT", candidate):
+                    check_deploy_workflow.main()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,11 +6,15 @@
 Integration-style tests for FastAPI endpoints covering CRUD, filters, and import/export flows.
 """
 
+import asyncio
 import io
 import json
+import sys
 from datetime import UTC
+from threading import Event
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 
 from src.config.auth_config import auth_settings
 from src.web import app as web_app
@@ -40,6 +44,7 @@ def api_auth_headers(api_client_context) -> dict[str, str]:
     # Generate access token for the test user created in api_client_context
     access_token = jwt_service.generate_access_token(
         user_id="api-test-user-id",
+        family_id="api-test-family",
         username="apiuser",
         email="api@example.com",
         role="editor",
@@ -105,6 +110,7 @@ def api_admin_auth_headers(api_client_context) -> dict[str, str]:
     jwt_service = JWTService(auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="api-admin-test-user-id",
+        family_id="api-admin-test-family",
         username="apiadmin",
         email="admin@example.com",
         role="admin",
@@ -648,6 +654,65 @@ class TestExportEndpoints:
     def _signed_in_admin(self, api_client, api_admin_auth_headers):
         api_client.headers.update(api_admin_auth_headers)
 
+    @pytest.mark.parametrize(
+        ("format_name", "extension"),
+        [("json", "json"), ("csv", "csv"), ("markdown", "md")],
+    )
+    @pytest.mark.parametrize("legacy_label", [False, True])
+    def test_uncategorized_export_import_round_trip(
+        self, api_client, api_data_service, format_name, extension, legacy_label
+    ):
+        from src.db.models import Category, Prompt
+        from src.db.session import get_db_session
+
+        title = "Uncategorized round trip"
+        original_id = api_data_service.add_new_prompt(
+            {"title": title, "prompt": "Prompt body", "category": None}
+        )
+        with get_db_session() as session:
+            categories_before = {category.id for category in session.query(Category)}
+
+        response = api_client.post("/api/export", data={"format": format_name})
+        assert response.status_code == 200
+        content = response.content
+        if format_name == "json":
+            exported = response.json()
+            data = exported["prompts"][str(original_id)]["data"]
+            assert data["category"] is None
+            if legacy_label:
+                data["category"] = "No category"
+                content = json.dumps(exported).encode()
+        elif format_name == "csv":
+            assert b"Uncategorized round trip,Prompt body,,,,No,Yes" in content
+            if legacy_label:
+                content = content.replace(
+                    b"Uncategorized round trip,Prompt body,,,,No,Yes",
+                    b"Uncategorized round trip,Prompt body,,No category,,No,Yes",
+                )
+        else:
+            assert b"**Category:** \n" in content
+            if legacy_label:
+                content = content.replace(
+                    b"**Category:** \n", b"**Category:** No category\n"
+                )
+
+        response = api_client.post(
+            "/api/import",
+            data={"mode": "append"},
+            files={"file": (f"export.{extension}", content)},
+        )
+        assert response.status_code == 200
+        with get_db_session() as session:
+            imported = (
+                session.query(Prompt)
+                .filter(Prompt.title == title, Prompt.id != original_id)
+                .one()
+            )
+            assert imported.category_id is None
+            assert {
+                category.id for category in session.query(Category)
+            } == categories_before
+
     def test_export_prompts_csv(self, api_client):
         filename = "api_export_csv"
         response = api_client.post(
@@ -666,6 +731,15 @@ class TestExportEndpoints:
         # Verify response contains CSV content
         assert len(response.content) > 0
         # Note: Secure temp files use randomized names, so we can't check /tmp path
+
+    @pytest.mark.parametrize("filename", ["a/b", 'a"b', "a\r\nb", "caf\u00e9"])
+    def test_export_rejects_unsafe_filename_with_422(self, api_client, filename):
+        response = api_client.post(
+            "/api/export",
+            data={"format": "csv", "filename": filename},
+        )
+        assert response.status_code == 422
+        assert response.json()["error"] == "Validation failed"
 
     def test_export_prompts_markdown(self, api_client):
         filename = "api_export_md"
@@ -1045,8 +1119,8 @@ class TestImportEndpoints:
             )
         }
         response = api_client.post("/api/import", data={"mode": "append"}, files=files)
-        assert response.status_code == 500
-        assert "Import failed" in response.json()["error"]
+        assert response.status_code == 400
+        assert "JSON, CSV or Markdown" in response.json()["error"]
 
     def test_import_empty_csv_file(self, api_client):
         csv_content = "title,prompt,note,category,tags,favorite\n"
@@ -1274,7 +1348,7 @@ class TestBackupManagementEndpoints:
     """Exercise backup and restore API coverage."""
 
     def test_backup_endpoints_flow(self, api_client, api_admin_auth_headers):
-        page = api_client.get("/backup-management")
+        page = api_client.get("/backup-management", headers=api_admin_auth_headers)
         assert page.status_code == 200
 
         create = api_client.post(
@@ -1539,15 +1613,22 @@ def test_bulk_delete_validation_too_many_ids(
     assert response.status_code == 422
 
 
-def test_bulk_delete_creates_backup(api_client_context, api_admin_auth_headers):
-    """Test that bulk deletion creates an automatic backup."""
+def test_bulk_delete_takes_no_backup(
+    api_client_context, api_admin_auth_headers, monkeypatch
+):
+    """Trash is reversible, so bulk delete takes no backup and returns no backup_id."""
+    from src.web import app as web_app
+
     client = api_client_context["client"]
     data_service = api_client_context["data_service"]
 
-    # Create test prompts
-    ids = []
-    for i in range(3):
-        prompt_id = data_service.add_new_prompt(
+    def unexpected_backup(*args, **kwargs):
+        pytest.fail("Bulk delete must not create a backup")
+
+    monkeypatch.setattr(web_app.backup_service, "create_backup", unexpected_backup)
+
+    ids = [
+        data_service.add_new_prompt(
             {
                 "title": f"Test Prompt {i}",
                 "prompt": f"Content {i}",
@@ -1555,9 +1636,9 @@ def test_bulk_delete_creates_backup(api_client_context, api_admin_auth_headers):
                 "tags": [],
             }
         )
-        ids.append(prompt_id)
+        for i in range(3)
+    ]
 
-    # Bulk delete
     response = client.request(
         "DELETE",
         "/api/prompts/bulk",
@@ -1568,8 +1649,9 @@ def test_bulk_delete_creates_backup(api_client_context, api_admin_auth_headers):
     assert response.status_code == 200
     result = response.json()
     assert result["success"] is True
-    assert "backup_id" in result
-    assert result["backup_id"] is not None
+    assert result["deleted_count"] == 3
+    assert "backup_id" not in result
+    assert result["operation_id"]
 
 
 class TestImportExportAccessControl:
@@ -1607,6 +1689,61 @@ class TestImportExportAccessControl:
         assert response.status_code == 403
         assert api_data_service.load_prompts() == before
 
+    @pytest.mark.parametrize("mode", ["bogus", "   ", "replace;"])
+    def test_invalid_mode_is_a_validation_error_before_anything_else(
+        self, api_client, api_data_service, api_auth_headers, monkeypatch, mode
+    ):
+        """An unknown mode is a 422 for everyone, not a 500 and not a 403.
+
+        The upload must not be inspected, read or written to a temp file.
+        """
+        # ``src.web.routers.import_export_router`` is the router object there.
+        router_module = sys.modules["src.web.routers.import_export_router"]
+
+        def untouched(*args, **kwargs):
+            pytest.fail("The upload must not be touched for an invalid mode")
+
+        monkeypatch.setattr(router_module, "validate_upload_file", untouched)
+        monkeypatch.setattr(router_module, "create_secure_temp_file", untouched)
+        before = api_data_service.load_prompts()
+
+        response = api_client.post(
+            "/api/import",
+            data={"mode": mode},
+            files=self.UPLOAD,
+            headers=api_auth_headers,
+        )
+
+        assert response.status_code == 422
+        body = response.json()
+        assert body["error"] == "Validation failed"
+        (detail,) = body["details"]
+        assert detail["loc"] == ["mode"]
+        for accepted in ("append", "merge", "replace"):
+            assert accepted in detail["msg"]
+        assert api_data_service.load_prompts() == before
+
+    @pytest.mark.parametrize("mode", ["merge", "MERGE", "Merge", " merge "])
+    def test_mode_is_case_insensitive(
+        self, api_client, api_data_service, api_auth_headers, mode
+    ):
+        response = api_client.post(
+            "/api/import",
+            data={"mode": mode},
+            files=self.UPLOAD,
+            headers=api_auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["mode"] == "merge"
+
+    @pytest.mark.parametrize("data", [{}, {"mode": ""}])
+    def test_omitted_or_empty_mode_appends(self, api_client, api_auth_headers, data):
+        response = api_client.post(
+            "/api/import", data=data, files=self.UPLOAD, headers=api_auth_headers
+        )
+        assert response.status_code == 200
+        assert response.json()["mode"] == "append"
+
     @pytest.mark.parametrize("mode", ["append", "merge"])
     def test_non_admin_sees_only_own_prompts_and_owns_imports(
         self, api_client, api_data_service, api_auth_headers, mode
@@ -1633,3 +1770,81 @@ class TestImportExportAccessControl:
             "/api/import-export/stats", headers=api_auth_headers
         ).json()
         assert stats["total_prompts"] == 3
+
+
+@pytest.mark.parametrize(
+    ("filename", "content", "mime_type"),
+    [
+        ("prompts.csv", "title,prompt\n" + ",content\n" * 1001, "text/csv"),
+        (
+            "prompts.json",
+            json.dumps([{"prompt": "content"}] * 1001),
+            "application/json",
+        ),
+        ("prompts.md", "# Title\n---\n" * 1001, "text/markdown"),
+    ],
+)
+def test_prompt_import_row_limit(
+    api_client, api_auth_headers, monkeypatch, filename, content, mime_type
+):
+    def unexpected_ingestion(*args, **kwargs):
+        pytest.fail("Oversized imports must be rejected before ingestion")
+
+    monkeypatch.setattr(
+        web_app.import_export_service, "ingest_prompts", unexpected_ingestion
+    )
+    response = api_client.post(
+        "/api/import",
+        headers=api_auth_headers,
+        files={"file": (filename, content, mime_type)},
+    )
+    assert response.status_code == 400
+    assert response.json() == {
+        "error": "The import exceeds the limit of 1,000 rows per file.",
+        "code": "import_row_limit_exceeded",
+        "max_rows": 1000,
+    }
+
+
+@pytest.mark.asyncio
+async def test_health_responds_while_max_size_import_is_ingesting(
+    api_client_context, api_auth_headers, monkeypatch
+):
+    started = Event()
+    release = Event()
+
+    def ingest(prompts, *args, **kwargs):
+        started.set()
+        assert release.wait(5), "Health request did not complete during ingestion"
+        return len(prompts)
+
+    monkeypatch.setattr(web_app.import_export_service, "ingest_prompts", ingest)
+    async with AsyncClient(
+        transport=ASGITransport(app=web_app.app), base_url="http://testserver"
+    ) as client:
+        importing = asyncio.create_task(
+            client.post(
+                "/api/import",
+                headers=api_auth_headers,
+                files={
+                    "file": (
+                        "prompts.csv",
+                        "title,prompt\n" + "Title,Content\n" * 1000,
+                        "text/csv",
+                    )
+                },
+            )
+        )
+        try:
+            assert await asyncio.to_thread(started.wait, 5)
+            health = await client.get("/api/health")
+            assert health.status_code == 200
+            library = await client.get("/api/prompts", headers=api_auth_headers)
+            assert library.status_code == 200
+            assert not importing.done()
+        finally:
+            release.set()
+            result = await importing
+
+    assert result.status_code == 200
+    assert result.json()["added_count"] == 1000

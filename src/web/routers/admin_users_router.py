@@ -36,7 +36,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -44,23 +44,38 @@ from sqlalchemy.orm import Session
 from src.config.auth_config import AuthConfig
 from src.db.models.user import User
 from src.db.repositories.session_repository import SessionRepository
-from src.db.repositories.user_repository import DEFAULT_USER_USERNAME, UserRepository
+from src.db.repositories.user_repository import DEFAULT_USER_EMAIL, UserRepository
 from src.db.session import get_db
+from src.services.auth.lockout_service import LockoutService
 from src.services.auth.password_service import PasswordService
-from src.services.exceptions import (
-    EmailAlreadyExistsError,
-    UsernameAlreadyExistsError,
+from src.services.auth.totp_recovery_service import (
+    notify_totp_reset,
+    reset_account_totp,
 )
+from src.services.exceptions import (
+    AccountLockedError,
+    EmailAlreadyExistsError,
+    InvalidCredentialsError,
+    TotpReauthFailedError,
+)
+from src.services.logging_service import logging_service
 from src.web.dependencies.auth import get_auth_config, require_role
+from src.web.dependencies.token import (
+    get_current_user_token,
+    lock_authenticated_account,
+)
+from src.web.middleware.rate_limit import expensive_limit, limiter
 from src.web.models.admin_requests import (
     CreateUserRequest,
     UpdateUserRequest,
     UserListParams,
 )
 from src.web.models.admin_responses import (
+    TotpResetResponse,
     UserDetailResponse,
     UserListResponse,
 )
+from src.web.models.auth_requests import AccountReauthenticationRequest
 from src.web.models.auth_responses import (
     MessageResponse,
     RevokeSessionResponse,
@@ -71,6 +86,7 @@ from src.web.routers.admin_shared import (
     _log_admin_action,
     _user_to_detail_response,
 )
+from src.web.routers.auth_shared import get_totp_service
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -320,6 +336,16 @@ async def create_user(
         db.commit()
         db.refresh(new_user)
 
+        logging_service.log_audit_event(
+            action="user.create",
+            resource_type="user",
+            resource_id=new_user.id,
+            actor=admin.id,
+            role=new_user.role,
+            is_active=new_user.is_active,
+            email_verified=new_user.email_verified,
+        )
+
         # Log success
         _log_admin_action(
             admin.id,
@@ -343,7 +369,10 @@ async def create_user(
             f"username={request_data.username}, email={request_data.email} (race: already exists)",
         )
         if user_repo.username_exists(request_data.username):
-            raise UsernameAlreadyExistsError() from e
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Username '{request_data.username}' already exists",
+            ) from e
         raise EmailAlreadyExistsError() from e
 
     except Exception as e:
@@ -443,7 +472,7 @@ async def get_user(
 
     **Security:**
     - Requires admin role
-    - Admin cannot deactivate themselves
+    - Admin cannot demote or deactivate themselves
     - All changes are audit logged
     - Password cannot be changed via this endpoint
 
@@ -476,7 +505,7 @@ async def update_user(
         UserDetailResponse with updated user information
 
     Raises:
-        HTTPException: 400 if trying to deactivate self, 404 if user not found
+        HTTPException: 400 if trying to demote or deactivate self, 404 if user not found
     """
     user_repo = UserRepository(db)
     session_repo = SessionRepository(db)
@@ -489,33 +518,25 @@ async def update_user(
             detail=f"User with ID {user_id} not found",
         )
 
-    # Prevent admin from deactivating themselves
     if user_id == admin.id and update_data.is_active is False:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="You cannot deactivate your own account",
         )
 
-    # Track what changed for logging
-    changes = []
-
-    # Update fields if provided
-    if update_data.role is not None:
-        old_role = user.role
-        user.role = update_data.role
-        changes.append(f"role: {old_role} -> {update_data.role}")
-
-    if update_data.is_active is not None:
-        old_active = user.is_active
-        user.is_active = update_data.is_active
-        changes.append(f"is_active: {old_active} -> {update_data.is_active}")
-
-    if update_data.email_verified is not None:
-        old_verified = user.email_verified
-        user.email_verified = update_data.email_verified
-        changes.append(
-            f"email_verified: {old_verified} -> {update_data.email_verified}"
+    if user_id == admin.id and update_data.role in ("viewer", "editor"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot demote your own account",
         )
+
+    changes = {}
+    for field in ("role", "is_active", "email_verified"):
+        new_value = getattr(update_data, field)
+        old_value = getattr(user, field)
+        if new_value is not None and new_value != old_value:
+            changes[field] = {"old": old_value, "new": new_value}
+            setattr(user, field, new_value)
 
     # Update timestamp
     user.updated_at = datetime.now(UTC)
@@ -523,6 +544,15 @@ async def update_user(
     # Commit changes
     db.flush()
     db.commit()
+
+    if changes:
+        logging_service.log_audit_event(
+            action="user.update",
+            resource_type="user",
+            resource_id=user_id,
+            actor=admin.id,
+            changes=changes,
+        )
 
     # Get session count
     session_count = session_repo.count_user_sessions(user.id, active_only=True)
@@ -533,7 +563,7 @@ async def update_user(
         admin.username,
         "UPDATE_USER",
         user_id,
-        f"username={user.username}, changes: {', '.join(changes)}",
+        f"username={user.username}, changes: {changes}",
     )
 
     return _user_to_detail_response(user, session_count)
@@ -614,14 +644,14 @@ async def delete_user(
             detail=f"User with ID {user_id} not found",
         )
 
-    if user.username == DEFAULT_USER_USERNAME:
+    if user.email == DEFAULT_USER_EMAIL:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="You cannot delete the system account",
         )
 
-    # Store username for logging
     username = user.username
+    was_active = user.is_active
 
     # Revoke all user sessions
     revoked_count = session_repo.revoke_all_user_sessions(user_id)
@@ -630,6 +660,14 @@ async def delete_user(
         # Permanent deletion
         user_repo.delete(user_id)
         db.commit()
+
+        logging_service.log_audit_event(
+            action="user.delete",
+            resource_type="user",
+            resource_id=user_id,
+            actor=admin.id,
+            sessions_revoked=revoked_count,
+        )
 
         # Log admin action
         _log_admin_action(
@@ -648,6 +686,15 @@ async def delete_user(
         # Soft deletion (deactivate)
         user_repo.deactivate_account(user_id)
         db.commit()
+
+        logging_service.log_audit_event(
+            action="user.deactivate",
+            resource_type="user",
+            resource_id=user_id,
+            actor=admin.id,
+            sessions_revoked=revoked_count,
+            changes={"is_active": {"old": was_active, "new": False}},
+        )
 
         # Log admin action
         _log_admin_action(
@@ -927,4 +974,73 @@ async def revoke_user_sessions(
     return RevokeSessionResponse(
         message=f"All sessions revoked for user {user.username}",
         revoked_count=revoked_count,
+    )
+
+
+@router.post("/users/{user_id}/reset-2fa", response_model=TotpResetResponse)
+@limiter.limit(expensive_limit)
+def reset_user_totp(
+    request: Request,
+    response: Response,
+    user_id: str,
+    credentials: AccountReauthenticationRequest,
+    admin: User = Depends(require_role(["admin"])),
+    token_data: dict = Depends(get_current_user_token),
+    config: AuthConfig = Depends(get_auth_config),
+    db: Session = Depends(get_db),
+) -> TotpResetResponse:
+    """Recover another account after verifying this administrator for this reset."""
+    # The custom header makes cross-origin browsers preflight the request.
+    # The app does not grant CORS access to this endpoint.
+    if request.headers.get("X-PromptVault-Recovery") != "1":
+        raise HTTPException(status_code=403, detail="Recovery request header required")
+    if user_id == admin.id:
+        raise HTTPException(status_code=400, detail="You cannot reset your own 2FA")
+
+    admin = lock_authenticated_account(request, db, token_data, target_id=user_id)
+    if admin.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin role required")
+    actor_id = admin.id
+    users = UserRepository(db)
+    target = users.get_by_id(user_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+
+    try:
+        # Verification and reset take place in the same request and transaction.
+        if admin.totp_enabled:
+            get_totp_service(db, config).reauthenticate(
+                admin, credentials.password, credentials.code
+            )
+        else:
+            LockoutService(
+                db, config, PasswordService(config), users
+            ).verify_login_password(admin, credentials.password)
+    except (TotpReauthFailedError, InvalidCredentialsError, AccountLockedError) as exc:
+        db.rollback()
+        logging_service.log_audit_event(
+            action="2fa.admin_reset",
+            resource_type="user",
+            resource_id=user_id,
+            actor=actor_id,
+            status="failure",
+        )
+        failure_status = 423 if isinstance(exc, AccountLockedError) else 401
+        raise HTTPException(
+            status_code=failure_status, detail="Administrator verification failed"
+        ) from exc
+
+    verified_email = target.email if target.email_verified else None
+    revoked_count = reset_account_totp(db, target)
+    users.unlock_account(user_id)
+    db.commit()
+    logging_service.log_audit_event(
+        action="2fa.admin_reset",
+        resource_type="user",
+        resource_id=user_id,
+        actor=actor_id,
+        sessions_revoked=revoked_count,
+    )
+    return TotpResetResponse(
+        notification_sent=notify_totp_reset(config, verified_email)
     )

@@ -22,6 +22,7 @@ LIMIT_TOTAL_SIZE = "LIMIT_TOTAL_SIZE"
 ARCHIVE_SUSPICIOUS_RATIO = "ARCHIVE_SUSPICIOUS_RATIO"
 LIMIT_SKILL_MD_SIZE = "LIMIT_SKILL_MD_SIZE"
 LIMIT_UPLOAD_SIZE = "LIMIT_UPLOAD_SIZE"
+SKILL_IDENTIFIER_CONFLICT = "SKILL_IDENTIFIER_CONFLICT"
 
 SKILL_NOT_FOUND = "SKILL_NOT_FOUND"
 FILE_NOT_FOUND = "FILE_NOT_FOUND"
@@ -44,6 +45,7 @@ ARCHIVE_ERROR_CODES = frozenset(
         ARCHIVE_SUSPICIOUS_RATIO,
         LIMIT_SKILL_MD_SIZE,
         LIMIT_UPLOAD_SIZE,
+        SKILL_IDENTIFIER_CONFLICT,
     }
 )
 
@@ -68,12 +70,39 @@ class SkillArchiveError(Exception):
     @property
     def http_status(self) -> int:
         """HTTP status for this rejection: 413 for upload size, 400 otherwise."""
-        return 413 if self.code == LIMIT_UPLOAD_SIZE else 400
+        if self.code == LIMIT_UPLOAD_SIZE:
+            return 413
+        if self.code == SKILL_IDENTIFIER_CONFLICT:
+            return 409
+        return 400
 
-    def to_detail(self) -> dict[str, str | None]:
+    def to_detail(self) -> dict[str, str | int | bool | None]:
         """Return the ``detail`` body defined in the API contract."""
         return {
             "code": self.code,
             "message": self.message,
             "offending_entry": self.offending_entry,
+        }
+
+
+class SkillIdentifierConflictError(SkillArchiveError):
+    """An import or replacement would reuse a skill identifier already taken.
+
+    Attributes:
+        conflicting_skill_id: Item id of the existing skill holding the
+            identifier (a live skill is preferred over one in Trash).
+        in_trash: Whether that skill is in Trash.
+    """
+
+    def __init__(self, message: str, conflicting_skill_id: int, in_trash: bool) -> None:
+        super().__init__(SKILL_IDENTIFIER_CONFLICT, message)
+        self.conflicting_skill_id = conflicting_skill_id
+        self.in_trash = in_trash
+
+    def to_detail(self) -> dict[str, str | int | bool | None]:
+        """Return the ``detail`` body, extended with the conflicting skill."""
+        return {
+            **super().to_detail(),
+            "conflicting_skill_id": self.conflicting_skill_id,
+            "in_trash": self.in_trash,
         }

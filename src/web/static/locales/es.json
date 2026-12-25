@@ -514,6 +514,7 @@
       "accountLocked": "Su cuenta ha sido bloqueada debido a demasiados intentos de inicio de sesión fallidos. Por favor, intente nuevamente más tarde o restablezca su contraseña.",
       "invalidCredentials": "Nombre de usuario o contraseña inválidos",
       "accountInactive": "Su cuenta está inactiva. Por favor, contacte al soporte.",
+      "rateLimited": "Demasiados intentos de inicio de sesión. Vuelve a intentarlo en {{minutes}} min.",
       "usernameRequired": "Se requiere nombre de usuario o correo electrónico",
       "passwordRequired": "Se requiere contraseña",
       "success": "¡Inicio de sesión exitoso!",

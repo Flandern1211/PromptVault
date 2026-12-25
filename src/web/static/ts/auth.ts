@@ -35,6 +35,57 @@ interface FormValidationError {
   message: string;
 }
 
+interface ErrorResponseShape {
+  detail?: string;
+  error?: string;
+  details?: { retry_after_seconds?: number } | string[] | null;
+}
+
+function errorMessageFromResponse(data: ErrorResponseShape): string | undefined {
+  return data.detail || data.error;
+}
+
+function retryAfterSecondsFromResponse(
+  response: Response,
+  data: ErrorResponseShape
+): number | null {
+  let headerValue: string | null = null;
+  try {
+    headerValue = response.headers?.get?.('Retry-After') ?? null;
+  } catch {
+    headerValue = null;
+  }
+  if (headerValue) {
+    const parsed = Number(headerValue);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return Math.ceil(parsed);
+    }
+  }
+
+  const details = data.details;
+  if (details && typeof details === 'object' && !Array.isArray(details)) {
+    const parsed = Number(details.retry_after_seconds);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return Math.ceil(parsed);
+    }
+  }
+  return null;
+}
+
+function rateLimitErrorMessage(response: Response, data: ErrorResponseShape): string {
+  const seconds = retryAfterSecondsFromResponse(response, data);
+  if (seconds === null) {
+    return (
+      t('messages.rateLimitGeneric') || 'Too many requests. Please slow down and try again shortly.'
+    );
+  }
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  return (
+    t('auth.login.rateLimited', { minutes }) ||
+    `Too many login attempts. Please try again in ${minutes} min.`
+  );
+}
+
 const liveValidationState = new Map<string, boolean>();
 
 function setLiveError(inputId: string, errorId: string, message: string): void {
@@ -411,12 +462,13 @@ async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
       access_token?: string;
       refresh_token?: string;
       user?: { theme?: string };
-      detail?: string;
-    };
+    } & ErrorResponseShape;
+    const errorMessage = errorMessageFromResponse(data);
 
     if (response.ok && data.access_token && data.refresh_token) {
       storeAuthTokens(data.access_token, data.refresh_token, pendingRememberMe);
-      if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
+      // Persist the account theme for the target page without repainting the current screen.
+      if (data.user?.theme) window.storePromptVaultTheme?.(data.user.theme);
       showNotification(t('auth.login.twoFactorSuccess') || 'Login successful!', 'success');
       setTimeout(() => {
         window.location.href = returnPathFromSearch(window.location.search);
@@ -424,9 +476,16 @@ async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
       return;
     }
 
+    if (response.status === 429) {
+      setChallengeError(rateLimitErrorMessage(response, data));
+      const codeInput = document.getElementById('totp-challenge-code') as HTMLInputElement | null;
+      codeInput?.focus();
+      return;
+    }
+
     if (response.status === 410) {
       showNotification(
-        data.detail ||
+        errorMessage ||
           t('auth.login.twoFactorExpired') ||
           'Your session expired. Please log in again.',
         'error'
@@ -436,7 +495,7 @@ async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
     }
 
     setChallengeError(
-      (response.status === 401 ? undefined : data.detail) ||
+      (response.status === 401 ? undefined : errorMessage) ||
         t('auth.login.twoFactorInvalidCode') ||
         'Incorrect code. Please try again.'
     );
@@ -522,8 +581,8 @@ async function handleLoginSubmit(event: Event): Promise<void> {
       user?: { theme?: string };
       challenge_token?: string;
       enrollment_required?: boolean;
-      detail?: string;
-    };
+    } & ErrorResponseShape;
+    const errorMessage = errorMessageFromResponse(data);
 
     if (response.ok && data.challenge_token) {
       // 2FA-enabled account: no session yet, complete via the challenge step.
@@ -537,7 +596,8 @@ async function handleLoginSubmit(event: Event): Promise<void> {
         return;
       }
       storeAuthTokens(data.access_token, data.refresh_token, rememberMe);
-      if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
+      // Persist the account theme for the target page without repainting the current screen.
+      if (data.user?.theme) window.storePromptVaultTheme?.(data.user.theme);
 
       if (data.enrollment_required) {
         // Admin-enforced 2FA policy (US4): a session exists, but the user
@@ -551,23 +611,31 @@ async function handleLoginSubmit(event: Event): Promise<void> {
       setTimeout(() => {
         window.location.href = returnPathFromSearch(window.location.search);
       }, 1000);
+    } else if (response.status === 429) {
+      addFieldError(
+        validationErrors,
+        'password',
+        'password-error',
+        rateLimitErrorMessage(response, data)
+      );
+      renderErrorSummary('login-error-summary', validationErrors);
     } else if (response.status === 401) {
       addFieldError(
         validationErrors,
         'password',
         'password-error',
-        data.detail || t('auth.login.invalidCredentials') || 'Invalid credentials'
+        errorMessage || t('auth.login.invalidCredentials') || 'Invalid credentials'
       );
       renderErrorSummary('login-error-summary', validationErrors);
     } else if (response.status === 403) {
-      if (data.detail && data.detail.includes('locked')) {
+      if (errorMessage && errorMessage.includes('locked')) {
         showElement(document.getElementById('account-locked-message'));
       } else {
         addFieldError(
           validationErrors,
           'password',
           'password-error',
-          data.detail || t('auth.login.accountInactive') || 'Account inactive'
+          errorMessage || t('auth.login.accountInactive') || 'Account inactive'
         );
         renderErrorSummary('login-error-summary', validationErrors);
       }
@@ -576,7 +644,7 @@ async function handleLoginSubmit(event: Event): Promise<void> {
         validationErrors,
         'password',
         'password-error',
-        data.detail || t('messages.error') || 'An error occurred'
+        errorMessage || t('messages.error') || 'An error occurred'
       );
       renderErrorSummary('login-error-summary', validationErrors);
     }
@@ -690,8 +758,8 @@ async function handleRegisterSubmit(event: Event): Promise<void> {
       access_token?: string;
       refresh_token?: string;
       user?: { theme?: string };
-      detail?: string;
-    };
+    } & ErrorResponseShape;
+    const errorMessage = errorMessageFromResponse(data);
 
     if (response.ok) {
       if (!data.access_token || !data.refresh_token) {
@@ -700,24 +768,27 @@ async function handleRegisterSubmit(event: Event): Promise<void> {
       }
       localStorage.setItem('access_token', data.access_token);
       localStorage.setItem('refresh_token', data.refresh_token);
-      if (data.user?.theme) window.setPromptVaultTheme?.(data.user.theme);
+      // Persist the account theme for the target page without repainting the current screen.
+      if (data.user?.theme) window.storePromptVaultTheme?.(data.user.theme);
 
       showNotification(t('auth.register.success') || 'Registration successful!', 'success');
 
       setTimeout(() => {
         window.location.href = returnPathFromSearch(window.location.search);
       }, 1000);
-    } else if (data.detail) {
-      if (data.detail.includes('username')) {
-        addFieldError(validationErrors, 'username', 'username-error', data.detail);
-      } else if (data.detail.includes('email')) {
-        addFieldError(validationErrors, 'email', 'email-error', data.detail);
-      } else if (data.detail.includes('password')) {
-        addFieldError(validationErrors, 'password', 'password-error', data.detail);
+    } else if (errorMessage) {
+      if (errorMessage.includes('username')) {
+        addFieldError(validationErrors, 'username', 'username-error', errorMessage);
+      } else if (errorMessage.includes('email')) {
+        addFieldError(validationErrors, 'email', 'email-error', errorMessage);
+      } else if (errorMessage.includes('password')) {
+        addFieldError(validationErrors, 'password', 'password-error', errorMessage);
       } else {
-        showNotification(data.detail, 'error');
+        showNotification(errorMessage, 'error');
       }
       renderErrorSummary('register-error-summary', validationErrors);
+    } else {
+      showNotification(t('messages.error') || 'An error occurred', 'error');
     }
   } catch (error) {
     reportError('auth', 'register', error);

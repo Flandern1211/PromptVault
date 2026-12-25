@@ -30,6 +30,12 @@ test('an expired access token reloads straight into the target page', async ({
   try {
     const page = await context.newPage();
     await login(page, adminCredentials);
+    // Let the post-login library page finish its initial API calls before the
+    // access cookie is expired. Otherwise a 401-triggered refresh still in
+    // flight from this page is aborted by the deep-link navigation below after
+    // the server has already rotated the refresh token, so the next page's
+    // refresh presents the old token and trips reuse detection.
+    await page.waitForLoadState('networkidle');
     const title = `Refresh ${randomUUID()}`;
     const id = await createPrompt(page, title, 'Still visible after the token expires.');
 

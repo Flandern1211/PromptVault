@@ -13,9 +13,11 @@ from collections.abc import Iterable, Iterator
 from datetime import datetime
 from typing import Any, Protocol
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session, undefer
 
-from src.db.models import SkillFile, SkillPackage, SkillVersionFile
+from src.db.models import Prompt, SkillFile, SkillPackage, SkillVersionFile
+from src.db.search.fts import active_dialect
 
 
 class SkillFileData(Protocol):
@@ -66,6 +68,59 @@ class SkillRepository:
             .all()
         )
         return {row.prompt_id: row for row in rows}
+
+    def lock_identifier_scope(self, owner_id: str | None) -> None:
+        """Serialize identifier checks and writes for one owner's library.
+
+        Must run before any other statement of the transaction. SQLite takes
+        the database write lock; PostgreSQL takes a transaction-scoped advisory
+        lock keyed by owner, which a table lock cannot provide because
+        ``ROW EXCLUSIVE`` locks do not conflict with each other.
+        """
+        dialect = active_dialect(self.session)
+        if dialect == "sqlite":
+            self.session.execute(text("BEGIN IMMEDIATE"))
+        elif dialect == "postgresql":
+            self.session.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+                {"key": f"skill_identifier:{owner_id or ''}"},
+            )
+
+    def find_identifier_holder(
+        self,
+        identifier: str,
+        owner_id: str | None,
+        *,
+        exclude_prompt_id: int | None = None,
+    ) -> tuple[Prompt, bool] | None:
+        """Find a skill in the owner's library that holds ``identifier``.
+
+        Skills in Trash count: they keep their identifier until permanently
+        deleted. A live skill is returned before one in Trash, then the lowest
+        id. ``owner_id`` None means the shared library of unauthenticated mode.
+
+        Returns:
+            ``(prompt, in_trash)`` or None when the identifier is free.
+        """
+        query = (
+            self.session.query(Prompt)
+            .join(SkillPackage, SkillPackage.prompt_id == Prompt.id)
+            .filter(
+                Prompt.item_type == "skill",
+                SkillPackage.skill_identifier == identifier,
+                (
+                    Prompt.user_id.is_(None)
+                    if owner_id is None
+                    else Prompt.user_id == owner_id
+                ),
+            )
+        )
+        if exclude_prompt_id is not None:
+            query = query.filter(Prompt.id != exclude_prompt_id)
+        holder = query.order_by(Prompt.trashed_at.is_not(None), Prompt.id).first()
+        if holder is None:
+            return None
+        return holder, holder.trashed_at is not None
 
     def upsert_package(
         self,

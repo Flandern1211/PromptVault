@@ -31,6 +31,8 @@ PG_AVAILABLE = PG_URL.startswith("postgresql")
 REV_PRE_SKILLS = "d80fb5792dda"
 REV_VERSIONS = "a4c1e7d2b9f0"
 REV_BEFORE_VERSIONS = "c9d0e1f2a3b4"
+REV_MAIN_USERNAME_UNIQUENESS = "a839e7bb46ac"
+REV_MERGED_HEAD = "b5e6f7a8c9d0"
 
 
 def _alembic_config(db_url: str) -> Config:
@@ -246,10 +248,97 @@ def test_skill_versions_migration_postgres():
             engine.dispose()
 
 
-def test_revision_chain_has_one_head_and_it_is_the_versions_revision():
-    """The new revision extends the previous head, so upgrades pick it up."""
+def test_revision_chain_has_one_merged_head() -> None:
+    """Production and main migrations join at one deployable head."""
     from alembic.script import ScriptDirectory
 
     cfg = _alembic_config("sqlite://")
-    heads = ScriptDirectory.from_config(cfg).get_heads()
-    assert heads == [REV_VERSIONS]
+    scripts = ScriptDirectory.from_config(cfg)
+    assert scripts.get_heads() == [REV_MERGED_HEAD]
+
+    merge = scripts.get_revision(REV_MERGED_HEAD)
+    assert set(merge.down_revision) == {REV_VERSIONS, REV_MAIN_USERNAME_UNIQUENESS}
+
+
+def test_production_revision_has_upgrade_path_to_merged_head() -> None:
+    """The live production revision can reach the single head without a fork."""
+    from alembic.script import ScriptDirectory
+
+    cfg = _alembic_config("sqlite://")
+    scripts = ScriptDirectory.from_config(cfg)
+    pending = [REV_MERGED_HEAD]
+    revision_ids: set[str] = set()
+    while pending:
+        revision_id = pending.pop()
+        if revision_id in revision_ids:
+            continue
+        revision_ids.add(revision_id)
+        down_revision = scripts.get_revision(revision_id).down_revision
+        if isinstance(down_revision, str):
+            pending.append(down_revision)
+        elif down_revision:
+            pending.extend(down_revision)
+
+    assert REV_VERSIONS in revision_ids
+    assert REV_MAIN_USERNAME_UNIQUENESS in revision_ids
+    assert REV_MERGED_HEAD in revision_ids
+
+
+def test_production_revision_upgrades_to_merged_head_sqlite(tmp_path) -> None:
+    """Replay the main-side migrations from a production-shaped SQLite schema."""
+    from src.db.base import Base
+    from src.db.config import db_settings
+
+    db_url = f"sqlite:///{tmp_path / 'production_upgrade.db'}"
+    original_url = db_settings.DATABASE_URL
+    db_settings.DATABASE_URL = db_url
+    cfg = _alembic_config(db_url)
+    engine = sa.create_engine(db_url)
+    try:
+        Base.metadata.create_all(bind=engine)
+        with engine.begin() as connection:
+            for table in (
+                "endpoint_collection",
+                "endpoint_histograms",
+                "endpoint_minutes",
+            ):
+                connection.exec_driver_sql(f"DROP TABLE IF EXISTS {table}")
+            connection.exec_driver_sql("DROP INDEX IF EXISTS uq_users_username_lower")
+            connection.exec_driver_sql(
+                "ALTER TABLE users DROP COLUMN must_change_password"
+            )
+            connection.exec_driver_sql("ALTER TABLE users DROP COLUMN totp_reset_at")
+
+        command.stamp(cfg, REV_VERSIONS)
+        command.upgrade(cfg, "head")
+
+        with engine.connect() as connection:
+            assert (
+                connection.exec_driver_sql(
+                    "SELECT version_num FROM alembic_version"
+                ).scalar_one()
+                == REV_MERGED_HEAD
+            )
+        inspector = sa.inspect(engine)
+        assert {"must_change_password", "totp_reset_at"} <= {
+            column["name"] for column in inspector.get_columns("users")
+        }
+        assert {
+            "endpoint_collection",
+            "endpoint_histograms",
+            "endpoint_minutes",
+        } <= set(inspector.get_table_names())
+        with engine.connect() as connection:
+            index_names = {
+                row[1]
+                for row in connection.exec_driver_sql("PRAGMA index_list('users')")
+            }
+            index_sql = connection.exec_driver_sql(
+                "SELECT sql FROM sqlite_master "
+                "WHERE type = 'index' AND name = 'uq_users_username_lower'"
+            ).scalar_one()
+        assert "uq_users_username_lower" in index_names
+        assert "lower(username)" in index_sql.lower()
+    finally:
+        engine.dispose()
+        db_settings.DATABASE_URL = original_url

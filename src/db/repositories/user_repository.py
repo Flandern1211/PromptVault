@@ -8,7 +8,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from src.db.models.user import User
@@ -83,6 +83,13 @@ class UserRepository(BaseRepository[User]):
         """
         return self.session.query(User).filter(User.email == email).first() is not None
 
+    def has_non_system_users(self) -> bool:
+        """Check for any account other than the built-in system account."""
+        return (
+            self.session.query(User.id).filter(User.email != DEFAULT_USER_EMAIL).first()
+            is not None
+        )
+
     def get_or_create_default_user(self) -> User:
         """Get or create the shared 'system' user for anonymous-mode writes.
 
@@ -132,7 +139,7 @@ class UserRepository(BaseRepository[User]):
         return user
 
     def username_exists(self, username: str) -> bool:
-        """Check if username already exists.
+        """Check if username already exists, ignoring letter case.
 
         Args:
             username: Username to check
@@ -141,7 +148,9 @@ class UserRepository(BaseRepository[User]):
             True if username exists, False otherwise
         """
         return (
-            self.session.query(User).filter(User.username == username).first()
+            self.session.query(User)
+            .filter(func.lower(User.username) == func.lower(username))
+            .first()
             is not None
         )
 
@@ -235,7 +244,19 @@ class UserRepository(BaseRepository[User]):
             user.is_active = True
             self.session.flush()
 
-    def update_password_hash(self, user_id: str, password_hash: str) -> None:
+    def lock_for_account_recovery(self, user_id: str) -> None:
+        """Serialize authentication and recovery writes for this account."""
+        self.session.query(User).filter_by(id=user_id).update(
+            {
+                User.password_changed_at: User.password_changed_at,
+                User.updated_at: User.updated_at,
+            },
+            synchronize_session=False,
+        )
+
+    def update_password_hash(
+        self, user_id: str, password_hash: str, *, temporary: bool = False
+    ) -> None:
         """Update user's password hash and password_changed_at timestamp.
 
         Args:
@@ -246,6 +267,7 @@ class UserRepository(BaseRepository[User]):
         if user:
             user.password_hash = password_hash
             user.password_changed_at = datetime.now(UTC)
+            user.must_change_password = temporary
             self.session.flush()
 
     def get_active_users(self, skip: int = 0, limit: int | None = None) -> list[User]:
@@ -320,3 +342,11 @@ class UserRepository(BaseRepository[User]):
             Number of users with specified role
         """
         return self.session.query(User).filter(User.role == role).count()
+
+    def count_active_by_role(self, role: str) -> int:
+        """Count active users with the given role."""
+        return (
+            self.session.query(User)
+            .filter(User.role == role, User.is_active == True)  # noqa: E712
+            .count()
+        )

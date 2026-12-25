@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
-from fastapi import Request
+from fastapi import Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
@@ -19,7 +19,7 @@ from src.services.backup_service_db import BackupService
 from src.services.logging_service import logging_service
 from src.services.prompt_data_service_db import PromptDataService
 from src.services.prompt_import_export_service import PromptImportExportService
-from src.web.dependencies.auth import has_valid_page_session
+from src.web.dependencies.auth import get_admin_or_bypass, has_valid_page_session
 from src.web.factory import create_app
 from src.web.middleware_setup import configure_middleware
 from src.web.models import FrontendLogEntry
@@ -36,6 +36,7 @@ from src.web.routing_setup import (
 )  # noqa: F401
 from src.web.startup import register_lifecycle_events
 from src.web.utils.manifest import get_asset_path, is_production, load_manifest
+from src.web.utils.theme import register_theme_template_globals
 from src.web.utils.version import get_app_version
 
 # ============================================================================
@@ -85,8 +86,8 @@ from src.web.utils.version import get_app_version
 # - /api/prompts GET - Read prompts (optional auth for personalization)
 #
 # API DOCUMENTATION:
-# - OpenAPI docs: http://localhost:8000/docs
-# - ReDoc: http://localhost:8000/redoc
+# - Swagger UI (/docs), ReDoc (/redoc), and the schema (/openapi.json)
+# - Set API_DOCS_ENABLED=true to expose the reference in production
 # - All endpoints include comprehensive documentation with examples
 # ============================================================================
 
@@ -129,7 +130,7 @@ async def api_health():
     }
 
 
-@app.get("/api/validation/stats")
+@app.get("/api/validation/stats", dependencies=[Depends(get_admin_or_bypass)])
 async def get_validation_stats():
     """Return validation monitoring snapshot."""
     if not validation_monitor:
@@ -157,6 +158,7 @@ templates.env.globals["use_vite_assets"] = (
     lambda: os.getenv("USE_VITE_ASSETS", "false").lower() == "true"
 )
 templates.env.globals["app_version"] = get_app_version()
+register_theme_template_globals(templates)
 
 
 def _resolve_data_locations(

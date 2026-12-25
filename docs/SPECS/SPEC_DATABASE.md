@@ -310,8 +310,8 @@ A version is stored as a denormalized snapshot, so it stays accurate when the li
 {
   "backup_id": "string-unique-id",
   "backup_type": "pg_dump | sqlite_copy | json_export",
-  "backup_kind": "full | incremental",
-  "parent_backup_id": "string-unique-id | null",
+  "backup_kind": "full",
+  "parent_backup_id": "null (reserved for incremental backups, which are not created)",
   "filename": "logical or physical name",
   "size_bytes": 123456,
   "prompt_count": 42,
@@ -325,7 +325,7 @@ A version is stored as a denormalized snapshot, so it stays accurate when the li
   "cloud_path": "remote/key/path | null",
   "cloud_uploaded_at": "2025-01-03T10:05:00Z",
   "tags": ["pre-migration"],
-  "delta_payload": { "...": "present only for incremental backups" },
+  "delta_payload": "null (reserved for incremental backups, which are not created)",
   "metadata": {
     "schema_version": "1.0.0"
   }

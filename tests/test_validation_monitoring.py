@@ -7,12 +7,14 @@
 import json
 from pathlib import Path
 
-from src.web.dependencies.auth import get_user_or_bypass
+from src.web.dependencies.auth import get_admin_or_bypass, get_user_or_bypass
 
 
 def test_monitor_tracks_prompt_validation(api_client_context, tmp_path):
     """Ensure validation monitor records successes and failures for prompts."""
     client = api_client_context["client"]
+    # The statistics are administrator-only; the monitor is what is under test
+    client.app.dependency_overrides[get_admin_or_bypass] = lambda: None
     temp_dir = Path(api_client_context["temp_dir"])
     metrics_file = temp_dir / "logs" / "validation_metrics.json"
 
@@ -23,6 +25,7 @@ def test_monitor_tracks_prompt_validation(api_client_context, tmp_path):
     jwt_service = JWTService(auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="api-test-user-id",
+        family_id="api-test-family",
         username="apiuser",
         email="api@example.com",
         role="editor",
@@ -94,6 +97,7 @@ def test_monitor_records_import_upload_failures(
 
     assert response.status_code in (400, 422)
 
+    client.app.dependency_overrides[get_admin_or_bypass] = lambda: None
     stats_response = client.get("/api/validation/stats")
     stats = stats_response.json()
 

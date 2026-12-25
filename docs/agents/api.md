@@ -57,14 +57,16 @@ Full contract: [`specs/011-skill-packages/contracts/skills-api.md`](../../specs/
 - `GET /import-export` — Management page
 - With authentication enabled, the three import/export routes below require sign-in. Export and stats cover only what the caller can see, imported prompts belong to the caller, and Replace mode requires an admin
 - `POST /api/export` — Export prompts (CSV/Markdown/JSON). Prompts only: skills are left out and counted in the `X-Skills-Excluded` header (and a `skills_excluded` key in JSON exports)
-- `POST /api/import` — Import prompts (Replace mode clears prompts only; skills are kept)
+- `POST /api/import` — All signed-in roles can Append or Merge. Replace is admin-only and replaces prompts while keeping skills. When authentication is disabled, all modes are available.
+  Each file may contain up to 1,000 records. The limit counts CSV records after the header, JSON entries, or nonempty Markdown blocks separated by `---` before prompt validation. Oversized imports return HTTP 400 with `code: "import_row_limit_exceeded"` and `max_rows` before creating prompts or a Replace backup.
 - `GET /api/import-export/stats` — Import/export statistics (includes `skill_count`)
 - Export/import is grant-blind by design: `prompt_shares` grants and the `legacy_public` flag are never included in export payloads or restored on import, since they're runtime access-control state tied to this instance's user accounts. Full database backup/restore is the only path that preserves them.
 
 ## Backup Management
 
 - `GET /backup-management` — Management page
-- `GET /api/backups` — List all backups
+- `GET /api/backups` — List all backups. `?limit=` (1–200, default 50) and `?offset=` (≥0, default 0) page the results; `total` counts every match before paging. Filters: `tag`, `kind`, `start_date`, `end_date`
+- `GET /api/backup-audit-log` — Audit entries for backup operations. `?limit=` (1–200, default 50), `?offset=` (≥0), `?operation=`, `?outcome=`
 - `POST /api/backups` — Create backup
 - `POST /api/backups/{id}/restore` — Restore backup
 - `DELETE /api/backups/{id}` — Delete backup

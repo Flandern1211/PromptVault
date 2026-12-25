@@ -30,6 +30,7 @@ const runtimeKeys = [
   'admin.users.system',
   'admin.users.roleUser',
   'admin.users.pageInfo',
+  'auth.login.rateLimited',
   'auth.profile.unknownDevice',
   'auth.profile.unknownBrowser',
   'auth.profile.unknownOS',
@@ -71,4 +72,16 @@ describe('UI locale coverage', () => {
       'Affichage de 14 sur 28 prompts'
     );
   });
+
+  it.each(Object.entries(locales))(
+    'interpolates the login rate-limit wait minutes in %s',
+    async (lng, translation) => {
+      const i18n = i18next.createInstance();
+      await i18n.init({ lng, fallbackLng: false, resources: { [lng]: { translation } } });
+
+      const message = i18n.t('auth.login.rateLimited', { minutes: 15 });
+      expect(message).toContain('15');
+      expect(message).not.toContain('{{minutes}}');
+    }
+  );
 });

@@ -857,3 +857,28 @@ class UpdateProfileRequest(BaseModel):
             )
 
         return self
+
+
+class AccountReauthenticationRequest(BaseModel):
+    """Fresh credentials for sensitive account operations.
+
+    Re-authenticates with the current password, plus a TOTP or recovery code
+    when the caller has 2FA enabled.
+    """
+
+    password: str = Field(
+        ...,
+        min_length=1,
+        max_length=128,
+        description="Current password for re-authentication",
+    )
+    code: str | None = Field(
+        default=None,
+        min_length=6,
+        max_length=32,
+        description="TOTP or recovery code; required when 2FA is enabled",
+    )
+
+
+class DeleteAccountRequest(AccountReauthenticationRequest):
+    """Confirm self-deletion (REQ-AUTH-009)."""

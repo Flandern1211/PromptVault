@@ -68,7 +68,6 @@ class SessionService:
                 oldest_session = self.session_repo.get_oldest_user_session(user.id)
                 if oldest_session:
                     self.session_repo.revoke_session(oldest_session.family_id)
-                    self.db.commit()
 
     def enforce_refresh_session_limit(self, user: User, family_id: str) -> None:
         """Revoke oldest sessions to keep the user within the session limit.

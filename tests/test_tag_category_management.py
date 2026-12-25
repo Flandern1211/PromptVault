@@ -21,6 +21,7 @@ def api_auth_headers(api_client_context) -> dict[str, str]:
     jwt_service = JWTService(auth_config.auth_settings)
     access_token = jwt_service.generate_access_token(
         user_id="api-test-user-id",
+        family_id="api-test-family",
         username="apiuser",
         email="api@example.com",
         role="editor",
@@ -355,6 +356,36 @@ def test_category_create_invalid_name(api_client, api_auth_headers):
         json={"name": "invalid@category"},
     )
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("kind", ["categories", "tags"])
+def test_clear_color_and_undo(api_client, api_auth_headers, kind):
+    base = f"/api/{kind}"
+    color = "#22c55e"
+    create = api_client.post(
+        base, headers=api_auth_headers, json={"name": "ClearColor", "color": color}
+    )
+    assert create.status_code == 201
+    item_id = create.json()["id"]
+    endpoint = f"{base}/{item_id}"
+
+    empty_update = api_client.put(endpoint, headers=api_auth_headers, json={})
+    assert empty_update.status_code == 422
+
+    update = api_client.put(endpoint, headers=api_auth_headers, json={"color": None})
+    assert update.status_code == 200
+    assert update.json()["color"] is None
+
+    def stored_color():
+        response = api_client.get(f"{base}/manage", headers=api_auth_headers)
+        assert response.status_code == 200
+        return next(
+            item["color"] for item in response.json()["items"] if item["id"] == item_id
+        )
+
+    assert stored_color() is None
+    assert api_client.post(f"{base}/undo", headers=api_auth_headers).status_code == 200
+    assert stored_color().lower() == color
 
 
 def test_category_undo_update(api_client, api_auth_headers):
@@ -931,6 +962,44 @@ def test_bulk_delete_categories_mixed_scenarios(api_client, api_auth_headers):
         json={"ids": [cat1["id"], cat2["id"]], "confirm": True},
     )
     assert response.status_code == 422
+
+
+@pytest.mark.usefixtures("enforce_sqlite_foreign_keys")
+def test_bulk_delete_category_used_only_by_trashed_prompt(api_client, api_auth_headers):
+    category = api_client.post(
+        "/api/categories", headers=api_auth_headers, json={"name": "Trashed only"}
+    ).json()
+    prompt_id = _create_prompt(
+        api_client, api_auth_headers, title="Trashed prompt", category="Trashed only"
+    )
+    assert (
+        api_client.delete(
+            f"/api/prompts/{prompt_id}", headers=api_auth_headers
+        ).status_code
+        == 200
+    )
+
+    response = api_client.post(
+        "/api/categories/bulk-delete",
+        headers=api_auth_headers,
+        json={"ids": [category["id"]], "confirm": True},
+    )
+    assert response.status_code == 200
+    assert response.json()["affected"] == 1
+    assert (
+        api_client.post(
+            f"/api/trash/{prompt_id}/restore", headers=api_auth_headers
+        ).status_code
+        == 200
+    )
+    prompt = api_client.get(f"/api/prompts/{prompt_id}", headers=api_auth_headers)
+    assert prompt.status_code == 200
+    assert prompt.json()["category"] == ""
+
+    undo = api_client.post("/api/categories/undo", headers=api_auth_headers)
+    assert undo.status_code == 200
+    prompt = api_client.get(f"/api/prompts/{prompt_id}", headers=api_auth_headers)
+    assert prompt.json()["category"] == "Trashed only"
 
 
 def test_bulk_delete_tags_mixed_scenarios(api_client, api_auth_headers):

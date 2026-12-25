@@ -96,13 +96,16 @@ class PasswordResetTokenRepository(BaseRepository[PasswordResetToken]):
         Returns:
             True if token was marked as used, False if not found
         """
-        token = self.get_by_id(token_id)
-        if token:
-            token.is_used = True
-            token.used_at = datetime.now(UTC)
-            self.session.flush()
-            return True
-        return False
+        now = datetime.now(UTC)
+        return bool(
+            self.session.query(PasswordResetToken)
+            .filter(
+                PasswordResetToken.id == token_id,
+                PasswordResetToken.is_used.is_(False),
+                PasswordResetToken.expires_at > now,
+            )
+            .update({"is_used": True, "used_at": now}, synchronize_session="fetch")
+        )
 
     def get_user_tokens(
         self, user_id: str, unused_only: bool = False
@@ -182,18 +185,20 @@ class PasswordResetTokenRepository(BaseRepository[PasswordResetToken]):
             .all()
         )
 
-    def count_recent_tokens(self, user_id: str, minutes: int = 60) -> int:
-        """Count tokens created in last N minutes (for rate limiting).
+    def count_recent_tokens(
+        self, user_id: str, window: timedelta = timedelta(hours=1)
+    ) -> int:
+        """Count tokens created in the given window (for rate limiting).
 
         Args:
             user_id: User's UUID
-            minutes: Time window in minutes (default 60)
+            window: Time window (default one hour)
 
         Returns:
             Number of tokens created within the time window
         """
         now = datetime.now(UTC)
-        time_threshold = now - timedelta(minutes=minutes)
+        time_threshold = now - window
 
         return (
             self.session.query(PasswordResetToken)

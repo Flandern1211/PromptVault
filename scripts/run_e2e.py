@@ -5,6 +5,7 @@
 """Run browser tests against a fresh, disposable local application."""
 
 import os
+import secrets
 import shlex
 import shutil
 import signal
@@ -70,7 +71,9 @@ def _run(probe: socket.socket) -> int:
                 "DATABASE_URL": f"sqlite:///{scratch}/data/e2e.db",
                 "PROMPTVAULT_DATA_DIR": str(scratch / "data"),
                 "ENVIRONMENT": "production",
+                "API_DOCS_ENABLED": "true",
                 "AUTH_ENABLED": "true",
+                "TOTP_ENCRYPTION_KEY": secrets.token_hex(32),
                 # Outlive the 75-minute nightly job so saved browser states remain valid.
                 "JWT_ACCESS_TOKEN_EXPIRE_SECONDS": "7200",
                 "DISABLE_RATE_LIMITING": "true",
@@ -85,6 +88,17 @@ def _run(probe: socket.socket) -> int:
                 "ACCESSIBILITY_BASE_URL": BASE_URL,
             }
         )
+        # Exercise the enabled recovery view without connecting to a real relay.
+        if os.environ.get("E2E_PASSWORD_RESET_EMAIL_ENABLED") == "1":
+            env.update(
+                {
+                    "E2E_PASSWORD_RESET_EMAIL_ENABLED": "1",
+                    "PASSWORD_RESET_EMAIL_ENABLED": "true",
+                    "APP_BASE_URL": "https://promptvault.example.invalid",
+                    "SMTP_HOST": "127.0.0.1",
+                    "SMTP_PORT": "1",
+                }
+            )
         env["ACCESSIBILITY_ADMIN_USERNAME"] = env["TEST_ADMIN_USERNAME"]
         env["ACCESSIBILITY_ADMIN_PASSWORD"] = env["TEST_ADMIN_PASSWORD"]
         subprocess.run(

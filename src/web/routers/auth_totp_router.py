@@ -32,6 +32,10 @@ from src.services.exceptions import (
 )
 from src.services.logging_service import logging_service
 from src.web.dependencies.auth import get_current_active_user
+from src.web.dependencies.token import (
+    get_current_user_token,
+    lock_authenticated_account,
+)
 from src.web.middleware.rate_limit import expensive_limit, limiter
 from src.web.models.auth_requests import TotpDisableRequest, TotpVerifyRequest
 from src.web.models.auth_responses import TotpConfirmResponse, TotpEnrollResponse
@@ -83,6 +87,7 @@ def enroll_totp(
     request: Request,
     response: Response,
     current_user: User = Depends(get_current_active_user),
+    token_data: dict = Depends(get_current_user_token),
     totp_service: TotpService = Depends(get_totp_service),
     session: Session = Depends(get_db),
 ) -> TotpEnrollResponse:
@@ -100,6 +105,7 @@ def enroll_totp(
     Raises:
         HTTPException: 409 if 2FA is already enabled
     """
+    current_user = lock_authenticated_account(request, session, token_data)
     try:
         result = totp_service.enroll(current_user)
 
@@ -185,6 +191,7 @@ def verify_totp(
     response: Response,
     request_data: TotpVerifyRequest,
     current_user: User = Depends(get_current_active_user),
+    token_data: dict = Depends(get_current_user_token),
     totp_service: TotpService = Depends(get_totp_service),
     session: Session = Depends(get_db),
 ) -> TotpConfirmResponse:
@@ -203,6 +210,7 @@ def verify_totp(
     Raises:
         HTTPException: 400 if no pending enrollment, 401 if code invalid
     """
+    current_user = lock_authenticated_account(request, session, token_data)
     try:
         result = totp_service.confirm(current_user, request_data.code)
 
@@ -275,6 +283,7 @@ def disable_totp(
     response: Response,
     request_data: TotpDisableRequest,
     current_user: User = Depends(get_current_active_user),
+    token_data: dict = Depends(get_current_user_token),
     totp_service: TotpService = Depends(get_totp_service),
     session: Session = Depends(get_db),
 ) -> None:
@@ -290,6 +299,7 @@ def disable_totp(
     Raises:
         HTTPException: 401 if password or code is incorrect
     """
+    current_user = lock_authenticated_account(request, session, token_data)
     try:
         totp_service.disable(current_user, request_data.password, request_data.code)
 
@@ -370,6 +380,7 @@ def regenerate_totp_recovery_codes(
     response: Response,
     request_data: TotpDisableRequest,
     current_user: User = Depends(get_current_active_user),
+    token_data: dict = Depends(get_current_user_token),
     totp_service: TotpService = Depends(get_totp_service),
     session: Session = Depends(get_db),
 ) -> TotpConfirmResponse:
@@ -388,6 +399,7 @@ def regenerate_totp_recovery_codes(
     Raises:
         HTTPException: 401 if password or code is incorrect
     """
+    current_user = lock_authenticated_account(request, session, token_data)
     try:
         result = totp_service.regenerate_recovery_codes(
             current_user, request_data.password, request_data.code

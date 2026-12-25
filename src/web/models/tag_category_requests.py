@@ -83,7 +83,7 @@ class CategoryUpdateRequest(BaseModel):
         if (
             self.name is None
             and self.description is None
-            and self.color is None
+            and "color" not in self.model_fields_set
             and self.sort_order is None
         ):
             raise ValueError("At least one field must be provided")
@@ -142,7 +142,7 @@ class TagUpdateRequest(BaseModel):
         if (
             self.name is None
             and self.description is None
-            and self.color is None
+            and "color" not in self.model_fields_set
             and self.parent_tag_id is None
         ):
             raise ValueError("At least one field must be provided")

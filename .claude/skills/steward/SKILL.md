@@ -54,7 +54,7 @@ poll continuously.
 | A review-bot finding arrives | Verify it against the current code. Fix valid, in-scope findings and reply with the evidence; explain why an invalid finding does not apply. Do not push solely to silence an optional stylistic finding. | [`workflow-and-pitfalls.md`](../../../docs/agents/workflow-and-pitfalls.md) |
 | A human review comment arrives | For a small, clear, in-scope request, implement it, validate it, push, and reply. For a large, ambiguous, or scope-expanding request, respond with a proposal and wait for the author or user to decide. | [`git-and-docker-safety.md`](../../../docs/agents/git-and-docker-safety.md), [`workflow-and-pitfalls.md`](../../../docs/agents/workflow-and-pitfalls.md) |
 | Checks turn green on the current head | Confirm mergeability and that no review thread remains unresolved. Report the current state and wait for human direction. Green CI is not merge authorization. | [`testing.md`](../../../docs/agents/testing.md), [`git-and-docker-safety.md`](../../../docs/agents/git-and-docker-safety.md) |
-| Explicit merge authorization is given | Confirm that the authorization names this pull request. Re-read the exact head, base, mergeability, required checks, and unresolved reviews immediately before merging. Merge only if all remain acceptable. | [`git-and-docker-safety.md`](../../../docs/agents/git-and-docker-safety.md) |
+| Explicit merge authorization is given | Confirm that the authorization names this pull request. Re-read the exact head, base, mergeability, required checks, and unresolved reviews immediately before merging. Verify the [changelog check](../../../docs/agents/workflow-and-pitfalls.md#changelog-check) against that same head. If a required entry is missing, add it to the PR and wait for checks on the updated head. Merge only once all preflight requirements are satisfied. | [`git-and-docker-safety.md`](../../../docs/agents/git-and-docker-safety.md) |
 | The pull request is merged | Report the result, cancel pending check-ins, and stop driving the pull request. Remove only temporary worktrees or scratch resources you created. | [`git-and-docker-safety.md`](../../../docs/agents/git-and-docker-safety.md) |
 | The pull request is closed without merge | Report the stopped state, cancel pending check-ins, and make no further changes. Remove only temporary worktrees or scratch resources you created. | [`git-and-docker-safety.md`](../../../docs/agents/git-and-docker-safety.md) |
 | A scheduled check-in finds no change | Do not comment on the pull request. Re-arm silently with the bounded cadence below, or stop when its limit is reached. | This skill's [Check-in cadence](#check-in-cadence) |
@@ -73,8 +73,7 @@ poll continuously.
   isolated scratch copy, a distinct project name, and no shared volumes.
 - Read the relevant specification in [`docs/SPECS/`](../../../docs/SPECS/)
   before feature work.
-- Add a [`docs/CHANGELOG.md`](../../../docs/CHANGELOG.md) entry for a
-  user-facing change.
+- Enforce the [changelog check](../../../docs/agents/workflow-and-pitfalls.md#changelog-check) on the PR diff before merging.
 - A database model change requires an Alembic migration tested with SQLite and
   PostgreSQL.
 - Keep `docs/API_VALIDATION_AND_MONITORING.md` and

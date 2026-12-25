@@ -40,6 +40,11 @@ from src.db.models.backup_schedule import BackupSchedule
 from src.db.models.backup_storage_provider import BackupStorageProvider
 from src.db.models.category import Category
 from src.db.models.encryption_key_config import EncryptionKeyConfig
+from src.db.models.endpoint_metrics import (
+    EndpointCollection,
+    EndpointHistogram,
+    EndpointMinute,
+)
 from src.db.models.password_reset_token import PasswordResetToken
 from src.db.models.prompt import Prompt
 from src.db.models.prompt_branch import PromptBranch
@@ -79,6 +84,9 @@ __all__ = [
     "BackupStorageProvider",
     "AuditLogEntry",
     "EncryptionKeyConfig",
+    "EndpointCollection",
+    "EndpointHistogram",
+    "EndpointMinute",
     "UndoOperation",
     "TrashOperation",
     "TrashAuditEvent",

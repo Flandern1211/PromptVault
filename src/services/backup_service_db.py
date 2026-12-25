@@ -35,7 +35,10 @@ from src.services.backup_diff_service import (
     BackupDiffService,
     extract_prompts_from_backup,
 )
-from src.services.backup_metadata_store import BackupMetadataStore
+from src.services.backup_metadata_store import (
+    BackupMetadataStore,
+    compute_file_checksum,
+)
 from src.services.backup_restore_service import BackupRestoreService
 from src.services.exceptions import BackupError
 from src.services.logging_service import logging_service
@@ -276,6 +279,20 @@ class BackupService:
                 if filename and filename.endswith(".gz"):
                     continue
 
+                stored_checksum = self._metadata_store.get_checksum(backup["backup_id"])
+                if stored_checksum and stored_checksum != compute_file_checksum(
+                    storage_path
+                ):
+                    # Compressing would re-checksum a damaged file as valid.
+                    logger.warning(
+                        "Skipped compressing a backup that fails its checksum",
+                        extra={
+                            "event": "backup.compress.checksum_mismatch",
+                            "resource_id": backup.get("backup_id"),
+                        },
+                    )
+                    continue
+
                 compressed_path = f"{storage_path}.gz"
                 try:
                     with open(storage_path, "rb") as src:
@@ -301,6 +318,10 @@ class BackupService:
                 backup["size_bytes"] = backup["compressed_size"]
 
                 self._metadata_store.update_backup_record(backup["backup_id"], backup)
+                if stored_checksum:
+                    self._metadata_store.set_checksum(
+                        backup["backup_id"], compute_file_checksum(compressed_path)
+                    )
                 self._metadata_store.write_metadata_file(backup)
 
                 compressed_count += 1

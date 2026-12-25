@@ -106,10 +106,14 @@ from jwt.exceptions import (
 from jwt.exceptions import (
     InvalidTokenError as JWTInvalidTokenError,
 )
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.config.auth_config import AuthConfig
 from src.db.models.user import User
+from src.db.repositories.password_reset_token_repository import (
+    PasswordResetTokenRepository,
+)
 from src.db.repositories.session_repository import SessionRepository
 from src.db.repositories.totp_repository import TotpRepository
 from src.db.repositories.user_repository import UserRepository
@@ -122,6 +126,7 @@ from src.services.auth.totp_policy_service import TotpPolicyService
 from src.services.auth.totp_service import TotpChallengeResult, TotpService
 from src.services.exceptions import (
     AccountInactiveError,
+    AccountLockedError,
     EmailAlreadyExistsError,
     InvalidCredentialsError,
     InvalidTokenError,
@@ -280,18 +285,29 @@ class AuthService:
         # Hash password
         password_hash = self.password_service.hash_password(password)
 
-        # Create user
-        user = self.user_repo.create(
-            username=username,
-            email=email,
-            password_hash=password_hash,
-            role=role,
-            is_active=True,
-            email_verified=False,  # Require email verification
-        )
-
-        # Commit user creation
-        self.db.commit()
+        try:
+            user = self.user_repo.create(
+                username=username,
+                email=email,
+                password_hash=password_hash,
+                role=role,
+                is_active=True,
+                email_verified=False,
+            )
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            if self.user_repo.username_exists(username):
+                raise UsernameAlreadyExistsError(
+                    f"Username '{username}' is already taken",
+                    context={"username": username},
+                ) from exc
+            if self.user_repo.email_exists(email):
+                raise EmailAlreadyExistsError(
+                    f"Email '{email}' is already registered",
+                    context={"email": email},
+                ) from exc
+            raise
         self.db.refresh(user)
 
         # Generate tokens and create session
@@ -350,23 +366,54 @@ class AuthService:
         user = self.user_repo.get_by_email_or_username(username_or_email)
 
         if not user:
+            # SEC-AUTH-010: do the same Argon2 work as for an existing account,
+            # so response time does not reveal whether the identifier exists.
+            self.password_service.verify_dummy_password(password)
             raise InvalidCredentialsError(
                 f"User not found: {username_or_email}",
                 context={"identifier": username_or_email},
             )
 
-        # Check account lockout status (unlocking if the lock has expired)
-        self.lockout_service.enforce_account_lockout(user)
-
-        # Check if account is active
-        if not user.is_active:
-            raise AccountInactiveError(
+        # SEC-AUTH-010: a caller who has not proved the password must get the
+        # same answer as for an unknown account, so the lock and deactivation
+        # states are only revealed after a correct password. Wrong passwords
+        # against a locked or inactive account are not counted again.
+        try:
+            self.lockout_service.enforce_account_lockout(user)
+            state_error: Exception | None = None
+        except AccountLockedError as e:
+            state_error = e
+        if state_error is None and not user.is_active:
+            state_error = AccountInactiveError(
                 f"Account is not active: {user.id}",
                 context={"user_id": user.id},
             )
 
+        if state_error is not None:
+            if not self.password_service.verify_password(password, user.password_hash):
+                raise InvalidCredentialsError(
+                    f"Wrong password for a {type(state_error).__name__} account",
+                    context={"user_id": user.id},
+                ) from state_error
+            raise state_error
+
         # Verify password, handling failed-attempt tracking and lockout
-        self.lockout_service.verify_login_password(user, password)
+        verified_hash = user.password_hash
+        try:
+            self.lockout_service.verify_login_password(user, password)
+        except AccountLockedError as e:
+            # The failing attempt itself locked the account (audit trail keeps
+            # the reason); the caller still sees a plain credentials failure.
+            raise InvalidCredentialsError(
+                "Invalid password; account locked by this attempt",
+                context=e.context,
+            ) from e
+
+        # A reset may have committed while Argon2 verified the old password.
+        self.user_repo.lock_for_account_recovery(user.id)
+        self.db.refresh(user)
+        if user.password_hash != verified_hash:
+            raise InvalidCredentialsError("Password changed during login")
 
         # Reset failed login attempts. For 2FA-enabled accounts the counter is
         # shared with second-factor failures (FR-010), so a correct password
@@ -379,10 +426,6 @@ class AuthService:
             # until the second factor succeeds, so a password-only attacker
             # cannot make the victim's "last login" move.
             self.user_repo.update_last_login(user.id)
-
-        # Commit before generating tokens/challenge
-        self.db.commit()
-        self.db.refresh(user)
 
         # 2FA-enabled accounts get a short-lived challenge instead of tokens;
         # no session is created until the challenge is exchanged (FR-005).
@@ -472,9 +515,6 @@ class AuthService:
         # (deferred from login() for 2FA-enabled accounts).
         self.user_repo.reset_failed_login(user.id)
         self.user_repo.update_last_login(user.id)
-
-        self.db.commit()
-        self.db.refresh(user)
 
         result = self._generate_tokens_and_session(
             user,
@@ -596,6 +636,7 @@ class AuthService:
             "token_type": "Bearer",
             "expires_in": self.config.jwt_access_token_expire_seconds,
             "remaining_seconds": remaining_seconds,  # For cookie max_age
+            "password_change_required": user.must_change_password,
             "user": {
                 "id": user.id,
                 "username": user.username,
@@ -780,8 +821,8 @@ class AuthService:
         if not user:
             raise UserNotFoundError(f"User not found: {user_id}")
 
-        # Update email if provided and different
-        if email is not None and email != user.email:
+        email_changed = email is not None and email != user.email
+        if email_changed and email is not None:
             # Check uniqueness
             if self.user_repo.email_exists(email):
                 raise EmailAlreadyExistsError(f"Email '{email}' is already in use")
@@ -798,6 +839,10 @@ class AuthService:
         # Update timestamp
         user.updated_at = datetime.now(UTC)
         self.db.flush()
+        if email_changed:
+            # The user write locks the account before retiring links sent to
+            # its former address, in the same order as password recovery.
+            PasswordResetTokenRepository(self.db).invalidate_user_tokens(user.id)
         self.db.commit()
         self.db.refresh(user)
 
@@ -921,6 +966,8 @@ class AuthService:
         user_id: str,
         old_password: str,
         new_password: str,
+        *,
+        current_family_id: str | None = None,
     ) -> bool:
         """Change user password with verification.
 
@@ -928,6 +975,7 @@ class AuthService:
             user_id: User's UUID
             old_password: Current password for verification
             new_password: New password to set
+            current_family_id: Session family to preserve on a regular change
 
         Returns:
             True if password was changed successfully
@@ -941,7 +989,7 @@ class AuthService:
             - Old password must be verified
             - New password validated against policy
             - Password hash updated with timestamp
-            - All user sessions remain active (no forced logout)
+            - Other sessions are revoked, or all sessions for a temporary password
 
         Example:
             >>> auth_service.change_password(
@@ -958,12 +1006,18 @@ class AuthService:
                 context={"user_id": user_id},
             )
 
-        # Verify old password
-        if not self.password_service.verify_password(old_password, user.password_hash):
+        self.user_repo.lock_for_account_recovery(user_id)
+        self.db.refresh(user)
+        temporary = user.must_change_password
+
+        self.lockout_service.enforce_account_lockout(user)
+        try:
+            self.lockout_service.verify_login_password(user, old_password)
+        except InvalidCredentialsError as e:
             raise InvalidCredentialsError(
                 "Current password is incorrect",
-                context={"user_id": user_id},
-            )
+                context=e.context,
+            ) from e
 
         # Validate new password policy
         is_valid, errors = self.password_service.validate_password_policy(new_password)
@@ -973,9 +1027,22 @@ class AuthService:
                 errors=errors,
             )
 
+        if user.must_change_password and old_password == new_password:
+            raise PasswordPolicyError(
+                "Choose a password different from the temporary password.",
+                errors=["Choose a password different from the temporary password."],
+            )
+
         # Hash and update password
         new_password_hash = self.password_service.hash_password(new_password)
         self.user_repo.update_password_hash(user_id, new_password_hash)
+        if temporary or current_family_id is None:
+            self.session_repo.revoke_all_user_sessions(user_id)
+        else:
+            self.session_repo.revoke_all_user_sessions(
+                user_id, except_family_id=current_family_id
+            )
+        TotpRepository(self.db).delete_user_login_challenges(user_id)
         self.db.commit()
 
         return True
@@ -1110,6 +1177,7 @@ class AuthService:
             device_info=user_agent,
             ip_address=ip_address,
         )
+        password_change_required = user.must_change_password
         self.db.commit()
 
         # Fixed: Include all required UserResponse fields to prevent Pydantic validation error
@@ -1118,6 +1186,7 @@ class AuthService:
             "refresh_token": refresh_token,
             "token_type": "Bearer",
             "expires_in": self.config.jwt_access_token_expire_seconds,
+            "password_change_required": password_change_required,
             "user": {
                 "id": user.id,
                 "username": user.username,

@@ -22,3 +22,6 @@ test-results/
 # Agent skills under .claude/skills/. .claude is ignored by .gitignore on main (so Prettier
 # skipped it); the skills are now tracked, so exclude them explicitly to keep that behaviour.
 .claude/skills/
+
+# Upstream API documentation bundles
+src/web/static/vendor/api-docs/

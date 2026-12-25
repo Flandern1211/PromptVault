@@ -10,9 +10,43 @@
  * light), including the pressed state and the tooltip.
  */
 
-import { tUnsafe } from '@/utils/i18n';
+import { reportError } from '@/telemetry';
+import { apiPatch } from '@/utils/api';
+import { t, tUnsafe } from '@/utils/i18n';
+import { showNotification } from '@/utils/notifications';
 
 type ThemeName = 'light' | 'dark';
+
+let queuedTheme: ThemeName | null = null;
+let themeSaveActive = false;
+
+async function flushAccountThemeSaves(): Promise<void> {
+  themeSaveActive = true;
+  try {
+    while (queuedTheme !== null) {
+      const theme = queuedTheme;
+      queuedTheme = null;
+      try {
+        await apiPatch('/api/auth/me', { theme });
+      } catch (error) {
+        reportError('theme-toggle', 'saveTheme', error);
+        // Only surface the error when no newer toggle is waiting to be saved.
+        if (queuedTheme === null) {
+          showNotification(t('messages.error') || 'Could not save theme', 'error');
+        }
+      }
+    }
+  } finally {
+    themeSaveActive = false;
+  }
+}
+
+function queueAccountThemeSave(theme: ThemeName): void {
+  queuedTheme = theme;
+  if (!themeSaveActive) {
+    void flushAccountThemeSaves();
+  }
+}
 
 function currentTheme(): ThemeName {
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
@@ -37,8 +71,14 @@ export function syncThemeToggle(): void {
 }
 
 function toggleTheme(): void {
-  window.setPromptVaultTheme?.(currentTheme() === 'dark' ? 'light' : 'dark');
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  window.setPromptVaultTheme?.(next);
   syncThemeToggle();
+  if (window.__AUTH_ENABLED__ === true) {
+    // Keep the saved account preference (and theme cookie) in sync so the
+    // next page render and later sign-ins use this choice too.
+    queueAccountThemeSave(next);
+  }
 }
 
 /**

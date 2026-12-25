@@ -40,9 +40,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from src.db.models.prompt import Prompt
+from src.db.models.undo_operation import UndoOperation
 from src.db.models.user import User
 from src.db.models.user_session import UserSession
 from src.db.repositories.user_repository import UserRepository
+from src.services.undo_service import UndoService
 
 # ============================================================================
 # FIXTURES
@@ -200,6 +203,7 @@ def admin_auth_headers(admin_user: dict[str, Any]) -> dict[str, str]:
     # Generate access token for admin user
     access_token = jwt_service.generate_access_token(
         user_id=admin_user["id"],
+        family_id="test-family",
         username=admin_user["username"],
         email=admin_user["email"],
         role=admin_user["role"],
@@ -276,6 +280,7 @@ def editor_auth_headers(editor_user: dict[str, Any]) -> dict[str, str]:
 
     access_token = jwt_service.generate_access_token(
         user_id=editor_user["id"],
+        family_id="editor-test-family",
         username=editor_user["username"],
         email=editor_user["email"],
         role=editor_user["role"],
@@ -352,6 +357,7 @@ def viewer_auth_headers(viewer_user: dict[str, Any]) -> dict[str, str]:
 
     access_token = jwt_service.generate_access_token(
         user_id=viewer_user["id"],
+        family_id="viewer-test-family",
         username=viewer_user["username"],
         email=viewer_user["email"],
         role=viewer_user["role"],
@@ -496,9 +502,102 @@ def user_with_sessions(test_db_session_admin: Session) -> dict[str, Any]:
     }
 
 
+@pytest.mark.parametrize("case_variant", [False, True])
+def test_create_user_rejects_duplicate_username(
+    admin_client: TestClient,
+    admin_auth_headers: dict[str, str],
+    regular_user: dict[str, Any],
+    case_variant: bool,
+):
+    username = regular_user["username"]
+    if case_variant:
+        username = username.swapcase()
+    response = admin_client.post(
+        "/api/admin/users",
+        headers=admin_auth_headers,
+        json={
+            "username": username,
+            "email": "different@example.com",
+            "password": "SecureP@ssw0rd123",
+            "confirm_password": "SecureP@ssw0rd123",
+            "role": "viewer",
+        },
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == f"Username '{username}' already exists"
+
+
 # ============================================================================
 # TESTS: GET /api/admin/users - List Users
 # ============================================================================
+
+
+def test_admin_user_lifecycle_audit_events(
+    admin_client, admin_auth_headers, admin_user, monkeypatch
+):
+    from unittest.mock import Mock, call
+
+    from src.services.logging_service import logging_service
+
+    audit = Mock()
+    monkeypatch.setattr(logging_service, "log_audit_event", audit)
+    password = "AuditP@ssw0rd123"
+    response = admin_client.post(
+        "/api/admin/users",
+        headers=admin_auth_headers,
+        json={
+            "username": "auditeduser",
+            "email": "audited@example.com",
+            "password": password,
+            "confirm_password": password,
+            "role": "admin",
+        },
+    )
+    assert response.status_code == 201
+    user_id = response.json()["id"]
+    url = f"/api/admin/users/{user_id}"
+    target = {
+        "resource_type": "user",
+        "resource_id": user_id,
+        "actor": admin_user["id"],
+    }
+
+    for _ in range(2):
+        response = admin_client.put(
+            url, headers=admin_auth_headers, json={"role": "viewer"}
+        )
+        assert response.status_code == 200
+    assert admin_client.delete(url, headers=admin_auth_headers).status_code == 200
+    assert (
+        admin_client.delete(
+            f"{url}?hard_delete=true", headers=admin_auth_headers
+        ).status_code
+        == 200
+    )
+    assert admin_client.delete(url, headers=admin_auth_headers).status_code == 404
+
+    assert audit.call_args_list == [
+        call(
+            action="user.create",
+            **target,
+            role="admin",
+            is_active=True,
+            email_verified=False,
+        ),
+        call(
+            action="user.update",
+            **target,
+            changes={"role": {"old": "admin", "new": "viewer"}},
+        ),
+        call(
+            action="user.deactivate",
+            **target,
+            sessions_revoked=0,
+            changes={"is_active": {"old": True, "new": False}},
+        ),
+        call(action="user.delete", **target, sessions_revoked=0),
+    ]
 
 
 class TestListUsers:
@@ -874,6 +973,26 @@ class TestUpdateUser:
         assert data["is_active"] is True
         assert data["email_verified"] is True
 
+    @pytest.mark.parametrize("role", ["viewer", "editor"])
+    def test_update_user_self_demote_prevention(
+        self,
+        admin_client: TestClient,
+        admin_auth_headers: dict[str, str],
+        admin_user: dict[str, Any],
+        role: str,
+    ):
+        url = f"/api/admin/users/{admin_user['id']}"
+        response = admin_client.put(
+            url, headers=admin_auth_headers, json={"role": role}
+        )
+
+        assert response.status_code == 400
+        assert response.json()["detail"] == "You cannot demote your own account"
+
+        response = admin_client.get(url, headers=admin_auth_headers)
+        assert response.status_code == 200
+        assert response.json()["role"] == "admin"
+
     def test_update_user_self_deactivate_prevention(
         self,
         admin_client: TestClient,
@@ -930,14 +1049,17 @@ class TestDeleteUser:
     """Test DELETE /api/admin/users/{user_id} endpoint."""
 
     @pytest.mark.parametrize("hard_delete", ["true", "false"])
+    @pytest.mark.parametrize("username", ["system", "system_admin"])
     def test_cannot_delete_system_account(
         self,
         admin_client: TestClient,
         admin_auth_headers: dict[str, str],
         test_db_session_admin: Session,
         hard_delete: str,
+        username: str,
     ):
         system_user = UserRepository(test_db_session_admin).get_or_create_default_user()
+        system_user.username = username
         test_db_session_admin.commit()
 
         response = admin_client.delete(
@@ -982,6 +1104,59 @@ class TestDeleteUser:
         data = response.json()
 
         assert "permanently deleted" in data["message"].lower()
+
+    @pytest.mark.usefixtures("enforce_sqlite_foreign_keys")
+    def test_hard_delete_user_removes_undo_history(
+        self,
+        admin_client: TestClient,
+        admin_auth_headers: dict[str, str],
+        regular_user: dict[str, Any],
+        test_db_session_admin: Session,
+    ):
+        user_id = regular_user["id"]
+        undo = UndoService(test_db_session_admin)
+        for entity_type in ("tag", "category"):
+            undo.push(user_id, entity_type, "delete", {"name": "Example"})
+        test_db_session_admin.commit()
+
+        response = admin_client.delete(
+            f"/api/admin/users/{user_id}?hard_delete=true",
+            headers=admin_auth_headers,
+        )
+        assert response.status_code == 200
+        assert (
+            test_db_session_admin.query(UndoOperation)
+            .filter_by(user_id=user_id)
+            .count()
+            == 0
+        )
+
+    @pytest.mark.usefixtures("enforce_sqlite_foreign_keys")
+    def test_hard_delete_user_preserves_their_prompt_as_ownerless(
+        self,
+        admin_client: TestClient,
+        admin_auth_headers: dict[str, str],
+        regular_user: dict[str, Any],
+        test_db_session_admin: Session,
+    ):
+        user_id = regular_user["id"]
+        prompt = Prompt(title="Example", prompt="Preserve me", user_id=user_id)
+        test_db_session_admin.add(prompt)
+        test_db_session_admin.flush()
+        prompt_id = prompt.id
+        test_db_session_admin.commit()
+
+        response = admin_client.delete(
+            f"/api/admin/users/{user_id}?hard_delete=true",
+            headers=admin_auth_headers,
+        )
+        assert response.status_code == 200
+        preserved = admin_client.get(
+            f"/api/prompts/{prompt_id}", headers=admin_auth_headers
+        )
+        assert preserved.status_code == 200
+        assert preserved.json()["user_id"] is None
+        assert preserved.json()["prompt"] == "Preserve me"
 
     def test_delete_user_self_prevention(
         self,
@@ -1352,9 +1527,8 @@ class TestRBACCoverage:
             elif method == "DELETE":
                 response = admin_client.delete(endpoint, headers=viewer_auth_headers)
 
-            assert (
-                response.status_code == 403
-            ), f"{method} {endpoint} should return 403 for viewer"
+            message = f"{method} {endpoint} should return 403 for viewer"
+            assert response.status_code == 403, message
 
     def test_editor_cannot_access_admin_endpoints(
         self,
@@ -1384,9 +1558,8 @@ class TestRBACCoverage:
             elif method == "DELETE":
                 response = admin_client.delete(endpoint, headers=editor_auth_headers)
 
-            assert (
-                response.status_code == 403
-            ), f"{method} {endpoint} should return 403 for editor"
+            message = f"{method} {endpoint} should return 403 for editor"
+            assert response.status_code == 403, message
 
     def test_all_endpoints_require_authentication(
         self,
@@ -1412,9 +1585,8 @@ class TestRBACCoverage:
             elif method == "DELETE":
                 response = admin_client.delete(endpoint)
 
-            assert (
-                response.status_code == 401
-            ), f"{method} {endpoint} should return 401 without token"
+            message = f"{method} {endpoint} should return 401 without token"
+            assert response.status_code == 401, message
 
 
 # ============================================================================

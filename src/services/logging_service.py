@@ -68,13 +68,22 @@ class JsonLogFormatter(logging.Formatter):
         Returns:
             str: JSON-encoded log line.
         """
+        omit_context = getattr(record, "_omit_request_context", False)
         payload: dict[str, str | None] = {
             "timestamp": _utc_timestamp(),
             "level": record.levelname.lower(),
             "logger": record.name,
             "message": record.getMessage(),
-            "request_id": getattr(record, "request_id", None) or REQUEST_ID_VAR.get(),
-            "actor": getattr(record, "actor", None) or ACTOR_VAR.get(),
+            "request_id": (
+                None
+                if omit_context
+                else (getattr(record, "request_id", None) or REQUEST_ID_VAR.get())
+            ),
+            "actor": (
+                None
+                if omit_context
+                else (getattr(record, "actor", None) or ACTOR_VAR.get())
+            ),
         }
 
         for field in self.COMMON_FIELDS:
@@ -133,6 +142,8 @@ class ConsoleFormatter(logging.Formatter):
         """
         request_id = getattr(record, "request_id", None) or REQUEST_ID_VAR.get()
         actor = getattr(record, "actor", None) or ACTOR_VAR.get()
+        if getattr(record, "_omit_request_context", False):
+            request_id = actor = None
         extras = []
         if request_id:
             extras.append(f"req={request_id}")

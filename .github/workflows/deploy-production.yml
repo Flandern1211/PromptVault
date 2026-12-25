@@ -25,7 +25,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/deploy/production'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     environment: production
     permissions:
       contents: read
@@ -107,6 +107,9 @@ jobs:
           PUBLIC_HEALTH_URL: http://43.142.161.220:7872/api/health
           # Host port published by Compose's web service; shell env overrides .env.
           PROMPTVAULT_HOST_PORT: '7872'
+          PULL_ATTEMPTS: '3'
+          PULL_ATTEMPT_TIMEOUT_SECONDS: '600'
+          PULL_RETRY_DELAY_SECONDS: '5'
         run: |
           set -Eeuo pipefail
           host=$(cat ~/.ssh/prod_host)
@@ -136,14 +139,15 @@ jobs:
           [[ "$uploaded" == "true" ]] || { echo "::error::SCP upload failed after 3 attempts."; exit 1; }
           if [[ "$DEPLOY_MODE" == "rollback" ]]; then
             ssh "${ssh_options[@]}" "${user}@${host}" \
-              "cd '$path' && PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' PROMPTVAULT_HOST_PORT='$PROMPTVAULT_HOST_PORT' bash scripts/deploy_production.sh rollback"
+              "cd '$path' && PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' PROMPTVAULT_HOST_PORT='$PROMPTVAULT_HOST_PORT' PULL_ATTEMPTS='$PULL_ATTEMPTS' PULL_ATTEMPT_TIMEOUT_SECONDS='$PULL_ATTEMPT_TIMEOUT_SECONDS' PULL_RETRY_DELAY_SECONDS='$PULL_RETRY_DELAY_SECONDS' bash scripts/deploy_production.sh rollback"
           else
             ssh "${ssh_options[@]}" "${user}@${host}" \
-              "mkdir -p '$path' && cd '$path' && PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' PROMPTVAULT_HOST_PORT='$PROMPTVAULT_HOST_PORT' bash -s -- deploy '$image' '$IMAGE_TAG' '$archive'" \
+              "mkdir -p '$path' && cd '$path' && PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' PROMPTVAULT_HOST_PORT='$PROMPTVAULT_HOST_PORT' PULL_ATTEMPTS='$PULL_ATTEMPTS' PULL_ATTEMPT_TIMEOUT_SECONDS='$PULL_ATTEMPT_TIMEOUT_SECONDS' PULL_RETRY_DELAY_SECONDS='$PULL_RETRY_DELAY_SECONDS' bash -s -- deploy '$image' '$IMAGE_TAG' '$archive'" \
               < scripts/deploy_production.sh
           fi
 
       - name: Check public health endpoint
+        if: always()
         run: |
           set -Eeuo pipefail
           curl --fail --silent --show-error --retry 30 --retry-delay 6 --retry-all-errors --max-time 10 \

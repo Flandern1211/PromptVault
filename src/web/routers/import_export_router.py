@@ -26,7 +26,9 @@ runtime are honored.
 
 import json
 import os
+from asyncio import to_thread
 from datetime import datetime
+from typing import cast
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
@@ -38,10 +40,12 @@ from src.db.repositories.sharing_repository import SharingRepository
 from src.db.session import get_db_session
 from src.services.exceptions import ImportExportError
 from src.services.logging_service import logging_service
+from src.services.prompt_import_export_service import ImportRowLimitExceeded
 from src.web.dependencies.auth import get_user_or_bypass
 from src.web.middleware.rate_limit import expensive_limit, limiter
 from src.web.models import ExportFormat, ExportRequest, ImportMode, ImportRequest
 from src.web.routers.prompts_shared import prompt_visibility_scope
+from src.web.utils.validation import validation_error_details
 from src.web.validators import (
     create_secure_temp_file,
     get_file_extension_from_format,
@@ -52,6 +56,16 @@ from src.web.validators import (
 router = APIRouter(tags=["Legacy"])
 
 SKILLS_EXCLUDED_HEADER = "X-Skills-Excluded"
+
+MAX_IMPORT_ROWS = 1000
+
+INVALID_IMPORT_FILE_MESSAGE = (
+    "The file is not a valid JSON, CSV or Markdown import file."
+)
+
+
+class InvalidImportFileError(Exception):
+    """The uploaded file cannot be read as a prompt import."""
 
 
 def _count_skills(visible_to_user_id: str | None) -> int:
@@ -83,25 +97,48 @@ def _parse_import_file(temp_file_path: str, filename: str) -> list[dict]:
 
     filename = filename.lower()
     if filename.endswith(".csv"):
-        return import_export_service.import_from_csv(temp_file_path)
+        return import_export_service.import_from_csv(
+            temp_file_path, max_rows=MAX_IMPORT_ROWS
+        )
     if filename.endswith((".md", ".markdown")):
-        return import_export_service.import_from_markdown(temp_file_path)
+        return import_export_service.import_from_markdown(
+            temp_file_path, max_rows=MAX_IMPORT_ROWS
+        )
     if filename.endswith(".json"):
-        imported_prompts: list[dict] = []
+        return _parse_json_prompts(temp_file_path)
+    return []
+
+
+def _parse_json_prompts(temp_file_path: str) -> list[dict]:
+    """Read a JSON import file, raising ``InvalidImportFileError`` if it is malformed."""
+    try:
         with open(temp_file_path, encoding="utf-8") as f:
             data = json.load(f)
-            if "prompts" in data:
-                for _, prompt_info in data["prompts"].items():
-                    imported_prompts.append(prompt_info["data"])
-            else:
-                if isinstance(data, list):
-                    imported_prompts = data
-                elif isinstance(data, dict):
-                    imported_prompts = [data]
-                else:
-                    raise ValueError("Invalid JSON format: expected array or object")
-        return imported_prompts
-    return []
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise InvalidImportFileError from exc
+
+    if isinstance(data, dict) and "prompts" in data:
+        envelope = data["prompts"]
+        if not isinstance(envelope, dict):
+            raise InvalidImportFileError
+        if len(envelope) > MAX_IMPORT_ROWS:
+            raise ImportRowLimitExceeded
+        records = [
+            info.get("data") if isinstance(info, dict) else None
+            for info in envelope.values()
+        ]
+    elif isinstance(data, list):
+        records = data
+    elif isinstance(data, dict):
+        records = [data]
+    else:
+        raise InvalidImportFileError
+
+    if len(records) > MAX_IMPORT_ROWS:
+        raise ImportRowLimitExceeded
+    if not all(isinstance(record, dict) for record in records):
+        raise InvalidImportFileError
+    return cast(list[dict], records)
 
 
 def _filter_valid_prompts(imported_prompts: list[dict]) -> list[dict]:
@@ -157,7 +194,7 @@ async def export_prompts(
         )
 
         scope = prompt_visibility_scope(user)
-        prompts = data_service.load_prompts(scope)  # prompts only: skills are excluded
+        prompts = data_service.load_prompts(scope, for_export=True)
         skills_excluded = _count_skills(scope)
         if validated_data.include_favorites:
             prompts = {
@@ -226,7 +263,10 @@ async def export_prompts(
         )
         return JSONResponse(
             status_code=422,
-            content={"error": "Validation failed", "details": e.errors()},
+            content={
+                "error": "Validation failed",
+                "details": validation_error_details(e),
+            },
         )
     except Exception as e:
         if temp_file and os.path.exists(temp_file):
@@ -248,11 +288,11 @@ async def import_prompts(
     """Import prompts from uploaded file with comprehensive security validation."""
     record_validation_event = _app().record_validation_event
 
-    temp_file_path = None
     try:
-        validated_params = ImportRequest(
-            mode=ImportMode(mode.lower()),
-            validate_data=validate_data,
+        # An unknown mode raises ValidationError (422) here, before the role
+        # check and before the upload is read.
+        validated_params = ImportRequest.model_validate(
+            {"mode": mode, "validate_data": validate_data}
         )
 
         # user is None only when authentication is disabled
@@ -278,15 +318,77 @@ async def import_prompts(
                 content={"error": error_message},
             )
 
-        # validate_upload_file() above already rejects a missing filename.
+        # Upload validation guarantees a filename.
         assert file.filename is not None
-        temp_file_path = create_secure_temp_file(file.filename)
+        return await to_thread(
+            _process_import,
+            await file.read(),
+            file.filename,
+            validated_params,
+            user.id if user else None,
+            prompt_visibility_scope(user),
+        )
 
-        content = await file.read()
+    except ValidationError as e:
+        record_validation_event(
+            endpoint="/api/import",
+            success=False,
+            errors=[err.get("msg", "") for err in e.errors()],
+        )
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": "Validation failed",
+                "details": validation_error_details(e),
+            },
+        )
+    except Exception as e:
+        return JSONResponse(
+            status_code=500, content={"error": f"Import failed: {str(e)}"}
+        )
+
+
+def _process_import(
+    content: bytes,
+    filename: str,
+    validated_params: ImportRequest,
+    user_id: str | None,
+    visible_to_user_id: str | None,
+) -> JSONResponse:
+    record_validation_event = _app().record_validation_event
+    temp_file_path = None
+    try:
+        temp_file_path = create_secure_temp_file(filename)
+
         with open(temp_file_path, "wb") as buffer:
             buffer.write(content)
 
-        imported_prompts = _parse_import_file(temp_file_path, file.filename)
+        try:
+            imported_prompts = _parse_import_file(temp_file_path, filename)
+        except ImportRowLimitExceeded:
+            message = (
+                f"The import exceeds the limit of {MAX_IMPORT_ROWS:,} rows per file."
+            )
+            record_validation_event(
+                endpoint="/api/import", success=False, errors=[message]
+            )
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "error": message,
+                    "code": "import_row_limit_exceeded",
+                    "max_rows": MAX_IMPORT_ROWS,
+                },
+            )
+        except InvalidImportFileError:
+            record_validation_event(
+                endpoint="/api/import",
+                success=False,
+                errors=[INVALID_IMPORT_FILE_MESSAGE],
+            )
+            return JSONResponse(
+                status_code=400, content={"error": INVALID_IMPORT_FILE_MESSAGE}
+            )
 
         if validated_params.validate_data:
             imported_prompts = _filter_valid_prompts(imported_prompts)
@@ -298,8 +400,8 @@ async def import_prompts(
                 validated_params.mode,
                 web_app.data_service,
                 web_app.backup_service,
-                user_id=user.id if user else None,
-                visible_to_user_id=prompt_visibility_scope(user),
+                user_id=user_id,
+                visible_to_user_id=visible_to_user_id,
             )
         except ImportExportError as exc:
             record_validation_event(
@@ -331,20 +433,6 @@ async def import_prompts(
             }
         )
 
-    except ValidationError as e:
-        record_validation_event(
-            endpoint="/api/import",
-            success=False,
-            errors=[err.get("msg", "") for err in e.errors()],
-        )
-        return JSONResponse(
-            status_code=422,
-            content={"error": "Validation failed", "details": e.errors()},
-        )
-    except Exception as e:
-        return JSONResponse(
-            status_code=500, content={"error": f"Import failed: {str(e)}"}
-        )
     finally:
         if temp_file_path and os.path.exists(temp_file_path):
             os.remove(temp_file_path)

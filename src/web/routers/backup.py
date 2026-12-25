@@ -11,14 +11,17 @@ cloud storage, restore preview, monitoring, and audit operations.
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
 
 from src.db.models.user import User
-from src.web.dependencies.auth import get_admin_or_bypass, get_user_or_bypass
+from src.services.backup_audit_service import BackupAuditService
+from src.web.dependencies.auth import get_admin_or_bypass
 from src.web.middleware.rate_limit import bulk_limit, expensive_limit, limiter
 from src.web.models import BackupCompressRequest, BackupCreateRequest
+from src.web.utils.validation import validation_error_details
 
 router = APIRouter(tags=["backups"])
 
@@ -49,16 +52,16 @@ def _get_backup_service():
     return _backup_service
 
 
-@router.get("/api/backups", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backups", dependencies=[Depends(get_admin_or_bypass)])
 async def get_backups(
     tag: str | None = None,
     start_date: str | None = None,
     end_date: str | None = None,
     kind: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
 ):
-    """Get list of all backups with optional filters."""
+    """Get list of all backups with optional filters (limit 1-200, default 50)."""
     service = _get_backup_service()
     backups = service.list_backups()
 
@@ -132,7 +135,10 @@ async def create_manual_backup(
                 )
             return JSONResponse(
                 status_code=422,
-                content={"error": "Validation failed", "details": e.errors()},
+                content={
+                    "error": "Validation failed",
+                    "details": validation_error_details(e),
+                },
             )
         raise
 
@@ -315,12 +321,15 @@ async def compress_backups(
                 )
             return JSONResponse(
                 status_code=422,
-                content={"error": "Validation failed", "details": e.errors()},
+                content={
+                    "error": "Validation failed",
+                    "details": validation_error_details(e),
+                },
             )
         raise
 
 
-@router.get("/api/backups/stats", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backups/stats", dependencies=[Depends(get_admin_or_bypass)])
 async def get_backup_stats():
     """Get backup statistics."""
     service = _get_backup_service()
@@ -328,7 +337,49 @@ async def get_backup_stats():
     return stats
 
 
-@router.get("/api/backup-schedule", dependencies=[Depends(get_user_or_bypass)])
+def _get_backup_or_404(backup_id: str):
+    metadata = _get_backup_service().get_backup_info(backup_id)
+    if metadata is None:
+        raise HTTPException(status_code=404, detail="Backup not found")
+    return metadata
+
+
+@router.get("/api/backups/{backup_id}", dependencies=[Depends(get_admin_or_bypass)])
+def get_backup(backup_id: str):
+    """Get metadata for one backup."""
+    metadata = dict(_get_backup_or_404(backup_id))
+    metadata.pop("encryption_salt", None)
+    metadata.pop("encryption_nonce", None)
+    return metadata
+
+
+@router.get("/api/backups/{backup_id}/download", response_class=FileResponse)
+def download_backup(
+    backup_id: str,
+    current_user: User | None = Depends(get_admin_or_bypass),
+):
+    """Stream the stored backup file without transforming it."""
+    metadata = _get_backup_or_404(backup_id)
+    storage_path = metadata.get("storage_path")
+    if not storage_path or not Path(storage_path).is_file():
+        raise HTTPException(status_code=404, detail="Backup file not found")
+
+    path = Path(storage_path)
+    BackupAuditService().log(
+        operation="backup.download",
+        outcome="success",
+        backup_id=backup_id,
+        performed_by=current_user.username if current_user else "anonymous",
+    )
+    return FileResponse(
+        path,
+        filename=path.name,
+        media_type="application/octet-stream",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.get("/api/backup-schedule", dependencies=[Depends(get_admin_or_bypass)])
 async def get_backup_schedule():
     """Get current backup schedule configuration."""
     from src.services.backup_scheduler_service import BackupSchedulerService
@@ -423,7 +474,7 @@ async def update_backup_schedule(request: Request):
     return result
 
 
-@router.get("/api/backup-encryption", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backup-encryption", dependencies=[Depends(get_admin_or_bypass)])
 async def get_encryption_config():
     """Get encryption configuration (never returns passphrase)."""
     from src.services.backup_encryption_service import BackupEncryptionService
@@ -484,7 +535,7 @@ async def update_encryption_config(request: Request):
         return result
 
 
-@router.get("/api/backup-providers", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backup-providers", dependencies=[Depends(get_admin_or_bypass)])
 async def list_backup_providers():
     """List configured cloud storage providers."""
     from src.services.backup_cloud_service import BackupCloudService
@@ -569,25 +620,21 @@ async def test_backup_provider(provider_id: str):
         return service.test_connectivity(provider)
 
 
-@router.get("/api/backup-monitoring", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backup-monitoring", dependencies=[Depends(get_admin_or_bypass)])
 async def get_backup_monitoring():
     """Get backup monitoring dashboard statistics."""
-    from src.services.backup_audit_service import BackupAuditService
-
     service = BackupAuditService()
     return service.get_dashboard_stats()
 
 
-@router.get("/api/backup-audit-log", dependencies=[Depends(get_user_or_bypass)])
+@router.get("/api/backup-audit-log", dependencies=[Depends(get_admin_or_bypass)])
 async def get_backup_audit_log(
     operation: str | None = None,
     outcome: str | None = None,
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
 ):
-    """Get paginated backup audit log entries."""
-    from src.services.backup_audit_service import BackupAuditService
-
+    """Get paginated backup audit log entries (limit 1-200, default 50)."""
     service = BackupAuditService()
     return service.get_log(
         operation=operation, outcome=outcome, limit=limit, offset=offset

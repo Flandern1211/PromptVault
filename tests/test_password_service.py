@@ -127,6 +127,7 @@ class TestHashPassword:
         assert isinstance(hash_result, str)
         assert len(hash_result) > 0
 
+    @pytest.mark.real_argon2
     def test_hash_format_argon2id(self, password_service):
         """Test that hash uses Argon2id algorithm (PHC string format)."""
         password = "Test!Password123"
@@ -266,6 +267,23 @@ class TestVerifyPassword:
             password_service.verify_password("CASESENSITIVE123!", password_hash)
             is False
         )
+
+    def test_verify_dummy_password_runs_argon2_with_same_parameters(
+        self, password_service, auth_config
+    ):
+        """SEC-AUTH-010: the dummy check verifies against a real Argon2id hash."""
+        with patch.object(
+            password_service, "verify_password", wraps=password_service.verify_password
+        ) as verify:
+            assert password_service.verify_dummy_password("AnyPassword1!") is None
+
+        verify.assert_called_once()
+        supplied, dummy_hash = verify.call_args.args
+        assert supplied == "AnyPassword1!"
+        assert dummy_hash.startswith("$argon2id$")
+        assert password_service.needs_rehash(dummy_hash) is False
+        # Shared across instances: routers build a PasswordService per request.
+        assert PasswordService(auth_config)._get_dummy_hash() == dummy_hash
 
     def test_verify_empty_password_returns_false(self, password_service):
         """Test verification with empty password returns False."""
@@ -856,6 +874,7 @@ class TestEdgeCases:
         assert service._hasher is not None
         assert isinstance(service._hasher, PasswordHasher)
 
+    @pytest.mark.real_argon2
     def test_hasher_parameters(self, password_service):
         """Test that hasher uses correct OWASP parameters."""
         hasher = password_service._hasher

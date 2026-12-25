@@ -192,6 +192,37 @@ def test_auth_disabled_keeps_management_open(api, monkeypatch):
     assert _call(api, "post", "/api/categories").status_code == 201
 
 
+def test_category_counts_ignore_prompts_the_caller_cannot_see(api, editor, admin):
+    from src.db.models import Category, Prompt
+    from src.db.session import SessionLocal
+
+    with SessionLocal() as session:
+        category = Category(name="Counted")
+        session.add(category)
+        session.flush()
+        for owner in ("tax-editor-id", "tax-admin-id", "tax-admin-id"):
+            session.add(
+                Prompt(
+                    title="p",
+                    prompt="body",
+                    user_id=owner,
+                    category_id=category.id,
+                    favorite=False,
+                    legacy_public=False,
+                )
+            )
+        session.commit()
+
+    def count(headers):
+        items = api.client.get("/api/categories/manage", headers=headers).json()[
+            "items"
+        ]
+        return next(i["usage_count"] for i in items if i["name"] == "Counted")
+
+    assert count(editor) == 1
+    assert count(admin) == 3
+
+
 def test_tag_suggestions_do_not_read_an_invisible_prompt(api, viewer, editor):
     prompt_id = _seed_orphan("tax-editor-id", "private")
 

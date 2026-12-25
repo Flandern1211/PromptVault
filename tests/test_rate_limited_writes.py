@@ -34,6 +34,7 @@ def rate_limited_client(api_client_context, monkeypatch):
                 app.include_router(importlib.reload(module).router, prefix="/api")
             token = JWTService(auth_settings).generate_access_token(
                 user_id="api-test-user-id",
+                family_id="api-test-family",
                 username="apiuser",
                 email="api@example.com",
                 role="editor",

@@ -892,33 +892,52 @@ uvicorn src.web.app:app --host 0.0.0.0 --port 8003 --workers 4
 
 ### Optional Variables
 
-| Variable                | Description                                  | Default       |
-| ----------------------- | -------------------------------------------- | ------------- |
-| `DB_POOL_SIZE`          | Connection pool size (PostgreSQL only)       | `20`          |
-| `DB_POOL_TIMEOUT`       | Pool timeout in seconds                      | `30`          |
-| `DB_POOL_RECYCLE`       | Connection recycle time in seconds           | `3600`        |
-| `DB_ECHO`               | Enable SQL query logging                     | `false`       |
-| `ENVIRONMENT`           | Environment (development/testing/production) | `development` |
-| `LOG_LEVEL`             | Logging level                                | `INFO`        |
-| `AUDIT_LOG_LEVEL`       | Audit log level                              | `INFO`        |
-| `DATA_DIR`              | Data directory path                          | `./data`      |
-| `DISABLE_RATE_LIMITING` | Disable rate limiting (dev/test only)        | `false`       |
+| Variable                     | Description                                                    | Default                |
+| ---------------------------- | -------------------------------------------------------------- | ---------------------- |
+| `DB_POOL_SIZE`               | Connection pool size (PostgreSQL only)                         | `20`                   |
+| `DB_POOL_TIMEOUT`            | Pool timeout in seconds                                        | `30`                   |
+| `DB_POOL_RECYCLE`            | Connection recycle time in seconds                             | `3600`                 |
+| `DB_ECHO`                    | Enable SQL query logging                                       | `false`                |
+| `API_DOCS_ENABLED`           | Expose Swagger UI, ReDoc, and the OpenAPI schema               | Off in production      |
+| `ENVIRONMENT`                | Environment (development/testing/production)                   | `development`          |
+| `LOG_LEVEL`                  | Logging level                                                  | `INFO`                 |
+| `AUDIT_LOG_LEVEL`            | Audit log level                                                | `INFO`                 |
+| `DATA_DIR`                   | Data directory path                                            | `./data`               |
+| `BACKUP_STORAGE_QUOTA_BYTES` | Backup storage quota used by monitoring, which warns above 90% | `10737418240` (10 GiB) |
+| `DISABLE_RATE_LIMITING`      | Disable rate limiting (dev/test only)                          | `false`                |
+
+`DB_SLOW_QUERY_THRESHOLD_MS` defaults to `500` milliseconds. Set it to `0` to
+disable slow-query logging.
+
+Slow database executions emit a `db.query.slow` warning with `duration_ms`,
+`threshold_ms`, `operation` and `outcome`. Timing covers the cursor execution
+and treats a cursor batch as one operation. Logs omit SQL text, bound
+parameters and exception details. Endpoint metrics writes are excluded.
+
+### Anonymous Mode
+
+With `AUTH_ENABLED=false`, anyone who can reach the app can view private
+prompts, access backups and create backups without signing in. At startup,
+PromptVault logs a warning if the configured database contains any account
+other than the built-in system account, including inactive accounts. Startup
+continues. Keep `AUTH_ENABLED=true` when running against a multi-user database
+or a copy of one.
 
 ### Skill Package Limits
 
 Skills are imported from `.zip` archives. The archive is read in memory and its entries are never extracted to disk; file contents are stored in the database, so they are part of every backup. These limits protect the server from oversized or malicious archives:
 
-| Variable                      | Description                                               | Default            |
-| ----------------------------- | --------------------------------------------------------- | ------------------ |
-| `SKILL_MAX_UPLOAD_BYTES`      | Largest accepted `.zip` upload                            | `10485760` (10 MB) |
-| `SKILL_MAX_TOTAL_BYTES`       | Largest total unpacked size of one skill                  | `52428800` (50 MB) |
-| `SKILL_MAX_FILES`             | Largest number of files in one skill                      | `500`              |
-| `SKILL_MAX_DEPTH`             | Deepest folder nesting below the skill root               | `10`               |
-| `SKILL_MAX_FILE_BYTES`        | Largest single unpacked file                              | `10485760` (10 MB) |
-| `SKILL_MAX_COMPRESSION_RATIO` | Highest compression ratio accepted for an entry over 1 MB | `100`              |
-| `SKILL_TEXT_PREVIEW_BYTES`    | Largest text excerpt returned by the file viewer          | `1048576` (1 MB)   |
-| `SKILL_MAX_SKILL_MD_BYTES`    | Largest accepted `SKILL.md`                               | `1048576` (1 MB)   |
-| `SKILL_MAX_VERSIONS`          | Most versions kept per skill (replace/restore refused at the cap) | `50`       |
+| Variable                      | Description                                                       | Default            |
+| ----------------------------- | ----------------------------------------------------------------- | ------------------ |
+| `SKILL_MAX_UPLOAD_BYTES`      | Largest accepted `.zip` upload                                    | `10485760` (10 MB) |
+| `SKILL_MAX_TOTAL_BYTES`       | Largest total unpacked size of one skill                          | `52428800` (50 MB) |
+| `SKILL_MAX_FILES`             | Largest number of files in one skill                              | `500`              |
+| `SKILL_MAX_DEPTH`             | Deepest folder nesting below the skill root                       | `10`               |
+| `SKILL_MAX_FILE_BYTES`        | Largest single unpacked file                                      | `10485760` (10 MB) |
+| `SKILL_MAX_COMPRESSION_RATIO` | Highest compression ratio accepted for an entry over 1 MB         | `100`              |
+| `SKILL_TEXT_PREVIEW_BYTES`    | Largest text excerpt returned by the file viewer                  | `1048576` (1 MB)   |
+| `SKILL_MAX_SKILL_MD_BYTES`    | Largest accepted `SKILL.md`                                       | `1048576` (1 MB)   |
+| `SKILL_MAX_VERSIONS`          | Most versions kept per skill (replace/restore refused at the cap) | `50`               |
 
 Raising the limits makes `pg_dump` and restore slower, because file contents are stored as `BYTEA`. If you serve PromptVault behind a reverse proxy, allow request bodies of at least `SKILL_MAX_UPLOAD_BYTES` plus 64 KB on `/api/skills/*`.
 
@@ -963,13 +982,13 @@ docker inspect promptvault-web --format '{{range .Config.Env}}{{println .}}{{end
 # Expected: DISABLE_RATE_LIMITING=false (or no output)
 ```
 
-### Production Environment File
+## Production Environment File
 
 Select a separate `.env.production` on every production command. Compose forwards the application settings from that file, including authentication, email, rate limits, and cloud backup credentials. Compose supplies the database and Redis URLs, data directory, and JWT key paths. Exported shell variables take precedence over the selected file.
 
 The host port published by the `web` service is controlled by `PROMPTVAULT_HOST_PORT` (Compose default `8001`; the production host uses `7872`, matching the public health endpoint). Set it in the shell or the selected environment file; shell environment variables override `--env-file` values.
 
-Create `.env.production` if it does not exist. Git already ignores it. Add the values below and preserve your existing production settings, including `POSTGRES_PASSWORD`. If you send password reset emails, set `APP_BASE_URL` to the public application URL.
+Create `.env.production` if it does not exist. Git already ignores it. Add the values below and preserve your existing production settings, including `POSTGRES_PASSWORD`. For password-reset email settings, see [Password recovery](#password-recovery).
 
 ```dotenv
 ENVIRONMENT=production
@@ -986,6 +1005,18 @@ docker-compose --env-file .env.production up -d
 Pass `--env-file .env.production` on **every** later `docker-compose` command (`up`, `build`, `ps`, `exec`), otherwise Compose goes back to `.env`. To avoid repeating it, run `export COMPOSE_ENV_FILES=.env.production` once in each terminal window you use for production (Docker Compose 2.24 or later): every `docker-compose` command in that window then uses the file. `docker-compose config` prints `POSTGRES_PASSWORD` in clear text, so do not paste its output anywhere.
 
 `ENVIRONMENT=production` can enforce stricter behavior than development (for example requirements around HTTPS and cookies). After switching, read `docker compose --env-file .env.production logs --tail=30 web` and fix anything it reports.
+
+### Live API documentation
+
+Production returns HTTP 404 for `/docs`, `/redoc`, and `/openapi.json` by
+default. Schema downloads and client generation jobs that fetch
+`/openapi.json` will receive the same 404. To restore access, add
+`API_DOCS_ENABLED=true` to `.env.production` and redeploy using the same
+Compose environment file.
+
+All three routes are anonymously accessible to anyone who can reach the
+instance when enabled. Development and testing enable them by default.
+Set `API_DOCS_ENABLED=false` to disable them in any environment.
 
 ### Changing the Database Password
 
@@ -1445,3 +1476,110 @@ Owner prerequisites (one-time, values live in GitHub settings — never in the r
 
 1. Create the private Docker Hub repository `promptvault` under the owner's Docker Hub account.
 2. In **Settings → Secrets and variables → Actions → Environment secrets** (production environment), add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token, not the account password).
+
+---
+
+## Password recovery
+
+Email password-reset links are disabled in this build. The application switch
+`PASSWORD_RESET_LINK_EMAILS_ENABLED` is `False`: the service never sends a
+password reset email containing a reset link, and the request endpoint
+`POST /api/auth/password-reset/request` does not create a reset token for email
+delivery. A token in a URL would reach web server access logs, browser navigation
+caching and scripts loaded on the reset page. Setting `PASSWORD_RESET_EMAIL_ENABLED=true`
+and SMTP values does not turn these emails on.
+
+Users can still find **Forgot password?** on the sign-in page and submit an
+address. Note that the page currently shows its generic confirmation message
+rather than the API's guidance text (a known UI limitation). The API response
+from `POST /api/auth/password-reset/request` is an account-neutral JSON message
+telling the caller to contact their administrator or support team.
+
+Password recovery in this build is handled by an administrator or a server
+operator running `scripts/recover_account.py` (see Offline password recovery
+below). The operator command sets a temporary password: the user signs in with
+it, opens `/profile` or `/auth/profile` to change it (other protected pages and
+APIs stay restricted until they do), and then signs in again with the new
+password because replacing a temporary password revokes all sessions.
+
+`PASSWORD_RESET_EMAIL_ENABLED=true` and the SMTP settings below only enable
+non-token recovery notices, such as emailing an account's verified address that
+an administrator reset its two-factor authentication. Those notices contain no
+reset link and no token.
+
+The SMTP settings used by those notices are:
+
+| Setting                                 | Value                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `PASSWORD_RESET_EMAIL_ENABLED`          | `true`                                                                                           |
+| `APP_BASE_URL`                          | The externally reachable HTTPS URL of this instance, such as `https://prompts.example.org`       |
+| `SMTP_HOST`                             | The relay hostname on its TLS certificate                                                        |
+| `SMTP_PORT`                             | Typically `587` for STARTTLS or `465` for implicit TLS                                           |
+| `SMTP_USE_TLS`                          | `true` for STARTTLS, `false` for implicit TLS. Both verify the relay's certificate.              |
+| `SMTP_USERNAME`, `SMTP_PASSWORD`        | Relay credentials. Leave both empty for a trusted relay that permits unauthenticated submission. |
+| `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` | Sender accepted by the relay and optional display name                                           |
+
+`APP_BASE_URL` must still be the externally reachable HTTPS URL of the instance
+whenever `PASSWORD_RESET_EMAIL_ENABLED=true`: startup fails with
+`Password reset email requires an HTTPS APP_BASE_URL` otherwise, even though the
+reset link emails themselves stay disabled. What link-email disablement leaves
+unused is the generation of reset link URLs and the reset token lifetime, not
+this startup validation.
+
+Recreate the service to apply the environment. Configure the relay for the
+declared sender. Delivery of non-token notices is one attempt with an SMTP socket
+timeout and never puts a credential in the message or URL. Disable request-body
+capture for the authentication endpoints in any reverse proxy, tracing service,
+or request logger.
+
+### Offline password recovery
+
+Run the command as an authorized server operator using the deployed app and its
+database configuration. In Compose, from the deployment directory:
+
+```bash
+docker compose exec web python -m scripts.recover_account reset-password USERNAME
+```
+
+For a native installation, run `python -m scripts.recover_account reset-password
+USERNAME` from the application directory with the deployed environment loaded.
+The command prompts twice with hidden input. Verify the account owner's identity
+and share a temporary password privately. The user must change it before
+accessing the app and then sign in again. If their role requires 2FA enrollment,
+sign-in guides them through enrollment after the password change. Use
+`--permanent` when recovering your own account, including the sole administrator.
+
+Operator password resets revoke existing sessions and invalidate earlier
+unused reset tokens. The account's enrolled second factor remains required, and
+operator resets record the account ID and operator process UID in the audit log.
+
+### Offline two-factor recovery
+
+An authorized server operator can reset 2FA for an existing account, including
+the sole administrator, using the deployed app and database configuration.
+For Compose, run this from the deployment directory:
+
+```bash
+docker compose exec web python -m scripts.recover_account reset-2fa USERNAME
+```
+
+For a native installation, run `python -m scripts.recover_account reset-2fa USERNAME`
+from the application directory with the deployed environment loaded.
+Verify the account owner's identity through an established channel and check
+the username before executing the command. The command applies the reset
+immediately. It works without a web session or SMTP.
+
+The reset revokes active sessions and access tokens and clears the TOTP
+credential, pending enrollment, recovery codes, and outstanding sign-in
+challenges. The audit log records `2fa.operator_reset`, the target account ID,
+and the operator process UID. A web reset records `2fa.admin_reset` with the
+acting administrator's account ID.
+
+The password and role policy still apply. In a role that requires 2FA, the
+user must confirm a new factor at the next sign-in, after any required change
+to a temporary password, before accessing the app. In an optional role the user
+can sign in with their password and enroll later.
+
+PromptVault attempts a notice to the verified account email when password-reset
+SMTP is enabled. If the command reports that the notice was unavailable, contact
+the account owner through an existing trusted channel.

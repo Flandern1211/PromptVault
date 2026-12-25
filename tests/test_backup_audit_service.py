@@ -42,6 +42,18 @@ class TestLog:
         result = audit_service.get_log()
         assert result["entries"][0]["backup_id"] == "backup-for-audit"
 
+    def test_audit_download_for_backup_without_database_row(self, audit_service):
+        audit_service.log(
+            operation="backup.download",
+            outcome="success",
+            backup_id="backup-sidecar-only",
+            performed_by="admin",
+        )
+
+        (entry,) = audit_service.get_log(operation="backup.download")["entries"]
+        assert entry["backup_id"] is None
+        assert entry["detail"] == {"backup_id": "backup-sidecar-only"}
+
     def test_log_with_detail(self, audit_service):
         audit_service.log(
             operation="backup.delete",
@@ -128,13 +140,21 @@ class TestGetLog:
         assert result["total"] == 1
 
     def test_entries_ordered_newest_first(self, audit_service, patched_db_session):
-        import time
+        from src.db.models.backup_audit_log import AuditLogEntry
 
-        audit_service.log(operation="op1", outcome="success")
-        time.sleep(1.1)
         audit_service.log(operation="op2", outcome="success")
-        time.sleep(1.1)
+        audit_service.log(operation="op1", outcome="success")
         audit_service.log(operation="op3", outcome="success")
+
+        # occurred_at has one-second resolution on SQLite; space the entries
+        # explicitly (inserted out of order) instead of sleeping between them.
+        base = datetime.now(UTC)
+        with patched_db_session() as session:
+            for offset, op in enumerate(["op1", "op2", "op3"]):
+                session.query(AuditLogEntry).filter_by(operation=op).update(
+                    {"occurred_at": base + timedelta(seconds=offset)}
+                )
+            session.commit()
 
         result = audit_service.get_log()
         ops = [e["operation"] for e in result["entries"]]
@@ -192,20 +212,24 @@ class TestGetDashboardStats:
         assert stats["last_backup_at"] is not None
         assert stats["last_backup_status"] == "success"
 
-    def test_dashboard_quota_warning(self, audit_service, patched_db_session):
+    def test_dashboard_quota_warning(
+        self, audit_service, patched_db_session, monkeypatch
+    ):
+        monkeypatch.setenv("BACKUP_STORAGE_QUOTA_BYTES", "1000")
         with patched_db_session() as session:
             backup = Backup(
                 id="backup-huge",
                 backup_type="sqlite_copy",
                 filename="huge.db",
                 storage_path="/tmp/huge.db",
-                size_bytes=10 * 1024 * 1024 * 1024,
+                size_bytes=901,
                 succeeded=True,
             )
             session.add(backup)
             session.commit()
 
         stats = audit_service.get_dashboard_stats()
+        assert stats["storage_quota_bytes"] == 1000
         assert stats["quota_warning"] is True
 
     def test_dashboard_mixed_success_rate(self, audit_service, patched_db_session):

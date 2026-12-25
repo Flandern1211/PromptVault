@@ -12,7 +12,10 @@ from typing import Any
 
 from src.db.config import db_settings
 from src.services.backup_dump_strategy import DumpStrategy, get_dump_strategy
-from src.services.backup_metadata_store import BackupMetadataStore
+from src.services.backup_metadata_store import (
+    BackupMetadataStore,
+    compute_file_checksum,
+)
 from src.services.exceptions import BackupError
 from src.services.logging_service import logging_service
 
@@ -34,6 +37,12 @@ class BackupCreationService:
         backup_kind: str = "full",
     ) -> str | None:
         from src.services.backup_audit_service import BackupAuditService
+
+        if backup_kind != "full":
+            raise ValueError(
+                f"Unsupported backup kind {backup_kind!r}: only 'full' backups "
+                "are created."
+            )
 
         audit_service = BackupAuditService()
         backup_path = None
@@ -59,6 +68,7 @@ class BackupCreationService:
                     staged_path, encrypt, passphrase, backup_id
                 )
                 backup_size = os.path.getsize(staged_path)
+                checksum = compute_file_checksum(staged_path)
                 self._install_artifact(staged_path, backup_path)
                 artifact_installed = True
 
@@ -91,6 +101,7 @@ class BackupCreationService:
                 encryption_salt=encryption_salt,
                 encryption_nonce=encryption_nonce,
                 backup_kind=backup_kind,
+                checksum=checksum,
             )
             self.metadata_store.write_metadata_file(metadata)
             artifact_published = True

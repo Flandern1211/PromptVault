@@ -8,4 +8,5 @@
 
 interface Window {
   setPromptVaultTheme?: (value: string) => void;
+  storePromptVaultTheme?: (value: string) => void;
 }

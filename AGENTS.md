@@ -26,6 +26,8 @@ make build        # production frontend build + Docker image
 
 Read [git-and-docker-safety.md](docs/agents/git-and-docker-safety.md) — branch/PR requirements and a real production-incident case around the root `docker-compose.yml`.
 
+Every PR with a user- or operator-facing change must update [the Unreleased changelog](docs/CHANGELOG.md#unreleased), including fixes to audit logging. Verify the entry in the PR diff before opening or marking the PR ready, and again before merging. See [the changelog check](docs/agents/workflow-and-pitfalls.md#changelog-check).
+
 For new or changed browser workflows, apply the [end-to-end coverage rules](docs/TESTING.md#maintaining-browser-coverage) in the same PR.
 
 ## Reference

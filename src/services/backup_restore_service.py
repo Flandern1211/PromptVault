@@ -15,6 +15,7 @@ from src.db.models import Backup
 from src.db.models.prompt import Prompt
 from src.db.session import get_db_session
 from src.services.backup_dump_strategy import PostgresDumpStrategy, SqliteDumpStrategy
+from src.services.backup_metadata_store import compute_file_checksum
 from src.services.exceptions import BackupError
 from src.services.logging_service import logging_service
 
@@ -43,6 +44,41 @@ class BackupRestoreService:
         # Bound to BackupCreationService.create_backup by the facade, so
         # pre-restore safety backups reuse the exact same creation path.
         self._create_backup_fn = create_backup_fn
+
+    def _verify_checksum(self, backup_id: str, backup_path: str) -> None:
+        """Refuse a backup file that no longer matches its recorded SHA-256.
+
+        The checksum covers the file as stored (before decompression or
+        decryption), the same bytes `POST /api/backups/{id}/verify` hashes. A
+        backup with no recorded checksum (made before checksums were stored and
+        never verified) is restored, with a warning, rather than locked out.
+        """
+        expected = self.metadata_store.get_checksum(backup_id)
+        if not expected:
+            logger.warning(
+                "Backup has no stored checksum; restoring without an integrity check",
+                extra={
+                    "event": "backup.restore.checksum_missing",
+                    "backup_id": backup_id,
+                },
+            )
+            return
+        if compute_file_checksum(backup_path) != expected:
+            raise BackupError(
+                "Backup checksum mismatch: the backup file was altered or is corrupt",
+                context={"backup_id": backup_id},
+                http_status=409,
+            )
+
+    @staticmethod
+    def _require_pre_restore_backup(backup_id: str, pre_restore_id: str | None) -> str:
+        """Abort unless the safety backup exists (INV-003)."""
+        if not pre_restore_id:
+            raise BackupError(
+                "Could not create the pre-restore backup; restore aborted",
+                context={"backup_id": backup_id},
+            )
+        return pre_restore_id
 
     def _decrypt_for_prepare(
         self,
@@ -118,6 +154,7 @@ class BackupRestoreService:
 
             backup_type = metadata.get("backup_type")
             backup_path = self._ensure_local_backup_file(backup_id, metadata)
+            self._verify_checksum(backup_id, backup_path)
 
             decompressed_path = _maybe_decompress(backup_path)
             if decompressed_path != backup_path:
@@ -142,15 +179,16 @@ class BackupRestoreService:
                     "Creating pre-restore backup",
                     extra={"event": "backup.restore.pre_backup"},
                 )
-                pre_restore_backup = self._create_backup_fn(
-                    f"pre_restore_{timestamp}",
-                    created_by=created_by,
+                self._require_pre_restore_backup(
+                    backup_id,
+                    self._create_backup_fn(
+                        f"pre_restore_{timestamp}",
+                        created_by=created_by,
+                    ),
                 )
-                if not pre_restore_backup:
-                    logger.warning(
-                        "Could not create pre-restore backup",
-                        extra={"event": "backup.restore.warning"},
-                    )
+                # The snapshot predates the rows of every backup taken after
+                # it, so the restore drops them from `backups`.
+                backup_rows = self.metadata_store.capture_backup_rows()
 
                 if backup_type == "pg_dump":
                     success = PostgresDumpStrategy().restore(backup_id, backup_path)
@@ -183,9 +221,20 @@ class BackupRestoreService:
                     resource_type="backup",
                     resource_id=backup_id,
                 )
-                # A snapshot predates the row for the backup itself. Restoring
-                # it can therefore remove the referenced row. Preserve the ID
-                # in the audit detail rather than violating the foreign key.
+                try:
+                    self.metadata_store.reregister_backup_rows(backup_rows)
+                except Exception as exc:
+                    # The restore already happened; do not report it as failed.
+                    logger.error(
+                        "Could not re-register backups after restore",
+                        extra={
+                            "event": "backup.restore.reregister_failure",
+                            "resource_id": backup_id,
+                        },
+                        exc_info=exc,
+                    )
+                # If re-registering failed, keep the ID in the audit detail
+                # rather than violating the foreign key.
                 with get_db_session() as session:
                     backup_exists = session.get(Backup, backup_id) is not None
                 audit_service.log(
@@ -257,12 +306,9 @@ class BackupRestoreService:
                     http_status=404,
                 )
 
-            pre_restore_id = self._create_backup_fn(
-                custom_name=f"pre_selective_restore_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}",
-                created_by=created_by,
-            )
-
             backup_path = self._ensure_local_backup_file(backup_id, metadata)
+            self._verify_checksum(backup_id, backup_path)
+
             is_encrypted = metadata.get("is_encrypted", False)
             working_path = _maybe_decompress(backup_path)
             decompressed = working_path != backup_path
@@ -291,12 +337,29 @@ class BackupRestoreService:
                     os.remove(working_path)
 
             backup_map = {p["id"]: p for p in backup_prompts}
+
+            # Reject unknown IDs before touching anything, so a request that
+            # cannot restore them never creates a pre-restore backup.
+            unknown_ids = [pid for pid in prompt_ids if pid not in backup_map]
+            if unknown_ids:
+                raise BackupError(
+                    "Prompt IDs not found in backup: "
+                    + ", ".join(str(pid) for pid in unknown_ids),
+                    context={"backup_id": backup_id, "unknown_ids": unknown_ids},
+                    http_status=404,
+                )
+
+            pre_restore_id = self._require_pre_restore_backup(
+                backup_id,
+                self._create_backup_fn(
+                    custom_name=f"pre_selective_restore_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}",
+                    created_by=created_by,
+                ),
+            )
             restored_count = 0
 
             with get_db_session() as session:
                 for pid in prompt_ids:
-                    if pid not in backup_map:
-                        continue
                     bp = backup_map[pid]
                     existing = session.query(Prompt).filter_by(id=pid).first()
                     if bp.get("item_type") == "skill" or (

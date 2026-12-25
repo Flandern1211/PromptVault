@@ -14,6 +14,11 @@ export default [
   {
     ignores: [
       'node_modules/**',
+      '.claude/**',
+      '.playwright-mcp/**',
+      'docs-portal/node_modules/**',
+      'docs-portal/build/**',
+      'docs-portal/.docusaurus/**',
       'dist/**',
       'src/web/static/vendor/**',
       '**/coverage/**',

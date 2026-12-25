@@ -18,6 +18,7 @@ from src.db.models.user import User
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.tag_repository import TagRepository
 from src.db.session import get_db
+from src.services.logging_service import logging_service
 from src.services.undo_service import UndoService
 from src.web.dependencies.auth import (
     get_editor_or_admin_or_bypass,
@@ -173,6 +174,12 @@ async def create_tag(
         parent_tag_id=payload.parent_tag_id,
     )
     db.commit()
+    logging_service.log_audit_event(
+        action="tag.create",
+        resource_type="tag",
+        resource_id=str(tag.id),
+        actor=user.username if user else "anonymous",
+    )
     db.refresh(tag)
     usage_count = tag_repo.count_usage(tag.id)
     return _tag_response(tag, usage_count)
@@ -228,6 +235,12 @@ async def update_tag(
                 )
     tag = tag_repo.update(tag_id, **updates)
     db.commit()
+    logging_service.log_audit_event(
+        action="tag.update",
+        resource_type="tag",
+        resource_id=str(tag_id),
+        actor=user.username if user else "anonymous",
+    )
     db.refresh(tag)
     usage_count = tag_repo.count_usage(tag_id)
     undo_service.push(
@@ -278,6 +291,12 @@ async def delete_tag(
 
     tag_repo.delete(tag_id)
     db.commit()
+    logging_service.log_audit_event(
+        action="tag.delete",
+        resource_type="tag",
+        resource_id=str(tag_id),
+        actor=user.username if user else "anonymous",
+    )
     undo_service.push(
         user_id=user.id if user else None,
         entity_type="tag",
@@ -345,6 +364,13 @@ async def merge_tags(
 
     merged = tag_repo.merge_tags_bulk(payload.source_ids, payload.target_id)
     db.commit()
+    logging_service.log_audit_event(
+        action="tag.merge",
+        resource_type="tag",
+        resource_id=str(payload.target_id),
+        actor=user.username if user else "anonymous",
+        affected_count=merged,
+    )
     if sources_payload:
         undo_service.push(
             user_id=user.id if user else None,
@@ -682,6 +708,13 @@ async def bulk_update_tags(
     prompt_repo.bulk_update_tags(prompts, tags_to_add, tags_to_remove)
 
     db.commit()
+    logging_service.log_audit_event(
+        action="tag.bulk_update",
+        resource_type="tag",
+        resource_id="none",
+        actor=user.username if user else "anonymous",
+        affected_count=len(prompts),
+    )
     return BulkActionResponse(success=True, affected=len(prompts))
 
 
@@ -801,4 +834,12 @@ async def import_tags(
         created += 1
 
     db.commit()
+    logging_service.log_audit_event(
+        action="tag.import",
+        resource_type="tag",
+        resource_id="none",
+        actor=user.username if user else "anonymous",
+        created_count=created,
+        updated_count=updated,
+    )
     return BulkActionResponse(success=True, affected=created + updated)
