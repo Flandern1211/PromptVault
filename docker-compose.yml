@@ -78,7 +78,7 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - '8001:8001'
+      - '${PROMPTVAULT_HOST_PORT:-8001}:8001'
     volumes:
       - ./data:/app/data:rw
       - ./assets:/app/assets:ro

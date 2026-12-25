@@ -88,6 +88,46 @@ class DeployWorkflowContractTest(unittest.TestCase):
                 with patch.object(check_deploy_workflow, "DEPLOY_SCRIPT", candidate):
                     check_deploy_workflow.main()
 
+    def test_rejects_hardcoded_compose_host_port(self) -> None:
+        compose = check_deploy_workflow.COMPOSE.read_text(encoding="utf-8")
+        regressed = compose.replace(
+            check_deploy_workflow.EXPECTED_HOST_PORT_BINDING, "'8001:8001'"
+        )
+        self.assertNotEqual(compose, regressed)
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "docker-compose.yml"
+            candidate.write_text(regressed, encoding="utf-8")
+            with patch.object(check_deploy_workflow, "COMPOSE", candidate):
+                with self.assertRaisesRegex(AssertionError, "PROMPTVAULT_HOST_PORT"):
+                    check_deploy_workflow.main()
+
+    def test_rejects_missing_remote_host_port_export(self) -> None:
+        workflow = check_deploy_workflow.WORKFLOW.read_text(encoding="utf-8")
+        regressed = workflow.replace(
+            check_deploy_workflow.EXPECTED_REMOTE_HOST_PORT + " ", ""
+        )
+        self.assertNotEqual(workflow, regressed)
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy-production.yml"
+            candidate.write_text(regressed, encoding="utf-8")
+            with patch.object(check_deploy_workflow, "WORKFLOW", candidate):
+                with self.assertRaisesRegex(AssertionError, "PROMPTVAULT_HOST_PORT"):
+                    check_deploy_workflow.main()
+
+    def test_rejects_wrong_production_host_port(self) -> None:
+        workflow = check_deploy_workflow.WORKFLOW.read_text(encoding="utf-8")
+        regressed = workflow.replace(
+            check_deploy_workflow.EXPECTED_WORKFLOW_HOST_PORT,
+            "PROMPTVAULT_HOST_PORT: '8001'",
+        )
+        self.assertNotEqual(workflow, regressed)
+        with tempfile.TemporaryDirectory() as directory:
+            candidate = Path(directory) / "deploy-production.yml"
+            candidate.write_text(regressed, encoding="utf-8")
+            with patch.object(check_deploy_workflow, "WORKFLOW", candidate):
+                with self.assertRaisesRegex(AssertionError, "public host port"):
+                    check_deploy_workflow.main()
+
 
 if __name__ == "__main__":
     unittest.main()

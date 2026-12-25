@@ -105,6 +105,8 @@ jobs:
       - name: Deploy with backup and automatic rollback
         env:
           PUBLIC_HEALTH_URL: http://43.142.161.220:7872/api/health
+          # Host port published by Compose's web service; shell env overrides .env.
+          PROMPTVAULT_HOST_PORT: '7872'
         run: |
           set -Eeuo pipefail
           host=$(cat ~/.ssh/prod_host)
@@ -134,10 +136,10 @@ jobs:
           [[ "$uploaded" == "true" ]] || { echo "::error::SCP upload failed after 3 attempts."; exit 1; }
           if [[ "$DEPLOY_MODE" == "rollback" ]]; then
             ssh "${ssh_options[@]}" "${user}@${host}" \
-              "cd '$path' && PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' bash scripts/deploy_production.sh rollback"
+              "cd '$path' && PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' PROMPTVAULT_HOST_PORT='$PROMPTVAULT_HOST_PORT' bash scripts/deploy_production.sh rollback"
           else
             ssh "${ssh_options[@]}" "${user}@${host}" \
-              "mkdir -p '$path' && cd '$path' && PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' bash -s -- deploy '$image' '$IMAGE_TAG' '$archive'" \
+              "mkdir -p '$path' && cd '$path' && PUBLIC_HEALTH_URL='$PUBLIC_HEALTH_URL' PROMPTVAULT_HOST_PORT='$PROMPTVAULT_HOST_PORT' bash -s -- deploy '$image' '$IMAGE_TAG' '$archive'" \
               < scripts/deploy_production.sh
           fi
 

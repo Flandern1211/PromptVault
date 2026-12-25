@@ -19,6 +19,11 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
   `./assets`, `./secrets/jwt`, and named volumes `postgres_data` and `redis_data`.
   The workflow never runs `docker compose down -v`, never deletes volumes, and
   never rebuilds images on the server.
+- The web container always listens on port `8001` inside the container. The
+  host port it publishes is controlled by `PROMPTVAULT_HOST_PORT` (Compose
+  default `8001`; production `7872`). The workflow exports
+  `PROMPTVAULT_HOST_PORT=7872` to both deploy and rollback; shell environment
+  variables take precedence over `--env-file .env` during Compose interpolation.
 
 See [BRANCHING.md](BRANCHING.md) before promoting a release.
 
@@ -81,6 +86,8 @@ After a successful workflow run:
   docker compose --env-file .env exec -T web curl -fsS http://localhost:8001/api/health
   docker compose --env-file .env logs --tail=100 web
   ```
+  From the host itself, `curl -fsS http://localhost:7872/api/health` should
+  succeed for production (`PROMPTVAULT_HOST_PORT=7872`).
 - Verify the hosted site loads, sign-in works, and existing prompts and version
   history are still present. Check available disk space in `data/backups`.
 - Download the run's `production-deploy-...` artifact and archive it with the
@@ -109,7 +116,7 @@ emergency image rollback, SSH to the server and use the saved previous release:
 
 ```bash
 cd /home/flandern/project/promptvault
-bash scripts/deploy_production.sh rollback
+PROMPTVAULT_HOST_PORT=7872 bash scripts/deploy_production.sh rollback
 ```
 
 This restores the previous image override and Compose file, then checks health.
@@ -118,7 +125,7 @@ missing, copy `.deploy/previous/docker-compose.yml` back and set the web image i
 `.deploy/release.yml` to `.deploy/previous/image`, then run:
 
 ```bash
-docker compose --env-file .env -f docker-compose.yml -f .deploy/release.yml up -d --no-build --wait web
+PROMPTVAULT_HOST_PORT=7872 docker compose --env-file .env -f docker-compose.yml -f .deploy/release.yml up -d --no-build --wait web
 docker compose --env-file .env exec -T web curl -fsS http://localhost:8001/api/health
 ```
 

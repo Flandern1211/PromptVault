@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Search treats punctuation inside a word as a word boundary, so `code-review` finds "code review" instead of "codereview" (#242).
 
+- Production deploys publish the web service on host port `7872` again: `docker-compose.yml` now binds `${PROMPTVAULT_HOST_PORT:-8001}:8001` (the `8001` default is unchanged for local use), and the deploy workflow exports `PROMPTVAULT_HOST_PORT=7872` for both deploy and rollback so the shell environment overrides `.env` during Compose interpolation.
+
 ### Security
 
 - Single-prompt write requests return the same `404` for a private prompt the caller cannot see and for an unknown prompt ID (#249).

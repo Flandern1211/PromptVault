@@ -12,14 +12,19 @@ WORKFLOW = (
     / "deploy-production.yml"
 )
 DEPLOY_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "deploy_production.sh"
+COMPOSE = Path(__file__).resolve().parents[1] / "docker-compose.yml"
 EXPECTED_NORMALIZATION = 'echo "IMAGE_REPOSITORY=docker.io/${DOCKERHUB_USERNAME,,}/promptvault" >> "$GITHUB_ENV"'
 EXPECTED_BUILD_TAG = "${{ env.IMAGE_REPOSITORY }}:${{ env.IMAGE_TAG }}"
 EXPECTED_REMOTE_IMAGE = 'image="${IMAGE_REPOSITORY}:${IMAGE_TAG}"'
+EXPECTED_HOST_PORT_BINDING = "'${PROMPTVAULT_HOST_PORT:-8001}:8001'"
+EXPECTED_WORKFLOW_HOST_PORT = "PROMPTVAULT_HOST_PORT: '7872'"
+EXPECTED_REMOTE_HOST_PORT = "PROMPTVAULT_HOST_PORT='$PROMPTVAULT_HOST_PORT'"
 
 
 def main() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
     script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
+    compose = COMPOSE.read_text(encoding="utf-8")
     assert EXPECTED_NORMALIZATION in workflow, (
         "Production workflow must normalize the Docker Hub image path to lowercase before build"
     )
@@ -64,7 +69,16 @@ def main() -> None:
         "Production deploy must retain manual deploy/rollback mode handling"
     )
     assert "MUTATED" in script and 'if [[ "$MUTATED" != "true" ]]; then' in script
+    assert EXPECTED_HOST_PORT_BINDING in compose, (
+        "Compose must publish web through PROMPTVAULT_HOST_PORT (default 8001)"
+    )
     assert "PUBLIC_HEALTH_URL: http://43.142.161.220:7872/api/health" in workflow
+    assert EXPECTED_WORKFLOW_HOST_PORT in workflow, (
+        "Production workflow must set the public host port (7872) for Compose"
+    )
+    assert workflow.count(EXPECTED_REMOTE_HOST_PORT) == 2, (
+        "Both deploy and rollback SSH commands must export PROMPTVAULT_HOST_PORT"
+    )
     assert "--exclude='./data/backups/pre-deploy-*'" in script
     assert "public_health_check" in script
 

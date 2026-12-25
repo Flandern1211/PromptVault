@@ -967,6 +967,8 @@ docker inspect promptvault-web --format '{{range .Config.Env}}{{println .}}{{end
 
 Select a separate `.env.production` on every production command. Compose forwards the application settings from that file, including authentication, email, rate limits, and cloud backup credentials. Compose supplies the database and Redis URLs, data directory, and JWT key paths. Exported shell variables take precedence over the selected file.
 
+The host port published by the `web` service is controlled by `PROMPTVAULT_HOST_PORT` (Compose default `8001`; the production host uses `7872`, matching the public health endpoint). Set it in the shell or the selected environment file; shell environment variables override `--env-file` values.
+
 Create `.env.production` if it does not exist. Git already ignores it. Add the values below and preserve your existing production settings, including `POSTGRES_PASSWORD`. If you send password reset emails, set `APP_BASE_URL` to the public application URL.
 
 ```dotenv
