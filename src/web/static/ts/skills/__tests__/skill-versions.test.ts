@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('i18next', () => ({
   default: {
     t: vi.fn((key: string, options?: Record<string, string | number>) => {
+      if (options && 'version' in options) return `${key}:${String(options['version'])}`;
       if (options && 'number' in options) return `${key}:${String(options['number'])}`;
       if (options && 'count' in options) return `${key}:${String(options['count'])}`;
       if (options && 'size' in options) return `${key}:${String(options['size'])}`;
@@ -137,7 +138,10 @@ describe('createSkillVersionsPanel', () => {
     confirm.click();
     await vi.waitFor(() => expect(restoreMock).toHaveBeenCalledWith(7, 3));
     await vi.waitFor(() => expect(onRestored).toHaveBeenCalledWith(skill(4)));
-    expect(notifyMock).toHaveBeenCalledWith('skills.versions.restoreSuccess:3', 'success');
+    expect(notifyMock).toHaveBeenCalledWith(
+      'skills.versions.restoreSuccess:skills.versions.label:1.2',
+      'success'
+    );
     expect(listMock).toHaveBeenCalledTimes(2);
   });
 

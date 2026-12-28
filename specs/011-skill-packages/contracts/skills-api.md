@@ -119,7 +119,13 @@ value carries forward (null when there never was one). `SKILL_MAX_VERSIONS` (def
 many versions one skill may hold.
 
 `SkillSummary` and `SkillDetail` gain `current_version_number` and `latest_semantic_version` (both
-null when the skill has no history yet).
+null when the skill has no history yet). `SkillSummary` is returned by the prompts list and search
+endpoints (`GET /api/prompts`, `GET /api/prompts/search`) for `item_type='skill'` entries, so those
+list rows carry the two fields too; the list path resolves them in a single batched query rather
+than one per skill.
+
+Skills imported before version history existed (before 2026-12-25) are backfilled to version 1 by
+the `f2a3b4c5d6e7` data migration, so `current_version_number` is no longer null for them.
 
 | HTTP | Code | When |
 |---|---|---|

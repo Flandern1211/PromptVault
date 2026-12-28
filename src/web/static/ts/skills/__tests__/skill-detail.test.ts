@@ -309,3 +309,43 @@ describe('download and closing', () => {
     expect(() => handle.close()).not.toThrow();
   });
 });
+
+describe('backdrop dismissal', () => {
+  function press(target: Element, type: 'mousedown' | 'mouseup'): void {
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+  }
+
+  it('closes when the empty backdrop is clicked', () => {
+    viewport(false);
+    const onClose = vi.fn();
+    openSkillDetail(7, { initial: skill(), onClose });
+    const overlay = q('.skill-detail-overlay');
+    press(overlay, 'mousedown');
+    press(overlay, 'mouseup');
+    expect(document.querySelector('.skill-detail-overlay')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not close when the panel is clicked', () => {
+    viewport(false);
+    const onClose = vi.fn();
+    openSkillDetail(7, { initial: skill(), onClose });
+    const panel = q('.skill-detail-panel');
+    press(panel, 'mousedown');
+    press(panel, 'mouseup');
+    expect(document.querySelector('.skill-detail-overlay')).not.toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('does not close when a drag starts inside the panel and ends on the backdrop', () => {
+    viewport(false);
+    const onClose = vi.fn();
+    openSkillDetail(7, { initial: skill(), onClose });
+    const overlay = q('.skill-detail-overlay');
+    const panel = q('.skill-detail-panel');
+    press(panel, 'mousedown');
+    press(overlay, 'mouseup');
+    expect(document.querySelector('.skill-detail-overlay')).not.toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

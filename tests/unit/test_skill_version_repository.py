@@ -252,3 +252,27 @@ class TestCascade:
             version_repo.list_files(second.id)[0].sha256
             == hashlib.sha256(b"2").hexdigest()
         )
+
+
+class TestLatestByPromptIds:
+    def test_returns_only_the_latest_version_for_each_skill_with_history(
+        self, test_db_session, version_repo, test_user
+    ):
+        with_history = _skill(test_db_session, test_user, title="With history")
+        legacy = _skill(test_db_session, test_user, title="Legacy")
+        version_repo.create_version(
+            with_history.id, **_version_fields(semantic_version="1.0.0")
+        )
+        version_repo.create_version(
+            with_history.id, **_version_fields(semantic_version="2.1.0")
+        )
+        test_db_session.flush()
+
+        latest = version_repo.latest_by_prompt_ids([with_history.id, legacy.id])
+
+        assert set(latest) == {with_history.id}
+        assert latest[with_history.id].version_number == 2
+        assert latest[with_history.id].semantic_version == "2.1.0"
+
+    def test_empty_input_returns_empty_mapping(self, version_repo):
+        assert version_repo.latest_by_prompt_ids([]) == {}

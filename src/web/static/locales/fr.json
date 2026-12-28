@@ -1068,6 +1068,8 @@
       "heading": "Historique des versions",
       "description": "Chaque import ou remplacement de fichiers enregistre une version. La restauration ajoute une nouvelle version ; l'historique n'est jamais réécrit.",
       "badge": "v{{number}}",
+      "label": "v{{version}}",
+      "unversioned": "Non versionné",
       "versioned": "Versionné",
       "number": "Version {{number}}",
       "current": "Actuelle",
@@ -1078,12 +1080,12 @@
       "noMessage": "Aucune description des modifications.",
       "author": "Par {{author}}",
       "download": "Télécharger cette version (.zip)",
-      "downloadAria": "Télécharger la version {{number}} au format .zip",
+      "downloadAria": "Télécharger {{number}} au format .zip",
       "restore": "Restaurer cette version",
       "restoring": "Restauration…",
-      "restoreTitle": "Restaurer la version {{number}} ?",
+      "restoreTitle": "Restaurer {{number}} ?",
       "restoreConfirm": "La restauration copie les fichiers de cette version dans le skill et ajoute une nouvelle version. Les versions existantes ne sont ni modifiées ni supprimées.",
-      "restoreSuccess": "La version {{number}} a été restaurée en tant que nouvelle version.",
+      "restoreSuccess": "{{number}} a été restaurée en tant que nouvelle version.",
       "errors": {
         "forbidden": "Vous n'êtes pas autorisé à consulter ou à restaurer cette version."
       }

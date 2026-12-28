@@ -233,13 +233,11 @@ class SkillService:
     def _detail(self, session: Any, prompt: Prompt) -> dict[str, Any]:
         """Build the ``SkillDetail`` dict for a loaded skill."""
         repo = SkillRepository(session)
-        detail = skill_summary_dict(prompt, repo.get_package(prompt.id))
+        latest = SkillVersionRepository(session).get_latest(prompt.id)
+        detail = skill_summary_dict(prompt, repo.get_package(prompt.id), latest=latest)
         detail["note"] = prompt.note or ""
         detail["instructions_html"] = render_instructions(prompt.prompt)
         detail["files"] = [skill_file_entry(f) for f in repo.list_files(prompt.id)]
-        latest = SkillVersionRepository(session).get_latest(prompt.id)
-        detail["current_version_number"] = latest.version_number if latest else None
-        detail["latest_semantic_version"] = latest.semantic_version if latest else None
         return detail
 
     # ----------------------------------------------------------------- versions

@@ -337,6 +337,25 @@ class TestLazyBackfill:
         assert detail["current_version_number"] is None
         assert detail["latest_semantic_version"] is None
 
+    def test_list_reports_current_version_number(
+        self, skill_api, skill_owner, imported
+    ):
+        listing = skill_api.client.get(
+            "/api/prompts", params={"item_type": "skill"}, headers=skill_owner
+        ).json()
+        entry = listing["prompts"][str(imported["id"])]
+        assert entry["current_version_number"] == 1
+        assert entry["latest_semantic_version"] is None
+
+    def test_list_reports_no_version_for_a_legacy_skill(self, skill_api, skill_owner):
+        skill_id = skill_api.seed_skill("skill-owner-id")
+        listing = skill_api.client.get(
+            "/api/prompts", params={"item_type": "skill"}, headers=skill_owner
+        ).json()
+        entry = listing["prompts"][str(skill_id)]
+        assert entry["current_version_number"] is None
+        assert entry["latest_semantic_version"] is None
+
     def test_lazy_backfill_does_not_run_when_history_exists(
         self, skill_api, skill_owner, imported
     ):

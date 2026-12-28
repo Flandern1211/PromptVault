@@ -35,6 +35,12 @@ class SkillSummary(BaseModel):
     user_id: str | None = Field(None, description="Owner's user ID")
     created_at: str | None = Field(None, description="Creation timestamp (ISO)")
     updated_at: str | None = Field(None, description="Update timestamp (ISO)")
+    current_version_number: int | None = Field(
+        None, description="Latest version number, or None before any history"
+    )
+    latest_semantic_version: str | None = Field(
+        None, description="Semantic version of the latest snapshot, if any"
+    )
 
 
 class SkillFileEntry(BaseModel):
@@ -54,12 +60,6 @@ class SkillDetailResponse(SkillSummary):
         ..., description="Server-sanitised HTML of the SKILL.md body"
     )
     files: list[SkillFileEntry] = Field(default_factory=list)
-    current_version_number: int | None = Field(
-        None, description="Latest version number, or None before any history"
-    )
-    latest_semantic_version: str | None = Field(
-        None, description="Semantic version of the latest snapshot, if any"
-    )
 
 
 class SkillVersionSummary(BaseModel):

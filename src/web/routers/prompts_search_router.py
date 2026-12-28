@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from src.config.auth_config import auth_settings
 from src.db.models.user import User
 from src.db.repositories.prompt_repository import PromptRepository
+from src.db.repositories.skill_version_repository import SkillVersionRepository
 from src.db.session import get_db
 from src.web.dependencies.auth import get_optional_api_user
 from src.web.routers.prompts_shared import (
@@ -120,10 +121,18 @@ async def list_prompts(
     )
 
     # A list page carries a preview, never the full body of every prompt.
+    # Skill version numbers are fetched in one batch so the page is not N+1.
+    latest_versions = SkillVersionRepository(db).latest_by_prompt_ids(
+        prompt.id for prompt, _ in prompts if prompt.item_type == "skill"
+    )
     prompts_dict = {}
     for prompt, _match_context in prompts:
         prompts_dict[str(prompt.id)] = _prompt_to_dict(
-            prompt, viewer=user, session=db, preview_only=True
+            prompt,
+            viewer=user,
+            session=db,
+            preview_only=True,
+            latest_versions=latest_versions,
         )
 
     result = _build_pagination_envelope(prompts_dict, page, limit, total_count)
@@ -265,10 +274,17 @@ async def search_prompts(
     )
 
     # Search pages carry the preview too; a body match adds its own snippet.
+    latest_versions = SkillVersionRepository(db).latest_by_prompt_ids(
+        prompt.id for prompt, _ in prompts if prompt.item_type == "skill"
+    )
     prompts_dict = {}
     for prompt, match_context in prompts:
         prompt_dict = _prompt_to_dict(
-            prompt, viewer=user, session=db, preview_only=True
+            prompt,
+            viewer=user,
+            session=db,
+            preview_only=True,
+            latest_versions=latest_versions,
         )
         if match_context is not None:
             prompt_dict["match_context"] = match_context

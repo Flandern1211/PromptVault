@@ -121,6 +121,19 @@ export function openSkillDetail(
   }
   document.addEventListener('keydown', onKeydown);
 
+  // Click on the backdrop (empty area outside the panel) closes the view.
+  // Require press and release on the overlay itself so dragging a text
+  // selection from inside the panel out to the backdrop does not dismiss it.
+  let pressStartedOnOverlay = false;
+  overlay.addEventListener('mousedown', (event) => {
+    pressStartedOnOverlay = event.target === overlay;
+  });
+  overlay.addEventListener('mouseup', (event) => {
+    const shouldClose = pressStartedOnOverlay && event.target === overlay;
+    pressStartedOnOverlay = false;
+    if (shouldClose) close();
+  });
+
   const closeButton = button(
     t('skills.detail.close'),
     'skill-close-btn bg-active text-ink hover:bg-active'

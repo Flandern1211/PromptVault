@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import uuid4
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session, undefer
 
 from src.db.models import SkillVersion, SkillVersionFile
@@ -59,6 +60,45 @@ class SkillVersionRepository:
             .order_by(SkillVersion.version_number.desc())
             .first()
         )
+
+    def latest_by_prompt_ids(
+        self, prompt_ids: Iterable[int]
+    ) -> dict[int, SkillVersion]:
+        """Return each skill's latest version row, keyed by ``prompt_id``.
+
+        One query for the whole page: it joins the rows on a
+        ``max(version_number) GROUP BY prompt_id`` subquery, so listing many
+        skills does not issue one query per skill (no N+1). Skills without any
+        version are simply absent from the result.
+
+        Args:
+            prompt_ids: Skill ids to look up (duplicates are fine).
+
+        Returns:
+            dict: ``{prompt_id: SkillVersion}`` for the ids that have history.
+        """
+        ids = {int(prompt_id) for prompt_id in prompt_ids}
+        if not ids:
+            return {}
+        newest = (
+            self.session.query(
+                SkillVersion.prompt_id.label("prompt_id"),
+                func.max(SkillVersion.version_number).label("max_number"),
+            )
+            .filter(SkillVersion.prompt_id.in_(ids))
+            .group_by(SkillVersion.prompt_id)
+            .subquery()
+        )
+        rows = (
+            self.session.query(SkillVersion)
+            .join(
+                newest,
+                (SkillVersion.prompt_id == newest.c.prompt_id)
+                & (SkillVersion.version_number == newest.c.max_number),
+            )
+            .all()
+        )
+        return {version.prompt_id: version for version in rows}
 
     def count_versions(self, prompt_id: int) -> int:
         """Return how many versions a skill has."""
