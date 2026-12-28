@@ -22,13 +22,21 @@ if TYPE_CHECKING:
 
 
 def skill_summary_dict(
-    prompt: "Prompt", package: "SkillPackage | None"
+    prompt: "Prompt",
+    package: "SkillPackage | None",
+    *,
+    latest: "SkillVersion | None" = None,
 ) -> dict[str, Any]:
     """Build the ``SkillSummary`` dict for a skill row (no ``prompt`` body).
 
     Args:
         prompt: The ``prompts`` row (``item_type='skill'``).
         package: Its ``skill_packages`` row, or None if missing.
+        latest: The skill's latest ``skill_versions`` row, or None when the
+            skill has no history yet. Callers that render many skills should
+            look these up in one batch (see
+            ``SkillVersionRepository.latest_by_prompt_ids``) and pass the
+            per-skill row here so no N+1 query is introduced.
 
     Returns:
         dict: Summary fields; deliberately omits the ``SKILL.md`` text.
@@ -52,6 +60,8 @@ def skill_summary_dict(
         "user_id": prompt.user_id,
         "created_at": prompt.created_at.isoformat() if prompt.created_at else None,
         "updated_at": prompt.updated_at.isoformat() if prompt.updated_at else None,
+        "current_version_number": latest.version_number if latest else None,
+        "latest_semantic_version": latest.semantic_version if latest else None,
     }
 
 

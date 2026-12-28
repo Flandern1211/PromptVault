@@ -33,6 +33,7 @@ REV_VERSIONS = "a4c1e7d2b9f0"
 REV_BEFORE_VERSIONS = "c9d0e1f2a3b4"
 REV_MAIN_USERNAME_UNIQUENESS = "a839e7bb46ac"
 REV_MERGED_HEAD = "b5e6f7a8c9d0"
+REV_SKILL_VERSIONS_BACKFILL = "f2a3b4c5d6e7"
 
 
 def _alembic_config(db_url: str) -> Config:
@@ -254,7 +255,7 @@ def test_revision_chain_has_one_merged_head() -> None:
 
     cfg = _alembic_config("sqlite://")
     scripts = ScriptDirectory.from_config(cfg)
-    assert scripts.get_heads() == [REV_MERGED_HEAD]
+    assert scripts.get_heads() == [REV_SKILL_VERSIONS_BACKFILL]
 
     merge = scripts.get_revision(REV_MERGED_HEAD)
     assert set(merge.down_revision) == {REV_VERSIONS, REV_MAIN_USERNAME_UNIQUENESS}
@@ -266,7 +267,7 @@ def test_production_revision_has_upgrade_path_to_merged_head() -> None:
 
     cfg = _alembic_config("sqlite://")
     scripts = ScriptDirectory.from_config(cfg)
-    pending = [REV_MERGED_HEAD]
+    pending = [REV_SKILL_VERSIONS_BACKFILL]
     revision_ids: set[str] = set()
     while pending:
         revision_id = pending.pop()
@@ -282,6 +283,7 @@ def test_production_revision_has_upgrade_path_to_merged_head() -> None:
     assert REV_VERSIONS in revision_ids
     assert REV_MAIN_USERNAME_UNIQUENESS in revision_ids
     assert REV_MERGED_HEAD in revision_ids
+    assert REV_SKILL_VERSIONS_BACKFILL in revision_ids
 
 
 def test_production_revision_upgrades_to_merged_head_sqlite(tmp_path) -> None:
@@ -317,7 +319,7 @@ def test_production_revision_upgrades_to_merged_head_sqlite(tmp_path) -> None:
                 connection.exec_driver_sql(
                     "SELECT version_num FROM alembic_version"
                 ).scalar_one()
-                == REV_MERGED_HEAD
+                == REV_SKILL_VERSIONS_BACKFILL
             )
         inspector = sa.inspect(engine)
         assert {"must_change_password", "totp_reset_at"} <= {

@@ -24,6 +24,7 @@ import {
   type SkillVersionDetail,
   type SkillVersionSummary,
 } from './skill-api';
+import { formatSkillVersionLabel } from './skill-card';
 import { createFileTree } from './skill-file-tree';
 import { createFileViewer } from './skill-file-viewer';
 import { describeSkillError, formatBytes } from './skill-messages';
@@ -77,7 +78,7 @@ function formatDate(value: string | null): string {
 }
 
 function versionLabel(version: SkillVersionSummary): string {
-  return t('skills.versions.number', { number: version.version_number });
+  return formatSkillVersionLabel(version.version_number);
 }
 
 function errorMessage(error: unknown): string {
@@ -166,7 +167,9 @@ function confirmRestore(
   content.appendChild(actions);
 
   const modal = createModal({
-    title: t('skills.versions.restoreTitle', { number: detail.version_number }),
+    title: t('skills.versions.restoreTitle', {
+      number: formatSkillVersionLabel(detail.version_number),
+    }),
     content,
     size: 'md',
     className: SKILL_MODAL_CLASS,
@@ -185,7 +188,9 @@ function confirmRestore(
       .then((updated) => {
         modal.close();
         showNotification(
-          t('skills.versions.restoreSuccess', { number: detail.version_number }),
+          t('skills.versions.restoreSuccess', {
+            number: formatSkillVersionLabel(detail.version_number),
+          }),
           'success'
         );
         onRestored(updated);
@@ -295,7 +300,7 @@ export function createSkillVersionsPanel(
     download.setAttribute('download', '');
     download.setAttribute(
       'aria-label',
-      t('skills.versions.downloadAria', { number: detail.version_number })
+      t('skills.versions.downloadAria', { number: formatSkillVersionLabel(detail.version_number) })
     );
     download.textContent = t('skills.versions.download');
     actions.appendChild(download);

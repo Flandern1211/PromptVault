@@ -1102,6 +1102,8 @@
       "heading": "Version history",
       "description": "Each import or file replacement saves a version. Restoring adds a new version; history is never rewritten.",
       "badge": "v{{number}}",
+      "label": "v{{version}}",
+      "unversioned": "Unversioned",
       "versioned": "Versioned",
       "number": "Version {{number}}",
       "current": "Current",
@@ -1112,12 +1114,12 @@
       "noMessage": "No change description.",
       "author": "By {{author}}",
       "download": "Download this version (.zip)",
-      "downloadAria": "Download version {{number}} as a .zip archive",
+      "downloadAria": "Download {{number}} as a .zip archive",
       "restore": "Restore this version",
       "restoring": "Restoring…",
-      "restoreTitle": "Restore version {{number}}?",
+      "restoreTitle": "Restore {{number}}?",
       "restoreConfirm": "Restoring copies this version's files into the skill and appends a new version. Existing versions are not changed or deleted.",
-      "restoreSuccess": "Version {{number}} restored as a new version.",
+      "restoreSuccess": "{{number}} restored as a new version.",
       "errors": {
         "forbidden": "You do not have permission to view or restore this version."
       }

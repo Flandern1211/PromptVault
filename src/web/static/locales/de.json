@@ -1066,6 +1066,8 @@
       "heading": "Versionsverlauf",
       "description": "Jeder Import oder Dateiersatz speichert eine Version. Beim Wiederherstellen wird eine neue Version angehängt; der Verlauf wird nie umgeschrieben.",
       "badge": "v{{number}}",
+      "label": "v{{version}}",
+      "unversioned": "Nicht versioniert",
       "versioned": "Versioniert",
       "number": "Version {{number}}",
       "current": "Aktuell",
@@ -1076,12 +1078,12 @@
       "noMessage": "Keine Änderungsbeschreibung.",
       "author": "Von {{author}}",
       "download": "Diese Version herunterladen (.zip)",
-      "downloadAria": "Version {{number}} als .zip-Archiv herunterladen",
+      "downloadAria": "{{number}} als .zip-Archiv herunterladen",
       "restore": "Diese Version wiederherstellen",
       "restoring": "Wird wiederhergestellt…",
-      "restoreTitle": "Version {{number}} wiederherstellen?",
+      "restoreTitle": "{{number}} wiederherstellen?",
       "restoreConfirm": "Beim Wiederherstellen werden die Dateien dieser Version in den Skill kopiert und eine neue Version angehängt. Vorhandene Versionen werden nicht geändert oder gelöscht.",
-      "restoreSuccess": "Version {{number}} wurde als neue Version wiederhergestellt.",
+      "restoreSuccess": "{{number}} wurde als neue Version wiederhergestellt.",
       "errors": {
         "forbidden": "Du darfst diese Version nicht ansehen oder wiederherstellen."
       }

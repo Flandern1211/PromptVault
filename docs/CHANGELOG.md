@@ -15,12 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Desktop skill details now include a version history panel with current-version highlighting, read-only historical `SKILL.md` and file previews, version ZIP downloads, and a confirmed append-only restore action. Skill list rows and detail headers show version badges, and small screens do not mount the panel or request version history.
 
+- Skills imported before version history existed are backfilled to version 1 at upgrade (data migration `f2a3b4c5d6e7`), so they have version history without needing an edit first. Skill list and search results (`SkillSummary`, returned by `GET /api/prompts` and `GET /api/prompts/search`) now also return `current_version_number` and `latest_semantic_version`, resolved in one batched query.
+
 - Administrators can reset a user's two-factor authentication and clear their login lockout, and server operators can reset a password or second factor from the command line (`scripts/recover_account.py`). Operator password resets can issue a temporary password that must be replaced; replacing it revokes the account's sessions.
 - Users can delete their own account with `DELETE /api/auth/me` after re-authenticating with their password and, when enabled, a two-factor or recovery code. The system account and the last active administrator cannot be deleted this way.
 - Tag and category management changes, administrator user changes and successful password changes are recorded in the audit log. Category usage counts reflect only prompts the caller can see, and a category or tag colour can be removed.
 - Backend endpoint request metrics and slow database query logging record request rates, latencies and slow queries without SQL text or bound parameters.
 
 ### Changed
+
+- Skill version badges, version-history labels, version preview titles, download labels and restore confirmations show versions as `v1`, `v1.1`, `v1.2`… (`v1` for version 1, `v1.{n-1}` from version 2 onward). A skill without history shows "unversioned" instead of "versioned". Clicking the empty backdrop outside the Skill detail dialog now closes it; clicks inside the panel and drags out of it do not.
 
 - The library has a new look: a 64 px bar with a search box and theme toggle, a 240 px workspace sidebar, a compact list grouped by when each prompt was last updated, and a one-click copy on every row. Each row shows a one-line preview of the prompt, and New and Edit open a panel attached to the right edge instead of a centred card, so the list stays in view.
 
