@@ -488,8 +488,8 @@ def exchange_2fa_challenge(
     },
 )
 def refresh(
-    request_data: RefreshTokenRequest,
     request: Request,
+    request_data: RefreshTokenRequest | None = None,
     ip_address: str = Depends(get_client_ip),
     user_agent: str = Depends(get_user_agent),
     auth_service: AuthService = Depends(get_auth_service),
@@ -508,10 +508,17 @@ def refresh(
     Raises:
         HTTPException: 401 if token invalid, expired, or reuse detected
     """
+    body_token = request_data.refresh_token if request_data else None
+    refresh_token = body_token or request.cookies.get("refresh_token")
+    if not refresh_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Refresh token required",
+        )
+
     try:
-        # Call authentication service to refresh tokens
         result = auth_service.refresh_tokens(
-            refresh_token=request_data.refresh_token,
+            refresh_token=refresh_token,
             ip_address=ip_address,
             user_agent=user_agent,
         )
