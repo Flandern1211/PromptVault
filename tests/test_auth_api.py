@@ -489,7 +489,9 @@ class TestRefreshEndpoint:
         auth_client.cookies.set("refresh_token", token)
         assert auth_client.post("/api/auth/refresh", json={}).status_code == 401
 
-    def test_refresh_with_expired_cookie(self, auth_client, registered_user, monkeypatch):
+    def test_refresh_with_expired_cookie(
+        self, auth_client, registered_user, monkeypatch
+    ):
         from datetime import UTC, datetime, timedelta
         from unittest.mock import Mock
 
@@ -503,7 +505,9 @@ class TestRefreshEndpoint:
         response = auth_client.post("/api/auth/refresh", json={"refresh_token": token})
         assert response.status_code == 422
 
-    def test_refresh_invalid_body_overrides_valid_cookie(self, auth_client, registered_user):
+    def test_refresh_invalid_body_overrides_valid_cookie(
+        self, auth_client, registered_user
+    ):
         assert auth_client.cookies["refresh_token"] == registered_user["refresh_token"]
         response = auth_client.post(
             "/api/auth/refresh", json={"refresh_token": "invalid.token.here"}
