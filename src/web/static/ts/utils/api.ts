@@ -181,10 +181,6 @@ export function refreshTokens(): Promise<boolean> {
 async function requestTokenRefresh(): Promise<boolean> {
   const refreshToken = getRefreshToken();
 
-  if (!refreshToken) {
-    return false;
-  }
-
   try {
     const response = await fetch('/api/auth/refresh', {
       method: 'POST',
@@ -192,7 +188,7 @@ async function requestTokenRefresh(): Promise<boolean> {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ refresh_token: refreshToken }),
+      body: JSON.stringify(refreshToken ? { refresh_token: refreshToken } : {}),
     });
 
     if (!response.ok) {

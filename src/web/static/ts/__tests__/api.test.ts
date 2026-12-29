@@ -25,6 +25,7 @@ import {
   buildUrl,
   grantShare,
   handleApiError,
+  refreshTokens,
   searchUsers,
 } from '@/utils/api';
 
@@ -315,6 +316,41 @@ describe('api utils', () => {
   });
 
   describe('automatic token refresh', () => {
+    it('recovers a protected request using only the refresh cookie', async () => {
+      const fetchMock = vi.mocked(fetch);
+      fetchMock
+        .mockResolvedValueOnce(Response.json({}, { status: 401 }))
+        .mockResolvedValueOnce(
+          Response.json({ access_token: 'new-access', refresh_token: 'new-refresh' })
+        )
+        .mockResolvedValueOnce(Response.json({ items: [] }));
+
+      await expect(apiGet('/api/prompts')).resolves.toEqual({ items: [] });
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        '/api/prompts',
+        '/api/auth/refresh',
+        '/api/prompts',
+      ]);
+      const options = fetchMock.mock.calls[1]?.[1];
+      expect(options).toMatchObject({ method: 'POST', credentials: 'include' });
+      expect(JSON.parse(String(options?.body || '{}')).refresh_token ?? '').toBe('');
+      expect(sessionStorage.getItem('access_token')).toBe('new-access');
+      expect(sessionStorage.getItem('refresh_token')).toBe('new-refresh');
+    });
+
+    it('returns false when the server rejects a cookie-only refresh', async () => {
+      vi.mocked(fetch).mockResolvedValue(Response.json({}, { status: 401 }));
+      await expect(refreshTokens()).resolves.toBe(false);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/auth/refresh',
+        expect.objectContaining({
+          method: 'POST',
+          credentials: 'include',
+        })
+      );
+    });
+
     it('shares one refresh when overlapping prompt list and search reads receive 401', async () => {
       localStorage.setItem('refresh_token', 'old_refresh_token');
 

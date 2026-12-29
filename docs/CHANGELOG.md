@@ -46,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed a login redirect loop after reopening the browser when the refresh cookie was still valid but browser storage no longer held a refresh token.
+
 - Production backups exclude the root backup directories, preserve nested files with similar paths and check free space before writing. Failed pre-deploy backups clean up their partial snapshots. Deployments retain three pre-deploy snapshots and install the daily backup script, which expires archives older than seven days after a successful backup.
 
 - Sign-in and other auth pages now paint the saved dark (or light) theme from the very first frame, including after logout or an expired session, and signing in no longer flips the login screen's background before navigating to the library. The top bar theme toggle also saves to the account and the server-readable theme cookie.

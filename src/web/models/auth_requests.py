@@ -291,7 +291,7 @@ class RefreshTokenRequest(BaseModel):
     """Request model for refreshing access token.
 
     Field constraints:
-        - refresh_token: Valid JWT refresh token, required
+        - refresh_token: Valid JWT refresh token, optional when sent via cookie
 
     Example:
         >>> request = RefreshTokenRequest(
@@ -299,17 +299,22 @@ class RefreshTokenRequest(BaseModel):
         ... )
     """
 
-    refresh_token: str = Field(
-        ...,
+    refresh_token: str | None = Field(
+        None,
         min_length=10,
         max_length=MAX_JWT_LENGTH,
         description="JWT refresh token",
         examples=["eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiJ9..."],
     )
 
+    @field_validator("refresh_token", mode="before")
+    @classmethod
+    def empty_token_as_missing(cls, value: object) -> object:
+        return None if value == "" else value
+
     @field_validator("refresh_token")
     @classmethod
-    def validate_refresh_token(cls, v: str) -> str:
+    def validate_refresh_token(cls, v: str | None) -> str | None:
         """Validate refresh token format.
 
         Args:
@@ -321,6 +326,8 @@ class RefreshTokenRequest(BaseModel):
         Raises:
             ValueError: If token is invalid
         """
+        if v is None:
+            return None
         v = v.strip()
 
         if not v:
