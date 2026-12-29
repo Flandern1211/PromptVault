@@ -407,7 +407,7 @@ The routes are listed in §4.2 and the stored tables in the [data-model addendum
 
 - A correct password on a 2FA-enabled account neither resets the failed-attempt counter nor updates the last-login time; both happen after a successful exchange.
 - The threshold and duration are those of password lockout (by default 5 attempts and 15 minutes). The exchange returns `423` when the account is or becomes locked.
-- Default rate limits are those of login (5 per 15 minutes) for `/api/auth/login/2fa`, and 10 per minute for enrollment, confirmation, disabling and regeneration.
+- Default rate limits are those of login (`auth_login_limit`, 10 per 5 minutes by default) for `/api/auth/login/2fa`, and 10 per minute for enrollment, confirmation, disabling and regeneration.
 
 #### Administrator policy
 

@@ -243,11 +243,15 @@ class AuthConfig(BaseSettings):
         default="redis://localhost:6379/0",
         description="Redis connection URL for rate limiting storage",
     )
+    # The fixed-window login bucket counts every POST (including successful
+    # logins) and keys anonymous requests by IP, so allow burst headroom for
+    # typo retries and users behind shared NAT. Per-account lockout below still
+    # caps consecutive password guesses against any single account.
     rate_limit_login_attempts: int = Field(
-        default=5, gt=0, description="Login attempts allowed per time window"
+        default=10, gt=0, description="Login attempts allowed per time window"
     )
     rate_limit_login_window_seconds: int = Field(
-        default=900,  # 15 minutes
+        default=300,  # 5 minutes
         gt=0,
         description="Login rate limit time window in seconds",
     )

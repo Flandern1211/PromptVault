@@ -476,11 +476,11 @@ to all state-changing and expensive API endpoints (prompt CRUD, import/export,
 backups, version revert) via a per-user four-bucket taxonomy — see
 [`docs/RATE_LIMITING.md`](RATE_LIMITING.md) for that.
 
-| Endpoint                       | Limit      | Window | Scope     |
-| ------------------------------ | ---------- | ------ | --------- |
-| `/auth/login`                  | 5 attempts | 15 min | Per IP    |
-| `/auth/register`               | 3 attempts | 1 hour | Per IP    |
-| `/auth/password-reset/request` | 3 attempts | 1 hour | Per email |
+| Endpoint                       | Limit       | Window | Scope     |
+| ------------------------------ | ----------- | ------ | --------- |
+| `/auth/login`                  | 10 attempts | 5 min  | Per IP    |
+| `/auth/register`               | 3 attempts  | 1 hour | Per IP    |
+| `/auth/password-reset/request` | 3 attempts  | 1 hour | Per email |
 
 ### Rate Limit Algorithm
 
@@ -509,17 +509,17 @@ if count > limit:
 
 ```http
 HTTP/1.1 429 Too Many Requests
-X-RateLimit-Limit: 5
+X-RateLimit-Limit: 10
 X-RateLimit-Remaining: 0
 X-RateLimit-Reset: 1701349200
-Retry-After: 900
+Retry-After: 300
 ```
 
 **Body**:
 
 ```json
 {
-  "detail": "Rate limit exceeded for login. Try again in 15 minutes."
+  "detail": "Too many requests. Please slow down and try again later."
 }
 ```
 
@@ -589,7 +589,7 @@ PromptVault's authentication system follows OWASP (Open Web Application Security
 **Mitigations**:
 
 - ✅ Account lockout after 5 failed attempts
-- ✅ Rate limiting on login endpoint (5 attempts/15 minutes)
+- ✅ Rate limiting on login endpoint (10 attempts/5 minutes)
 - ✅ Strong password policy (increases search space)
 - ✅ Argon2id hashing (slow verification)
 

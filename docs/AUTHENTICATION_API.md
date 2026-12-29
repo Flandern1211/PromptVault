@@ -198,7 +198,7 @@ Content-Type: application/json
 | 401    | InvalidCredentials | Invalid username/email or password          |
 | 403    | AccountLocked      | Account locked due to failed login attempts |
 | 403    | AccountInactive    | Account is deactivated                      |
-| 429    | TooManyRequests    | Rate limit exceeded (5 attempts/15 minutes) |
+| 429    | TooManyRequests    | Rate limit exceeded (10 attempts/5 minutes) |
 
 ---
 
@@ -1011,12 +1011,12 @@ All error responses follow a consistent format:
 
 Rate limits are enforced per IP address or user:
 
-| Endpoint                       | Limit      | Window     | Notes                             |
-| ------------------------------ | ---------- | ---------- | --------------------------------- |
-| `/auth/login`                  | 5 attempts | 15 minutes | Per IP address                    |
-| `/auth/register`               | 3 attempts | 1 hour     | Per IP address                    |
-| `/auth/password-reset/request` | 3 attempts | 1 hour     | Per source IP and submitted email |
-| All other endpoints            | No limit   | -          | Monitored for abuse               |
+| Endpoint                       | Limit       | Window    | Notes                             |
+| ------------------------------ | ----------- | --------- | --------------------------------- |
+| `/auth/login`                  | 10 attempts | 5 minutes | Per IP address                    |
+| `/auth/register`               | 3 attempts  | 1 hour    | Per IP address                    |
+| `/auth/password-reset/request` | 3 attempts  | 1 hour    | Per source IP and submitted email |
+| All other endpoints            | No limit    | -         | Monitored for abuse               |
 
 ### Rate Limit Headers
 

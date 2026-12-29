@@ -49,10 +49,10 @@ def _login(api: SkillApi, identifier: str, password: str = WRONG_PASSWORD):
 class TestLoginRateLimit:
     """SEC-AUTH-006 and AC-AUTH-011: login is rate limited and over-limit gets 429."""
 
-    def test_default_budget_is_five_attempts_per_fifteen_minutes(self):
-        assert auth_settings.rate_limit_login_attempts == 5
-        assert auth_settings.rate_limit_login_window_seconds == 900
-        assert rl.get_auth_login_limit() == "5/15minutes"
+    def test_default_budget_is_ten_attempts_per_five_minutes(self):
+        assert auth_settings.rate_limit_login_attempts == 10
+        assert auth_settings.rate_limit_login_window_seconds == 300
+        assert rl.get_auth_login_limit() == "10/5minutes"
 
     def test_the_login_route_is_registered_with_the_limiter(self):
         # The limiter returns a function unchanged while rate limiting is

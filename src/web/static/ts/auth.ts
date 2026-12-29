@@ -79,10 +79,23 @@ function rateLimitErrorMessage(response: Response, data: ErrorResponseShape): st
       t('messages.rateLimitGeneric') || 'Too many requests. Please slow down and try again shortly.'
     );
   }
-  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  if (seconds < 60) {
+    return (
+      t('auth.login.rateLimitedSeconds', { seconds }) ||
+      `Too many login attempts. Please try again in ${seconds} sec.`
+    );
+  }
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  if (remainder === 0) {
+    return (
+      t('auth.login.rateLimitedMinutes', { minutes }) ||
+      `Too many login attempts. Please try again in about ${minutes} min.`
+    );
+  }
   return (
-    t('auth.login.rateLimited', { minutes }) ||
-    `Too many login attempts. Please try again in ${minutes} min.`
+    t('auth.login.rateLimitedMinutesSeconds', { minutes, seconds: remainder }) ||
+    `Too many login attempts. Please try again in ${minutes} min ${remainder} sec.`
   );
 }
 
@@ -335,6 +348,61 @@ function renderErrorSummary(summaryId: string, errors: FormValidationError[]): v
   }
 }
 
+function showLoginFormError(message: string): void {
+  const el = document.getElementById('login-error-summary');
+  if (!el) return;
+  el.textContent = message;
+  showElement(el);
+}
+
+function clearLoginFormError(): void {
+  const el = document.getElementById('login-error-summary');
+  if (!el) return;
+  el.textContent = '';
+  hideElement(el);
+}
+
+function isAccountLockedDetail(detail: string | undefined): boolean {
+  return typeof detail === 'string' && detail.toLowerCase().includes('locked');
+}
+
+function isAccountInactiveDetail(detail: string | undefined): boolean {
+  if (typeof detail !== 'string') return false;
+  const normalized = detail.toLowerCase();
+  return normalized.includes('inactive') || normalized.includes('deactivated');
+}
+
+/**
+ * Map a non-OK login response to a localized, user-friendly message.
+ * Never surface raw backend `detail`/`error` strings: they are English
+ * internals (or timestamps/identifiers) and leak server details.
+ */
+function loginFailureMessage(response: Response, data: ErrorResponseShape): string {
+  const detail = errorMessageFromResponse(data);
+  if (response.status === 429) {
+    return rateLimitErrorMessage(response, data);
+  }
+  if (response.status === 401) {
+    if (isAccountLockedDetail(detail)) {
+      return (
+        t('auth.login.accountLocked') ||
+        'Your account is temporarily locked. Please try again later or reset your password.'
+      );
+    }
+    if (isAccountInactiveDetail(detail)) {
+      return t('auth.login.accountInactive') || 'Your account is inactive.';
+    }
+    return t('auth.login.invalidCredentials') || 'Incorrect username or password.';
+  }
+  if (response.status === 403) {
+    return t('auth.login.accountInactive') || 'Your account is inactive. Please contact support.';
+  }
+  if (response.status >= 500) {
+    return t('auth.login.serverError') || 'Server error. Please try again later.';
+  }
+  return t('auth.login.loginFailed') || 'Sign-in failed. Please check your input and try again.';
+}
+
 let pendingChallengeToken: string | null = null;
 let pendingRememberMe = false;
 
@@ -463,7 +531,6 @@ async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
       refresh_token?: string;
       user?: { theme?: string };
     } & ErrorResponseShape;
-    const errorMessage = errorMessageFromResponse(data);
 
     if (response.ok && data.access_token && data.refresh_token) {
       storeAuthTokens(data.access_token, data.refresh_token, pendingRememberMe);
@@ -485,9 +552,7 @@ async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
 
     if (response.status === 410) {
       showNotification(
-        errorMessage ||
-          t('auth.login.twoFactorExpired') ||
-          'Your session expired. Please log in again.',
+        t('auth.login.twoFactorExpired') || 'Your session expired. Please log in again.',
         'error'
       );
       resetToPasswordStep();
@@ -495,9 +560,9 @@ async function handleTwoFactorChallengeSubmit(event: Event): Promise<void> {
     }
 
     setChallengeError(
-      (response.status === 401 ? undefined : errorMessage) ||
-        t('auth.login.twoFactorInvalidCode') ||
-        'Incorrect code. Please try again.'
+      response.status >= 500
+        ? t('auth.login.serverError') || 'Server error. Please try again later.'
+        : t('auth.login.twoFactorInvalidCode') || 'Incorrect code. Please try again.'
     );
     const codeInput = document.getElementById('totp-challenge-code') as HTMLInputElement | null;
     codeInput?.focus();
@@ -522,11 +587,21 @@ function setupTwoFactorChallengeForm(): void {
   });
 }
 
+function clearLoginFieldError(inputId: string, errorId: string): void {
+  showError(document.getElementById(errorId), '');
+  liveValidationState.set(inputId, false);
+  document.getElementById(inputId)?.setAttribute('aria-invalid', 'false');
+}
+
 async function handleLoginSubmit(event: Event): Promise<void> {
   event.preventDefault();
   clearAllErrors();
   const form = document.getElementById('login-form') as HTMLFormElement | null;
-  resetFormAccessibilityState(form, ['username-or-email', 'password'], 'login-error-summary');
+  clearLoginFormError();
+  clearLoginFieldError('username-or-email', 'username-error');
+  clearLoginFieldError('password', 'password-error');
+  hideElement(document.getElementById('account-locked-message'));
+  // Re-affirm what has been entered: never clear username/password on failure.
   const validationErrors: FormValidationError[] = [];
 
   const usernameOrEmail = getInputValue('username-or-email').trim();
@@ -547,12 +622,12 @@ async function handleLoginSubmit(event: Event): Promise<void> {
       validationErrors,
       'password',
       'password-error',
-      t('auth.login.passwordRequired') || 'Password is required'
+      t('auth.login.passwordRequired') || 'Please enter your password'
     );
   }
 
   if (validationErrors.length > 0) {
-    renderErrorSummary('login-error-summary', validationErrors);
+    (document.getElementById(validationErrors[0]?.inputId ?? '') as HTMLElement | null)?.focus();
     return;
   }
 
@@ -575,14 +650,13 @@ async function handleLoginSubmit(event: Event): Promise<void> {
       }),
     });
 
-    const data = (await response.json()) as {
+    const data = (await response.json().catch(() => ({}))) as {
       access_token?: string;
       refresh_token?: string;
       user?: { theme?: string };
       challenge_token?: string;
       enrollment_required?: boolean;
     } & ErrorResponseShape;
-    const errorMessage = errorMessageFromResponse(data);
 
     if (response.ok && data.challenge_token) {
       // 2FA-enabled account: no session yet, complete via the challenge step.
@@ -611,52 +685,14 @@ async function handleLoginSubmit(event: Event): Promise<void> {
       setTimeout(() => {
         window.location.href = returnPathFromSearch(window.location.search);
       }, 1000);
-    } else if (response.status === 429) {
-      addFieldError(
-        validationErrors,
-        'password',
-        'password-error',
-        rateLimitErrorMessage(response, data)
-      );
-      renderErrorSummary('login-error-summary', validationErrors);
-    } else if (response.status === 401) {
-      addFieldError(
-        validationErrors,
-        'password',
-        'password-error',
-        errorMessage || t('auth.login.invalidCredentials') || 'Invalid credentials'
-      );
-      renderErrorSummary('login-error-summary', validationErrors);
-    } else if (response.status === 403) {
-      if (errorMessage && errorMessage.includes('locked')) {
-        showElement(document.getElementById('account-locked-message'));
-      } else {
-        addFieldError(
-          validationErrors,
-          'password',
-          'password-error',
-          errorMessage || t('auth.login.accountInactive') || 'Account inactive'
-        );
-        renderErrorSummary('login-error-summary', validationErrors);
-      }
     } else {
-      addFieldError(
-        validationErrors,
-        'password',
-        'password-error',
-        errorMessage || t('messages.error') || 'An error occurred'
-      );
-      renderErrorSummary('login-error-summary', validationErrors);
+      showLoginFormError(loginFailureMessage(response, data));
     }
   } catch (error) {
     reportError('auth', 'login', error);
-    addFieldError(
-      validationErrors,
-      'password',
-      'password-error',
-      t('messages.error') || 'An error occurred'
+    showLoginFormError(
+      t('auth.login.networkError') || 'Network error. Please check your connection and try again.'
     );
-    renderErrorSummary('login-error-summary', validationErrors);
   } finally {
     if (submitButton) {
       submitButton.disabled = false;
@@ -818,8 +854,16 @@ function setupLoginForm(): void {
   attachRequiredLiveValidation(
     'password',
     'password-error',
-    () => t('auth.login.passwordRequired') || 'Password is required'
+    () => t('auth.login.passwordRequired') || 'Please enter your password'
   );
+
+  // Typing clears any stale form-level banner so it never outlives a retry.
+  ['username-or-email', 'password'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('input', () => {
+      clearLoginFormError();
+      clearLoginFieldError(id, id === 'password' ? 'password-error' : 'username-error');
+    });
+  });
 }
 
 function setupRegisterForm(): void {
@@ -968,6 +1012,8 @@ export const __internal = {
   handleLoginSubmit,
   setupLoginForm,
   showEnrollmentRequiredInterstitial,
+  rateLimitErrorMessage,
+  loginFailureMessage,
   getPendingChallengeToken: () => pendingChallengeToken,
 };
 

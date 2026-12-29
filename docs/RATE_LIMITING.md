@@ -86,7 +86,7 @@ Body:
     "endpoint": "/api/auth/login",
     "method": "POST",
     "key": "ip:203.0.113.7",
-    "retry_after_seconds": 900
+    "retry_after_seconds": 300
   }
 }
 ```
