@@ -17,7 +17,9 @@ SHA = "a" * 40
 FILES = (
     ".env",
     "data/record",
+    "data/gallery/data/backups/pic",
     "assets/image",
+    "assets/gallery/data/backups/icon.svg",
     "secrets/jwt/private_key.pem",
     "secrets/jwt/public_key.pem",
 )
@@ -81,9 +83,10 @@ def bash():
     if os.name == "nt":
         git = shutil.which("git")
         if git:
-            candidate = Path(git).resolve().parents[1] / "bin/bash.exe"
-            if candidate.is_file():
-                return str(candidate)
+            for prefix in Path(git).resolve().parents[1:3]:
+                candidate = prefix / "bin/bash.exe"
+                if candidate.is_file():
+                    return str(candidate)
         pytest.skip("Git Bash is required for shell backup integration tests")
     executable = shutil.which("bash")
     if not executable:
@@ -139,7 +142,23 @@ def test_predeploy_archive(install, bash):
     [archive] = (install / "data/backups").glob("pre-deploy-*/files.tar.gz")
     names = archive_names(archive)
     assert set(FILES) <= names
-    assert not any(name.startswith("data/backups/") for name in names)
+    assert not any(name.startswith(("data/backups/", "backups/")) for name in names)
+
+
+def test_predeploy_failed_dump_preserves_backups(install, bash):
+    backups = install / "data/backups"
+
+    def snapshot():
+        return {
+            path.relative_to(backups): path.read_bytes() if path.is_file() else None
+            for path in backups.rglob("*")
+        }
+
+    before = snapshot()
+    result = run(install, bash, dump_status=23)
+    assert result.returncode != 0, result.stdout
+    assert "pg_dump" in (install / "docker.log").read_text().split()
+    assert snapshot() == before
 
 
 def test_predeploy_retention(install, bash):

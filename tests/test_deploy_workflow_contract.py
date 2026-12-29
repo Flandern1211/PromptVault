@@ -3,7 +3,6 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Regression tests for the deployment workflow's transfer option contract."""
 
-import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -79,18 +78,23 @@ class DeployWorkflowContractTest(unittest.TestCase):
             Path(__file__).resolve().parents[1] / "scripts" / "deploy_production.sh"
         )
         script = script_path.read_text(encoding="utf-8")
-        regressed = re.sub(
-            r"""--exclude=(['"]?)data/backups(?:/\*)?\1(?=\s)""",
-            "--exclude='./data/backups/pre-deploy-*'",
-            script,
-        )
-        self.assertNotEqual(regressed, script)
+        anchored = "tar --anchored --exclude='data/backups'"
+        self.assertIn(anchored, script)
         with tempfile.TemporaryDirectory() as directory:
             candidate = Path(directory) / "deploy_production.sh"
-            candidate.write_text(regressed, encoding="utf-8")
-            with self.assertRaises(AssertionError):
-                with patch.object(check_deploy_workflow, "DEPLOY_SCRIPT", candidate):
-                    check_deploy_workflow.main()
+            for unsafe in (
+                "tar --exclude='data/backups'",
+                "tar --exclude='./data/backups/pre-deploy-*'",
+            ):
+                with self.subTest(unsafe=unsafe):
+                    candidate.write_text(
+                        script.replace(anchored, unsafe), encoding="utf-8"
+                    )
+                    with patch.object(
+                        check_deploy_workflow, "DEPLOY_SCRIPT", candidate
+                    ):
+                        with self.assertRaises(AssertionError):
+                            check_deploy_workflow.main()
 
     def test_rejects_hardcoded_compose_host_port(self) -> None:
         compose = check_deploy_workflow.COMPOSE.read_text(encoding="utf-8")
