@@ -46,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Production backups exclude nested backups and check free space before writing. Deployments retain three pre-deploy snapshots and install the daily backup script, which expires archives older than seven days after a successful backup.
+
 - Sign-in and other auth pages now paint the saved dark (or light) theme from the very first frame, including after logout or an expired session, and signing in no longer flips the login screen's background before navigating to the library. The top bar theme toggle also saves to the account and the server-readable theme cookie.
 
 - The login form explains a 429 rate limit with the wait time (for example "Too many login attempts. Please try again in 15 min.") instead of a generic "Error", and field-level error messages under login, register, password-reset, and profile fields are now visible when shown. Rate-limited responses report the remaining seconds until the limit window resets (up to 900 seconds for login) in `Retry-After` and `details.retry_after_seconds`, and also include a `detail` string alongside `error`/`details`.

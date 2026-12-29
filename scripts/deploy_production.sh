@@ -30,6 +30,14 @@ done
 [[ -f .env ]] || die ".env is required; restore the existing production file, never generate it here."
 [[ -f docker-compose.yml ]] || die "docker-compose.yml is required in $PWD."
 [[ -f secrets/jwt/private_key.pem && -f secrets/jwt/public_key.pem ]] || die "Existing JWT keys are required in secrets/jwt/."
+if [[ "$MODE" == "deploy" ]]; then
+    destination=data/backups
+    [[ -d "$destination" ]] || destination=data
+    required=$(du -sk --apparent-size --exclude='data/backups' .env data assets secrets/jwt | awk '{total += $1} END {printf "%.0f", total + 1048576}')
+    available=$(df -Pk "$destination" | awk 'END {print $4}')
+    [[ "$available" =~ ^[0-9]+$ ]] && (( available >= required )) \
+        || die "Backup requires ${required} KiB free on $destination; available: ${available} KiB."
+fi
 mkdir -p "$LOG_DIR" "$STATE_DIR"
 exec > >(tee -a "$LOG_FILE") 2>&1
 
@@ -108,20 +116,29 @@ pull_image() {
 
 backup() {
     BACKUP_DIR="data/backups/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-${IMAGE_SHA:-manual}"
-    mkdir -p "$BACKUP_DIR"
+    mkdir -p data/backups
+    mkdir "$BACKUP_DIR"
     log "Verifying PostgreSQL before backup."
     compose exec -T db pg_isready -U promptvault -d promptvault >/dev/null
     log "Backing up PostgreSQL, data, assets, JWT keys and configuration to $BACKUP_DIR."
     compose exec -T db pg_dump -U promptvault -d promptvault --format=custom \
         | gzip > "${BACKUP_DIR}/promptvault.sql.gz"
     gzip -t "${BACKUP_DIR}/promptvault.sql.gz"
-    tar --exclude='./data/backups/pre-deploy-*' \
-        --exclude="${BACKUP_DIR}/files.tar.gz" \
-        --exclude="${BACKUP_DIR}/SHA256SUMS" \
+    tar --exclude='data/backups' \
         -czf "${BACKUP_DIR}/files.tar.gz" .env data assets secrets/jwt
     cp docker-compose.yml "${BACKUP_DIR}/docker-compose.yml"
     sha256sum "${BACKUP_DIR}/promptvault.sql.gz" "${BACKUP_DIR}/files.tar.gz" \
         > "${BACKUP_DIR}/SHA256SUMS"
+    local LC_ALL=C
+    local candidates=() directory
+    for directory in data/backups/pre-deploy-*; do
+        if [[ -d "$directory" && ! -L "$directory" && "$directory" != "$BACKUP_DIR" ]]; then
+            candidates+=("$directory")
+        fi
+    done
+    for ((i = 0; i < ${#candidates[@]} - 2; i++)); do
+        rm -rf -- "${candidates[i]}"
+    done
     log "Backup completed and verified. Backups stay on the production host."
 }
 
@@ -180,6 +197,7 @@ case "$MODE" in
         cp "${staging}/docker-compose.yml" docker-compose.yml
         mkdir -p scripts
         cp "${staging}/scripts/deploy_production.sh" scripts/deploy_production.sh
+        install -m 755 "${staging}/scripts/backup.sh" scripts/backup.sh
         printf 'services:\n  web:\n    image: %s\n' "$IMAGE_REF" > "${STATE_DIR}/release.yml"
         log "Starting the release; named volumes and bind mounts are unchanged."
         compose up -d --no-build --wait --wait-timeout 180 web

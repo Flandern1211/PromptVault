@@ -75,6 +75,21 @@ up PostgreSQL (`pg_dump --format=custom` piped through `gzip`), `.env`, `data`,
 updates the Compose file and image override, starts `web`, runs
 `alembic upgrade head`, and polls `/api/health` inside the container.
 
+The pre-deploy archive excludes the entire `data/backups` directory. Before
+writing deployment state, the script checks that the backup filesystem has
+space for the uncompressed input files plus 1 GiB for the database dump and
+overhead. After a successful backup it keeps the new snapshot and the two
+other pre-deploy directories with the newest names.
+
+Deployment installs the repository-maintained `scripts/backup.sh` for the
+daily cron job. It archives a PostgreSQL custom-format dump, `.env`, `data`,
+`assets` and all of `secrets`, excluding `data/backups` and the top-level
+`backups` output directory. The script requires 1 GiB free in the temporary
+directory and the uncompressed input size plus 2 GiB on the output filesystem
+to budget for the dump and its archived copy. These allowances are estimates.
+After publishing the archive in `backups/`, it removes matching daily archives
+older than seven days. Failed dumps or archive writes preserve prior archives.
+
 ## Verification
 
 After a successful workflow run:
