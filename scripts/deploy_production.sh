@@ -117,18 +117,25 @@ pull_image() {
 backup() {
     BACKUP_DIR="data/backups/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-${IMAGE_SHA:-manual}"
     mkdir -p data/backups
-    mkdir "$BACKUP_DIR"
+    BACKUP_STAGE=$(mktemp -d data/backups/.pre-deploy-tmp-XXXXXXXX)
+    trap 'rm -rf -- "$BACKUP_STAGE"' EXIT
     log "Verifying PostgreSQL before backup."
     compose exec -T db pg_isready -U promptvault -d promptvault >/dev/null
     log "Backing up PostgreSQL, data, assets, JWT keys and configuration to $BACKUP_DIR."
     compose exec -T db pg_dump -U promptvault -d promptvault --format=custom \
-        | gzip > "${BACKUP_DIR}/promptvault.sql.gz"
-    gzip -t "${BACKUP_DIR}/promptvault.sql.gz"
-    tar --exclude='data/backups' \
-        -czf "${BACKUP_DIR}/files.tar.gz" .env data assets secrets/jwt
-    cp docker-compose.yml "${BACKUP_DIR}/docker-compose.yml"
-    sha256sum "${BACKUP_DIR}/promptvault.sql.gz" "${BACKUP_DIR}/files.tar.gz" \
-        > "${BACKUP_DIR}/SHA256SUMS"
+        | gzip > "${BACKUP_STAGE}/promptvault.sql.gz"
+    gzip -t "${BACKUP_STAGE}/promptvault.sql.gz"
+    tar --anchored --exclude='data/backups' \
+        -czf "${BACKUP_STAGE}/files.tar.gz" .env data assets secrets/jwt
+    cp docker-compose.yml "${BACKUP_STAGE}/docker-compose.yml"
+    (
+        cd "$BACKUP_STAGE"
+        sha256sum promptvault.sql.gz files.tar.gz > SHA256SUMS
+        sha256sum -c SHA256SUMS
+    )
+    mv -nT -- "$BACKUP_STAGE" "$BACKUP_DIR"
+    [[ ! -d "$BACKUP_STAGE" ]] || die "Backup destination already exists: $BACKUP_DIR"
+    trap - EXIT
     local LC_ALL=C
     local candidates=() directory
     for directory in data/backups/pre-deploy-*; do

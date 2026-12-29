@@ -37,7 +37,7 @@ docker compose --env-file .env "${files[@]}" exec -T db pg_dump -U promptvault -
 
 mkdir -p backups
 partial=$(mktemp backups/.promptvault-XXXXXXXX)
-tar --exclude='data/backups' -czf "$partial" .env data assets secrets -C "$scratch" promptvault.dump
+tar --anchored --exclude='data/backups' --exclude='backups' -czf "$partial" .env data assets secrets -C "$scratch" promptvault.dump
 mv -- "$partial" "backups/promptvault-$(date -u +%Y%m%dT%H%M%SZ)-${partial##*-}.tar.gz"
 partial=""
 find backups -maxdepth 1 -type f -name 'promptvault-*.tar.gz' -mmin +10080 -delete

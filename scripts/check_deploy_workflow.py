@@ -79,7 +79,7 @@ def main() -> None:
     assert workflow.count(EXPECTED_REMOTE_HOST_PORT) == 2, (
         "Both deploy and rollback SSH commands must export PROMPTVAULT_HOST_PORT"
     )
-    assert "tar --exclude='data/backups'" in script
+    assert "tar --anchored --exclude='data/backups'" in script
     assert "public_health_check" in script
     assert (
         "timeout-minutes: 60" in workflow

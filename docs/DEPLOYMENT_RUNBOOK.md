@@ -75,10 +75,16 @@ up PostgreSQL (`pg_dump --format=custom` piped through `gzip`), `.env`, `data`,
 updates the Compose file and image override, starts `web`, runs
 `alembic upgrade head`, and polls `/api/health` inside the container.
 
-The pre-deploy archive excludes the entire `data/backups` directory. Before
+Both archives anchor their exclusions at the installation root. They omit
+`data/backups` and preserve ordinary files under nested paths such as
+`assets/gallery/data/backups/`. Before
 writing deployment state, the script checks that the backup filesystem has
 space for the uncompressed input files plus 1 GiB for the database dump and
-overhead. After a successful backup it keeps the new snapshot and the two
+overhead. The script writes the snapshot to a temporary directory on the
+backup filesystem, verifies the checksums there, then atomically renames it.
+A failed backup removes its temporary directory and preserves prior snapshots.
+To recheck a published snapshot, run `sha256sum -c SHA256SUMS` inside it.
+After a successful backup it keeps the new snapshot and the two
 other pre-deploy directories with the newest names.
 
 Deployment installs the repository-maintained `scripts/backup.sh` for the
