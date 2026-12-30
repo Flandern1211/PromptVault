@@ -596,3 +596,86 @@ class TestRetryAfterFallbackEdges:
         with caplog.at_level(logging.WARNING, logger=rl.__name__):
             assert rl._retry_after_seconds(req, exc) == 60
         assert any("full window length" in r.getMessage() for r in caplog.records)
+
+
+class TestSkillVersionRoutesWithRealLimiter:
+    """The skill version write routes must work under slowapi's header injection.
+
+    With ``headers_enabled=True`` slowapi writes the ``X-RateLimit-*`` headers
+    into the route's ``response: Response`` argument when the handler returns a
+    dict. A route missing that argument raises inside ``_inject_headers`` after
+    the handler already ran (a 500 in production, even though the change was
+    saved). The routers are imported while ``DISABLE_RATE_LIMITING=true`` makes
+    their decorators no-ops, so these routes are re-wrapped with a real limiter
+    here.
+    """
+
+    def _build_skills_app(self, monkeypatch, calls):
+        import importlib
+        from types import SimpleNamespace
+
+        skills_router = importlib.import_module("src.web.routers.skills_router")
+
+        fresh = rl.DynamicLimiter()
+        app = FastAPI()
+        app.state.limiter = fresh
+        app.add_exception_handler(RateLimitExceeded, rl.rate_limit_exceeded_handler)
+        app.dependency_overrides[skills_router.get_current_user_or_default] = (
+            lambda: SimpleNamespace(
+                id="rate-limit-user", username="tester", role="editor"
+            )
+        )
+
+        class _FakeService:
+            def update_version_message(self, skill_id, version_number, message, user):
+                calls.append(("update", skill_id, version_number, message))
+                return {"version_number": version_number, "message": message}
+
+            def restore_version(self, skill_id, version_number, user, message=None):
+                calls.append(("restore", skill_id, version_number, message))
+                return {"id": skill_id, "item_type": "skill", "title": "t"}
+
+        monkeypatch.setattr(skills_router, "_service", lambda: _FakeService())
+
+        app.add_api_route(
+            "/api/skills/{skill_id}/versions/{version_number}/restore",
+            fresh.limit(rl.write_limit)(skills_router.restore_skill_version),
+            methods=["POST"],
+        )
+        app.add_api_route(
+            "/api/skills/{skill_id}/versions/{version_number}",
+            fresh.limit(rl.write_limit)(skills_router.update_skill_version_message),
+            methods=["PATCH"],
+        )
+        return app
+
+    def test_patch_and_restore_succeed_with_rate_limit_headers(
+        self, enable_rate_limiting, monkeypatch
+    ):
+        calls = []
+        app = self._build_skills_app(monkeypatch, calls)
+        client = TestClient(app)
+
+        patched = client.patch("/api/skills/23/versions/2", json={"message": "Edited"})
+        assert patched.status_code == 200, patched.text
+        assert patched.json()["message"] == "Edited"
+        for header in (
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+        ):
+            assert header in patched.headers
+
+        restored = client.post(
+            "/api/skills/23/versions/1/restore", json={"message": "Back"}
+        )
+        assert restored.status_code == 200, restored.text
+        assert restored.json()["id"] == 23
+        for header in (
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+        ):
+            assert header in restored.headers
+
+        assert calls == [("update", 23, 2, "Edited"), ("restore", 23, 1, "Back")]

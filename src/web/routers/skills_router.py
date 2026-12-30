@@ -427,6 +427,7 @@ async def restore_skill_version(
     skill_id: int,
     version_number: int,
     request: Request,
+    response: Response,
     body: SkillRestoreRequest | None = Body(default=None),
     user: User = Depends(get_current_user_or_default),
 ):
@@ -460,6 +461,7 @@ async def update_skill_version_message(
     skill_id: int,
     version_number: int,
     request: Request,
+    response: Response,
     body: SkillVersionMessageRequest,
     user: User = Depends(get_current_user_or_default),
 ):
