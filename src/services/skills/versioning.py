@@ -10,6 +10,9 @@ Kept free of the service class so the rules can be unit-tested on their own:
   ``metadata.version`` when it is a valid ``MAJOR.MINOR.PATCH`` value,
   otherwise the previous value carries forward (None stays None).
 - A snapshot captures the skill's state after a content change.
+- ``normalize_message`` cleans a user-supplied change description (line
+  endings normalised, surrounding whitespace stripped) and refuses one that
+  is over ``MAX_MESSAGE_LENGTH`` characters; it is never truncated.
 """
 
 import re
@@ -18,7 +21,7 @@ from typing import Any
 
 _SEMANTIC_VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 MAX_SEMANTIC_VERSION_LENGTH = 20
-MAX_MESSAGE_LENGTH = 500
+MAX_MESSAGE_LENGTH = 2000
 ANONYMOUS_AUTHOR = "anonymous"
 
 DEFAULT_MESSAGES = {
@@ -26,6 +29,19 @@ DEFAULT_MESSAGES = {
     "replace": "Replace files",
     "restore": "Restore version {version_number}",
 }
+
+
+class MessageTooLongError(ValueError):
+    """A version message is longer than ``MAX_MESSAGE_LENGTH`` characters.
+
+    Raised after cleaning (line endings normalised, surrounding whitespace
+    stripped) so a message that only *becomes* too long is not rejected.
+    The HTTP layer turns this into a 422 response; it is never truncated.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(f"message exceeds {MAX_MESSAGE_LENGTH} characters")
+        self.max_length = MAX_MESSAGE_LENGTH
 
 
 def parse_semantic_version(value: Any) -> str | None:
@@ -55,12 +71,36 @@ def resolve_semantic_version(metadata_version: Any, previous: str | None) -> str
     return parsed if parsed is not None else previous
 
 
+def normalize_message(custom: str | None) -> str | None:
+    """Clean a version message and enforce the length limit.
+
+    ``None`` stays ``None``. CRLF and lone CR are normalised to LF, internal
+    newlines are kept, and surrounding whitespace is stripped. A blank result
+    becomes ``None``. A cleaned message longer than ``MAX_MESSAGE_LENGTH``
+    raises ``MessageTooLongError`` instead of being truncated.
+
+    Raises:
+        MessageTooLongError: The cleaned message is over the limit.
+    """
+    if custom is None:
+        return None
+    text = custom.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not text:
+        return None
+    if len(text) > MAX_MESSAGE_LENGTH:
+        raise MessageTooLongError()
+    return text
+
+
 def build_message(action: str, custom: str | None = None, **context: Any) -> str:
-    """Return the custom message or the default one for ``action``."""
-    if custom is not None:
-        trimmed = custom.strip()
-        if trimmed:
-            return trimmed[:MAX_MESSAGE_LENGTH]
+    """Return the cleaned custom message or the default one for ``action``.
+
+    Raises:
+        MessageTooLongError: The cleaned custom message is over the limit.
+    """
+    cleaned = normalize_message(custom)
+    if cleaned is not None:
+        return cleaned
     template = DEFAULT_MESSAGES.get(action, action)
     return template.format(**context)[:MAX_MESSAGE_LENGTH]
 

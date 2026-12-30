@@ -45,6 +45,7 @@ import {
   skillRawFileUrl,
   toSkillApiError,
   updateSkill,
+  updateSkillVersionMessage,
 } from '../skill-api';
 import type { PromptResponse, SkillSummary } from '@/types';
 
@@ -136,6 +137,50 @@ describe('endpoint helpers', () => {
       current_version_number: 4,
     });
     expect(apiPostMock).toHaveBeenCalledWith('/api/skills/7/versions/2/restore');
+  });
+
+  it('restores with a change description in the JSON body', async () => {
+    apiPostMock.mockResolvedValue({ id: 7, current_version_number: 4 });
+    await restoreSkillVersion(7, 2, 'Back to v1');
+    expect(apiPostMock).toHaveBeenCalledWith('/api/skills/7/versions/2/restore', {
+      message: 'Back to v1',
+    });
+  });
+
+  it('updates the message of one version with a PATCH', async () => {
+    apiPatchMock.mockResolvedValue({ version_number: 2, message: 'New wording' });
+    await expect(updateSkillVersionMessage(7, 2, 'New wording')).resolves.toEqual({
+      version_number: 2,
+      message: 'New wording',
+    });
+    expect(apiPatchMock).toHaveBeenCalledWith('/api/skills/7/versions/2', {
+      message: 'New wording',
+    });
+  });
+
+  it('sends the message on import and replacement', async () => {
+    apiPostFormMock.mockResolvedValue({});
+    apiPutFormMock.mockResolvedValue({});
+    await importSkill(file(), 'Docs', 'a, b', 'First upload');
+    const [importUrl, importForm] = apiPostFormMock.mock.calls[0] as [string, FormData];
+    expect(importUrl).toBe('/api/skills/import');
+    expect(importForm.get('message')).toBe('First upload');
+
+    await replaceSkillArchive(4, file(), 'Replaced files');
+    const [replaceUrl, replaceForm] = apiPutFormMock.mock.calls[0] as [string, FormData];
+    expect(replaceUrl).toBe('/api/skills/4/archive');
+    expect(replaceForm.get('message')).toBe('Replaced files');
+  });
+
+  it('omits the message when none is given', async () => {
+    apiPostFormMock.mockResolvedValue({});
+    apiPutFormMock.mockResolvedValue({});
+    await importSkill(file());
+    await replaceSkillArchive(4, file());
+    const importForm = apiPostFormMock.mock.calls[0]?.[1] as FormData;
+    const replaceForm = apiPutFormMock.mock.calls[0]?.[1] as FormData;
+    expect(importForm.has('message')).toBe(false);
+    expect(replaceForm.has('message')).toBe(false);
   });
 
   it('patches, replaces and deletes', async () => {

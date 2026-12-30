@@ -62,7 +62,8 @@ class SkillVersion(Base):
         prompt: The ``SKILL.md`` text at this version.
         author: Username that performed the change (``anonymous`` in anonymous
             mode).
-        message: Short description of the change.
+        message: Short description of the change, up to 2000 characters.
+            Editable on its own; the rest of the snapshot is immutable.
         created_at: When this version row was created.
     """
 
@@ -103,7 +104,7 @@ class SkillVersion(Base):
     prompt: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
     author: Mapped[str] = mapped_column(String(100), nullable=False)
-    message: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    message: Mapped[str | None] = mapped_column(String(2000), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, index=True
     )

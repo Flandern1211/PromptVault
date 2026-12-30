@@ -1046,7 +1046,8 @@
       "ITEM_IS_PROMPT": "此项目是提示词，而非技能。",
       "unknown": "出现错误，请重试。",
       "VERSION_NOT_FOUND": "此版本已不存在。",
-      "VERSION_LIMIT_REACHED": "此 skill 已达到版本上限，无法继续添加新版本。"
+      "VERSION_LIMIT_REACHED": "此 skill 已达到版本上限，无法继续添加新版本。",
+      "MESSAGE_TOO_LONG": "简述不能超过 2000 个字符。"
     },
     "detail": {
       "close": "关闭技能",
@@ -1126,6 +1127,9 @@
       "previewLabel": "版本预览",
       "previewLoading": "正在加载版本…",
       "noMessage": "无变更说明",
+      "editMessage": "编辑简述",
+      "editMessageLabel": "变更简述",
+      "messageSaved": "简述已保存。",
       "author": "作者：{{author}}",
       "download": "下载此版本（.zip）",
       "downloadAria": "将 {{number}} 下载为 .zip 压缩包",

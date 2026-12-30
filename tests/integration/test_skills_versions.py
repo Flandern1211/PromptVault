@@ -35,18 +35,48 @@ def _import(skill_api, headers, data: bytes | None = None, filename="pdf-tools.z
     return response.json()["skill"]
 
 
-def _replace(skill_api, headers, skill_id: int, data: bytes, filename="v2.zip"):
+def _replace(
+    skill_api,
+    headers,
+    skill_id: int,
+    data: bytes,
+    filename="v2.zip",
+    message: str | None = None,
+):
+    form = {"message": message} if message is not None else None
     return skill_api.client.put(
         f"/api/skills/{skill_id}/archive",
         headers=headers,
         files={"archive": (filename, data, "application/zip")},
+        data=form,
     )
 
 
-def _restore(skill_api, headers, skill_id: int, version_number: int):
+def _restore(
+    skill_api,
+    headers,
+    skill_id: int,
+    version_number: int,
+    message: str | None = None,
+):
+    body = {"message": message} if message is not None else None
+    if body is None:
+        return skill_api.client.post(
+            f"/api/skills/{skill_id}/versions/{version_number}/restore",
+            headers=headers,
+        )
     return skill_api.client.post(
         f"/api/skills/{skill_id}/versions/{version_number}/restore",
         headers=headers,
+        json=body,
+    )
+
+
+def _patch_message(skill_api, headers, skill_id: int, version_number: int, message):
+    return skill_api.client.patch(
+        f"/api/skills/{skill_id}/versions/{version_number}",
+        headers=headers,
+        json={"message": message},
     )
 
 
@@ -825,3 +855,450 @@ class TestBackupFilter:
         assert active_files == 5
         assert other_versions == 0
         assert other_files == 0
+
+
+class TestVersionMessageWriteEntries:  # AC-09
+    """Optional change descriptions on import, replace and restore."""
+
+    def test_import_with_message_stores_cleaned_text(self, skill_api, skill_owner):
+        response = skill_api.import_zip(
+            bf.valid_wrapped(),
+            skill_owner,
+            message="  First upload\r\nwith two lines  ",
+        )
+        assert response.status_code == 201, response.text
+        skill_id = response.json()["skill"]["id"]
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["message"] == "First upload\nwith two lines"
+
+    def test_import_without_message_keeps_the_default_template(
+        self, skill_api, skill_owner, imported
+    ):
+        listing = skill_api.client.get(
+            f"/api/skills/{imported['id']}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["message"] == "Import"
+
+    def test_import_with_blank_message_keeps_the_default_template(
+        self, skill_api, skill_owner
+    ):
+        response = skill_api.import_zip(
+            bf.valid_wrapped(), skill_owner, message="   \r\n  "
+        )
+        assert response.status_code == 201, response.text
+        skill_id = response.json()["skill"]["id"]
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["message"] == "Import"
+
+    def test_replace_with_message_stores_cleaned_text_on_the_new_version(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        response = _replace(
+            skill_api,
+            skill_owner,
+            skill_id,
+            _zip_v2(),
+            message="  Add notes\r\nand rename  ",
+        )
+        assert response.status_code == 200, response.text
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["version_number"] == 2
+        assert listing[0]["message"] == "Add notes\nand rename"
+        assert listing[1]["message"] == "Import"
+
+    def test_replace_without_message_keeps_the_default_template(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        assert _replace(skill_api, skill_owner, skill_id, _zip_v2()).status_code == 200
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["message"] == "Replace files"
+
+    def test_restore_with_json_message_uses_it_for_the_new_version(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        _replace(skill_api, skill_owner, skill_id, _zip_v2())
+        response = _restore(
+            skill_api, skill_owner, skill_id, 1, message="  Back to v1\r\nnow  "
+        )
+        assert response.status_code == 200, response.text
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["version_number"] == 3
+        assert listing[0]["message"] == "Back to v1\nnow"
+
+    @pytest.mark.parametrize("body", [None, {}])
+    def test_restore_without_body_or_empty_object_keeps_the_default_template(
+        self, skill_api, skill_owner, imported, body
+    ):
+        skill_id = imported["id"]
+        _replace(skill_api, skill_owner, skill_id, _zip_v2())
+        response = skill_api.client.post(
+            f"/api/skills/{skill_id}/versions/1/restore",
+            headers=skill_owner,
+            json=body,
+        )
+        assert response.status_code == 200, response.text
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["message"] == "Restore version 1"
+
+    def test_restore_with_blank_message_keeps_the_default_template(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        _replace(skill_api, skill_owner, skill_id, _zip_v2())
+        response = _restore(skill_api, skill_owner, skill_id, 1, message="   ")
+        assert response.status_code == 200, response.text
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["message"] == "Restore version 1"
+
+    def test_lazy_backfill_keeps_import_message_while_replace_gets_custom(
+        self, skill_api, skill_owner
+    ):
+        skill_id = skill_api.seed_skill("skill-owner-id")
+        response = _replace(
+            skill_api, skill_owner, skill_id, _zip_v2(), message="Custom replace"
+        )
+        assert response.status_code == 200, response.text
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert [entry["message"] for entry in listing] == [
+            "Custom replace",
+            "Import",
+        ]
+
+
+class TestVersionMessageCleaningAndLimits:  # AC-09
+    """Cleaning rules (strip, CRLF→LF, 2000-char cap) at the HTTP boundary."""
+
+    def test_import_message_is_trimmed_and_newlines_normalised(
+        self, skill_api, skill_owner
+    ):
+        response = skill_api.import_zip(
+            bf.valid_wrapped(), skill_owner, message="\t a\r\nb\rc \n"
+        )
+        assert response.status_code == 201, response.text
+        skill_id = response.json()["skill"]["id"]
+        detail = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions/1", headers=skill_owner
+        ).json()
+        assert detail["message"] == "a\nb\nc"
+
+    def test_two_thousand_character_message_is_accepted_everywhere(
+        self, skill_api, skill_owner
+    ):
+        limit_message = "x" * 2000
+        imported = _import(skill_api, skill_owner)
+        skill_id = imported["id"]
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["message"] == "Import"
+
+        # import (a second skill, so the identifier does not clash)
+        other_archive = bf.build_zip(
+            [
+                (
+                    "other-tools/SKILL.md",
+                    b"---\nname: other-tools\ndescription: another skill.\n---\nbody\n",
+                )
+            ]
+        )
+        response = skill_api.import_zip(
+            other_archive, skill_owner, filename="other.zip", message=limit_message
+        )
+        assert response.status_code == 201, response.text
+        other_id = response.json()["skill"]["id"]
+        assert (
+            skill_api.client.get(
+                f"/api/skills/{other_id}/versions", headers=skill_owner
+            ).json()[0]["message"]
+            == limit_message
+        )
+        # replace
+        replaced = _replace(
+            skill_api, skill_owner, skill_id, _zip_v2(), message=limit_message
+        )
+        assert replaced.status_code == 200, replaced.text
+        # restore
+        restored = _restore(skill_api, skill_owner, skill_id, 1, message=limit_message)
+        assert restored.status_code == 200, restored.text
+        # patch
+        patched = _patch_message(skill_api, skill_owner, skill_id, 1, limit_message)
+        assert patched.status_code == 200, patched.text
+        assert patched.json()["message"] == limit_message
+
+    @pytest.mark.parametrize("endpoint", ["import", "replace", "restore", "patch"])
+    def test_message_over_two_thousand_characters_is_a_422_with_a_clear_message(
+        self, skill_api, skill_owner, imported, endpoint
+    ):
+        skill_id = imported["id"]
+        too_long = "x" * 2001
+        if endpoint == "import":
+            response = skill_api.import_zip(
+                bf.valid_wrapped(), skill_owner, filename="long.zip", message=too_long
+            )
+        elif endpoint == "replace":
+            response = _replace(
+                skill_api, skill_owner, skill_id, _zip_v2(), message=too_long
+            )
+        elif endpoint == "restore":
+            response = _restore(skill_api, skill_owner, skill_id, 1, message=too_long)
+        else:
+            response = _patch_message(skill_api, skill_owner, skill_id, 1, too_long)
+        assert response.status_code == 422, response.text
+        assert "message exceeds 2000 characters" in response.text
+        assert skill_api.count_rows("skill_versions") == 1
+
+    def test_over_long_replace_leaves_the_skill_and_history_unchanged(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        before = skill_api.client.get(
+            f"/api/skills/{skill_id}/download", headers=skill_owner
+        ).content
+        response = _replace(
+            skill_api, skill_owner, skill_id, _zip_v2(), message="x" * 2001
+        )
+        assert response.status_code == 422
+        assert skill_api.count_rows("skill_versions") == 1
+        assert (
+            skill_api.client.get(
+                f"/api/skills/{skill_id}/download", headers=skill_owner
+            ).content
+            == before
+        )
+
+    def test_over_long_restore_leaves_the_skill_unchanged(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        before = skill_api.client.get(
+            f"/api/skills/{skill_id}/download", headers=skill_owner
+        ).content
+        response = _restore(skill_api, skill_owner, skill_id, 1, message="x" * 2001)
+        assert response.status_code == 422
+        assert skill_api.count_rows("skill_versions") == 1
+        assert (
+            skill_api.client.get(
+                f"/api/skills/{skill_id}/download", headers=skill_owner
+            ).content
+            == before
+        )
+
+    def test_message_with_html_is_stored_as_plain_text(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        payload = "<script>alert('x')</script> **bold** [link](http://e)"
+        response = _patch_message(skill_api, skill_owner, skill_id, 1, payload)
+        assert response.status_code == 200, response.text
+        assert response.json()["message"] == payload
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["message"] == payload
+
+
+class TestVersionMessagePatch:  # AC-09
+    """PATCH /api/skills/{id}/versions/{n} only edits the message."""
+
+    def test_patch_returns_version_detail_with_the_new_message(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        response = _patch_message(
+            skill_api, skill_owner, skill_id, 1, "  Edited\r\nmessage  "
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["version_number"] == 1
+        assert body["message"] == "Edited\nmessage"
+        assert body["files"] == imported["files"]
+        assert body["skill_md"] == bf.SKILL_MD_VALID
+        assert body["can_restore"] is True
+        assert body["is_current"] is True
+
+    def test_patch_only_changes_the_message(self, skill_api, skill_owner, imported):
+        skill_id = imported["id"]
+        before = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions/1", headers=skill_owner
+        ).json()
+        response = _patch_message(skill_api, skill_owner, skill_id, 1, "New wording")
+        assert response.status_code == 200, response.text
+        after = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions/1", headers=skill_owner
+        ).json()
+        assert after["message"] == "New wording"
+        for key in (
+            "version_number",
+            "version_id",
+            "parent_version_number",
+            "semantic_version",
+            "author",
+            "created_at",
+            "file_count",
+            "total_bytes",
+            "title",
+            "source_archive_name",
+            "description",
+            "skill_identifier",
+            "category_id",
+            "note",
+            "tags",
+            "favorite",
+            "format_warnings",
+            "files_updated_at",
+            "skill_md",
+            "files",
+        ):
+            assert after[key] == before[key], key
+        assert skill_api.count_rows("skill_versions") == 1
+        assert skill_api.count_rows("skill_version_files") == 3
+
+    def test_patch_does_not_create_a_version(self, skill_api, skill_owner, imported):
+        skill_id = imported["id"]
+        _patch_message(skill_api, skill_owner, skill_id, 1, "Just the label")
+        assert skill_api.count_rows("skill_versions") == 1
+
+    def test_patch_shows_in_the_version_list_and_keeps_file_download(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        before = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions/1/download", headers=skill_owner
+        ).content
+        assert (
+            _patch_message(skill_api, skill_owner, skill_id, 1, "Renamed").status_code
+            == 200
+        )
+        after = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions/1/download", headers=skill_owner
+        ).content
+        assert _listing(after) == _listing(before)
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["message"] == "Renamed"
+
+    def test_patch_blank_message_clears_it_to_null(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        response = _patch_message(skill_api, skill_owner, skill_id, 1, "   ")
+        assert response.status_code == 200, response.text
+        assert response.json()["message"] is None
+        listing = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions", headers=skill_owner
+        ).json()
+        assert listing[0]["message"] is None
+
+    def test_patch_empty_string_clears_it_to_null(
+        self, skill_api, skill_owner, imported
+    ):
+        skill_id = imported["id"]
+        response = _patch_message(skill_api, skill_owner, skill_id, 1, "")
+        assert response.status_code == 200, response.text
+        assert response.json()["message"] is None
+
+    def test_patch_writes_an_audit_event(
+        self, skill_api, skill_owner, imported, skill_audit
+    ):
+        skill_id = imported["id"]
+        skill_audit.clear()
+        assert (
+            _patch_message(skill_api, skill_owner, skill_id, 1, "Audited").status_code
+            == 200
+        )
+        events = [
+            e for e in skill_audit if e["action"] == "skill.version.message.update"
+        ]
+        assert len(events) == 1
+        event = events[0]
+        assert event["resource_id"] == str(skill_id)
+        assert event["skill_id"] == skill_id
+        assert event["version_number"] == 1
+        assert event["actor"] == "skill_owner"
+
+    @pytest.mark.parametrize(
+        "payload",
+        [{"message": "x", "files": []}, {"message": "x", "version_number": 2}],
+    )
+    def test_patch_rejects_any_field_other_than_message(
+        self, skill_api, skill_owner, imported, payload
+    ):
+        skill_id = imported["id"]
+        response = skill_api.client.patch(
+            f"/api/skills/{skill_id}/versions/1", headers=skill_owner, json=payload
+        )
+        assert response.status_code == 422, response.text
+        detail = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions/1", headers=skill_owner
+        ).json()
+        assert detail["message"] == "Import"
+
+    def test_patch_missing_message_is_a_422(self, skill_api, skill_owner, imported):
+        skill_id = imported["id"]
+        response = skill_api.client.patch(
+            f"/api/skills/{skill_id}/versions/1", headers=skill_owner, json={}
+        )
+        assert response.status_code == 422, response.text
+
+    def test_patch_unknown_version_is_a_structured_404(
+        self, skill_api, skill_owner, imported
+    ):
+        response = _patch_message(skill_api, skill_owner, imported["id"], 99, "x")
+        assert response.status_code == 404
+        assert response.json()["detail"]["code"] == "VERSION_NOT_FOUND"
+
+    def test_patch_unknown_skill_is_a_structured_404(self, skill_api, skill_owner):
+        response = _patch_message(skill_api, skill_owner, 987654, 1, "x")
+        assert response.status_code == 404
+        assert response.json()["detail"]["code"] == "SKILL_NOT_FOUND"
+
+    def test_patch_other_user_gets_404_and_changes_nothing(
+        self, skill_api, skill_owner, skill_other, imported
+    ):
+        skill_id = imported["id"]
+        response = _patch_message(skill_api, skill_other, skill_id, 1, "Hacked")
+        assert response.status_code == 404
+        detail = skill_api.client.get(
+            f"/api/skills/{skill_id}/versions/1", headers=skill_owner
+        ).json()
+        assert detail["message"] == "Import"
+
+    def test_patch_admin_non_owner_gets_404(self, skill_api, skill_admin, imported):
+        response = _patch_message(skill_api, skill_admin, imported["id"], 1, "Hacked")
+        assert response.status_code == 404
+
+    def test_patch_anonymous_is_401(self, skill_api, imported):
+        response = skill_api.client.patch(
+            f"/api/skills/{imported['id']}/versions/1", json={"message": "x"}
+        )
+        assert response.status_code == 401
+        detail = skill_api.client.get(
+            f"/api/skills/{imported['id']}/versions/1", headers={}
+        )
+        assert detail.status_code == 404
+
+    def test_patch_of_a_trashed_skill_is_404(self, skill_api, skill_owner, imported):
+        skill_id = imported["id"]
+        skill_api.client.delete(f"/api/skills/{skill_id}", headers=skill_owner)
+        response = _patch_message(skill_api, skill_owner, skill_id, 1, "x")
+        assert response.status_code == 404
