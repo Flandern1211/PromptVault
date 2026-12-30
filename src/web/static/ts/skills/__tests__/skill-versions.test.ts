@@ -79,9 +79,7 @@ const listing = (): SkillVersionSummary[] =>
   fixture.list.map((entry) => ({
     ...entry,
     message:
-      entry.version_number in storedMessages
-        ? storedMessages[entry.version_number]
-        : entry.message,
+      entry.version_number in storedMessages ? storedMessages[entry.version_number] : entry.message,
   })) as SkillVersionSummary[];
 
 const detailWithStored = (number: number): SkillVersionDetail => {
@@ -256,15 +254,11 @@ describe('editing a version description', () => {
     textarea.value = '';
     textarea.dispatchEvent(new Event('input'));
     q<HTMLButtonElement>('button.bg-accent-solid').click();
-    await vi.waitFor(() =>
-      expect(updateMessageMock).toHaveBeenCalledWith(7, 1, '')
-    );
+    await vi.waitFor(() => expect(updateMessageMock).toHaveBeenCalledWith(7, 1, ''));
   });
 
   it('shows the error and keeps the editor open when the save fails', async () => {
-    updateMessageMock.mockRejectedValueOnce(
-      new APIRequestError(422, { detail: [] } as never)
-    );
+    updateMessageMock.mockRejectedValueOnce(new APIRequestError(422, { detail: [] } as never));
     const handle = createSkillVersionsPanel(skill());
     document.body.appendChild(handle.element);
     await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
@@ -276,9 +270,7 @@ describe('editing a version description', () => {
     q<HTMLButtonElement>('button.bg-accent-solid').click();
 
     await vi.waitFor(() =>
-      expect(q('.skill-versions [role="alert"]')?.textContent).toBe(
-        'skills.errors.unknown'
-      )
+      expect(q('.skill-versions [role="alert"]')?.textContent).toBe('skills.errors.unknown')
     );
     expect(q('textarea')).not.toBeNull();
   });

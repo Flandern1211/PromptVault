@@ -226,9 +226,7 @@ export function restoreSkillVersion(
   message?: string
 ): Promise<SkillDetail> {
   const url = `/api/skills/${id}/versions/${versionNumber}/restore`;
-  return message
-    ? apiPost<SkillDetail>(url, { message })
-    : apiPost<SkillDetail>(url);
+  return message ? apiPost<SkillDetail>(url, { message }) : apiPost<SkillDetail>(url);
 }
 
 /**

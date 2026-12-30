@@ -336,7 +336,10 @@ export function createSkillVersionsPanel(
     const status = element('p', 'hidden text-sm text-danger dark:text-danger');
     status.setAttribute('role', 'alert');
     const actions = element('div', 'flex flex-wrap gap-2');
-    const save = button(t('actions.save'), 'bg-accent-solid text-white hover:bg-accent-solid-hover');
+    const save = button(
+      t('actions.save'),
+      'bg-accent-solid text-white hover:bg-accent-solid-hover'
+    );
     const cancel = button(t('actions.cancel'), 'bg-active text-ink hover:bg-active');
     actions.append(save, cancel);
 
@@ -383,9 +386,7 @@ export function createSkillVersionsPanel(
       element('p', `mt-1 ${MUTED}`, [detail.author, formatDate(detail.created_at)].join(' · '))
     );
     if (detail.message) {
-      title.appendChild(
-        element('p', `mt-1 ${MUTED} version-message`, detail.message)
-      );
+      title.appendChild(element('p', `mt-1 ${MUTED} version-message`, detail.message));
     }
     heading.appendChild(title);
 

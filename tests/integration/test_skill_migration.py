@@ -346,6 +346,7 @@ def _message_length(engine) -> int | None:
 def _run_message_widening(db_url: str, foreign_keys: bool = False) -> None:
     from src.db.config import db_settings
 
+    is_sqlite = db_url.startswith("sqlite")
     cfg = _alembic_config(db_url)
     original = db_settings.DATABASE_URL
     db_settings.DATABASE_URL = db_url
@@ -365,9 +366,17 @@ def _run_message_widening(db_url: str, foreign_keys: bool = False) -> None:
         if foreign_keys:
             _enable_sqlite_foreign_keys(engine)
         try:
-            assert _message_length(engine) == 2000
+            # SQLite does not enforce VARCHAR lengths, so the migration leaves
+            # its declared width alone; PostgreSQL gets the wider column.
+            assert _message_length(engine) == (500 if is_sqlite else 2000)
             with engine.connect() as conn:
-                # The stored snapshot survived the rebuild.
+                assert (
+                    conn.execute(
+                        sa.text("SELECT version_num FROM alembic_version")
+                    ).scalar_one()
+                    == REV_SKILL_VERSION_MESSAGE
+                )
+                # The stored snapshot is untouched.
                 assert (
                     conn.execute(
                         sa.text("SELECT COUNT(*) FROM skill_version_files")
@@ -407,13 +416,13 @@ def _enable_sqlite_foreign_keys(engine) -> None:
 
 
 def test_skill_version_message_widening_sqlite():
-    """The column widens to 2000 and the stored file snapshot survives."""
+    """The SQLite upgrade is a no-op that keeps the snapshot and fits 2000 chars."""
     with tempfile.TemporaryDirectory() as tmp_dir:
         _run_message_widening(f"sqlite:///{os.path.join(tmp_dir, 'message_width.db')}")
 
 
 def test_skill_version_message_widening_sqlite_with_foreign_keys():
-    """With foreign keys enforced the table rebuild keeps the version files."""
+    """With foreign keys enforced the upgrade keeps the version files."""
     with tempfile.TemporaryDirectory() as tmp_dir:
         _run_message_widening(
             f"sqlite:///{os.path.join(tmp_dir, 'message_width_fk.db')}",
@@ -421,9 +430,57 @@ def test_skill_version_message_widening_sqlite_with_foreign_keys():
         )
 
 
+def test_skill_version_message_widening_sqlite_external_transaction():
+    """The upgrade works on a caller-supplied connection inside a transaction.
+
+    The SQLite backup-restore path hands Alembic a connection that is already
+    in a transaction (``config.attributes["connection"]``); the migration must
+    not need an autocommit block there.
+    """
+    from src.db.config import db_settings
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        db_url = f"sqlite:///{os.path.join(tmp_dir, 'message_width_tx.db')}"
+        cfg = _alembic_config(db_url)
+        original = db_settings.DATABASE_URL
+        db_settings.DATABASE_URL = db_url
+        try:
+            engine = sa.create_engine(db_url)
+            _old_message_metadata().create_all(bind=engine)
+            _seed_version(engine)
+            engine.dispose()
+            command.stamp(cfg, REV_SKILL_VERSIONS_BACKFILL)
+
+            engine = sa.create_engine(db_url)
+            try:
+                with engine.begin() as connection:
+                    cfg.attributes["connection"] = connection
+                    try:
+                        command.upgrade(cfg, REV_SKILL_VERSION_MESSAGE)
+                    finally:
+                        cfg.attributes.pop("connection", None)
+                with engine.connect() as conn:
+                    assert (
+                        conn.execute(
+                            sa.text("SELECT version_num FROM alembic_version")
+                        ).scalar_one()
+                        == REV_SKILL_VERSION_MESSAGE
+                    )
+                    assert (
+                        conn.execute(
+                            sa.text("SELECT COUNT(*) FROM skill_version_files")
+                        ).scalar_one()
+                        == 1
+                    )
+            finally:
+                engine.dispose()
+        finally:
+            db_settings.DATABASE_URL = original
+
+
 @pytest.mark.skipif(not PG_AVAILABLE, reason="no PostgreSQL URL configured")
 def test_skill_version_message_widening_postgres():
-    """The widening migration runs and keeps data on PostgreSQL."""
+    """The PostgreSQL column widens to 2000 and keeps data."""
     from src.db.base import Base
 
     try:
