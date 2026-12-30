@@ -1032,7 +1032,8 @@
       "ITEM_IS_PROMPT": "This item is a prompt, not a skill.",
       "unknown": "Something went wrong. Please try again.",
       "VERSION_NOT_FOUND": "This version no longer exists.",
-      "VERSION_LIMIT_REACHED": "This skill has reached its version limit, so another version cannot be added."
+      "VERSION_LIMIT_REACHED": "This skill has reached its version limit, so another version cannot be added.",
+      "MESSAGE_TOO_LONG": "The description must be at most 2000 characters."
     },
     "detail": {
       "close": "Close skill",
@@ -1112,6 +1113,9 @@
       "previewLabel": "Version preview",
       "previewLoading": "Loading version…",
       "noMessage": "No change description.",
+      "editMessage": "Edit description",
+      "editMessageLabel": "Change description",
+      "messageSaved": "Description saved.",
       "author": "By {{author}}",
       "download": "Download this version (.zip)",
       "downloadAria": "Download {{number}} as a .zip archive",

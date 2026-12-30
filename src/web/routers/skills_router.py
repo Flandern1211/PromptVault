@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 from fastapi import (
     APIRouter,
+    Body,
     Depends,
     File,
     Form,
@@ -27,6 +28,7 @@ from fastapi import (
     status,
 )
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict
 
 from src.db.models.user import User
 from src.services.skills.errors import SkillArchiveError
@@ -35,6 +37,7 @@ from src.services.skills.skill_service import (
     SkillService,
     SkillVersionLimitError,
 )
+from src.services.skills.versioning import MessageTooLongError
 from src.web.dependencies.auth import (
     get_current_user_or_default,
     get_optional_api_user,
@@ -64,6 +67,44 @@ _ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     409: {"description": "The id is a prompt, not a skill"},
     413: {"description": "Upload larger than the configured limit"},
 }
+
+
+def _message_too_long(exc: MessageTooLongError) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        detail={
+            "code": "MESSAGE_TOO_LONG",
+            "message": str(exc),
+            "offending_entry": None,
+        },
+    )
+
+
+class SkillVersionMessageRequest(BaseModel):
+    """Body of ``PATCH /api/skills/{id}/versions/{n}`` (message only).
+
+    ``extra='forbid'`` makes any other field a 422, matching the metadata
+    PATCH endpoint: only the change description can be edited on a version.
+    A blank message is stored as an empty description (cleared).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    message: str
+
+
+class SkillRestoreRequest(BaseModel):
+    """Optional body of ``POST /api/skills/{id}/versions/{n}/restore``.
+
+    Only ``message`` is read; other fields are ignored so the body stays
+    optional and forward compatible. The body may be omitted entirely, in
+    which case the new version keeps the default ``Restore version {n}``
+    message.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    message: str | None = None
 
 
 def _service() -> SkillService:
@@ -104,16 +145,19 @@ async def import_skill(
     archive: UploadFile = File(...),
     category: str = Form(""),
     tags: str = Form(""),
+    message: str | None = Form(default=None),
     user: User = Depends(get_current_user_or_default),
 ):
     """Import a skill. Nothing is stored if the archive is rejected."""
     data = await _read_upload(archive)
     try:
         skill = _service().import_skill(
-            data, archive.filename or "skill.zip", user, category, tags
+            data, archive.filename or "skill.zip", user, category, tags, message
         )
     except SkillArchiveError as exc:
         raise _rejected(exc) from exc
+    except MessageTooLongError as exc:
+        raise _message_too_long(exc) from exc
     return {"skill": skill, "warnings": skill["format_warnings"]}
 
 
@@ -242,13 +286,14 @@ async def replace_skill_archive(
     request: Request,
     response: Response,
     archive: UploadFile = File(...),
+    message: str | None = Form(default=None),
     user: User = Depends(get_current_user_or_default),
 ):
     """Swap every file for a new archive; the skill is unchanged on any error."""
     data = await _read_upload(archive)
     try:
         skill = _service().replace_skill_archive(
-            skill_id, data, archive.filename or "skill.zip", user
+            skill_id, data, archive.filename or "skill.zip", user, message
         )
     except SkillLookupError as exc:
         raise _not_found(exc) from exc
@@ -256,6 +301,8 @@ async def replace_skill_archive(
         raise _rejected(exc) from exc
     except SkillVersionLimitError as exc:
         raise _version_limit(exc) from exc
+    except MessageTooLongError as exc:
+        raise _message_too_long(exc) from exc
     return {"skill": skill, "warnings": skill["format_warnings"]}
 
 
@@ -372,6 +419,7 @@ async def download_skill_version(
     responses={
         **_ERROR_RESPONSES,
         409: {"description": "Item is a prompt, version limit reached"},
+        422: {"description": "Message longer than the 2000-character limit"},
     },
 )
 @limiter.limit(write_limit)
@@ -379,12 +427,48 @@ async def restore_skill_version(
     skill_id: int,
     version_number: int,
     request: Request,
+    body: SkillRestoreRequest | None = Body(default=None),
     user: User = Depends(get_current_user_or_default),
 ):
     """Append-style restore: copy the version back and add a new version."""
     try:
-        return _service().restore_version(skill_id, version_number, user)
+        return _service().restore_version(
+            skill_id,
+            version_number,
+            user,
+            message=body.message if body is not None else None,
+        )
     except SkillLookupError as exc:
         raise _not_found(exc) from exc
     except SkillVersionLimitError as exc:
         raise _version_limit(exc) from exc
+    except MessageTooLongError as exc:
+        raise _message_too_long(exc) from exc
+
+
+@router.patch(
+    "/{skill_id}/versions/{version_number}",
+    response_model=SkillVersionDetailResponse,
+    summary="Edit one version's change description",
+    responses={
+        **_ERROR_RESPONSES,
+        422: {"description": "Message longer than the 2000-character limit"},
+    },
+)
+@limiter.limit(write_limit)
+async def update_skill_version_message(
+    skill_id: int,
+    version_number: int,
+    request: Request,
+    body: SkillVersionMessageRequest,
+    user: User = Depends(get_current_user_or_default),
+):
+    """Change only ``message`` of a version; the snapshot is left untouched."""
+    try:
+        return _service().update_version_message(
+            skill_id, version_number, body.message, user
+        )
+    except SkillLookupError as exc:
+        raise _not_found(exc) from exc
+    except MessageTooLongError as exc:
+        raise _message_too_long(exc) from exc

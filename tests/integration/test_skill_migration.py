@@ -271,3 +271,225 @@ def test_skill_migration_postgres():
                 conn.execute(sa.text("DROP TABLE IF EXISTS alembic_version"))
         finally:
             engine.dispose()
+
+
+# --------------------------------------------------------------------------
+# Migration 8d2e4f6a1c3b: widen skill_versions.message to 2000 characters
+# --------------------------------------------------------------------------
+
+REV_SKILL_VERSIONS_BACKFILL = "f2a3b4c5d6e7"
+REV_SKILL_VERSION_MESSAGE = "8d2e4f6a1c3b"
+
+
+def _old_message_metadata() -> sa.MetaData:
+    """The schema before the widening, with ``message`` still VARCHAR(500)."""
+    import src.db.models  # noqa: F401 -- populate Base.metadata
+    from src.db.base import Base
+
+    copy = sa.MetaData()
+    for table in Base.metadata.sorted_tables:
+        table.to_metadata(copy)
+    copy.tables["skill_versions"].c.message.type = sa.String(length=500)
+    return copy
+
+
+def _seed_version(engine) -> None:
+    """Insert one skill with a version row and a stored version file."""
+    user_id = str(uuid.uuid4())
+    with engine.begin() as conn:
+        conn.execute(
+            sa.text(
+                "INSERT INTO users (id, username, email, password_hash, role) "
+                "VALUES (:id, :u, :e, 'x', 'user')"
+            ),
+            {"id": user_id, "u": f"u_{user_id[:8]}", "e": f"{user_id[:8]}@e.com"},
+        )
+        conn.execute(
+            sa.text(
+                "INSERT INTO prompts (title, prompt, favorite, user_id, "
+                "legacy_public, item_type) "
+                "VALUES ('a-skill', 'body', false, :u, false, 'skill')"
+            ),
+            {"u": user_id},
+        )
+        conn.execute(
+            sa.text(
+                "INSERT INTO skill_versions (prompt_id, version_number, "
+                "version_id, title, skill_identifier, tags, favorite, "
+                "file_count, total_bytes, format_warnings, "
+                "source_archive_name, files_updated_at, prompt, author, "
+                "message, created_at) VALUES (1, 1, :vid, 'a-skill', "
+                "'a-skill', '[]', false, 1, 3, '[]', 'a.zip', "
+                "'2026-01-01 00:00:00', 'body', 'writer', 'Import', "
+                "'2026-01-01 00:00:00')"
+            ),
+            {"vid": str(uuid.uuid4())},
+        )
+        conn.execute(
+            sa.text(
+                "INSERT INTO skill_version_files (version_id, path, "
+                "path_folded, size, sha256, is_text, content) VALUES "
+                "(1, 'SKILL.md', 'skill.md', 1, :h, true, :c)"
+            ),
+            {"h": "0" * 64, "c": b"x"},
+        )
+
+
+def _message_length(engine) -> int | None:
+    for column in sa.inspect(engine).get_columns("skill_versions"):
+        if column["name"] == "message":
+            length = getattr(column["type"], "length", None)
+            return int(length) if length is not None else None
+    return None
+
+
+def _run_message_widening(db_url: str, foreign_keys: bool = False) -> None:
+    from src.db.config import db_settings
+
+    is_sqlite = db_url.startswith("sqlite")
+    cfg = _alembic_config(db_url)
+    original = db_settings.DATABASE_URL
+    db_settings.DATABASE_URL = db_url
+    try:
+        engine = sa.create_engine(db_url)
+        if foreign_keys:
+            _enable_sqlite_foreign_keys(engine)
+        _old_message_metadata().create_all(bind=engine)
+        _seed_version(engine)
+        assert _message_length(engine) == 500  # the pre-revision width
+        engine.dispose()
+
+        command.stamp(cfg, REV_SKILL_VERSIONS_BACKFILL)
+        command.upgrade(cfg, REV_SKILL_VERSION_MESSAGE)
+
+        engine = sa.create_engine(db_url)
+        if foreign_keys:
+            _enable_sqlite_foreign_keys(engine)
+        try:
+            # SQLite does not enforce VARCHAR lengths, so the migration leaves
+            # its declared width alone; PostgreSQL gets the wider column.
+            assert _message_length(engine) == (500 if is_sqlite else 2000)
+            with engine.connect() as conn:
+                assert (
+                    conn.execute(
+                        sa.text("SELECT version_num FROM alembic_version")
+                    ).scalar_one()
+                    == REV_SKILL_VERSION_MESSAGE
+                )
+                # The stored snapshot is untouched.
+                assert (
+                    conn.execute(
+                        sa.text("SELECT COUNT(*) FROM skill_version_files")
+                    ).scalar_one()
+                    == 1
+                )
+                assert (
+                    conn.execute(
+                        sa.text("SELECT message FROM skill_versions")
+                    ).scalar_one()
+                    == "Import"
+                )
+                conn.execute(
+                    sa.text("UPDATE skill_versions SET message = :m"),
+                    {"m": "x" * 2000},
+                )
+                conn.commit()
+                assert (
+                    conn.execute(
+                        sa.text("SELECT LENGTH(message) FROM skill_versions")
+                    ).scalar_one()
+                    == 2000
+                )
+        finally:
+            engine.dispose()
+    finally:
+        db_settings.DATABASE_URL = original
+
+
+def _enable_sqlite_foreign_keys(engine) -> None:
+    """Enforce foreign keys on every connection of a SQLite engine."""
+    from sqlalchemy import event
+
+    @event.listens_for(engine, "connect")
+    def _fk_on(dbapi_connection, _record):  # pragma: no cover - helper
+        dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
+
+def test_skill_version_message_widening_sqlite():
+    """The SQLite upgrade is a no-op that keeps the snapshot and fits 2000 chars."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        _run_message_widening(f"sqlite:///{os.path.join(tmp_dir, 'message_width.db')}")
+
+
+def test_skill_version_message_widening_sqlite_with_foreign_keys():
+    """With foreign keys enforced the upgrade keeps the version files."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        _run_message_widening(
+            f"sqlite:///{os.path.join(tmp_dir, 'message_width_fk.db')}",
+            foreign_keys=True,
+        )
+
+
+def test_skill_version_message_widening_sqlite_external_transaction():
+    """The upgrade works on a caller-supplied connection inside a transaction.
+
+    The SQLite backup-restore path hands Alembic a connection that is already
+    in a transaction (``config.attributes["connection"]``); the migration must
+    not need an autocommit block there.
+    """
+    from src.db.config import db_settings
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        db_url = f"sqlite:///{os.path.join(tmp_dir, 'message_width_tx.db')}"
+        cfg = _alembic_config(db_url)
+        original = db_settings.DATABASE_URL
+        db_settings.DATABASE_URL = db_url
+        try:
+            engine = sa.create_engine(db_url)
+            _old_message_metadata().create_all(bind=engine)
+            _seed_version(engine)
+            engine.dispose()
+            command.stamp(cfg, REV_SKILL_VERSIONS_BACKFILL)
+
+            engine = sa.create_engine(db_url)
+            try:
+                with engine.begin() as connection:
+                    cfg.attributes["connection"] = connection
+                    try:
+                        command.upgrade(cfg, REV_SKILL_VERSION_MESSAGE)
+                    finally:
+                        cfg.attributes.pop("connection", None)
+                with engine.connect() as conn:
+                    assert (
+                        conn.execute(
+                            sa.text("SELECT version_num FROM alembic_version")
+                        ).scalar_one()
+                        == REV_SKILL_VERSION_MESSAGE
+                    )
+                    assert (
+                        conn.execute(
+                            sa.text("SELECT COUNT(*) FROM skill_version_files")
+                        ).scalar_one()
+                        == 1
+                    )
+            finally:
+                engine.dispose()
+        finally:
+            db_settings.DATABASE_URL = original
+
+
+@pytest.mark.skipif(not PG_AVAILABLE, reason="no PostgreSQL URL configured")
+def test_skill_version_message_widening_postgres():
+    """The PostgreSQL column widens to 2000 and keeps data."""
+    from src.db.base import Base
+
+    try:
+        _run_message_widening(PG_URL)
+    finally:
+        engine = sa.create_engine(PG_URL)
+        try:
+            Base.metadata.drop_all(bind=engine)
+            with engine.begin() as conn:
+                conn.execute(sa.text("DROP TABLE IF EXISTS alembic_version"))
+        finally:
+            engine.dispose()

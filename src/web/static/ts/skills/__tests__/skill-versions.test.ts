@@ -23,6 +23,7 @@ const listMock = vi.fn();
 const getMock = vi.fn();
 const fileMock = vi.fn();
 const restoreMock = vi.fn();
+const updateMessageMock = vi.fn();
 vi.mock('../skill-api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../skill-api')>();
   return {
@@ -31,6 +32,7 @@ vi.mock('../skill-api', async (importOriginal) => {
     getSkillVersion: (...args: unknown[]) => getMock(...args),
     getSkillVersionFileContent: (...args: unknown[]) => fileMock(...args),
     restoreSkillVersion: (...args: unknown[]) => restoreMock(...args),
+    updateSkillVersionMessage: (...args: unknown[]) => updateMessageMock(...args),
   };
 });
 
@@ -41,7 +43,7 @@ vi.mock('@/utils/notifications', () => ({
 
 import { APIRequestError } from '@/utils/api';
 import { createSkillVersionsPanel } from '../skill-versions';
-import type { SkillDetail, SkillVersionDetail } from '../skill-api';
+import type { SkillDetail, SkillVersionDetail, SkillVersionSummary } from '../skill-api';
 import fixture from './fixtures/skill-versions.json';
 
 const skill = (currentVersion = 3): SkillDetail =>
@@ -70,11 +72,32 @@ const detail = (number: number): SkillVersionDetail =>
 const q = <T extends Element = HTMLElement>(selector: string): T =>
   document.querySelector(selector) as T;
 
+// The stored descriptions per version, so the mocked API reflects an edit.
+let storedMessages: Record<number, string | null> = {};
+
+const listing = (): SkillVersionSummary[] =>
+  fixture.list.map((entry) => ({
+    ...entry,
+    message:
+      entry.version_number in storedMessages ? storedMessages[entry.version_number] : entry.message,
+  })) as SkillVersionSummary[];
+
+const detailWithStored = (number: number): SkillVersionDetail => {
+  const base = detail(number);
+  const stored = storedMessages[number];
+  return stored === undefined ? base : { ...base, message: stored };
+};
+
 beforeEach(() => {
   document.body.innerHTML = '';
-  for (const mock of [listMock, getMock, fileMock, restoreMock, notifyMock]) mock.mockReset();
-  listMock.mockResolvedValue(fixture.list);
-  getMock.mockImplementation((_id: number, number: number) => Promise.resolve(detail(number)));
+  for (const mock of [listMock, getMock, fileMock, restoreMock, updateMessageMock, notifyMock]) {
+    mock.mockReset();
+  }
+  storedMessages = {};
+  listMock.mockImplementation(() => Promise.resolve(listing()));
+  getMock.mockImplementation((_id: number, number: number) =>
+    Promise.resolve(detailWithStored(number))
+  );
   fileMock.mockResolvedValue({
     path: 'new.txt',
     size: 30,
@@ -83,6 +106,10 @@ beforeEach(() => {
     text: 'brand new',
   });
   restoreMock.mockResolvedValue(skill(4));
+  updateMessageMock.mockImplementation((_id: number, number: number, message: string) => {
+    storedMessages[number] = message;
+    return Promise.resolve(detailWithStored(number));
+  });
 });
 
 describe('createSkillVersionsPanel', () => {
@@ -184,5 +211,77 @@ describe('createSkillVersionsPanel', () => {
     await vi.waitFor(() =>
       expect(document.querySelectorAll('.skill-versions .version-item')).toHaveLength(3)
     );
+  });
+});
+
+describe('editing a version description', () => {
+  it('offers the edit entry to the owner and saves the new description', async () => {
+    const handle = createSkillVersionsPanel(skill());
+    document.body.appendChild(handle.element);
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+
+    const edit = q<HTMLButtonElement>('[data-edit-message="2"]');
+    expect(edit).not.toBeNull();
+    edit.click();
+
+    const textarea = q<HTMLTextAreaElement>('textarea');
+    expect(textarea.value).toBe('Replace files');
+    textarea.value = 'Second round of notes';
+    textarea.dispatchEvent(new Event('input'));
+
+    q<HTMLButtonElement>('button.bg-accent-solid').click();
+    await vi.waitFor(() =>
+      expect(updateMessageMock).toHaveBeenCalledWith(7, 2, 'Second round of notes')
+    );
+    expect(notifyMock).toHaveBeenCalledWith('skills.versions.messageSaved', 'success');
+    // The list shows the new description and the history was reloaded.
+    await vi.waitFor(() =>
+      expect(q('[data-version-number="2"]')?.closest('.version-item')?.textContent).toContain(
+        'Second round of notes'
+      )
+    );
+    expect(listMock.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('keeps the description in the list and clears it when the field is emptied', async () => {
+    const handle = createSkillVersionsPanel(skill());
+    document.body.appendChild(handle.element);
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+
+    q<HTMLButtonElement>('[data-edit-message="1"]').click();
+    const textarea = q<HTMLTextAreaElement>('textarea');
+    expect(textarea.value).toBe('Import');
+    textarea.value = '';
+    textarea.dispatchEvent(new Event('input'));
+    q<HTMLButtonElement>('button.bg-accent-solid').click();
+    await vi.waitFor(() => expect(updateMessageMock).toHaveBeenCalledWith(7, 1, ''));
+  });
+
+  it('shows the error and keeps the editor open when the save fails', async () => {
+    updateMessageMock.mockRejectedValueOnce(new APIRequestError(422, { detail: [] } as never));
+    const handle = createSkillVersionsPanel(skill());
+    document.body.appendChild(handle.element);
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+
+    q<HTMLButtonElement>('[data-edit-message="2"]').click();
+    const textarea = q<HTMLTextAreaElement>('textarea');
+    textarea.value = 'Too long';
+    textarea.dispatchEvent(new Event('input'));
+    q<HTMLButtonElement>('button.bg-accent-solid').click();
+
+    await vi.waitFor(() =>
+      expect(q('.skill-versions [role="alert"]')?.textContent).toBe('skills.errors.unknown')
+    );
+    expect(q('textarea')).not.toBeNull();
+  });
+
+  it('hides the edit entry from callers who may not restore', async () => {
+    getMock.mockImplementation((_id: number, number: number) =>
+      Promise.resolve({ ...detail(number), can_restore: false })
+    );
+    const handle = createSkillVersionsPanel(skill());
+    document.body.appendChild(handle.element);
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+    expect(q('[data-edit-message="2"]')).toBeNull();
   });
 });

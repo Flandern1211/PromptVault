@@ -147,12 +147,14 @@ export function toSkillApiError(error: unknown): SkillApiError {
 export function importSkill(
   file: File,
   category?: string,
-  tags?: string
+  tags?: string,
+  message?: string
 ): Promise<SkillImportResult> {
   const form = new FormData();
   form.append('archive', file);
   if (category) form.append('category', category);
   if (tags) form.append('tags', tags);
+  if (message) form.append('message', message);
   return apiPostForm<SkillImportResult>('/api/skills/import', form);
 }
 
@@ -218,8 +220,29 @@ export function downloadSkillVersionUrl(id: number, versionNumber: number): stri
 }
 
 /** Append a new version by copying a historical version over the skill files. */
-export function restoreSkillVersion(id: number, versionNumber: number): Promise<SkillDetail> {
-  return apiPost<SkillDetail>(`/api/skills/${id}/versions/${versionNumber}/restore`);
+export function restoreSkillVersion(
+  id: number,
+  versionNumber: number,
+  message?: string
+): Promise<SkillDetail> {
+  const url = `/api/skills/${id}/versions/${versionNumber}/restore`;
+  return message ? apiPost<SkillDetail>(url, { message }) : apiPost<SkillDetail>(url);
+}
+
+/**
+ * Change the change description of one version.
+ *
+ * Only the message is written: the version number, the file snapshot and
+ * every other metadata field stay as they were.
+ */
+export function updateSkillVersionMessage(
+  id: number,
+  versionNumber: number,
+  message: string
+): Promise<SkillVersionDetail> {
+  return apiPatch<SkillVersionDetail>(`/api/skills/${id}/versions/${versionNumber}`, {
+    message,
+  });
 }
 
 /** Edit title, category, tags, note or favorite. Never creates a version. */
@@ -228,9 +251,14 @@ export function updateSkill(id: number, changes: SkillUpdate): Promise<SkillDeta
 }
 
 /** Replace every file of a skill with a new archive (all or nothing). */
-export function replaceSkillArchive(id: number, file: File): Promise<SkillImportResult> {
+export function replaceSkillArchive(
+  id: number,
+  file: File,
+  message?: string
+): Promise<SkillImportResult> {
   const form = new FormData();
   form.append('archive', file);
+  if (message) form.append('message', message);
   return apiPutForm<SkillImportResult>(`/api/skills/${id}/archive`, form);
 }
 

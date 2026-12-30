@@ -19,6 +19,7 @@ import {
   listSkillVersions,
   restoreSkillVersion,
   toSkillApiError,
+  updateSkillVersionMessage,
   type SkillDetail,
   type SkillFileEntry,
   type SkillVersionDetail,
@@ -33,6 +34,8 @@ import { SKILL_MODAL_CLASS } from './skill-modal';
 const BUTTON_BASE =
   'min-h-[44px] md:min-h-0 px-3 py-1.5 text-sm font-medium rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50';
 const MUTED = 'text-sm text-ink-2 dark:text-ink';
+/** Maximum length of a version change description (server-side limit). */
+const MAX_MESSAGE_LENGTH = 2000;
 
 export interface SkillVersionsOptions {
   onRestored?: (updated: SkillDetail) => void;
@@ -242,6 +245,11 @@ export function createSkillVersionsPanel(
   let versions: SkillVersionSummary[] = [];
   let selectedNumber: number | null = null;
   let requestId = 0;
+  // Owners may edit a version's change description; the panel learns this
+  // from the loaded version detail (same flag as the restore button).
+  let canEditMessages = false;
+  let editingNumber: number | null = null;
+  let editingDraft = '';
 
   const setVisible = (visible: boolean): void => {
     root.hidden = !visible;
@@ -280,9 +288,94 @@ export function createSkillVersionsPanel(
         );
         entry.addEventListener('click', () => void selectVersion(version.version_number));
         item.appendChild(entry);
+        if (canEditMessages) {
+          item.appendChild(
+            editingNumber === version.version_number
+              ? renderMessageEditor(version)
+              : renderMessageEditButton(version)
+          );
+        }
         return item;
       })
     );
+  };
+
+  const renderMessageEditButton = (version: SkillVersionSummary): HTMLElement => {
+    const wrapper = element('div', 'mt-1 flex justify-end');
+    const edit = button(
+      t('skills.versions.editMessage'),
+      'text-sm font-medium text-accent underline underline-offset-2 hover:opacity-80'
+    );
+    edit.dataset.editMessage = String(version.version_number);
+    edit.addEventListener('click', () => {
+      editingNumber = version.version_number;
+      editingDraft = version.message ?? '';
+      renderList();
+    });
+    wrapper.appendChild(edit);
+    return wrapper;
+  };
+
+  const renderMessageEditor = (version: SkillVersionSummary): HTMLElement => {
+    const wrapper = element('div', 'mt-2 space-y-2');
+    const label = element('label', `block text-sm ${MUTED}`, t('skills.versions.editMessage'));
+    const inputId = `skill-version-message-${version.version_number}`;
+    label.htmlFor = inputId;
+    const textarea = element(
+      'textarea',
+      'w-full rounded-lg border border-line bg-surface p-2 text-sm text-ink dark:border-line-strong dark:bg-surface dark:text-ink'
+    );
+    textarea.id = inputId;
+    textarea.rows = 2;
+    textarea.maxLength = MAX_MESSAGE_LENGTH;
+    textarea.value = editingDraft;
+    textarea.addEventListener('input', () => {
+      editingDraft = textarea.value;
+    });
+
+    const status = element('p', 'hidden text-sm text-danger dark:text-danger');
+    status.setAttribute('role', 'alert');
+    const actions = element('div', 'flex flex-wrap gap-2');
+    const save = button(
+      t('actions.save'),
+      'bg-accent-solid text-white hover:bg-accent-solid-hover'
+    );
+    const cancel = button(t('actions.cancel'), 'bg-active text-ink hover:bg-active');
+    actions.append(save, cancel);
+
+    const close = (): void => {
+      editingNumber = null;
+      editingDraft = '';
+      renderList();
+    };
+    cancel.addEventListener('click', close);
+
+    save.addEventListener('click', () => {
+      save.disabled = true;
+      cancel.disabled = true;
+      status.classList.add('hidden');
+      void updateSkillVersionMessage(skill.id, version.version_number, editingDraft)
+        .then(async (updated) => {
+          showNotification(t('skills.versions.messageSaved'), 'success');
+          editingNumber = null;
+          editingDraft = '';
+          // Reload the history so the list shows what the server stored, and
+          // refresh the preview of the version that is still open.
+          await reloadVersions();
+          if (selectedNumber === updated.version_number) {
+            await selectVersion(updated.version_number);
+          }
+        })
+        .catch((error: unknown) => {
+          status.textContent = errorMessage(error);
+          status.classList.remove('hidden');
+          save.disabled = false;
+          cancel.disabled = false;
+        });
+    });
+
+    wrapper.append(label, textarea, status, actions);
+    return wrapper;
   };
 
   const renderPreview = (detail: SkillVersionDetail): void => {
@@ -292,6 +385,9 @@ export function createSkillVersionsPanel(
     title.appendChild(
       element('p', `mt-1 ${MUTED}`, [detail.author, formatDate(detail.created_at)].join(' · '))
     );
+    if (detail.message) {
+      title.appendChild(element('p', `mt-1 ${MUTED} version-message`, detail.message));
+    }
     heading.appendChild(title);
 
     const actions = element('div', 'flex flex-wrap gap-2');
@@ -320,6 +416,11 @@ export function createSkillVersionsPanel(
 
   const selectVersion = async (versionNumber: number): Promise<void> => {
     selectedNumber = versionNumber;
+    if (editingNumber !== null && editingNumber !== versionNumber) {
+      // Leaving the edited version closes its editor.
+      editingNumber = null;
+      editingDraft = '';
+    }
     renderList();
     const currentRequest = ++requestId;
     const loading = element('p', MUTED, t('skills.versions.previewLoading'));
@@ -328,7 +429,12 @@ export function createSkillVersionsPanel(
     try {
       const detail = await getSkillVersion(skill.id, versionNumber);
       if (currentRequest !== requestId) return;
+      const editable = detail.can_restore;
       renderPreview(detail);
+      if (editable !== canEditMessages) {
+        canEditMessages = editable;
+        renderList();
+      }
     } catch (error) {
       if (currentRequest !== requestId) return;
       const retry = button(t('actions.retry'), 'bg-active text-ink hover:bg-active');
@@ -364,6 +470,20 @@ export function createSkillVersionsPanel(
       if (currentRequest !== requestId) return;
       setVisible(true);
       renderError(timeline, errorMessage(error), () => void refresh());
+    }
+  };
+
+  // Reload the history without changing which version is open, so an edited
+  // description shows up in the list right away.
+  const reloadVersions = async (): Promise<void> => {
+    const currentRequest = ++requestId;
+    try {
+      const updated = await listSkillVersions(skill.id);
+      if (currentRequest !== requestId) return;
+      versions = updated;
+      renderList();
+    } catch {
+      // Keep the list as it is; the preview still shows the old description.
     }
   };
 

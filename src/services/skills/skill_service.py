@@ -43,6 +43,7 @@ from src.services.skills.serializers import (
 from src.services.skills.versioning import (
     author_name,
     build_message,
+    normalize_message,
     resolve_semantic_version,
     snapshot_fields,
 )
@@ -435,6 +436,7 @@ class SkillService:
         user: User | None,
         category: str | None = None,
         tags: str | list[str] | None = None,
+        message: str | None = None,
     ) -> dict[str, Any]:
         """Import a skill from a zip archive (FR-004 to FR-011).
 
@@ -446,13 +448,18 @@ class SkillService:
             user: The importing user (owner of the new skill).
             category: Optional category name.
             tags: Optional tags, comma-separated or a list.
+            message: Optional change description for version 1; blank or
+                omitted uses the default ``Import`` message.
 
         Returns:
             dict: The new skill as ``SkillDetail``.
 
         Raises:
             SkillArchiveError: The archive was rejected (nothing was stored).
+            MessageTooLongError: The cleaned message exceeds 2000 characters
+                (nothing was stored).
         """
+        normalize_message(message)
         try:
             archive, meta, _ = self._read_and_parse(upload_bytes, archive_name)
         except SkillArchiveError as exc:
@@ -507,6 +514,7 @@ class SkillService:
                         meta.metadata_version, None
                     ),
                     user=user,
+                    message=message,
                 )
                 detail = self._detail(session, prompt)
                 skill_id = prompt.id
@@ -568,6 +576,62 @@ class SkillService:
                 can_restore=self._can_restore(prompt, user),
             )
 
+    def update_version_message(
+        self,
+        skill_id: int,
+        version_number: int,
+        message: str | None,
+        user: User | None,
+    ) -> dict[str, Any]:
+        """Change the change description (``message``) of one version.
+
+        Only ``skill_versions.message`` is written. The version number, the
+        file snapshot, ``SKILL.md`` and every other metadata field are left
+        untouched; the snapshot stays otherwise immutable.
+
+        Args:
+            skill_id: Skill id.
+            version_number: Version whose message is edited.
+            message: New message; cleaned with ``normalize_message`` and
+                stored as ``None`` when blank.
+            user: Acting user (owner only, like ``write`` access).
+
+        Returns:
+            dict: The updated version as ``SkillVersionDetail``.
+
+        Raises:
+            SkillLookupError: Unknown skill or version, or not allowed
+                (``write`` access: owner only, even for administrators).
+            ItemIsPromptError: The id is a prompt the caller can see.
+            MessageTooLongError: The cleaned message exceeds 2000 characters.
+        """
+        with get_db_session() as session:
+            prompt = self._load_skill(session, skill_id, user, "write")
+            repo = SkillVersionRepository(session)
+            version = self._load_version(session, prompt, version_number)
+            # Clean the message only after the access checks, so a caller who
+            # may not write learns nothing about the skill.
+            version.message = normalize_message(message)
+            session.flush()
+            latest = repo.get_latest(prompt.id)
+            detail = skill_version_detail(
+                version,
+                repo.list_files(version.id),
+                is_current=latest is not None and latest.id == version.id,
+                can_restore=self._can_restore(prompt, user),
+            )
+
+        # Audit only once the transaction has committed (FR-025a).
+        logging_service.log_audit_event(
+            action="skill.version.message.update",
+            resource_type="skill",
+            resource_id=str(skill_id),
+            actor=user.username if user else None,
+            skill_id=skill_id,
+            version_number=version_number,
+        )
+        return detail
+
     def get_version_file_preview(
         self, skill_id: int, version_number: int, path: str, user: User | None
     ) -> dict[str, Any]:
@@ -619,7 +683,11 @@ class SkillService:
         return SkillExport(identifier=identifier, archive=archive, size=size)
 
     def restore_version(
-        self, skill_id: int, version_number: int, user: User | None
+        self,
+        skill_id: int,
+        version_number: int,
+        user: User | None,
+        message: str | None = None,
     ) -> dict[str, Any]:
         """Restore a skill to a previous version's content (append-style).
 
@@ -629,17 +697,28 @@ class SkillService:
         number. A skill in Trash is not visible here and cannot be restored
         until it is restored from Trash.
 
+        Args:
+            skill_id: Skill id.
+            version_number: Version to copy back.
+            user: Acting user (owner only).
+            message: Optional change description for the new version; blank or
+                omitted uses the default ``Restore version {n}`` message.
+
         Raises:
             SkillLookupError: Unknown skill or version, or not allowed
                 (``write`` access: owner only, even for administrators).
             ItemIsPromptError: The id is a prompt the caller can see.
             SkillVersionLimitError: The skill already has ``SKILL_MAX_VERSIONS``
                 versions.
+            MessageTooLongError: The cleaned message exceeds 2000 characters.
         """
         with get_db_session() as session:
             prompt = self._load_skill(session, skill_id, user, "write")
             target = self._load_version(session, prompt, version_number)
             self._check_version_limit(session, prompt)
+            # Refuse an over-long message before anything is changed; the
+            # session rolls back, so the skill keeps its current files.
+            normalize_message(message)
             source = SkillVersionRepository(session)
             live = SkillRepository(session)
 
@@ -688,6 +767,7 @@ class SkillService:
                 action="restore",
                 semantic_version=target.semantic_version,
                 user=user,
+                message=message,
                 version_context={"version_number": version_number},
             )
             detail = self._detail(session, prompt)
@@ -826,6 +906,7 @@ class SkillService:
         upload_bytes: bytes,
         archive_name: str,
         user: User | None,
+        message: str | None = None,
     ) -> dict[str, Any]:
         """Replace a skill's files with a new archive (FR-022).
 
@@ -837,14 +918,25 @@ class SkillService:
         A new version snapshot is appended. Skills created before versioning
         get their current state written as version 1 first (lazy backfill).
 
+        Args:
+            skill_id: Skill id.
+            upload_bytes: Raw bytes of the uploaded archive.
+            archive_name: Original file name of the upload.
+            user: Acting user (owner only).
+            message: Optional change description for the new version; blank or
+                omitted uses the default ``Replace files`` message.
+
         Raises:
             SkillLookupError: Unknown or not owned by the caller.
             SkillArchiveError: The archive was rejected (skill is unchanged).
             SkillVersionLimitError: The skill already has ``SKILL_MAX_VERSIONS``
                 versions; nothing changed.
+            MessageTooLongError: The cleaned message exceeds 2000 characters.
         """
         with get_db_session() as session:
             owner_id = self._load_skill(session, skill_id, user, "write").user_id
+        # Refuse an over-long message before the archive is read or stored.
+        normalize_message(message)
 
         try:
             archive, meta, _ = self._read_and_parse(upload_bytes, archive_name)
@@ -893,6 +985,7 @@ class SkillService:
                         meta.metadata_version, previous_semantic
                     ),
                     user=user,
+                    message=message,
                 )
                 detail = self._detail(session, prompt)
         if conflict is not None:

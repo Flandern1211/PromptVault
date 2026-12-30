@@ -13,8 +13,11 @@ import pytest
 from src.services.skills.frontmatter import parse_skill_md
 from src.services.skills.versioning import (
     ANONYMOUS_AUTHOR,
+    MAX_MESSAGE_LENGTH,
+    MessageTooLongError,
     author_name,
     build_message,
+    normalize_message,
     parse_semantic_version,
     resolve_semantic_version,
     snapshot_fields,
@@ -105,13 +108,59 @@ class TestMessagesAndAuthor:
         assert build_message("import", "  custom  ") == "custom"
         assert build_message("import", "   ") == "Import"
 
-    def test_messages_are_cut_to_500_characters(self):
-        assert len(build_message("import", "x" * 600)) == 500
+    def test_messages_are_never_truncated_silently(self):
+        # AC-09 raised the limit to 2000 characters; a message that fits is
+        # stored as it is, and one that does not is refused (see
+        # TestNormalizeMessage) rather than cut.
+        assert build_message("import", "x" * 600) == "x" * 600
+        assert len(build_message("import", "x" * 600)) == 600
 
     def test_author_name_falls_back_to_anonymous(self):
         assert author_name(SimpleNamespace(username="alice")) == "alice"
         assert author_name(None) == ANONYMOUS_AUTHOR
         assert author_name(SimpleNamespace(username=None)) == ANONYMOUS_AUTHOR
+
+
+class TestNormalizeMessage:  # AC-09
+    """The shared cleaning rules for user-supplied change descriptions."""
+
+    def test_none_stays_none(self):
+        assert normalize_message(None) is None
+
+    def test_blank_and_whitespace_only_become_none(self):
+        assert normalize_message("") is None
+        assert normalize_message("   ") is None
+        assert normalize_message("\n\n") is None
+
+    def test_surrounding_whitespace_is_stripped(self):
+        assert normalize_message("  hello  ") == "hello"
+
+    def test_crlf_and_cr_become_lf(self):
+        assert normalize_message("a\r\nb\rc\nd") == "a\nb\nc\nd"
+
+    def test_internal_newlines_are_kept(self):
+        assert normalize_message("first\n\nsecond") == "first\n\nsecond"
+
+    def test_text_of_exactly_the_limit_is_kept(self):
+        assert normalize_message("x" * MAX_MESSAGE_LENGTH) == "x" * MAX_MESSAGE_LENGTH
+
+    def test_text_over_the_limit_is_refused_and_never_truncated(self):
+        with pytest.raises(MessageTooLongError) as excinfo:
+            normalize_message("x" * (MAX_MESSAGE_LENGTH + 1))
+        assert str(excinfo.value) == f"message exceeds {MAX_MESSAGE_LENGTH} characters"
+
+    def test_limit_counts_characters_after_cleaning(self):
+        # Surrounding whitespace is stripped first, so this fits.
+        assert normalize_message("  " + "x" * MAX_MESSAGE_LENGTH + "  ") == (
+            "x" * MAX_MESSAGE_LENGTH
+        )
+
+    def test_build_message_uses_the_cleaned_value(self):
+        assert build_message("import", "  a\r\nb  ") == "a\nb"
+
+    def test_build_message_refuses_an_over_long_custom_message(self):
+        with pytest.raises(MessageTooLongError):
+            build_message("import", "x" * (MAX_MESSAGE_LENGTH + 1))
 
 
 class TestSnapshotFields:
