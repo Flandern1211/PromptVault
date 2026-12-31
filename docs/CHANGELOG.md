@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The desktop skill detail dialog is rebuilt around three tabs — Overview, Files and Version history — with a fixed header (title, type badge, version badge, download, management menu, close button) and independently scrolling content. The Overview tab shows metadata, notes and a summary of `SKILL.md` with a link into the file viewer; the Files tab pairs a file tree with a preview that can switch between rendered Markdown and source; the Version history tab lists every version on the left and the selected version's details on the right, where only historical versions offer a restore action. Format warnings collapse into a single expandable line, `SKILL.md` is no longer rendered twice, and a version without a timestamp simply shows no time instead of "unknown time".
+
 - Skill version badges, version-history labels, version preview titles, download labels and restore confirmations show versions as `v1`, `v1.1`, `v1.2`… (`v1` for version 1, `v1.{n-1}` from version 2 onward). A skill without history shows "unversioned" instead of "versioned". Clicking the empty backdrop outside the Skill detail dialog now closes it; clicks inside the panel and drags out of it do not.
 
 - The library has a new look: a 64 px bar with a search box and theme toggle, a 240 px workspace sidebar, a compact list grouped by when each prompt was last updated, and a one-click copy on every row. Each row shows a one-line preview of the prompt, and New and Edit open a panel attached to the right edge instead of a centred card, so the list stays in view.
