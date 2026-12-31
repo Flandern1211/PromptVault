@@ -35,6 +35,13 @@ if TYPE_CHECKING:
 # (including /api/admin/*) are mounted when the app module is loaded.
 os.environ.setdefault("AUTH_ENABLED", "true")
 
+# Rate limiting must be disabled before any src.* import: router modules apply
+# ``@limiter.limit(...)`` to their handlers at import time, and
+# ``DynamicLimiter.limit`` decides then (from DISABLE_RATE_LIMITING) whether to
+# wrap them. Importing routers while the flag is momentarily false inside a
+# test would permanently wrap every mounted handler in a real limiter.
+os.environ["DISABLE_RATE_LIMITING"] = "true"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -100,6 +107,15 @@ def setup_test_environment():
     """
     # Disable rate limiting during tests
     os.environ["DISABLE_RATE_LIMITING"] = "true"
+    # Import every router module now, while rate limiting is disabled, so the
+    # import-time decorators are no-ops for the whole session.  Otherwise the
+    # first test to import a router with DISABLE_RATE_LIMITING=false (for
+    # example test_rate_limit_integration's TestSkillVersionRoutesWithRealLimiter
+    # importing src.web.routers.skills_router) would trigger the package
+    # __init__, wrapping every router's handlers with the global limiter and
+    # leaking 429s into later tests.
+    import src.web.routing_setup  # noqa: F401
+
     yield
 
 
@@ -181,6 +197,93 @@ def no_redis_probe(monkeypatch):
     from src.web.middleware import rate_limit
 
     monkeypatch.setattr(rate_limit, "create_redis_client", lambda: None)
+
+
+def _reset_shared_rate_limiter() -> None:
+    """Drop bucket counts and route registrations from the shared limiter.
+
+    Tests that temporarily set DISABLE_RATE_LIMITING=false build real apps on
+    top of the process-wide limiter (for example through reloaded routers).
+    Its in-memory storage and ``_route_limits`` maps survive the test, so a
+    later test using the shared app could inherit exhausted buckets.  Reset
+    them and restore the app's limiter reference to the shared instance.
+    """
+    from src.web.middleware import rate_limit
+
+    limiter = rate_limit.limiter
+    if not isinstance(limiter, rate_limit.DynamicLimiter):
+        # ``api_client`` used to replace the dynamic wrapper with a bare
+        # Limiter. Restore the wrapper so disabled mode stays a no-op both
+        # for existing and future router imports.
+        limiter = rate_limit.DynamicLimiter()
+        rate_limit.limiter = limiter
+
+    actual = limiter._actual_limiter
+    storage = getattr(actual, "_storage", None)
+    reset = getattr(storage, "reset", None)
+    if callable(reset):
+        reset()
+    for attr in ("_route_limits", "_dynamic_route_limits"):
+        registry = getattr(actual, attr, None)
+        if isinstance(registry, dict):
+            registry.clear()
+    marked = getattr(actual, "_Limiter__marked_for_limiting", None)
+    if isinstance(marked, dict):
+        marked.clear()
+
+    app_module = sys.modules.get("src.web.app")
+    if app_module is not None:
+        app_limiter = app_module.app.state.limiter
+        if app_limiter is not limiter:
+            app_actual = getattr(app_limiter, "_actual_limiter", app_limiter)
+            app_storage = getattr(app_actual, "_storage", None)
+            app_reset = getattr(app_storage, "reset", None)
+            if callable(app_reset):
+                app_reset()
+        app_module.app.state.limiter = limiter
+
+
+def _restore_unwrapped_routers() -> None:
+    """Reload router modules if a test left enabled-state wrappers behind.
+
+    ``@limiter.limit`` wraps module-level handlers at import/reload time when
+    rate limiting is on.  With the session-level preload and each test's own
+    reload cleanup this should never trigger, but it guarantees a disabled
+    test never inherits a stale wrapper from an interrupted enabled test.
+    """
+    import importlib
+    import types
+
+    from src.web.middleware import rate_limit
+
+    if not rate_limit.is_rate_limiting_disabled():
+        return
+    for module_name, module in list(sys.modules.items()):
+        if not module_name.startswith("src.web.routers") or module is None:
+            continue
+        for value in vars(module).values():
+            if (
+                isinstance(value, types.FunctionType)
+                and getattr(value, "__module__", "") == module_name
+                and hasattr(value, "__wrapped__")
+            ):
+                importlib.reload(module)
+                break
+
+
+@pytest.fixture(autouse=True)
+def isolated_rate_limiter():
+    """Give every test a clean, un-wrapped shared rate limiter.
+
+    Both setup and teardown normalise the process-wide limiter so tests that
+    toggle DISABLE_RATE_LIMITING=true/false cannot leak buckets, route limits,
+    or wrapper handlers into another test in the same pytest process.
+    """
+    _restore_unwrapped_routers()
+    _reset_shared_rate_limiter()
+    yield
+    _restore_unwrapped_routers()
+    _reset_shared_rate_limiter()
 
 
 # ============================================================================
