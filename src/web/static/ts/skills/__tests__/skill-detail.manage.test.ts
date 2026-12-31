@@ -102,9 +102,13 @@ beforeEach(() => {
 const q = <T extends Element = HTMLElement>(selector: string): T =>
   document.querySelector(selector) as T;
 
+const openManageMenu = (): void => {
+  q<HTMLButtonElement>('#skill-manage-btn').click();
+};
 describe('edit details', () => {
   async function openEdit(onChanged = vi.fn()): Promise<void> {
     openSkillDetail(7, { initial: skill(), onChanged });
+    openManageMenu();
     q('.skill-edit-btn').click();
     await flush();
   }
@@ -174,6 +178,7 @@ describe('replace files', () => {
   it('opens the replace dialog and re-renders with the result', () => {
     const onChanged = vi.fn();
     openSkillDetail(7, { initial: skill(), onChanged });
+    openManageMenu();
     q('.skill-replace-btn').click();
     expect(replaceDialogMock).toHaveBeenCalledWith(7, expect.any(Function));
 
@@ -190,13 +195,14 @@ describe('delete', () => {
     deleteSkillMock.mockResolvedValue('undo-7');
     const onChanged = vi.fn();
     openSkillDetail(7, { initial: skill(), onChanged });
+    openManageMenu();
     q('.skill-delete-btn').click();
     await flush();
 
     expect(confirmMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'trash.move',
-        message: 'trash.moveConfirmation',
+        title: 'skills.delete.trashTitle',
+        message: 'skills.delete.trashMessage',
         confirmLabel: 'trash.move',
       })
     );
@@ -213,6 +219,7 @@ describe('delete', () => {
   it('does nothing when the confirmation is declined', async () => {
     confirmMock.mockResolvedValue(false);
     openSkillDetail(7, { initial: skill() });
+    openManageMenu();
     q('.skill-delete-btn').click();
     await flush();
     expect(deleteSkillMock).not.toHaveBeenCalled();
@@ -223,6 +230,7 @@ describe('delete', () => {
     confirmMock.mockResolvedValue(true);
     deleteSkillMock.mockRejectedValue(new Error('boom'));
     openSkillDetail(7, { initial: skill() });
+    openManageMenu();
     q('.skill-delete-btn').click();
     await flush();
     expect(notifyMock).toHaveBeenCalledWith('skills.delete.error', 'error');

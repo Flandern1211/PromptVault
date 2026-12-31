@@ -12,12 +12,18 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
   merging a promotion PR from `main`, or an approved manual re-run of
   `.github/workflows/deploy-production.yml` while selecting `deploy/production`.
 - The workflow first calls CI (lint, tests and Docker build), then uses the
-  `production` GitHub Environment before building `ghcr.io/<owner>/<repo>:<40-char-sha>`.
+  `production` GitHub Environment before building the Docker Hub private image
+  `docker.io/<dockerhub-username>/promptvault:<40-char-sha>`.
 - Deployment runs on the server at `PROD_PATH` (normally
   `/home/flandern/project/promptvault`). The server retains `.env`, `./data`,
   `./assets`, `./secrets/jwt`, and named volumes `postgres_data` and `redis_data`.
   The workflow never runs `docker compose down -v`, never deletes volumes, and
   never rebuilds images on the server.
+- The web container always listens on port `8001` inside the container. The
+  host port it publishes is controlled by `PROMPTVAULT_HOST_PORT` (Compose
+  default `8001`; production `7872`). The workflow exports
+  `PROMPTVAULT_HOST_PORT=7872` to both deploy and rollback; shell environment
+  variables take precedence over `--env-file .env` during Compose interpolation.
 
 See [BRANCHING.md](BRANCHING.md) before promoting a release.
 
@@ -39,10 +45,12 @@ Configure these **names only**; values belong in GitHub settings, not the repo.
    `ubuntu-latest` runners change, so the first deploy from a new runner uses
    `StrictHostKeyChecking=accept-new`; for stricter pinning, preinstall the known
    host key in an owner-controlled runner image.
-4. Make the GHCR package for `ghcr.io/<owner>/<repo>` private and grant the
-   production server a read-only package credential. On the server configure
-   `docker login ghcr.io` for the deployment user (store the token outside the
-   repository). The workflow's `GITHUB_TOKEN` publishes the image.
+4. Create the private Docker Hub repository `promptvault` under the owner's
+   Docker Hub account, and add the environment secrets `DOCKERHUB_USERNAME` and
+   `DOCKERHUB_TOKEN` (a Docker Hub access token) to the `production` environment.
+   The workflow publishes with those secrets; the server pulls anonymously
+   through the registry mirrors configured in `/etc/docker/daemon.json` (mirrors
+   apply to Docker Hub only). Store the token outside the repository.
 5. Confirm the SSH user can run Docker Compose and read/write `PROD_PATH` and
    `data/backups`. Confirm `.env` and JWT keys already exist on the server.
    PostgreSQL should be healthy and backups should have sufficient disk space.
@@ -67,6 +75,27 @@ up PostgreSQL (`pg_dump --format=custom` piped through `gzip`), `.env`, `data`,
 updates the Compose file and image override, starts `web`, runs
 `alembic upgrade head`, and polls `/api/health` inside the container.
 
+Both archives anchor their exclusions at the installation root. They omit
+`data/backups` and preserve ordinary files under nested paths such as
+`assets/gallery/data/backups/`. Before
+writing deployment state, the script checks that the backup filesystem has
+space for the uncompressed input files plus 1 GiB for the database dump and
+overhead. The script writes the snapshot to a temporary directory on the
+backup filesystem, verifies the checksums there, then atomically renames it.
+A failed backup removes its temporary directory and preserves prior snapshots.
+To recheck a published snapshot, run `sha256sum -c SHA256SUMS` inside it.
+After a successful backup it keeps the new snapshot and the two
+other pre-deploy directories with the newest names.
+
+Deployment installs the repository-maintained `scripts/backup.sh` for the
+daily cron job. It archives a PostgreSQL custom-format dump, `.env`, `data`,
+`assets` and all of `secrets`, excluding `data/backups` and the top-level
+`backups` output directory. The script requires 1 GiB free in the temporary
+directory and the uncompressed input size plus 2 GiB on the output filesystem
+to budget for the dump and its archived copy. These allowances are estimates.
+After publishing the archive in `backups/`, it removes matching daily archives
+older than seven days. Failed dumps or archive writes preserve prior archives.
+
 ## Verification
 
 After a successful workflow run:
@@ -78,6 +107,8 @@ After a successful workflow run:
   docker compose --env-file .env exec -T web curl -fsS http://localhost:8001/api/health
   docker compose --env-file .env logs --tail=100 web
   ```
+  From the host itself, `curl -fsS http://localhost:7872/api/health` should
+  succeed for production (`PROMPTVAULT_HOST_PORT=7872`).
 - Verify the hosted site loads, sign-in works, and existing prompts and version
   history are still present. Check available disk space in `data/backups`.
 - Download the run's `production-deploy-...` artifact and archive it with the
@@ -106,7 +137,7 @@ emergency image rollback, SSH to the server and use the saved previous release:
 
 ```bash
 cd /home/flandern/project/promptvault
-bash scripts/deploy_production.sh rollback
+PROMPTVAULT_HOST_PORT=7872 bash scripts/deploy_production.sh rollback
 ```
 
 This restores the previous image override and Compose file, then checks health.
@@ -115,7 +146,7 @@ missing, copy `.deploy/previous/docker-compose.yml` back and set the web image i
 `.deploy/release.yml` to `.deploy/previous/image`, then run:
 
 ```bash
-docker compose --env-file .env -f docker-compose.yml -f .deploy/release.yml up -d --no-build --wait web
+PROMPTVAULT_HOST_PORT=7872 docker compose --env-file .env -f docker-compose.yml -f .deploy/release.yml up -d --no-build --wait web
 docker compose --env-file .env exec -T web curl -fsS http://localhost:8001/api/health
 ```
 

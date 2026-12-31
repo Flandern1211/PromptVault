@@ -168,6 +168,10 @@ export interface SkillSummary {
   user_id: string | null;
   created_at: string | null;
   updated_at: string | null;
+  /** Latest skill version number, when the server includes version metadata. */
+  current_version_number?: number | null;
+  /** Semantic version of the latest skill snapshot, when available. */
+  latest_semantic_version?: string | null;
   /** Per-viewer fields, as on PromptResponse. */
   shared?: boolean;
   legacy_public?: boolean;

@@ -40,8 +40,15 @@ _PROMPT_CHILD_TABLES = (
     "prompt_shares",
     "prompt_tags",
     "skill_files",
+    "skill_version_files",
+    "skill_versions",
     "skill_packages",
 )
+# Child tables not keyed by ``prompt_id``: they are filtered through a parent
+# table that is (the parent must be listed before the child here).
+_TRANSITIVE_PROMPT_CHILD_TABLES = {
+    "skill_version_files": "skill_versions",
+}
 _TRANSACTION_TIMEOUT = b"SET transaction_timeout = 0;\n"
 _CREATE_TABLE = re.compile(rb'^CREATE TABLE (?:(?:"[^"]+"|[\w]+)\.)?"?([\w]+)"? \($')
 
@@ -136,10 +143,19 @@ class SqliteDumpStrategy:
         scratch.execute("PRAGMA foreign_keys=ON")
         with scratch:
             for table in _PROMPT_CHILD_TABLES:
-                if table in tables:
+                if table not in tables:
+                    continue
+                parent = _TRANSITIVE_PROMPT_CHILD_TABLES.get(table)
+                if parent is None:
                     scratch.execute(
                         f"DELETE FROM {table} WHERE prompt_id IN "
                         "(SELECT id FROM prompts WHERE trashed_at IS NOT NULL)"
+                    )
+                else:
+                    scratch.execute(
+                        f"DELETE FROM {table} WHERE version_id IN "
+                        f"(SELECT id FROM {parent} WHERE prompt_id IN "
+                        "(SELECT id FROM prompts WHERE trashed_at IS NOT NULL))"
                     )
             scratch.execute("DELETE FROM prompts WHERE trashed_at IS NOT NULL")
             scratch.execute("DELETE FROM trash_operations")
@@ -373,13 +389,19 @@ class PostgresDumpStrategy:
         for table in ("prompts", *_PROMPT_CHILD_TABLES):
             qualified = sql.Identifier(schema, table)
             fields = sql.SQL(", ").join(map(sql.Identifier, columns[table]))
-            condition = (
-                sql.SQL("trashed_at IS NULL")
-                if table == "prompts"
-                else sql.SQL(
+            condition: sql.Composable
+            if table == "prompts":
+                condition = sql.SQL("trashed_at IS NULL")
+            elif table in _TRANSITIVE_PROMPT_CHILD_TABLES:
+                parent = sql.Identifier(schema, _TRANSITIVE_PROMPT_CHILD_TABLES[table])
+                condition = sql.SQL(
+                    "version_id IN (SELECT id FROM {} WHERE prompt_id IN "
+                    "(SELECT id FROM {} WHERE trashed_at IS NULL))"
+                ).format(parent, prompts)
+            else:
+                condition = sql.SQL(
                     "prompt_id IN (SELECT id FROM {} WHERE trashed_at IS NULL)"
                 ).format(prompts)
-            )
             header = sql.SQL("COPY {} ({}) FROM stdin;\n").format(qualified, fields)
             target.write(header.as_string(cursor).encode("utf-8"))
             statement = sql.SQL("COPY (SELECT {} FROM {} WHERE {}) TO STDOUT").format(

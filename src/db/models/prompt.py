@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from src.db.models.prompt_version import PromptVersion
     from src.db.models.skill_file import SkillFile
     from src.db.models.skill_package import SkillPackage
+    from src.db.models.skill_version import SkillVersion
     from src.db.models.tag import Tag
     from src.db.models.user import User
 
@@ -121,6 +122,12 @@ class Prompt(Base):
         "SkillFile",
         back_populates="prompt",
         cascade="all, delete-orphan",
+    )
+    skill_versions: Mapped[list["SkillVersion"]] = relationship(
+        "SkillVersion",
+        back_populates="parent_prompt",
+        cascade="all, delete-orphan",
+        order_by="SkillVersion.version_number",
     )
 
     # Composite indices for common query patterns

@@ -78,7 +78,7 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - '8001:8001'
+      - '${PROMPTVAULT_HOST_PORT:-8001}:8001'
     volumes:
       - ./data:/app/data:rw
       - ./assets:/app/assets:ro
@@ -151,6 +151,7 @@ services:
       - SKILL_MAX_COMPRESSION_RATIO
       - SKILL_TEXT_PREVIEW_BYTES
       - SKILL_MAX_SKILL_MD_BYTES
+      - SKILL_MAX_VERSIONS
       - USE_VITE_ASSETS
     restart: always
     security_opt:

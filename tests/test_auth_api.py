@@ -450,6 +450,70 @@ class TestLoginEndpoint:
 class TestRefreshEndpoint:
     """Tests for POST /api/auth/refresh endpoint."""
 
+    @pytest.mark.parametrize("body", [None, {}, {"refresh_token": ""}])
+    def test_refresh_from_login_cookie(
+        self, auth_client, registered_user, test_user_credentials, body
+    ):
+        login = auth_client.post(
+            "/api/auth/login",
+            json={
+                "username_or_email": test_user_credentials["username"],
+                "password": test_user_credentials["password"],
+            },
+        )
+        assert login.status_code == 200
+        original = login.cookies["refresh_token"]
+        response = auth_client.post("/api/auth/refresh", json=body)
+        assert response.status_code == 200
+        data = response.json()
+        assert data.keys() == login.json().keys()
+        assert data["user"]["id"] == registered_user["user"]["id"]
+        for name in ("access_token", "refresh_token"):
+            assert response.cookies[name] == data[name]
+        assert data["refresh_token"] != original
+
+        replay = auth_client.post("/api/auth/refresh", json={"refresh_token": original})
+        assert replay.status_code == 401
+        assert "reuse" in replay.json()["detail"].lower()
+
+    @pytest.mark.parametrize("cookie", [None, "invalid.token.here"])
+    def test_refresh_without_valid_credentials(self, auth_client, cookie):
+        if cookie:
+            auth_client.cookies.set("refresh_token", cookie)
+        assert auth_client.post("/api/auth/refresh", json={}).status_code == 401
+
+    def test_refresh_with_revoked_cookie(self, auth_client, registered_user):
+        token = registered_user["refresh_token"]
+        logout = auth_client.post("/api/auth/logout", json={"refresh_token": token})
+        assert logout.status_code == 200
+        auth_client.cookies.set("refresh_token", token)
+        assert auth_client.post("/api/auth/refresh", json={}).status_code == 401
+
+    def test_refresh_with_expired_cookie(
+        self, auth_client, registered_user, monkeypatch
+    ):
+        from datetime import UTC, datetime, timedelta
+        from unittest.mock import Mock
+
+        future = datetime.now(UTC) + timedelta(days=365)
+        monkeypatch.setattr("jwt.api_jwt.datetime", Mock(now=lambda tz: future))
+        assert auth_client.cookies["refresh_token"] == registered_user["refresh_token"]
+        assert auth_client.post("/api/auth/refresh", json={}).status_code == 401
+
+    @pytest.mark.parametrize("token", ["short", "x" * 4097])
+    def test_refresh_validates_nonempty_body_token(self, auth_client, token):
+        response = auth_client.post("/api/auth/refresh", json={"refresh_token": token})
+        assert response.status_code == 422
+
+    def test_refresh_invalid_body_overrides_valid_cookie(
+        self, auth_client, registered_user
+    ):
+        assert auth_client.cookies["refresh_token"] == registered_user["refresh_token"]
+        response = auth_client.post(
+            "/api/auth/refresh", json={"refresh_token": "invalid.token.here"}
+        )
+        assert response.status_code == 401
+
     def test_refresh_success(
         self, auth_client: TestClient, registered_user: dict[str, Any]
     ):

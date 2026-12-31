@@ -13,7 +13,15 @@ from alembic.config import Config
 
 from alembic import command
 from src.db.config import db_settings
-from src.db.models import Prompt, PromptShare, SkillFile, SkillPackage, User
+from src.db.models import (
+    Prompt,
+    PromptShare,
+    SkillFile,
+    SkillPackage,
+    SkillVersion,
+    SkillVersionFile,
+    User,
+)
 from src.db.repositories.prompt_repository import PromptRepository
 from src.db.repositories.version_repository import VersionRepository
 from src.services.backup_diff_service import extract_prompts_from_backup
@@ -75,6 +83,37 @@ def test_backup_excludes_trashed_graph_and_preserves_binary_files(
         VersionRepository(session).append_main_version(
             skill, author="owner", message="Initial"
         )
+        version = SkillVersion(
+            prompt_id=skill.id,
+            version_number=1,
+            version_id=f"00000000-0000-0000-0000-00000000000{skill.id % 10}",
+            title=skill.title,
+            skill_identifier=skill.title,
+            tags=[],
+            favorite=False,
+            file_count=1,
+            total_bytes=4,
+            format_warnings=[],
+            source_archive_name="skills.zip",
+            files_updated_at=now,
+            prompt=skill.prompt,
+            author="owner",
+            message="Import",
+            created_at=now,
+        )
+        session.add(version)
+        session.flush()
+        session.add(
+            SkillVersionFile(
+                version_id=version.id,
+                path="binary",
+                path_folded="binary",
+                size=4,
+                sha256="0" * 64,
+                is_text=False,
+                content=b"\x00\xff\x01\x80",
+            )
+        )
     active_id, hidden_id = active.id, hidden.id
     expected_body = active.prompt
     session.commit()
@@ -105,12 +144,31 @@ def test_backup_excludes_trashed_graph_and_preserves_binary_files(
                 "prompt_branches",
                 "prompt_shares",
                 "skill_files",
+                "skill_versions",
                 "skill_packages",
             ):
                 assert (
                     conn.execute(sa.text(f"SELECT prompt_id FROM {table}")).scalar_one()
                     == active_id
                 )
+            # Version files follow their version: only the active skill's are kept.
+            assert (
+                conn.execute(
+                    sa.text(
+                        "SELECT COUNT(*) FROM skill_version_files vf "
+                        "JOIN skill_versions v ON v.id = vf.version_id"
+                    )
+                ).scalar_one()
+                == 1
+            )
+            assert (
+                bytes(
+                    conn.execute(
+                        sa.text("SELECT content FROM skill_version_files")
+                    ).scalar_one()
+                )
+                == b"\x00\xff\x01\x80"
+            )
             assert (
                 conn.execute(
                     sa.text("SELECT COUNT(*) FROM trash_operations")

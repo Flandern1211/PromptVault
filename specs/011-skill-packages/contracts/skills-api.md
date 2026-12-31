@@ -67,7 +67,7 @@ Every 400 and 413 above also writes the audit event `skill.import.rejected` or `
 
 ### `POST /api/skills/import` — create a skill (FR-004–FR-011)
 
-- **Request**: `multipart/form-data` with `archive` (the file, required) and optionally `category` and `tags` (comma-separated).
+- **Request**: `multipart/form-data` with `archive` (the file, required) and optionally `category`, `tags` (comma-separated) and `message` (the change description of version 1, see "Change descriptions").
 - **201**: `{ "skill": SkillDetail, "warnings": ["name_missing", …] }`. `warnings` is the same list as `format_warnings` and is shown as a non-blocking notice.
 - **Errors**: see the table. Nothing is stored on any error.
 - **Audit**: `skill.import` (FR-025a).
@@ -96,7 +96,7 @@ Every 400 and 413 above also writes the audit event `skill.import.rejected` or `
 
 ### `PUT /api/skills/{id}/archive` — replace the files (FR-022)
 
-- **Request**: `multipart/form-data` with `archive`.
+- **Request**: `multipart/form-data` with `archive` and optionally `message` (the change description of the new version, see "Change descriptions").
 - **200**: `{ "skill": SkillDetail, "warnings": [...] }`. The title, note, favorite, category and tags are kept. Description, identifier, `prompt` and files are replaced.
 - **Errors**: same as import. On any error the skill is left unchanged.
 - **Audit**: `skill.replace` or `skill.replace.rejected`.
@@ -105,6 +105,101 @@ Every 400 and 413 above also writes the audit event `skill.import.rejected` or `
 
 - **204** with an undo operation id in the `X-Undo-Operation-Id` response header (see 013). The skill, its package row and its files are moved to Trash, not removed; they are removed only by permanent deletion or the 30-day purge. Requires a valid token when auth is enabled (401 otherwise); owner or administrator only.
 - **Audit**: `skill.delete` with `lifecycle_action` (`trash`, `delete` or `purge`), `skill_identifier`, `file_count` and `total_bytes`. Restoring writes `skill.restore`.
+
+## Skill versions (added 2026-12-17)
+
+Every content-changing operation appends an immutable snapshot: import writes version 1, archive
+replacement appends the next version, and restore appends a new version too. Metadata edits never
+create versions. Existing skills without history get their pre-change state written as version 1
+before their first replacement (lazy backfill). Versions cannot be deleted.
+
+`semantic_version` is never accepted from a user: it is read from `SKILL.md` frontmatter
+`metadata.version` when it is a valid `MAJOR.MINOR.PATCH` value, otherwise the previous version's
+value carries forward (null when there never was one). `SKILL_MAX_VERSIONS` (default 50) caps how
+many versions one skill may hold.
+
+`SkillSummary` and `SkillDetail` gain `current_version_number` and `latest_semantic_version` (both
+null when the skill has no history yet). `SkillSummary` is returned by the prompts list and search
+endpoints (`GET /api/prompts`, `GET /api/prompts/search`) for `item_type='skill'` entries, so those
+list rows carry the two fields too; the list path resolves them in a single batched query rather
+than one per skill.
+
+Skills imported before version history existed (before 2026-12-25) are backfilled to version 1 by
+the `f2a3b4c5d6e7` data migration, so `current_version_number` is no longer null for them.
+
+| HTTP | Code | When |
+|---|---|---|
+| 404 | `VERSION_NOT_FOUND` | Unknown version number for this skill |
+| 409 | `VERSION_LIMIT_REACHED` | Replacement or restore at the `SKILL_MAX_VERSIONS` cap; `detail` adds `limit` and `current` |
+
+### `GET /api/skills/{id}/versions` — version list (read access)
+
+- **200**: `[SkillVersionSummary]`, newest first, `[]` without history:
+  `{version_number, version_id, parent_version_number, semantic_version, author, message,
+  created_at, file_count, total_bytes, title, source_archive_name}`.
+
+### `GET /api/skills/{id}/versions/{n}` — one version (read access)
+
+- **200**: `SkillVersionSummary` plus `{description, skill_identifier, category_id, note, tags,
+  favorite, format_warnings, files_updated_at, skill_md, files: [SkillFileEntry], is_current,
+  can_restore}`. **404**: `VERSION_NOT_FOUND`.
+
+### `GET /api/skills/{id}/versions/{n}/files/{path}` — file preview in a version (read access)
+
+- **200**: same shape as `GET /api/skills/{id}/files/content`. **404**: `VERSION_NOT_FOUND` or
+  `FILE_NOT_FOUND`.
+
+### `GET /api/skills/{id}/versions/{n}/download` — version as a zip (read access)
+
+- **200**: standard-layout `application/zip` of that version, built per request. **404**:
+  `VERSION_NOT_FOUND`.
+
+### `POST /api/skills/{id}/versions/{n}/restore` — restore a version (owner only)
+
+- **200**: `SkillDetail` of the restored skill. The version's metadata and files are copied back
+  into the current tables and appended as the next version (history is never rewritten). A skill
+  in Trash is 404 until restored from Trash.
+- **Body (optional)**: `{"message": "..."}`. A non-empty message becomes the change description
+  of the new version; an absent, empty or blank message keeps the default
+  `Restore version {n}` description. The body may be omitted entirely.
+- **Errors**: 404 `VERSION_NOT_FOUND`, 401 without a token, 404 for non-owners (including
+  administrators), 409 `VERSION_LIMIT_REACHED` at the cap, 422 for a message over the limit.
+- **Audit**: `skill.version.restore` (`source_version`, `new_version`, `skill_identifier`,
+  `file_count`, `total_bytes`).
+
+### `PATCH /api/skills/{id}/versions/{n}` — edit a version's change description (owner only)
+
+- **Request (JSON)**: `{"message": "..."}`. Only `message` is accepted; any other field is a 422.
+  The message is cleaned like everywhere else (see "Change descriptions" below); a blank message
+  clears the stored description.
+- **200**: `SkillVersionDetailResponse` of the version with the new description. Only
+  `skill_versions.message` is written: the version number, the file snapshot, the `SKILL.md` text
+  and every other metadata field stay as they were.
+- **Errors**: 404 `VERSION_NOT_FOUND` (unknown version), 404 `SKILL_NOT_FOUND` (unknown skill or
+  a skill the caller does not own, including administrators, so existence is not disclosed),
+  401 without a token, 422 for a message over the limit.
+- **Audit**: `skill.version.message.update` (`skill_id`, `version_number`).
+
+## Change descriptions
+
+`skill_versions.message` is the single authoritative place for a version's change description.
+It is a plain text field of at most 2000 characters; the API never renders it as HTML and the
+client shows it as text.
+
+Cleaning rules, applied to every write (import, replacement, restore and the version PATCH):
+
+| Rule | Behaviour |
+|---|---|
+| Line endings | CRLF and lone CR become LF; internal newlines are kept |
+| Surrounding whitespace | Stripped |
+| Blank input | Stored as `null` (no description) |
+| Longer than 2000 characters after cleaning | **422**, never truncated |
+| Default | `Import`, `Replace files` or `Restore version {n}` when no message is given |
+
+The three write endpoints take the description as an optional multipart form field `message`
+(`POST /api/skills/import`, `PUT /api/skills/{id}/archive`) or as an optional JSON body
+(`POST /api/skills/{id}/versions/{n}/restore`). The column was widened from 500 to 2000
+characters by migration `8d2e4f6a1c3b`.
 
 ## Changes to existing endpoints
 

@@ -927,16 +927,17 @@ or a copy of one.
 
 Skills are imported from `.zip` archives. The archive is read in memory and its entries are never extracted to disk; file contents are stored in the database, so they are part of every backup. These limits protect the server from oversized or malicious archives:
 
-| Variable                      | Description                                               | Default            |
-| ----------------------------- | --------------------------------------------------------- | ------------------ |
-| `SKILL_MAX_UPLOAD_BYTES`      | Largest accepted `.zip` upload                            | `10485760` (10 MB) |
-| `SKILL_MAX_TOTAL_BYTES`       | Largest total unpacked size of one skill                  | `52428800` (50 MB) |
-| `SKILL_MAX_FILES`             | Largest number of files in one skill                      | `500`              |
-| `SKILL_MAX_DEPTH`             | Deepest folder nesting below the skill root               | `10`               |
-| `SKILL_MAX_FILE_BYTES`        | Largest single unpacked file                              | `10485760` (10 MB) |
-| `SKILL_MAX_COMPRESSION_RATIO` | Highest compression ratio accepted for an entry over 1 MB | `100`              |
-| `SKILL_TEXT_PREVIEW_BYTES`    | Largest text excerpt returned by the file viewer          | `1048576` (1 MB)   |
-| `SKILL_MAX_SKILL_MD_BYTES`    | Largest accepted `SKILL.md`                               | `1048576` (1 MB)   |
+| Variable                      | Description                                                       | Default            |
+| ----------------------------- | ----------------------------------------------------------------- | ------------------ |
+| `SKILL_MAX_UPLOAD_BYTES`      | Largest accepted `.zip` upload                                    | `10485760` (10 MB) |
+| `SKILL_MAX_TOTAL_BYTES`       | Largest total unpacked size of one skill                          | `52428800` (50 MB) |
+| `SKILL_MAX_FILES`             | Largest number of files in one skill                              | `500`              |
+| `SKILL_MAX_DEPTH`             | Deepest folder nesting below the skill root                       | `10`               |
+| `SKILL_MAX_FILE_BYTES`        | Largest single unpacked file                                      | `10485760` (10 MB) |
+| `SKILL_MAX_COMPRESSION_RATIO` | Highest compression ratio accepted for an entry over 1 MB         | `100`              |
+| `SKILL_TEXT_PREVIEW_BYTES`    | Largest text excerpt returned by the file viewer                  | `1048576` (1 MB)   |
+| `SKILL_MAX_SKILL_MD_BYTES`    | Largest accepted `SKILL.md`                                       | `1048576` (1 MB)   |
+| `SKILL_MAX_VERSIONS`          | Most versions kept per skill (replace/restore refused at the cap) | `50`               |
 
 Raising the limits makes `pg_dump` and restore slower, because file contents are stored as `BYTEA`. If you serve PromptVault behind a reverse proxy, allow request bodies of at least `SKILL_MAX_UPLOAD_BYTES` plus 64 KB on `/api/skills/*`.
 
@@ -984,6 +985,8 @@ docker inspect promptvault-web --format '{{range .Config.Env}}{{println .}}{{end
 ## Production Environment File
 
 Select a separate `.env.production` on every production command. Compose forwards the application settings from that file, including authentication, email, rate limits, and cloud backup credentials. Compose supplies the database and Redis URLs, data directory, and JWT key paths. Exported shell variables take precedence over the selected file.
+
+The host port published by the `web` service is controlled by `PROMPTVAULT_HOST_PORT` (Compose default `8001`; the production host uses `7872`, matching the public health endpoint). Set it in the shell or the selected environment file; shell environment variables override `--env-file` values.
 
 Create `.env.production` if it does not exist. Git already ignores it. Add the values below and preserve your existing production settings, including `POSTGRES_PASSWORD`. For password-reset email settings, see [Password recovery](#password-recovery).
 
@@ -1462,6 +1465,19 @@ Before deploying to production:
 - [Performance Tuning](phase9_test_infrastructure.md#performance-tests) - Optimize database queries
 - [Backup Strategy](phase8_backup_system_integration.md) - Configure automated backups
 - [API Documentation](API.md) - Complete API reference
+
+---
+
+## Production CI/CD image channel
+
+The `deploy/production` workflow (`.github/workflows/deploy-production.yml`) builds a commit-addressed image and pushes it to the **Docker Hub private repository `<dockerhub-username>/promptvault`** instead of ghcr.io. The production server pulls it with `docker pull docker.io/<dockerhub-username>/promptvault:<sha>`, so the `registry-mirrors` accelerators already configured in the server's `/etc/docker/daemon.json` apply (they only work for Docker Hub, not ghcr.io).
+
+Owner prerequisites (one-time, values live in GitHub settings — never in the repo):
+
+1. Create the private Docker Hub repository `promptvault` under the owner's Docker Hub account.
+2. In **Settings → Secrets and variables → Actions → Environment secrets** (production environment), add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token, not the account password).
+
+---
 
 ## Password recovery
 

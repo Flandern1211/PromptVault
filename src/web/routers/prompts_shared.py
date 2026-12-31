@@ -8,6 +8,8 @@ Common visibility, permission, and response helpers live here.
 """
 
 import logging
+from collections.abc import Mapping
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -16,6 +18,7 @@ from src.config.auth_config import auth_settings
 from src.db.models.prompt import Prompt
 from src.db.models.user import User
 from src.db.repositories.prompt_repository import SIGNED_OUT_VIEWER
+from src.db.repositories.skill_version_repository import SkillVersionRepository
 from src.services.exceptions import ItemIsSkillError
 
 # Configure logging
@@ -262,6 +265,7 @@ def _prompt_to_dict(
     session: Session | None = None,
     include_owner: bool = False,
     preview_only: bool = False,
+    latest_versions: Mapping[int, Any] | None = None,
 ) -> dict:
     """Convert a Prompt row (prompt or skill) to a dictionary for API responses.
 
@@ -286,6 +290,10 @@ def _prompt_to_dict(
             list payloads are unchanged (014-library-reading-pane).
         preview_only: Replace the ``prompt`` body with a short ``preview``
             (list and search pages).
+        latest_versions: Pre-fetched ``{skill_id: SkillVersion}`` mapping for
+            skill items, so a list page does not issue one version query per
+            skill. When omitted and ``session`` is given, a single skill's
+            latest version is looked up directly (fine for detail routes).
 
     Returns:
         dict: Item data formatted for API response
@@ -309,6 +317,12 @@ def _prompt_to_dict(
 
     if is_skill:
         package = prompt.skill_package
+        if latest_versions is not None:
+            latest = latest_versions.get(prompt.id)
+        elif session is not None:
+            latest = SkillVersionRepository(session).get_latest(prompt.id)
+        else:
+            latest = None
         result.update(
             {
                 "skill_identifier": package.skill_identifier if package else "",
@@ -316,6 +330,10 @@ def _prompt_to_dict(
                 "file_count": package.file_count if package else 0,
                 "total_bytes": package.total_bytes if package else 0,
                 "format_warnings": list(package.format_warnings) if package else [],
+                "current_version_number": (latest.version_number if latest else None),
+                "latest_semantic_version": (
+                    latest.semantic_version if latest else None
+                ),
             }
         )
     else:

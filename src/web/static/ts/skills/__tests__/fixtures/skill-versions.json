@@ -1,0 +1,121 @@
+{
+  "list": [
+    {
+      "version_number": 3,
+      "version_id": "33333333-3333-4333-8333-333333333333",
+      "parent_version_number": 2,
+      "semantic_version": "1.2.0",
+      "author": "skill_owner",
+      "message": "Replace files",
+      "created_at": "2026-12-20T10:00:00Z",
+      "file_count": 2,
+      "total_bytes": 200,
+      "title": "pdf-tools",
+      "source_archive_name": "v2.zip"
+    },
+    {
+      "version_number": 2,
+      "version_id": "22222222-2222-4222-8222-222222222222",
+      "parent_version_number": 1,
+      "semantic_version": null,
+      "author": "skill_owner",
+      "message": "Replace files",
+      "created_at": "2026-12-19T10:00:00Z",
+      "file_count": 2,
+      "total_bytes": 200,
+      "title": "pdf-tools",
+      "source_archive_name": "v2.zip"
+    },
+    {
+      "version_number": 1,
+      "version_id": "11111111-1111-4111-8111-111111111111",
+      "parent_version_number": null,
+      "semantic_version": null,
+      "author": "skill_owner",
+      "message": "Import",
+      "created_at": "2026-12-18T10:00:00Z",
+      "file_count": 3,
+      "total_bytes": 2128,
+      "title": "pdf-tools",
+      "source_archive_name": "pdf-tools.zip"
+    }
+  ],
+  "detail": {
+    "version_number": 3,
+    "version_id": "33333333-3333-4333-8333-333333333333",
+    "parent_version_number": 2,
+    "semantic_version": "1.2.0",
+    "author": "skill_owner",
+    "message": "Replace files",
+    "created_at": "2026-12-20T10:00:00Z",
+    "file_count": 2,
+    "total_bytes": 200,
+    "title": "pdf-tools",
+    "source_archive_name": "v2.zip",
+    "description": "The second generation.",
+    "skill_identifier": "pdf-tools",
+    "category_id": null,
+    "note": "",
+    "tags": [],
+    "favorite": false,
+    "format_warnings": [],
+    "files_updated_at": "2026-12-20T10:00:00Z",
+    "skill_md": "---\nname: pdf-tools\ndescription: The second generation.\nmetadata:\n  version: 1.2.0\n---\n# Version two\nFresh pelican instructions.\n",
+    "files": [
+      {
+        "path": "SKILL.md",
+        "size": 170,
+        "is_text": true,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "path": "new.txt",
+        "size": 30,
+        "is_text": true,
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "is_current": true,
+    "can_restore": true
+  },
+  "restoredSkill": {
+    "id": 7,
+    "item_type": "skill",
+    "title": "pdf-tools",
+    "skill_identifier": "pdf-tools",
+    "description": "Fill PDF forms.",
+    "category": "Docs",
+    "tags": ["pdf"],
+    "favorite": false,
+    "file_count": 3,
+    "total_bytes": 2128,
+    "format_warnings": [],
+    "user_id": "u1",
+    "created_at": "2026-12-18T10:00:00Z",
+    "updated_at": "2026-12-21T10:00:00Z",
+    "current_version_number": 4,
+    "latest_semantic_version": null,
+    "note": "",
+    "instructions_html": "<h1>PDF tools</h1>",
+    "files": [
+      {
+        "path": "SKILL.md",
+        "size": 100,
+        "is_text": true,
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      {
+        "path": "scripts/fill.py",
+        "size": 20,
+        "is_text": true,
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      {
+        "path": "references/sample.bin",
+        "size": 2008,
+        "is_text": false,
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    ]
+  }
+}

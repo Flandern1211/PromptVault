@@ -52,6 +52,7 @@ describe('createFileViewer', () => {
     const viewer = createFileViewer();
     document.body.appendChild(viewer.element);
     await viewer.show(7, TEXT);
+    viewer.element.querySelector<HTMLButtonElement>('[data-mode="source"]')?.click();
 
     const pre = viewer.element.querySelector('pre');
     expect(pre?.textContent).toBe(payload);
@@ -78,6 +79,20 @@ describe('createFileViewer', () => {
     const link = viewer.element.querySelector<HTMLAnchorElement>('a.viewer-download');
     expect(link?.getAttribute('href')).toBe('/api/skills/7/files/raw?path=docs%2Fa.md');
     expect(link?.hasAttribute('download')).toBe(true);
+  });
+
+  it('can hide the current-file download link for historical previews', async () => {
+    const viewer = createFileViewer({ showDownload: false });
+    await viewer.show(7, TEXT, async () => ({
+      path: TEXT.path,
+      size: 1,
+      is_text: true,
+      truncated: false,
+      text: 'old',
+    }));
+    expect(viewer.element.querySelector('a.viewer-download')).toBeNull();
+    expect(viewer.element.querySelector('.viewer-text')?.textContent).toBe('old');
+    expect(getContentMock).not.toHaveBeenCalled();
   });
 
   it('warns when the text was truncated', async () => {
@@ -134,7 +149,7 @@ describe('createFileViewer', () => {
     await viewer.show(1, { ...TEXT, path: 'b.md' });
     releaseFirst({ path: TEXT.path, size: 1, is_text: true, truncated: false, text: 'first' });
     await first;
-    expect(viewer.element.querySelector('pre')?.textContent).toBe('second');
+    expect(viewer.element.querySelector('.viewer-text')?.textContent).toBe('second');
   });
 
   it('clear() returns to the empty state and drops pending results', async () => {

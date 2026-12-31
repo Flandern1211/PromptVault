@@ -9,12 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Skill versions can carry a change description. Import, archive replacement and restore take an optional `message` (a multipart form field, or a JSON body for restore), and `PATCH /api/skills/{id}/versions/{n}` edits the description of one version without touching its files, its `SKILL.md` or any other metadata. Descriptions are plain text of at most 2000 characters (CRLF is normalised, surrounding whitespace is stripped, a longer message is refused with 422 instead of being cut), and the version history panel offers an inline "edit description" entry to the skill owner.
+
+- The production deploy pipeline publishes the commit-addressed image to the Docker Hub private repository `<dockerhub-username>/promptvault` instead of ghcr.io, so the server pulls through the registry mirrors configured in `/etc/docker/daemon.json` (mirrors apply to Docker Hub only). Owners must pre-create the private Docker Hub repository and set the `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` environment secrets before the next deploy.
+
+- Skills keep a version history. Importing a skill writes version 1, replacing its archive and restoring an old version each append a new version, and metadata edits never create one. Existing skills get their pre-change state saved as version 1 on their first replacement. New endpoints list versions, show one version's `SKILL.md` and files, preview a file from a version, download a version as a `.zip`, and restore a version (append-style, owner only). `GET /api/skills/{id}` gains `current_version_number` and `latest_semantic_version`; the semantic version is read from `SKILL.md` frontmatter `metadata.version` when valid and otherwise carried forward. `SKILL_MAX_VERSIONS` (default 50) caps versions per skill and replacement/restore is refused with 409 `VERSION_LIMIT_REACHED` at the cap. Restores are audited as `skill.version.restore`, and backups include version history (excluding trashed skills' versions). Versions cannot be deleted in this release.
+
+- Desktop skill details now include a version history panel with current-version highlighting, read-only historical `SKILL.md` and file previews, version ZIP downloads, and a confirmed append-only restore action. Skill list rows and detail headers show version badges, and small screens do not mount the panel or request version history.
+
+- Skills imported before version history existed are backfilled to version 1 at upgrade (data migration `f2a3b4c5d6e7`), so they have version history without needing an edit first. Skill list and search results (`SkillSummary`, returned by `GET /api/prompts` and `GET /api/prompts/search`) now also return `current_version_number` and `latest_semantic_version`, resolved in one batched query.
+
 - Administrators can reset a user's two-factor authentication and clear their login lockout, and server operators can reset a password or second factor from the command line (`scripts/recover_account.py`). Operator password resets can issue a temporary password that must be replaced; replacing it revokes the account's sessions.
 - Users can delete their own account with `DELETE /api/auth/me` after re-authenticating with their password and, when enabled, a two-factor or recovery code. The system account and the last active administrator cannot be deleted this way.
 - Tag and category management changes, administrator user changes and successful password changes are recorded in the audit log. Category usage counts reflect only prompts the caller can see, and a category or tag colour can be removed.
 - Backend endpoint request metrics and slow database query logging record request rates, latencies and slow queries without SQL text or bound parameters.
 
 ### Changed
+
+- The desktop skill detail dialog is rebuilt around three tabs — Overview, Files and Version history — with a fixed header (title, type badge, version badge, download, management menu, close button) and independently scrolling content. The Overview tab shows metadata, notes and a summary of `SKILL.md` with a link into the file viewer; the Files tab pairs a file tree with a preview that can switch between rendered Markdown and source; the Version history tab lists every version on the left and the selected version's details on the right, where only historical versions offer a restore action. Format warnings collapse into a single expandable line, `SKILL.md` is no longer rendered twice, and a version without a timestamp simply shows no time instead of "unknown time".
+
+- Skill version badges, version-history labels, version preview titles, download labels and restore confirmations show versions as `v1`, `v1.1`, `v1.2`… (`v1` for version 1, `v1.{n-1}` from version 2 onward). A skill without history shows "unversioned" instead of "versioned". Clicking the empty backdrop outside the Skill detail dialog now closes it; clicks inside the panel and drags out of it do not.
 
 - The library has a new look: a 64 px bar with a search box and theme toggle, a 240 px workspace sidebar, a compact list grouped by when each prompt was last updated, and a one-click copy on every row. Each row shows a one-line preview of the prompt, and New and Edit open a panel attached to the right edge instead of a centred card, so the list stays in view.
 
@@ -36,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed a login redirect loop after reopening the browser when the refresh cookie was still valid but browser storage no longer held a refresh token.
+
+- Production backups exclude the root backup directories, preserve nested files with similar paths and check free space before writing. Failed pre-deploy backups clean up their partial snapshots. Deployments retain three pre-deploy snapshots and install the daily backup script, which expires archives older than seven days after a successful backup.
+
 - Sign-in and other auth pages now paint the saved dark (or light) theme from the very first frame, including after logout or an expired session, and signing in no longer flips the login screen's background before navigating to the library. The top bar theme toggle also saves to the account and the server-readable theme cookie.
 
 - The login form explains a 429 rate limit with the wait time (for example "Too many login attempts. Please try again in about 15 min.") instead of a generic "Error", and field-level error messages under login, register, password-reset, and profile fields are now visible when shown. Rate-limited responses report the remaining seconds until the limit window resets in `Retry-After` and `details.retry_after_seconds`, and also include a `detail` string alongside `error`/`details`.
@@ -52,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Search treats punctuation inside a word as a word boundary, so `code-review` finds "code review" instead of "codereview" (#242).
 
+- Production deploys publish the web service on host port `7872` again: `docker-compose.yml` now binds `${PROMPTVAULT_HOST_PORT:-8001}:8001` (the `8001` default is unchanged for local use), and the deploy workflow exports `PROMPTVAULT_HOST_PORT=7872` for both deploy and rollback so the shell environment overrides `.env` during Compose interpolation.
 - Backup restores verify the recorded file checksum, require a pre-restore safety backup and keep backup rows added after the snapshot. Selective restores refuse prompt IDs missing from the backup, and compressing a backup whose checksum fails is skipped.
 
 ### Security

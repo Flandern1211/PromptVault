@@ -173,6 +173,87 @@ class TestReplace:
         assert skill_audit == []
 
 
+class TestRestoreAndVersions:
+    def _imported(self, service, owner, archive) -> int:
+        return service.import_skill(archive, "s.zip", owner)["id"]
+
+    def test_restore_audits_once_after_commit(
+        self, service, owner, skill_zip_valid_wrapped, skill_zip_valid_root, skill_audit
+    ):
+        skill_id = self._imported(service, owner, skill_zip_valid_wrapped)
+        service.replace_skill_archive(skill_id, skill_zip_valid_root, "v2.zip", owner)
+        skill_audit.clear()
+
+        detail = service.restore_version(skill_id, 1, owner)
+
+        assert detail["current_version_number"] == 3
+        assert _actions(skill_audit) == ["skill.version.restore"]
+        event = skill_audit[0]
+        assert event["resource_id"] == str(skill_id)
+        assert event["source_version"] == 1
+        assert event["new_version"] == 3
+
+    def test_restore_unknown_skill_or_version_raises_404_code(
+        self, service, owner, skill_zip_valid_wrapped
+    ):
+        skill_id = self._imported(service, owner, skill_zip_valid_wrapped)
+        with pytest.raises(SkillLookupError) as missing_skill:
+            service.restore_version(987654, 1, owner)
+        assert missing_skill.value.code == "SKILL_NOT_FOUND"
+        with pytest.raises(SkillLookupError) as missing_version:
+            service.restore_version(skill_id, 9, owner)
+        assert missing_version.value.code == "VERSION_NOT_FOUND"
+
+    def test_failed_restore_commit_leaves_no_audit_event(
+        self,
+        service,
+        owner,
+        skill_zip_valid_wrapped,
+        skill_audit,
+        failing_commit,
+    ):
+        skill_id = self._imported(service, owner, skill_zip_valid_wrapped)
+        skill_audit.clear()
+        failing_commit()
+
+        with pytest.raises(RuntimeError):
+            service.restore_version(skill_id, 1, owner)
+
+        assert skill_audit == []
+
+    def test_version_limit_error_is_raised_for_replace_and_restore(
+        self,
+        service,
+        owner,
+        skill_zip_valid_wrapped,
+        skill_zip_valid_root,
+        skill_audit,
+        monkeypatch,
+    ):
+        from src.config.skill_config import get_skill_settings
+        from src.services.skills.skill_service import SkillVersionLimitError
+
+        skill_id = self._imported(service, owner, skill_zip_valid_wrapped)
+        monkeypatch.setenv("SKILL_MAX_VERSIONS", "1")
+        get_skill_settings.cache_clear()
+        try:
+            limited = SkillService()
+            skill_audit.clear()
+            with pytest.raises(SkillVersionLimitError) as caught:
+                limited.replace_skill_archive(
+                    skill_id, skill_zip_valid_root, "v2.zip", owner
+                )
+            assert caught.value.code == "VERSION_LIMIT_REACHED"
+            assert caught.value.http_status == 409
+            assert caught.value.limit == 1
+            with pytest.raises(SkillVersionLimitError):
+                limited.restore_version(skill_id, 1, owner)
+            assert skill_audit == []
+        finally:
+            monkeypatch.delenv("SKILL_MAX_VERSIONS")
+            get_skill_settings.cache_clear()
+
+
 class TestDelete:
     def _imported(self, service, owner, archive) -> int:
         return service.import_skill(archive, "s.zip", owner)["id"]

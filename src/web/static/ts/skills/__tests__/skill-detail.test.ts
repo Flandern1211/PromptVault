@@ -4,7 +4,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('i18next', () => ({
   default: {
@@ -21,6 +21,10 @@ const getSkillMock = vi.fn();
 const updateSkillMock = vi.fn();
 const deleteSkillMock = vi.fn();
 const getContentMock = vi.fn();
+const listVersionsMock = vi.fn();
+const getVersionMock = vi.fn();
+const versionFileMock = vi.fn();
+const restoreVersionMock = vi.fn();
 vi.mock('../skill-api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../skill-api')>();
   return {
@@ -29,6 +33,10 @@ vi.mock('../skill-api', async (importOriginal) => {
     updateSkill: (...args: unknown[]) => updateSkillMock(...args),
     deleteSkill: (...args: unknown[]) => deleteSkillMock(...args),
     getSkillFileContent: (...args: unknown[]) => getContentMock(...args),
+    listSkillVersions: (...args: unknown[]) => listVersionsMock(...args),
+    getSkillVersion: (...args: unknown[]) => getVersionMock(...args),
+    getSkillVersionFileContent: (...args: unknown[]) => versionFileMock(...args),
+    restoreSkillVersion: (...args: unknown[]) => restoreVersionMock(...args),
   };
 });
 
@@ -47,6 +55,7 @@ vi.mock('@/utils/notifications', () => ({
 
 import { openSkillDetail } from '../skill-detail';
 import type { SkillDetail } from '../skill-api';
+import fixture from './fixtures/skill-versions.json';
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -84,6 +93,10 @@ beforeEach(() => {
     updateSkillMock,
     deleteSkillMock,
     getContentMock,
+    listVersionsMock,
+    getVersionMock,
+    versionFileMock,
+    restoreVersionMock,
     replaceDialogMock,
     confirmMock,
     notifyMock,
@@ -97,7 +110,23 @@ beforeEach(() => {
     truncated: false,
     text: '# raw skill text',
   });
+  listVersionsMock.mockResolvedValue([]);
 });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function viewport(matches: boolean): void {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+  );
+}
 
 const q = <T extends Element = HTMLElement>(selector: string): T =>
   document.querySelector(selector) as T;
@@ -107,7 +136,7 @@ describe('loading and rendering', () => {
     let release: (value: unknown) => void = () => {};
     getSkillMock.mockImplementation(() => new Promise((resolve) => (release = resolve)));
     openSkillDetail(7);
-    expect(q('.skill-loading').textContent).toBe('skills.detail.loading');
+    expect(q('.skill-loading').getAttribute('aria-label')).toBe('skills.detail.loading');
     release(skill());
     await flush();
     expect(q('.skill-title').textContent).toContain('pdf-tools');
@@ -120,6 +149,25 @@ describe('loading and rendering', () => {
     expect(q('.skill-title').textContent).toContain('pdf-tools');
   });
 
+  it('opens on the files tab and does not mount or request versions on small screens', () => {
+    viewport(false);
+    openSkillDetail(7, { initial: skill() });
+    expect(q('.skill-files-section')).not.toBeNull();
+    expect(q('.skill-versions')).toBeNull();
+    expect(listVersionsMock).not.toHaveBeenCalled();
+  });
+
+  it('mounts and requests version history when the version history tab is opened', async () => {
+    viewport(true);
+    listVersionsMock.mockResolvedValue(fixture.list);
+    getVersionMock.mockResolvedValue(fixture.detail);
+    openSkillDetail(7, { initial: skill({ current_version_number: 3 }) });
+    q<HTMLButtonElement>('#skill-tab-versions').click();
+    expect(q('.skill-versions')).not.toBeNull();
+    await vi.waitFor(() => expect(listVersionsMock).toHaveBeenCalledWith(7));
+    await vi.waitFor(() => expect(getVersionMock).toHaveBeenCalledWith(7, 3));
+  });
+
   it('shows a translated error when the skill cannot be loaded', async () => {
     getSkillMock.mockRejectedValue(new Error('gone'));
     openSkillDetail(7);
@@ -130,25 +178,33 @@ describe('loading and rendering', () => {
 
   it('shows the header: title with a Skill badge, description and metadata', () => {
     openSkillDetail(7, { initial: skill() });
-    expect(q('.skill-title .type-badge').dataset['itemType']).toBe('skill');
+    expect(q('.skill-modal-head .type-badge').dataset['itemType']).toBe('skill');
+    q<HTMLButtonElement>('#skill-tab-overview').click();
     expect(q('.skill-description').textContent).toBe('Fill PDF forms.');
     const meta = q('.skill-meta').textContent ?? '';
     expect(meta).toContain('pdf-tools');
     expect(meta).toContain('Docs');
-    expect(meta).toContain('my note');
+    expect(q('.skill-note').textContent).toBe('my note');
     expect(meta).toContain('skills.detail.files:3');
     expect(meta).toContain('skills.detail.totalSize:2 KB');
   });
 
-  it('shows the rendered instructions and keeps placeholders literal', () => {
+  it('shows the rendered instructions excerpt on the overview tab and keeps placeholders literal', () => {
     openSkillDetail(7, { initial: skill() });
-    expect(q('.skill-instructions h1').textContent).toBe('PDF tools');
-    expect(q('.skill-instructions').textContent).toContain('${CLAUDE_SKILL_DIR}/x.sh');
+    q<HTMLButtonElement>('#skill-tab-overview').click();
+    expect(q('.skill-excerpt h1').textContent).toBe('PDF tools');
+    expect(q('.skill-excerpt').textContent).toContain('${CLAUDE_SKILL_DIR}/x.sh');
   });
 
-  it('lists format warnings when there are any', () => {
+  it('lists format warnings in a collapsible strip on the overview tab', () => {
     openSkillDetail(7, { initial: skill({ format_warnings: ['name_missing'] }) });
+    q<HTMLButtonElement>('#skill-tab-overview').click();
     expect(q('.skill-warnings').textContent).toContain('name_missing');
+    const toggle = q<HTMLButtonElement>('.warning-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(q<HTMLUListElement>('#skill-warning-detail').hidden).toBe(false);
   });
 
   it('omits the warnings block when the skill is compliant', () => {
@@ -176,7 +232,7 @@ describe('files', () => {
     const tree = q('[role="tree"]');
     expect(tree.querySelector('[data-path="scripts"]')).not.toBeNull();
     expect(q('.viewer-name').textContent).toBe('SKILL.md');
-    expect(q('.viewer-text').textContent).toBe('# raw skill text');
+    expect(q('.viewer-text').textContent).toContain('raw skill text');
   });
 
   it('selecting a file in the tree loads it into the viewer', async () => {
@@ -261,5 +317,45 @@ describe('download and closing', () => {
     const handle = openSkillDetail(7, { initial: skill() });
     handle.close();
     expect(() => handle.close()).not.toThrow();
+  });
+});
+
+describe('backdrop dismissal', () => {
+  function press(target: Element, type: 'mousedown' | 'mouseup'): void {
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+  }
+
+  it('closes when the empty backdrop is clicked', () => {
+    viewport(false);
+    const onClose = vi.fn();
+    openSkillDetail(7, { initial: skill(), onClose });
+    const overlay = q('.skill-detail-overlay');
+    press(overlay, 'mousedown');
+    press(overlay, 'mouseup');
+    expect(document.querySelector('.skill-detail-overlay')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not close when the panel is clicked', () => {
+    viewport(false);
+    const onClose = vi.fn();
+    openSkillDetail(7, { initial: skill(), onClose });
+    const panel = q('.skill-detail-panel');
+    press(panel, 'mousedown');
+    press(panel, 'mouseup');
+    expect(document.querySelector('.skill-detail-overlay')).not.toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('does not close when a drag starts inside the panel and ends on the backdrop', () => {
+    viewport(false);
+    const onClose = vi.fn();
+    openSkillDetail(7, { initial: skill(), onClose });
+    const overlay = q('.skill-detail-overlay');
+    const panel = q('.skill-detail-panel');
+    press(panel, 'mousedown');
+    press(overlay, 'mouseup');
+    expect(document.querySelector('.skill-detail-overlay')).not.toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

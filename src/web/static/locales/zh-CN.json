@@ -1049,7 +1049,10 @@
       "FILE_NOT_FOUND": "此文件不属于该技能。",
       "ITEM_IS_SKILL": "技能不支持此操作。",
       "ITEM_IS_PROMPT": "此项目是提示词，而非技能。",
-      "unknown": "出现错误，请重试。"
+      "unknown": "出现错误，请重试。",
+      "VERSION_NOT_FOUND": "此版本已不存在。",
+      "VERSION_LIMIT_REACHED": "此 skill 已达到版本上限，无法继续添加新版本。",
+      "MESSAGE_TOO_LONG": "简述不能超过 2000 个字符。"
     },
     "detail": {
       "close": "关闭技能",
@@ -1066,7 +1069,35 @@
       "instructions": "说明（SKILL.md）",
       "filesHeading": "文件",
       "warnings": "格式警告",
-      "managing": "管理"
+      "managing": "管理",
+      "closeAria": "关闭",
+      "closeTitle": "关闭 (Esc)",
+      "titleFallback": "技能详情",
+      "tabOverview": "概览",
+      "tabFiles": "文件",
+      "tablistLabel": "技能详情分区",
+      "descriptionLabel": "描述",
+      "currentVersionLabel": "当前版本",
+      "uncategorized": "未分类",
+      "noNoteShort": "暂无备注",
+      "updatedAt": "更新于 {{time}}",
+      "viewDetails": "详情",
+      "collapse": "收起",
+      "warningNonBlocking": "（格式提示，不影响使用）",
+      "warningCountLink": "{{count}} 条格式提示（不影响使用）",
+      "warningMore": "等 {{count}} 条提示。",
+      "hideWarning": "隐藏此提示",
+      "hideWarningTitle": "本次会话不再显示",
+      "noSkillMd": "该技能暂无 SKILL.md 说明正文，可在「文件」标签查看包内其他文件。",
+      "skillMdSize": "SKILL.md 大小 {{size}} · 此处仅展示开头摘要",
+      "openFullSkillMd": "在「文件」中打开完整 SKILL.md →",
+      "filterFilesPlaceholder": "筛选文件…",
+      "filterFilesLabel": "筛选文件",
+      "filesCountShort": "{{count}} 个",
+      "noMatchingFiles": "没有匹配的文件，请换个关键词或清空筛选。",
+      "noFilesTitle": "这个技能包里没有可预览的文件",
+      "noFilesHint": "技能详情信息仍然完整。你可以下载当前技能包核对内容，或上传新的 .zip 替换文件。",
+      "backToLibrary": "返回文库"
     },
     "tree": {
       "label": "技能文件",
@@ -1081,7 +1112,13 @@
       "binary": "此文件为二进制文件，无法以文本形式显示。",
       "size": "大小：{{size}}",
       "download": "下载文件",
-      "region": "文件内容"
+      "region": "文件内容",
+      "displayMode": "显示方式",
+      "preview": "预览",
+      "source": "源码",
+      "copy": "复制",
+      "copied": "已复制到剪贴板",
+      "binaryHint": "可以单独下载此文件到本地查看，或下载整个技能包。"
     },
     "download": {
       "button": "下载技能",
@@ -1098,7 +1135,8 @@
       "save": "保存",
       "cancel": "取消",
       "saved": "技能已更新。",
-      "error": "无法更新技能。"
+      "error": "无法更新技能。",
+      "metadataOnlyHint": "编辑详情只修改元数据，不会创建新版本，也不会替换压缩包文件。"
     },
     "replace": {
       "button": "替换文件",
@@ -1113,7 +1151,68 @@
       "confirmPermanent": "这将永久删除该技能及其所有文件，且无法撤销。",
       "confirmButton": "删除",
       "success": "技能已删除。",
-      "error": "无法删除技能。"
+      "error": "无法删除技能。",
+      "trashTitle": "移到回收站？",
+      "trashMessage": "「{{title}}」及其文件与版本历史会移到回收站。回收站中的项目可在 30 天内恢复。"
+    },
+    "versions": {
+      "heading": "版本历史",
+      "description": "每次导入或替换文件都会保存一个版本。回滚会追加一个新版本，不会改写或删除历史版本。",
+      "badge": "版本 {{number}}",
+      "label": "v{{version}}",
+      "unversioned": "未版本化",
+      "versioned": "已版本化",
+      "number": "版本 {{number}}",
+      "current": "当前",
+      "unknownDate": "未知时间",
+      "loading": "正在加载版本历史…",
+      "previewLabel": "版本预览",
+      "previewLoading": "正在加载版本…",
+      "noMessage": "无变更说明",
+      "editMessage": "编辑简述",
+      "editMessageLabel": "变更简述",
+      "messageSaved": "简述已保存。",
+      "author": "作者：{{author}}",
+      "download": "下载此版本（.zip）",
+      "downloadAria": "将 {{number}} 下载为 .zip 压缩包",
+      "restore": "回滚到此版本",
+      "restoring": "正在回滚…",
+      "restoreTitle": "回滚到 {{number}}？",
+      "restoreConfirm": "回滚会把此版本的文件复制回 skill，并追加一个新版本。现有版本不会被修改或删除。",
+      "restoreSuccess": "已从 {{number}} 回滚，并创建了一个新版本。",
+      "errors": {
+        "forbidden": "你没有查看或回滚此版本的权限。"
+      },
+      "selectRegion": "版本选择",
+      "listSummary": "共 {{count}} 个版本 · 按时间倒序",
+      "currentVersionTag": "当前版本",
+      "historyVersionTag": "历史版本",
+      "previewingHistory": "正在预览历史版本",
+      "previewingHint": "（不影响当前版本）",
+      "backToCurrent": "回到当前版本 {{number}}",
+      "inUse": "正在使用",
+      "downloadCurrent": "下载当前版本",
+      "downloadShort": "下载此版本",
+      "restoreTo": "回滚到 {{number}}",
+      "restoreConfirmDetail": "会把 {{number}} 的 {{count}} 个文件复制回当前技能，并创建一个新版本（{{next}}）。现有版本不会被修改或删除。",
+      "restoreMessageLabel": "记录这次回滚的原因（选填）",
+      "restoreMessagePlaceholder": "例如：当前版本的验证规则与现有流程冲突，先退回此版本",
+      "restoreSuccessFrom": "已从 {{number}} 回滚，并创建了新版本 {{next}}。",
+      "restoreForbiddenAction": "你没有回滚此技能的权限。",
+      "editAria": "编辑 {{number}} 简述",
+      "collapseEdit": "收起编辑",
+      "expandFull": "展开全文",
+      "collapseText": "收起",
+      "filesOfVersion": "此版本的文件",
+      "readonlySnapshot": "只读快照 · 查看的是 {{number}} 当时的文件内容",
+      "matchesCurrent": "与当前技能文件一致",
+      "emptyTitle": "还没有历史版本",
+      "empty": "暂无版本记录",
+      "shortHint": "回滚会追加新版本，不改写历史",
+      "searchMessagePlaceholder": "搜索变更说明…",
+      "searchMessageLabel": "搜索版本变更说明",
+      "replaceMessageLabel": "变更说明（选填，写入新版本）",
+      "replaceMessagePlaceholder": "简述本次替换了哪些内容"
     }
   },
   "filters": {
@@ -1218,7 +1317,7 @@
     },
     "skill": {
       "open": "打开技能",
-      "note": "技能目前在独立视图中打开。"
+      "note": "技能在弹窗视图中打开：头部固定操作，「概览 / 文件 / 版本历史」三个 Tab 同级切换。"
     },
     "toolbar": {
       "label": "筛选",

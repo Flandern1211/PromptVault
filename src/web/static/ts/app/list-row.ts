@@ -19,7 +19,7 @@ import { t } from '@/utils/i18n';
 import { itemPermissions } from '@/items/permissions';
 import { formatRowDateOrDash, itemTimestamp } from './dates';
 import { attachSwipeReveal } from '@/gestures';
-import { createTypeBadge } from '@/skills/skill-card';
+import { createTypeBadge, createVersionBadge } from '@/skills/skill-card';
 import { isSkillItem } from '@/skills/skill-api';
 import {
   buildPillStyleFilled,
@@ -286,6 +286,9 @@ function fillRowBody(body: HTMLElement, item: ItemResponse, titleId: string): vo
     const badge = createTypeBadge('skill');
     badge.classList.add('shrink-0');
     meta.appendChild(badge);
+    const version = createVersionBadge(item.current_version_number);
+    version.classList.add('shrink-0', 'max-lg:hidden');
+    meta.appendChild(version);
   }
   if (item.category) {
     const category = createPill('category', item.category, item.category_color);

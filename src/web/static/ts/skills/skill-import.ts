@@ -36,7 +36,14 @@ interface ArchiveDialogOptions {
   successMessage: string;
   /** Show the optional category and tags fields (import only). */
   withMetadata: boolean;
-  upload: (file: File, category: string, tags: string) => Promise<SkillImportResult>;
+  /** Show the optional version change message field (replace only). */
+  withMessage?: boolean;
+  upload: (
+    file: File,
+    category: string,
+    tags: string,
+    message: string
+  ) => Promise<SkillImportResult>;
   onDone: ImportedCallback;
 }
 
@@ -63,7 +70,7 @@ const TAG_CHIP_ON = 'bg-accent-solid text-white border-accent hover:bg-accent-so
 
 function field(
   labelText: string,
-  control: HTMLInputElement | HTMLSelectElement,
+  control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
   controlClass: string = CONTROL_CLASS
 ): HTMLDivElement {
   const wrapper = document.createElement('div');
@@ -201,6 +208,16 @@ function openArchiveDialog(options: ArchiveDialogOptions): void {
     void loadTagNames().then((names) => mountTagChips(tagsField, tagsInput, names));
   }
 
+  const messageInput = document.createElement('textarea');
+  messageInput.name = 'message';
+  messageInput.rows = 2;
+  messageInput.maxLength = 2000;
+  messageInput.placeholder = t('skills.versions.replaceMessagePlaceholder');
+  messageInput.className = CONTROL_CLASS;
+  if (options.withMessage) {
+    form.appendChild(field(t('skills.versions.replaceMessageLabel'), messageInput));
+  }
+
   const status = document.createElement('div');
   status.className = 'skill-archive-status text-sm mb-3 hidden';
   status.setAttribute('role', 'alert');
@@ -267,7 +284,12 @@ function openArchiveDialog(options: ArchiveDialogOptions): void {
     submit.textContent = t('skills.import.uploading');
 
     void options
-      .upload(file, categorySelect.value.trim(), tagsInput.value.trim())
+      .upload(
+        file,
+        categorySelect.value.trim(),
+        tagsInput.value.trim(),
+        options.withMessage ? messageInput.value.trim() : ''
+      )
       .then((result) => {
         dispose();
         showNotification(options.successMessage, 'success');
@@ -308,7 +330,9 @@ export function openSkillReplaceDialog(skillId: number, onReplaced: ImportedCall
     submitLabel: t('skills.replace.submit'),
     successMessage: t('skills.replace.success'),
     withMetadata: false,
-    upload: (file) => replaceSkillArchive(skillId, file),
+    withMessage: true,
+    upload: (file, _category, _tags, message) =>
+      message ? replaceSkillArchive(skillId, file, message) : replaceSkillArchive(skillId, file),
     onDone: onReplaced,
   });
 }

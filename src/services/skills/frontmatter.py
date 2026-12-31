@@ -61,6 +61,8 @@ class SkillMetadata:
         warnings: Format warning codes, in a stable order.
         identifier: Format-compliant skill identifier (slug).
         title: Initial title (``name`` or the archive file name, max 200 chars).
+        metadata_version: Raw ``metadata.version`` value from a well-formed
+            frontmatter (None when absent or unreadable).
     """
 
     name: str | None
@@ -69,6 +71,7 @@ class SkillMetadata:
     warnings: list[str] = field(default_factory=list)
     identifier: str = DEFAULT_IDENTIFIER
     title: str = DEFAULT_IDENTIFIER
+    metadata_version: Any = None
 
 
 def decode_skill_md(raw: bytes) -> tuple[str, bool]:
@@ -204,6 +207,7 @@ def parse_skill_md(
 
     name: str | None = None
     description: str | None = None
+    metadata_version: Any = None
     if not warnings:  # frontmatter present and well-formed
         name = _scalar_to_text(meta.get("name"))
         if name is not None and not name.strip():
@@ -222,6 +226,9 @@ def parse_skill_md(
             warnings.append(DESCRIPTION_MISSING)
         elif len(description) > MAX_DESCRIPTION_LENGTH:
             warnings.append(DESCRIPTION_TOO_LONG)
+        metadata = meta.get("metadata")
+        if isinstance(metadata, dict):
+            metadata_version = metadata.get("version")
 
     if wrapped_folder_name is None:
         warnings.append(NO_WRAPPING_FOLDER)
@@ -242,4 +249,5 @@ def parse_skill_md(
         warnings=warnings,
         identifier=identifier,
         title=title[:MAX_TITLE_LENGTH],
+        metadata_version=metadata_version,
     )

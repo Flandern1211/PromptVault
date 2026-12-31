@@ -236,10 +236,14 @@ test('imports and browses a skill through the desktop UI', async ({ page }) => {
     await skillCard.click();
     const browsedDetail = page.locator('.skill-detail-overlay');
     await expect(browsedDetail.locator('.skill-title')).toContainText(name);
-    await browsedDetail.locator('[role="treeitem"][data-path="references"]').click();
-    await browsedDetail.locator('[role="treeitem"][data-path="references/guide.md"]').click();
-    await expect(browsedDetail.locator('.viewer-name')).toHaveText('references/guide.md');
-    await expect(browsedDetail.locator('.viewer-text')).toContainText(
+    // The skill detail now also renders a desktop-only version history tree;
+    // scope to the live file tree so the selector matches exactly one item.
+    const fileTree = browsedDetail.locator('.skill-files-section [role="tree"]');
+    const currentFiles = browsedDetail.locator('.skill-files-section');
+    await fileTree.locator('[role="treeitem"][data-path="references"]').click();
+    await fileTree.locator('[role="treeitem"][data-path="references/guide.md"]').click();
+    await expect(currentFiles.locator('.viewer-name')).toHaveText('references/guide.md');
+    await expect(currentFiles.locator('.viewer-text')).toContainText(
       'A downloadable skill reference.'
     );
   } finally {

@@ -16,7 +16,8 @@
 import type { PromptResponse, SkillSummary } from '@/types';
 import { getCurrentLanguage, t } from '@/utils/i18n';
 import { detectPlaceholders, type PlaceholderToken } from '@/utils/placeholders';
-import { createTypeBadge } from '@/skills/skill-card';
+import { createTypeBadge, createVersionBadge } from '@/skills/skill-card';
+import { formatBytes } from '@/skills/skill-messages';
 import { itemPermissions } from '@/items/permissions';
 import { parseTimestamp } from './dates';
 import { COPY_PATH, createPill } from './list-row';
@@ -467,13 +468,18 @@ export function createSkillView(
   onFavorite: (next: boolean) => Promise<boolean | null>
 ): HTMLElement {
   const article = element('article', 'pane-skill mx-auto w-full max-w-[720px] p-6 lg:p-8');
-  const header = element('div', 'flex flex-wrap items-start gap-4');
+  const header = element('div', 'flex flex-wrap items-start justify-between gap-4');
   const names = element('div', 'min-w-0 flex-1');
-  names.append(
-    createTypeBadge('skill'),
-    heading('mt-2 text-2xl font-semibold text-ink [overflow-wrap:anywhere]', skill.title)
+  const badges = element('div', 'flex flex-wrap items-center gap-1.5');
+  badges.appendChild(createTypeBadge('skill'));
+  const versionBadge = createVersionBadge(skill.current_version_number);
+  badges.appendChild(versionBadge);
+  const titleEl = heading(
+    'mt-2 text-2xl font-semibold leading-tight text-ink [overflow-wrap:anywhere]',
+    skill.title
   );
-  const controls = element('div', 'flex flex-wrap items-center gap-2');
+  names.append(badges, titleEl);
+  const controls = element('div', 'flex shrink-0 flex-nowrap items-center gap-2');
   if (itemPermissions(skill).isOwner) {
     // Same star as everywhere else: it shows the stored flag and its click
     // stores the opposite through the skills' own metadata.
@@ -481,7 +487,10 @@ export function createSkillView(
     favorite.dataset.paneFocus = 'favorite';
     controls.appendChild(favorite);
   }
-  const open = button(`skill-open-btn ${PRIMARY_BUTTON}`, t('library.skill.open'));
+  const open = button(
+    `skill-open-btn ${PRIMARY_BUTTON} whitespace-nowrap`,
+    t('library.skill.open')
+  );
   open.dataset.paneFocus = 'open';
   open.addEventListener('click', onOpen);
   controls.appendChild(open);
@@ -489,29 +498,42 @@ export function createSkillView(
 
   const updated = formatDateTime(skill.updated_at ?? skill.created_at);
   const facts = [
+    skill.skill_identifier,
     skill.category,
-    ...(skill.tags ?? []),
     t('skills.detail.files', { count: skill.file_count }),
+    formatBytes(skill.total_bytes),
     updated
       ? t('library.pane.updated', { date: updated, interpolation: { escapeValue: false } })
       : null,
-  ];
+  ].filter(Boolean);
+
+  const tagsRow = element('div', 'mt-3 flex flex-wrap gap-1.5');
+  for (const tag of skill.tags ?? []) {
+    tagsRow.appendChild(
+      element(
+        'span',
+        'rounded-md border border-line bg-raised px-2 py-0.5 text-xs text-ink-2 dark:border-line dark:text-ink-2',
+        tag
+      )
+    );
+  }
 
   article.append(
     header,
     element(
       'p',
-      'skill-description mt-3 max-w-[60ch] text-[13px] text-ink-2 [overflow-wrap:anywhere]',
+      'skill-description mt-3 max-w-[60ch] text-sm leading-relaxed text-ink-2 [overflow-wrap:anywhere]',
       skill.description || t('skills.detail.noDescription')
     ),
+    tagsRow,
     element(
       'p',
-      'mt-3 text-xs text-muted-ink [overflow-wrap:anywhere]',
-      facts.filter(Boolean).join(' · ')
+      'skill-facts mt-3 text-xs text-muted-ink [overflow-wrap:anywhere]',
+      facts.join(' · ')
     ),
     element(
       'p',
-      'mt-8 rounded-control border border-dashed border-line-strong p-3 text-xs text-muted-ink',
+      'mt-8 rounded-card border border-line bg-canvas p-3 text-xs leading-relaxed text-muted-ink dark:border-line dark:bg-canvas',
       t('library.skill.note')
     )
   );
