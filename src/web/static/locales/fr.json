@@ -1016,7 +1016,35 @@
       "instructions": "Instructions (SKILL.md)",
       "filesHeading": "Fichiers",
       "warnings": "Avertissements de format",
-      "managing": "Gérer"
+      "managing": "Gérer",
+      "closeAria": "Fermer",
+      "closeTitle": "Fermer (Échap)",
+      "titleFallback": "Détails du skill",
+      "tabOverview": "Aperçu",
+      "tabFiles": "Fichiers",
+      "tablistLabel": "Sections du skill",
+      "descriptionLabel": "Description",
+      "currentVersionLabel": "Version actuelle",
+      "uncategorized": "Non catégorisé",
+      "noNoteShort": "Aucune note",
+      "updatedAt": "Mis à jour {{time}}",
+      "viewDetails": "Détails",
+      "collapse": "Réduire",
+      "warningNonBlocking": "Conseil de format uniquement, n’empêche pas l’utilisation.",
+      "warningCountLink": "{{count}} conseil(s) de format",
+      "warningMore": "et {{count}} autres.",
+      "hideWarning": "Masquer cet avis",
+      "hideWarningTitle": "Ne plus afficher pour cette session",
+      "noSkillMd": "Ce skill n’a pas de contenu SKILL.md. Consultez les autres fichiers dans l’onglet Fichiers.",
+      "skillMdSize": "SKILL.md : {{size}} · seul le début est affiché ici",
+      "openFullSkillMd": "Ouvrir SKILL.md complet dans Fichiers →",
+      "filterFilesPlaceholder": "Filtrer les fichiers…",
+      "filterFilesLabel": "Filtrer les fichiers",
+      "filesCountShort": "{{count}} fichiers",
+      "noMatchingFiles": "Aucun fichier correspondant. Essayez un autre mot-clé.",
+      "noFilesTitle": "Aucun fichier prévisualisable dans ce paquet",
+      "noFilesHint": "Les métadonnées restent disponibles. Vous pouvez télécharger le paquet ou envoyer un nouveau .zip.",
+      "backToLibrary": "Retour à la bibliothèque"
     },
     "tree": {
       "label": "Fichiers du skill",
@@ -1031,7 +1059,13 @@
       "binary": "Ce fichier est binaire et ne peut pas être affiché comme du texte.",
       "size": "Taille : {{size}}",
       "download": "Télécharger le fichier",
-      "region": "Contenu du fichier"
+      "region": "Contenu du fichier",
+      "displayMode": "Mode d’affichage",
+      "preview": "Aperçu",
+      "source": "Source",
+      "copy": "Copier",
+      "copied": "Copié dans le presse-papiers",
+      "binaryHint": "Vous pouvez télécharger ce fichier individuellement ou l’intégralité du paquet."
     },
     "download": {
       "button": "Télécharger le skill",
@@ -1048,7 +1082,8 @@
       "save": "Enregistrer",
       "cancel": "Annuler",
       "saved": "Skill mis à jour.",
-      "error": "Le skill n'a pas pu être mis à jour."
+      "error": "Le skill n'a pas pu être mis à jour.",
+      "metadataOnlyHint": "Modifier les détails ne change que les métadonnées et ne crée pas de nouvelle version."
     },
     "replace": {
       "button": "Remplacer les fichiers",
@@ -1063,7 +1098,9 @@
       "confirmPermanent": "Cette action supprime définitivement le skill et tous ses fichiers. Elle est irréversible.",
       "confirmButton": "Supprimer",
       "success": "Skill supprimé.",
-      "error": "Le skill n'a pas pu être supprimé."
+      "error": "Le skill n'a pas pu être supprimé.",
+      "trashTitle": "Déplacer vers la corbeille ?",
+      "trashMessage": "« {{title}} », ses fichiers et son historique de versions seront déplacés vers la corbeille. Vous pourrez le restaurer pendant 30 jours."
     },
     "versions": {
       "heading": "Historique des versions",
@@ -1092,7 +1129,37 @@
       "restoreSuccess": "{{number}} a été restaurée en tant que nouvelle version.",
       "errors": {
         "forbidden": "Vous n'êtes pas autorisé à consulter ou à restaurer cette version."
-      }
+      },
+      "selectRegion": "Liste des versions",
+      "listSummary": "{{count}} versions · plus récentes d’abord",
+      "currentVersionTag": "Version actuelle",
+      "historyVersionTag": "Version précédente",
+      "previewingHistory": "Aperçu d’une version précédente",
+      "previewingHint": "(lecture seule, la version actuelle reste inchangée)",
+      "backToCurrent": "Revenir à la version actuelle {{number}}",
+      "inUse": "En cours d’utilisation",
+      "downloadCurrent": "Télécharger l’actuelle",
+      "downloadShort": "Télécharger la version",
+      "restoreTo": "Restaurer {{number}}",
+      "restoreConfirmDetail": "Les {{count}} fichiers de {{number}} seront copiés dans le skill et une nouvelle version ({{next}}) sera créée. Les versions existantes ne sont jamais modifiées ni supprimées.",
+      "restoreMessageLabel": "Motif de cette restauration (facultatif)",
+      "restoreMessagePlaceholder": "p. ex. Retour à une configuration précédente stable",
+      "restoreSuccessFrom": "Restauré depuis {{number}} ; nouvelle version {{next}} créée.",
+      "restoreForbiddenAction": "Vous n’avez pas la permission de restaurer ce skill.",
+      "editAria": "Modifier la description de {{number}}",
+      "collapseEdit": "Terminer la modification",
+      "expandFull": "Tout afficher",
+      "collapseText": "Réduire",
+      "filesOfVersion": "Fichiers de cette version",
+      "readonlySnapshot": "Instantané en lecture seule · fichiers de {{number}}",
+      "matchesCurrent": "Identique aux fichiers actuels du skill",
+      "emptyTitle": "Aucune version antérieure pour le moment",
+      "empty": "Aucune version à afficher",
+      "shortHint": "La restauration ajoute une version sans réécrire l’historique",
+      "searchMessagePlaceholder": "Rechercher des descriptions…",
+      "searchMessageLabel": "Rechercher dans les descriptions de versions",
+      "replaceMessageLabel": "Description du changement (facultatif, enregistrée avec la nouvelle version)",
+      "replaceMessagePlaceholder": "Décrivez brièvement ce que ce remplacement modifie"
     }
   },
   "filters": {
@@ -1236,7 +1303,7 @@
     },
     "skill": {
       "open": "Ouvrir le skill",
-      "note": "Pour l’instant, les skills s’ouvrent dans leur propre vue."
+      "note": "Les skills s’ouvrent dans une fenêtre dédiée avec les onglets Aperçu, Fichiers et Historique des versions."
     },
     "toolbar": {
       "label": "Filtres",

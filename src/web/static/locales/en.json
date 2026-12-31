@@ -1050,7 +1050,35 @@
       "instructions": "Instructions (SKILL.md)",
       "filesHeading": "Files",
       "warnings": "Format warnings",
-      "managing": "Manage"
+      "managing": "Manage",
+      "closeAria": "Close",
+      "closeTitle": "Close (Esc)",
+      "titleFallback": "Skill details",
+      "tabOverview": "Overview",
+      "tabFiles": "Files",
+      "tablistLabel": "Skill detail sections",
+      "descriptionLabel": "Description",
+      "currentVersionLabel": "Current version",
+      "uncategorized": "Uncategorized",
+      "noNoteShort": "No note",
+      "updatedAt": "Updated {{time}}",
+      "viewDetails": "Details",
+      "collapse": "Collapse",
+      "warningNonBlocking": "Format suggestion only — does not affect usage.",
+      "warningCountLink": "{{count}} format notice(s)",
+      "warningMore": "and {{count}} more.",
+      "hideWarning": "Hide this notice",
+      "hideWarningTitle": "Do not show for the rest of this session",
+      "noSkillMd": "This skill has no SKILL.md body. You can view other bundled files in the Files tab.",
+      "skillMdSize": "SKILL.md is {{size}}. Full text lives in the Files tab.",
+      "openFullSkillMd": "Open full SKILL.md in Files →",
+      "filterFilesPlaceholder": "Filter files…",
+      "filterFilesLabel": "Filter files",
+      "filesCountShort": "{{count}} files",
+      "noMatchingFiles": "No matching files. Try a different keyword.",
+      "noFilesTitle": "No previewable files in this skill package",
+      "noFilesHint": "Metadata is still available. You can download the skill package to inspect it, or upload a new .zip to replace files.",
+      "backToLibrary": "Back to library"
     },
     "tree": {
       "label": "Skill files",
@@ -1065,7 +1093,13 @@
       "binary": "This is a binary file and cannot be shown as text.",
       "size": "Size: {{size}}",
       "download": "Download file",
-      "region": "File contents"
+      "region": "File contents",
+      "displayMode": "Display mode",
+      "preview": "Preview",
+      "source": "Source",
+      "copy": "Copy",
+      "copied": "Copied to clipboard",
+      "binaryHint": "You can download this file individually to view it locally, or download the whole skill package."
     },
     "download": {
       "button": "Download skill",
@@ -1082,7 +1116,8 @@
       "save": "Save",
       "cancel": "Cancel",
       "saved": "Skill updated.",
-      "error": "The skill could not be updated."
+      "error": "The skill could not be updated.",
+      "metadataOnlyHint": "Editing details only changes metadata. It never creates a new version or replaces archive files."
     },
     "replace": {
       "button": "Replace files",
@@ -1097,7 +1132,9 @@
       "confirmPermanent": "This permanently deletes the skill and all of its files. It cannot be undone.",
       "confirmButton": "Delete",
       "success": "Skill deleted.",
-      "error": "The skill could not be deleted."
+      "error": "The skill could not be deleted.",
+      "trashTitle": "Move to Trash?",
+      "trashMessage": "\"{{title}}\" and its files and version history will be moved to Trash. You can restore it from Trash within 30 days."
     },
     "versions": {
       "heading": "Version history",
@@ -1126,7 +1163,37 @@
       "restoreSuccess": "{{number}} restored as a new version.",
       "errors": {
         "forbidden": "You do not have permission to view or restore this version."
-      }
+      },
+      "selectRegion": "Version list",
+      "listSummary": "{{count}} versions · newest first",
+      "currentVersionTag": "Current version",
+      "historyVersionTag": "Previous version",
+      "previewingHistory": "Previewing previous version",
+      "previewingHint": "(read-only, current version is unaffected)",
+      "backToCurrent": "Back to current {{number}}",
+      "inUse": "In use",
+      "downloadCurrent": "Download current",
+      "downloadShort": "Download version",
+      "restoreTo": "Restore {{number}}",
+      "restoreConfirmDetail": "This copies the {{count}} files of {{number}} back to the skill and appends a new version ({{next}}). Existing versions are never changed or deleted.",
+      "restoreMessageLabel": "Reason for this restore (optional)",
+      "restoreMessagePlaceholder": "e.g. Roll back because the current verification rules conflict with our workflow",
+      "restoreSuccessFrom": "Restored from {{number}}; created new version {{next}}.",
+      "restoreForbiddenAction": "You do not have permission to restore this skill.",
+      "editAria": "Edit description of {{number}}",
+      "collapseEdit": "Done editing",
+      "expandFull": "Show full text",
+      "collapseText": "Show less",
+      "filesOfVersion": "Files in this version",
+      "readonlySnapshot": "Read-only snapshot · files as of {{number}}",
+      "matchesCurrent": "Matches the current skill files",
+      "emptyTitle": "No historical versions yet",
+      "empty": "No versions to show",
+      "shortHint": "Restore appends a new version, never rewrites history",
+      "searchMessagePlaceholder": "Search descriptions…",
+      "searchMessageLabel": "Search version descriptions",
+      "replaceMessageLabel": "Change description (optional, saved with the new version)",
+      "replaceMessagePlaceholder": "Briefly describe what this replacement changes"
     }
   },
   "filters": {
@@ -1235,7 +1302,7 @@
     },
     "skill": {
       "open": "Open skill",
-      "note": "Skills open in their own view for now."
+      "note": "Skills open in a dedicated dialog with Overview, Files and Version history tabs."
     },
     "toolbar": {
       "label": "Filters",

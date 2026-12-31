@@ -1016,7 +1016,35 @@
       "instructions": "Instrucciones (SKILL.md)",
       "filesHeading": "Ficheros",
       "warnings": "Avisos de formato",
-      "managing": "Gestionar"
+      "managing": "Gestionar",
+      "closeAria": "Cerrar",
+      "closeTitle": "Cerrar (Esc)",
+      "titleFallback": "Detalles del skill",
+      "tabOverview": "Resumen",
+      "tabFiles": "Archivos",
+      "tablistLabel": "Secciones del skill",
+      "descriptionLabel": "Descripción",
+      "currentVersionLabel": "Versión actual",
+      "uncategorized": "Sin categoría",
+      "noNoteShort": "Sin nota",
+      "updatedAt": "Actualizado {{time}}",
+      "viewDetails": "Detalles",
+      "collapse": "Contraer",
+      "warningNonBlocking": "(aviso de formato, no afecta al uso)",
+      "warningCountLink": "{{count}} aviso(s) de formato",
+      "warningMore": "y {{count}} más.",
+      "hideWarning": "Ocultar este aviso",
+      "hideWarningTitle": "No volver a mostrar en esta sesión",
+      "noSkillMd": "Este skill no tiene cuerpo SKILL.md. Puedes ver otros archivos en la pestaña Archivos.",
+      "skillMdSize": "SKILL.md: {{size}} · aquí solo se muestra el inicio",
+      "openFullSkillMd": "Abrir SKILL.md completo en Archivos →",
+      "filterFilesPlaceholder": "Filtrar archivos…",
+      "filterFilesLabel": "Filtrar archivos",
+      "filesCountShort": "{{count}} archivos",
+      "noMatchingFiles": "No hay archivos coincidentes. Prueba otra palabra clave.",
+      "noFilesTitle": "Este paquete no tiene archivos para previsualizar",
+      "noFilesHint": "Los metadatos siguen disponibles. Puedes descargar el paquete o subir un nuevo .zip.",
+      "backToLibrary": "Volver a la biblioteca"
     },
     "tree": {
       "label": "Ficheros del skill",
@@ -1031,7 +1059,13 @@
       "binary": "Este fichero es binario y no se puede mostrar como texto.",
       "size": "Tamaño: {{size}}",
       "download": "Descargar fichero",
-      "region": "Contenido del fichero"
+      "region": "Contenido del fichero",
+      "displayMode": "Modo de visualización",
+      "preview": "Vista previa",
+      "source": "Código fuente",
+      "copy": "Copiar",
+      "copied": "Copiado al portapapeles",
+      "binaryHint": "Puedes descargar este archivo por separado para verlo localmente, o descargar todo el paquete."
     },
     "download": {
       "button": "Descargar skill",
@@ -1048,7 +1082,8 @@
       "save": "Guardar",
       "cancel": "Cancelar",
       "saved": "Skill actualizado.",
-      "error": "No se pudo actualizar el skill."
+      "error": "No se pudo actualizar el skill.",
+      "metadataOnlyHint": "Editar los detalles solo cambia los metadatos y no crea una nueva versión."
     },
     "replace": {
       "button": "Reemplazar ficheros",
@@ -1063,7 +1098,9 @@
       "confirmPermanent": "Esto elimina de forma permanente el skill y todos sus ficheros. No se puede deshacer.",
       "confirmButton": "Eliminar",
       "success": "Skill eliminado.",
-      "error": "No se pudo eliminar el skill."
+      "error": "No se pudo eliminar el skill.",
+      "trashTitle": "¿Mover a la papelera?",
+      "trashMessage": "«{{title}}» y sus archivos e historial de versiones se moverán a la papelera. Podrás restaurarlo desde la papelera durante 30 días."
     },
     "versions": {
       "heading": "Historial de versiones",
@@ -1092,7 +1129,37 @@
       "restoreSuccess": "{{number}} se restauró como una nueva versión.",
       "errors": {
         "forbidden": "No tienes permiso para ver ni restaurar esta versión."
-      }
+      },
+      "selectRegion": "Lista de versiones",
+      "listSummary": "{{count}} versiones · más recientes primero",
+      "currentVersionTag": "Versión actual",
+      "historyVersionTag": "Versión anterior",
+      "previewingHistory": "Previsualizando versión anterior",
+      "previewingHint": "(solo lectura, la versión actual no cambia)",
+      "backToCurrent": "Volver a la actual {{number}}",
+      "inUse": "En uso",
+      "downloadCurrent": "Descargar actual",
+      "downloadShort": "Descargar versión",
+      "restoreTo": "Restaurar {{number}}",
+      "restoreConfirmDetail": "Se copiarán los {{count}} archivos de {{number}} de vuelta al skill y se creará una nueva versión ({{next}}). Las versiones existentes nunca se modifican ni se eliminan.",
+      "restoreMessageLabel": "Motivo de esta restauración (opcional)",
+      "restoreMessagePlaceholder": "p. ej. Volver a una configuración anterior estable",
+      "restoreSuccessFrom": "Restaurado desde {{number}}; se creó la nueva versión {{next}}.",
+      "restoreForbiddenAction": "No tienes permiso para restaurar este skill.",
+      "editAria": "Editar descripción de {{number}}",
+      "collapseEdit": "Cerrar edición",
+      "expandFull": "Ver texto completo",
+      "collapseText": "Ver menos",
+      "filesOfVersion": "Archivos de esta versión",
+      "readonlySnapshot": "Instantánea de solo lectura · archivos de {{number}}",
+      "matchesCurrent": "Coincide con los archivos actuales del skill",
+      "emptyTitle": "Aún no hay versiones anteriores",
+      "empty": "No hay versiones que mostrar",
+      "shortHint": "Restaurar añade una versión nueva sin reescribir el historial",
+      "searchMessagePlaceholder": "Buscar descripciones…",
+      "searchMessageLabel": "Buscar descripciones de versiones",
+      "replaceMessageLabel": "Descripción del cambio (opcional, se guarda en la nueva versión)",
+      "replaceMessagePlaceholder": "Describe brevemente qué cambia este reemplazo"
     }
   },
   "filters": {
@@ -1236,7 +1303,7 @@
     },
     "skill": {
       "open": "Abrir skill",
-      "note": "Por ahora, los skills se abren en su propia vista."
+      "note": "Los skills se abren en un diálogo dedicado con las pestañas Resumen, Archivos e Historial de versiones."
     },
     "toolbar": {
       "label": "Filtros",

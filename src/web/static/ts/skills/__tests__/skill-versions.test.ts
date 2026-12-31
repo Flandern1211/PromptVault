@@ -120,27 +120,32 @@ describe('createSkillVersionsPanel', () => {
     await vi.waitFor(() =>
       expect(document.querySelectorAll('.skill-versions .version-item')).toHaveLength(3)
     );
-    const current = q<HTMLButtonElement>('[data-version-number="3"]');
+    const current = q<HTMLElement>('[data-version-number="3"]');
     expect(current.textContent).toContain('skills.versions.current');
     expect(current.textContent).toContain('1.2.0');
-    expect(current.getAttribute('aria-pressed')).toBe('true');
+    expect(current.getAttribute('aria-current')).toBe('true');
 
-    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+    await vi.waitFor(() =>
+      expect(q('.viewer-text')?.textContent).toContain('Fresh pelican instructions.')
+    );
     expect(q('.skill-file-tree')).not.toBeNull();
     expect(q('.viewer-download')).toBeNull();
     expect(q<HTMLAnchorElement>('.skill-versions a[download]').href).toContain(
       '/api/skills/7/versions/3/download'
     );
 
-    q<HTMLButtonElement>('[data-version-number="2"]').click();
-    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe('# version 2'));
+    q<HTMLButtonElement>('[data-version-number="2"] .version-select-btn').click();
+    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toContain('version 2'));
+    expect(q('.version-detail-head h3')?.textContent).toBe('skills.versions.label:1.1');
     expect(getMock).toHaveBeenLastCalledWith(7, 2);
   });
 
   it('loads a selected historical file through the version endpoint', async () => {
     const handle = createSkillVersionsPanel(skill());
     document.body.appendChild(handle.element);
-    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+    await vi.waitFor(() =>
+      expect(q('.viewer-text')?.textContent).toContain('Fresh pelican instructions.')
+    );
 
     const file = q<HTMLElement>('[role="treeitem"][data-path="new.txt"] .tree-row');
     file.click();
@@ -152,24 +157,30 @@ describe('createSkillVersionsPanel', () => {
     const onRestored = vi.fn();
     const handle = createSkillVersionsPanel(skill(), { onRestored });
     document.body.appendChild(handle.element);
-    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+    await vi.waitFor(() =>
+      expect(q('.viewer-text')?.textContent).toContain('Fresh pelican instructions.')
+    );
 
-    q<HTMLButtonElement>('.skill-versions button.bg-accent-solid').click();
+    // Restore is only offered on historical versions, never on the current one.
+    expect(q('.version-restore-btn')).toBeNull();
+    q<HTMLElement>('[data-version-number="2"] .version-select-btn').click();
+    await vi.waitFor(() => expect(q('.version-restore-btn')).not.toBeNull());
+    q<HTMLButtonElement>('.version-restore-btn').click();
     const dialog = q<HTMLElement>('[role="dialog"]');
     expect(dialog.textContent).toContain('skills.versions.restoreConfirm');
     expect(restoreMock).not.toHaveBeenCalled();
 
-    const confirm = Array.from(dialog.querySelectorAll('button')).find(
-      (node) => node.textContent === 'skills.versions.restore'
+    const confirm = Array.from(dialog.querySelectorAll('button')).find((node) =>
+      node.textContent?.startsWith('skills.versions.restoreTo')
     ) as HTMLButtonElement;
     confirm.click();
-    await vi.waitFor(() => expect(restoreMock).toHaveBeenCalledWith(7, 3));
+    await vi.waitFor(() => expect(restoreMock).toHaveBeenCalledWith(7, 2, undefined));
     await vi.waitFor(() => expect(onRestored).toHaveBeenCalledWith(skill(4)));
     expect(notifyMock).toHaveBeenCalledWith(
-      'skills.versions.restoreSuccess:skills.versions.label:1.2',
+      'skills.versions.restoreSuccessFrom:skills.versions.label:1.1',
       'success'
     );
-    expect(listMock).toHaveBeenCalledTimes(2);
+    expect(listMock.mock.calls.length).toBeGreaterThan(1);
   });
 
   it('shows a permission error when restore is forbidden', async () => {
@@ -178,12 +189,16 @@ describe('createSkillVersionsPanel', () => {
     );
     const handle = createSkillVersionsPanel(skill());
     document.body.appendChild(handle.element);
-    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+    await vi.waitFor(() =>
+      expect(q('.viewer-text')?.textContent).toContain('Fresh pelican instructions.')
+    );
 
-    q<HTMLButtonElement>('.skill-versions button.bg-accent-solid').click();
+    q<HTMLElement>('[data-version-number="2"] .version-select-btn').click();
+    await vi.waitFor(() => expect(q('.version-restore-btn')).not.toBeNull());
+    q<HTMLButtonElement>('.version-restore-btn').click();
     const dialog = q<HTMLElement>('[role="dialog"]');
-    const confirm = Array.from(dialog.querySelectorAll('button')).find(
-      (node) => node.textContent === 'skills.versions.restore'
+    const confirm = Array.from(dialog.querySelectorAll('button')).find((node) =>
+      node.textContent?.startsWith('skills.versions.restoreTo')
     ) as HTMLButtonElement;
     confirm.click();
     await vi.waitFor(() =>
@@ -194,12 +209,14 @@ describe('createSkillVersionsPanel', () => {
     expect(confirm.disabled).toBe(false);
   });
 
-  it('hides the panel when there is no history', async () => {
+  it('shows an empty state when there is no history', async () => {
     listMock.mockResolvedValue([]);
     const handle = createSkillVersionsPanel(skill());
     document.body.appendChild(handle.element);
-    await vi.waitFor(() => expect(handle.element.hidden).toBe(true));
-    expect(handle.element.classList.contains('lg:hidden')).toBe(true);
+    await vi.waitFor(() =>
+      expect(q('.skill-versions').textContent).toContain('skills.versions.emptyTitle')
+    );
+    expect(q('.version-item')).toBeNull();
   });
 
   it('offers retry after a history load failure', async () => {
@@ -207,7 +224,7 @@ describe('createSkillVersionsPanel', () => {
     const handle = createSkillVersionsPanel(skill());
     document.body.appendChild(handle.element);
     await vi.waitFor(() => expect(q('.skill-versions [role="alert"]')).not.toBeNull());
-    q<HTMLButtonElement>('.skill-versions button').click();
+    q<HTMLButtonElement>('.version-list-retry').click();
     await vi.waitFor(() =>
       expect(document.querySelectorAll('.skill-versions .version-item')).toHaveLength(3)
     );
@@ -218,7 +235,9 @@ describe('editing a version description', () => {
   it('offers the edit entry to the owner and saves the new description', async () => {
     const handle = createSkillVersionsPanel(skill());
     document.body.appendChild(handle.element);
-    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+    await vi.waitFor(() =>
+      expect(q('.viewer-text')?.textContent).toContain('Fresh pelican instructions.')
+    );
 
     const edit = q<HTMLButtonElement>('[data-edit-message="2"]');
     expect(edit).not.toBeNull();
@@ -229,7 +248,7 @@ describe('editing a version description', () => {
     textarea.value = 'Second round of notes';
     textarea.dispatchEvent(new Event('input'));
 
-    q<HTMLButtonElement>('button.bg-accent-solid').click();
+    q<HTMLButtonElement>('button.version-msg-save').click();
     await vi.waitFor(() =>
       expect(updateMessageMock).toHaveBeenCalledWith(7, 2, 'Second round of notes')
     );
@@ -246,14 +265,16 @@ describe('editing a version description', () => {
   it('keeps the description in the list and clears it when the field is emptied', async () => {
     const handle = createSkillVersionsPanel(skill());
     document.body.appendChild(handle.element);
-    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+    await vi.waitFor(() =>
+      expect(q('.viewer-text')?.textContent).toContain('Fresh pelican instructions.')
+    );
 
     q<HTMLButtonElement>('[data-edit-message="1"]').click();
     const textarea = q<HTMLTextAreaElement>('textarea');
     expect(textarea.value).toBe('Import');
     textarea.value = '';
     textarea.dispatchEvent(new Event('input'));
-    q<HTMLButtonElement>('button.bg-accent-solid').click();
+    q<HTMLButtonElement>('button.version-msg-save').click();
     await vi.waitFor(() => expect(updateMessageMock).toHaveBeenCalledWith(7, 1, ''));
   });
 
@@ -261,13 +282,15 @@ describe('editing a version description', () => {
     updateMessageMock.mockRejectedValueOnce(new APIRequestError(422, { detail: [] } as never));
     const handle = createSkillVersionsPanel(skill());
     document.body.appendChild(handle.element);
-    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+    await vi.waitFor(() =>
+      expect(q('.viewer-text')?.textContent).toContain('Fresh pelican instructions.')
+    );
 
     q<HTMLButtonElement>('[data-edit-message="2"]').click();
     const textarea = q<HTMLTextAreaElement>('textarea');
     textarea.value = 'Too long';
     textarea.dispatchEvent(new Event('input'));
-    q<HTMLButtonElement>('button.bg-accent-solid').click();
+    q<HTMLButtonElement>('button.version-msg-save').click();
 
     await vi.waitFor(() =>
       expect(q('.skill-versions [role="alert"]')?.textContent).toBe('skills.errors.unknown')
@@ -281,7 +304,9 @@ describe('editing a version description', () => {
     );
     const handle = createSkillVersionsPanel(skill());
     document.body.appendChild(handle.element);
-    await vi.waitFor(() => expect(q('.viewer-text')?.textContent).toBe(fixture.detail.skill_md));
+    await vi.waitFor(() =>
+      expect(q('.viewer-text')?.textContent).toContain('Fresh pelican instructions.')
+    );
     expect(q('[data-edit-message="2"]')).toBeNull();
   });
 });

@@ -10,12 +10,13 @@
  * Built on the client from the flat `files[]` list. Folders come first, then
  * files, each group ordered with localeCompare. Uses the WAI-ARIA tree
  * pattern: role="tree"/"treeitem"/"group", aria-expanded on folders, a single
- * roving tab stop, and arrow-key navigation.
+ * roving tab stop, and arrow-key navigation. Icons are monochrome SVG.
  */
 
 import { t } from '@/utils/i18n';
 import { syncRovingTabindex } from '@/utils/keyboard-nav';
 import type { SkillFileEntry } from './skill-api';
+import { createSkillIcon } from './skill-icons';
 
 export interface TreeNode {
   name: string;
@@ -95,7 +96,7 @@ export function createFileTree(
   const root = document.createElement('ul');
   root.setAttribute('role', 'tree');
   root.setAttribute('aria-label', t('skills.tree.label'));
-  root.className = 'skill-file-tree text-sm text-ink dark:text-ink space-y-0.5';
+  root.className = 'skill-file-tree text-[13px] text-ink-2 space-y-0.5';
 
   let selected: HTMLElement | null = null;
 
@@ -112,8 +113,8 @@ export function createFileTree(
     item.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     const group = item.querySelector<HTMLElement>(':scope > [role="group"]');
     if (group) group.hidden = !expanded;
-    const icon = item.querySelector<HTMLElement>(':scope > .tree-row .tree-icon');
-    if (icon) icon.textContent = expanded ? '📂' : '📁';
+    const chevron = item.querySelector<HTMLElement>(':scope > .tree-row .tree-chevron');
+    if (chevron) chevron.style.transform = expanded ? 'rotate(90deg)' : '';
   };
 
   const markSelected = (item: HTMLElement): void => {
@@ -144,16 +145,32 @@ export function createFileTree(
 
       const row = document.createElement('div');
       row.className =
-        'tree-row flex items-center gap-1.5 rounded px-1.5 py-1 cursor-pointer hover:bg-raised dark:hover:bg-canvas';
-      row.style.paddingLeft = `${(level - 1) * 12 + 6}px`;
-      const icon = document.createElement('span');
-      icon.className = 'tree-icon';
-      icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = node.isFolder ? '📁' : '📄';
+        'tree-row flex h-[30px] items-center gap-1.5 rounded-control px-2 cursor-pointer text-ink-2 hover:bg-raised in-aria-selected:bg-accent-soft in-aria-selected:text-accent in-aria-selected:font-medium';
+      row.style.paddingLeft = `${(level - 1) * 14 + 8}px`;
+
+      if (node.isFolder) {
+        const chevron = createSkillIcon(
+          'chevronRight',
+          'tree-chevron h-3.5 w-3.5 text-muted-ink transition-transform'
+        );
+        const iconHolder = document.createElement('span');
+        iconHolder.className = 'tree-icon inline-flex shrink-0 items-center';
+        iconHolder.setAttribute('aria-hidden', 'true');
+        iconHolder.appendChild(createSkillIcon('folder', 'h-3.5 w-3.5'));
+        row.append(chevron, iconHolder);
+      } else {
+        const iconHolder = document.createElement('span');
+        iconHolder.className = 'tree-icon inline-flex shrink-0 items-center pl-[18px]';
+        iconHolder.setAttribute('aria-hidden', 'true');
+        iconHolder.appendChild(createSkillIcon('file', 'h-3.5 w-3.5 text-muted-ink'));
+        row.appendChild(iconHolder);
+      }
+
       const label = document.createElement('span');
-      label.className = 'tree-label break-all';
+      label.className = 'tree-label truncate';
+      label.title = node.path;
       label.textContent = node.name;
-      row.append(icon, label);
+      row.appendChild(label);
       item.appendChild(row);
 
       if (node.isFolder) {

@@ -52,6 +52,7 @@ describe('createFileViewer', () => {
     const viewer = createFileViewer();
     document.body.appendChild(viewer.element);
     await viewer.show(7, TEXT);
+    viewer.element.querySelector<HTMLButtonElement>('[data-mode="source"]')?.click();
 
     const pre = viewer.element.querySelector('pre');
     expect(pre?.textContent).toBe(payload);
@@ -148,7 +149,7 @@ describe('createFileViewer', () => {
     await viewer.show(1, { ...TEXT, path: 'b.md' });
     releaseFirst({ path: TEXT.path, size: 1, is_text: true, truncated: false, text: 'first' });
     await first;
-    expect(viewer.element.querySelector('pre')?.textContent).toBe('second');
+    expect(viewer.element.querySelector('.viewer-text')?.textContent).toBe('second');
   });
 
   it('clear() returns to the empty state and drops pending results', async () => {

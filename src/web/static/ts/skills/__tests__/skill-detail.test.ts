@@ -136,7 +136,7 @@ describe('loading and rendering', () => {
     let release: (value: unknown) => void = () => {};
     getSkillMock.mockImplementation(() => new Promise((resolve) => (release = resolve)));
     openSkillDetail(7);
-    expect(q('.skill-loading').textContent).toBe('skills.detail.loading');
+    expect(q('.skill-loading').getAttribute('aria-label')).toBe('skills.detail.loading');
     release(skill());
     await flush();
     expect(q('.skill-title').textContent).toContain('pdf-tools');
@@ -149,18 +149,20 @@ describe('loading and rendering', () => {
     expect(q('.skill-title').textContent).toContain('pdf-tools');
   });
 
-  it('does not mount or request version history on small screens', () => {
+  it('opens on the files tab and does not mount or request versions on small screens', () => {
     viewport(false);
     openSkillDetail(7, { initial: skill() });
+    expect(q('.skill-files-section')).not.toBeNull();
     expect(q('.skill-versions')).toBeNull();
     expect(listVersionsMock).not.toHaveBeenCalled();
   });
 
-  it('mounts and requests version history on desktop', async () => {
+  it('mounts and requests version history when the version history tab is opened', async () => {
     viewport(true);
     listVersionsMock.mockResolvedValue(fixture.list);
     getVersionMock.mockResolvedValue(fixture.detail);
     openSkillDetail(7, { initial: skill({ current_version_number: 3 }) });
+    q<HTMLButtonElement>('#skill-tab-versions').click();
     expect(q('.skill-versions')).not.toBeNull();
     await vi.waitFor(() => expect(listVersionsMock).toHaveBeenCalledWith(7));
     await vi.waitFor(() => expect(getVersionMock).toHaveBeenCalledWith(7, 3));
@@ -176,25 +178,33 @@ describe('loading and rendering', () => {
 
   it('shows the header: title with a Skill badge, description and metadata', () => {
     openSkillDetail(7, { initial: skill() });
-    expect(q('.skill-title .type-badge').dataset['itemType']).toBe('skill');
+    expect(q('.skill-modal-head .type-badge').dataset['itemType']).toBe('skill');
+    q<HTMLButtonElement>('#skill-tab-overview').click();
     expect(q('.skill-description').textContent).toBe('Fill PDF forms.');
     const meta = q('.skill-meta').textContent ?? '';
     expect(meta).toContain('pdf-tools');
     expect(meta).toContain('Docs');
-    expect(meta).toContain('my note');
+    expect(q('.skill-note').textContent).toBe('my note');
     expect(meta).toContain('skills.detail.files:3');
     expect(meta).toContain('skills.detail.totalSize:2 KB');
   });
 
-  it('shows the rendered instructions and keeps placeholders literal', () => {
+  it('shows the rendered instructions excerpt on the overview tab and keeps placeholders literal', () => {
     openSkillDetail(7, { initial: skill() });
-    expect(q('.skill-instructions h1').textContent).toBe('PDF tools');
-    expect(q('.skill-instructions').textContent).toContain('${CLAUDE_SKILL_DIR}/x.sh');
+    q<HTMLButtonElement>('#skill-tab-overview').click();
+    expect(q('.skill-excerpt h1').textContent).toBe('PDF tools');
+    expect(q('.skill-excerpt').textContent).toContain('${CLAUDE_SKILL_DIR}/x.sh');
   });
 
-  it('lists format warnings when there are any', () => {
+  it('lists format warnings in a collapsible strip on the overview tab', () => {
     openSkillDetail(7, { initial: skill({ format_warnings: ['name_missing'] }) });
+    q<HTMLButtonElement>('#skill-tab-overview').click();
     expect(q('.skill-warnings').textContent).toContain('name_missing');
+    const toggle = q<HTMLButtonElement>('.warning-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(q<HTMLUListElement>('#skill-warning-detail').hidden).toBe(false);
   });
 
   it('omits the warnings block when the skill is compliant', () => {
@@ -222,7 +232,7 @@ describe('files', () => {
     const tree = q('[role="tree"]');
     expect(tree.querySelector('[data-path="scripts"]')).not.toBeNull();
     expect(q('.viewer-name').textContent).toBe('SKILL.md');
-    expect(q('.viewer-text').textContent).toBe('# raw skill text');
+    expect(q('.viewer-text').textContent).toContain('raw skill text');
   });
 
   it('selecting a file in the tree loads it into the viewer', async () => {
